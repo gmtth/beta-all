@@ -103,6 +103,11 @@ function statFile(filePath) {
   try { return statSync(filePath).isFile(); } catch { return false; }
 }
 
+function pathEntryExists(filePath) {
+  try { lstatSync(filePath); return true; }
+  catch (error) { if (error.code === "ENOENT") return false; throw error; }
+}
+
 function isWithin(parent, candidate) {
   const relative = path.relative(parent, candidate);
   return relative === "" || (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative));
@@ -144,7 +149,7 @@ function parseWorkflowInput(inputText, projectId, helperPath) {
       const archiveParent = path.dirname(archivePath);
       if (!existsSync(archiveParent) || !statSync(archiveParent).isDirectory()) throw new Error("A pasta de destino do pacote não existe; crie-a antes de iniciar a publicação.");
       try { accessSync(archiveParent, constants.W_OK); } catch { throw new Error("A pasta de destino do pacote não permite gravação."); }
-      if (existsSync(archivePath)) throw new Error("O arquivo de pacote já existe; escolha um nome de destino novo para evitar sobrescrita.");
+      if (pathEntryExists(archivePath)) throw new Error("O caminho de pacote já está ocupado, inclusive por symlink; escolha um destino novo para evitar sobrescrita.");
       const actualArchivePath = path.join(realpathSync(archiveParent), path.basename(archivePath));
       if (isWithin(checkout, archivePath) || isWithin(checkout, actualArchivePath)) throw new Error("O pacote precisa ficar fora do checkout do Site para não entrar no commit.");
       const packageHelper = path.join(path.dirname(helperPath), "package-site.mjs");

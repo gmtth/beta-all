@@ -1,6 +1,8 @@
 {
   "scripts": {
     "sites:sync": "node scripts/sync-sites-checkout.mjs",
+    "sites:sync:homolog": "node scripts/sync-sites-checkout.mjs --target homolog",
+    "sites:workflow:homolog": "node scripts/run-sites-workflow.mjs --target homolog",
     "sites:workflow": "node scripts/run-sites-workflow.mjs"
   },
   "devDependencies": {

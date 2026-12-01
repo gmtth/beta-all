@@ -80,7 +80,7 @@ Há regressão? -> bloquear entrega; preservar a ferramenta que já funcionava.
 ### Ambientes Sites
 
 - Runtime canônico: `mcp/movidesk/`. Produção usa `.openai/hosting.json`; Homologação usa `mcp/movidesk-environments/homolog/.openai/hosting.json`. São projetos Sites distintos, cada um com D1 próprio.
-- Após alterações MCP implementadas e verificadas, publique no Site de Homologação automaticamente seguindo [`docs/components/sites.md`](../../docs/components/sites.md). Use `npm run sites:sync -- <checkout> --target homolog` e verifique no checkout que o `project_id` coincide com o manifest de Homologação.
+- Após alterações MCP implementadas e verificadas, publique no Site de Homologação automaticamente seguindo [`docs/components/sites.md`](../../docs/components/sites.md). Use `npm run sites:sync:homolog -- <checkout>` e verifique no checkout que o `project_id` coincide com o manifest de Homologação.
 - O agente de implementação publica somente Homologação após validação. Merge de PR e publicação no Site Produção são exclusivos do Revisor: pedido explícito de merge encaminha a PR para revisão; só após revisão satisfatória o Revisor mescla e publica o SHA integrado, seguindo o [`AGENTS.md` raiz](../../AGENTS.md) e [`revisor/AGENTS.md`](../../revisor/AGENTS.md). Push nunca autoriza Produção.
 - Nunca copiar o `project_id`, D1 ou segredos de um ambiente para o outro. Segredos de runtime são configurados separadamente no Sites; não os registrar em documentação, `hosting.json`, Git ou logs.
 - Não afirmar que Homologação está funcional para Movidesk/Supabase até confirmar suas variáveis de runtime e executar smokes autenticados apropriados. O endpoint pode estar publicado enquanto dependências externas ainda não estão provisionadas.

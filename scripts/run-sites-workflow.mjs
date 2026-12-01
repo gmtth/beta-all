@@ -8,8 +8,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prependWindowsPath } from "./windows-env.mjs";
+import { siteOrigins } from "./sites-environments.mjs";
 
 const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const siteManifests = {
+  production: path.join(monorepoRoot, "mcp", "movidesk", ".openai", "hosting.json"),
+  homolog: path.join(monorepoRoot, "mcp", "movidesk-environments", "homolog", ".openai", "hosting.json"),
+};
 
 function usage() {
   process.stdout.write(
@@ -19,7 +24,8 @@ function usage() {
       "No Windows, usa npm.cmd sem o quoting incompatível do helper e prioriza o tar nativo.",
       "",
       "Uso:",
-      "  npm run sites:workflow -- --helper <caminho-absoluto-site-workflow.mjs> --project-id <id>",
+      "  npm run sites:workflow:homolog -- --helper <caminho-absoluto-site-workflow.mjs> --project-id <id>",
+      "  npm run sites:workflow -- --target production --helper <caminho-absoluto-site-workflow.mjs> --project-id <id>",
       "",
       "Envie um único objeto JSON pelo stdin. Credenciais nunca devem ir em argumentos, arquivos ou logs.",
       "Workspaces com checkout são preservados; workspaces vazios são removidos.",
@@ -32,23 +38,55 @@ function parseArgs(args) {
   const values = new Map();
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index];
-    if (!["--helper", "--project-id"].includes(flag) || values.has(flag) || !args[index + 1]) {
-      throw new Error("Use --helper e --project-id, cada um uma vez.");
+    if (!["--helper", "--project-id", "--target"].includes(flag) || values.has(flag) || !args[index + 1]) {
+      throw new Error("Use --target, --helper e --project-id, cada um uma vez.");
     }
     values.set(flag, args[++index]);
   }
 
   const helper = values.get("--helper");
   const projectId = values.get("--project-id");
-  if (!helper || !path.isAbsolute(helper) || !projectId || !/^[A-Za-z0-9_-]+$/.test(projectId)) {
-    throw new Error("Informe o caminho absoluto do helper oficial e o project_id exato do Site.");
+  const target = values.get("--target");
+  if (!helper || !path.isAbsolute(helper) || !projectId || !/^[A-Za-z0-9_-]+$/.test(projectId) || !Object.hasOwn(siteManifests, target)) {
+    throw new Error("Informe --target production|homolog, o caminho absoluto do helper oficial e o project_id exato do Site.");
   }
 
-  const helperPath = realpathSync(helper);
-  if (path.basename(helperPath) !== "site-workflow.mjs" || !statSync(helperPath).isFile()) {
-    throw new Error("O helper precisa apontar para um arquivo site-workflow.mjs existente.");
+  let expectedProjectId;
+  try { expectedProjectId = JSON.parse(readFileSync(siteManifests[target], "utf8")).project_id; }
+  catch { throw new Error(`O manifesto do destino ${target} está ausente ou inválido.`); }
+  if (!expectedProjectId || projectId !== expectedProjectId) {
+    throw new Error(`O project_id não corresponde ao manifesto do destino ${target}.`);
   }
-  return { helperPath, projectId };
+
+  const helperPath = validateOfficialHelper(helper);
+  return { helperPath, projectId, target };
+}
+
+function validateOfficialHelper(helper) {
+  const helperPath = realpathSync(helper);
+  const roots = [process.env.CODEX_HOME, path.join(os.homedir(), ".codex")]
+    .filter(Boolean)
+    .map((codexHome) => path.join(codexHome, "plugins", "cache", "openai-curated-remote", "sites"));
+  const pluginRoots = roots.map((root) => { try { return realpathSync(root); } catch { return undefined; } }).filter(Boolean);
+  const pluginRoot = pluginRoots.find((root) => isWithin(root, helperPath));
+  if (!pluginRoot) throw new Error("Não encontrei o helper no cache instalado do plugin oficial Sites do Codex.");
+
+  const relative = path.relative(pluginRoot, helperPath);
+  const parts = relative.split(path.sep);
+  if (!isWithin(pluginRoot, helperPath) || parts.length !== 3 || parts[1] !== "scripts" || parts[2] !== "site-workflow.mjs") {
+    throw new Error("O helper precisa vir de plugins/cache/openai-curated-remote/sites/<versão>/scripts no CODEX_HOME.");
+  }
+
+  const scriptsDirectory = path.dirname(helperPath);
+  for (const name of ["site-workflow.mjs", "build-site.mjs", "package-site.mjs"]) {
+    const candidate = path.join(scriptsDirectory, name);
+    const metadata = lstatSync(candidate);
+    const resolved = realpathSync(candidate);
+    if (!metadata.isFile() || metadata.isSymbolicLink() || !isWithin(scriptsDirectory, resolved)) {
+      throw new Error(`O helper Sites instalado está incompleto ou contém um caminho inválido: ${name}.`);
+    }
+  }
+  return helperPath;
 }
 
 function readInput() {
@@ -69,7 +107,7 @@ function readInput() {
       } else if (value.length > 65536) {
         finish(new Error("O JSON do workflow excede o limite permitido."));
       } else if (value.includes("\n") || value.includes("\r")) {
-        finish();
+        try { JSON.parse(value.trim()); finish(); } catch { /* O JSON pode estar formatado em várias linhas. */ }
       }
     };
     const onEnd = () => finish();
@@ -87,6 +125,11 @@ function readInput() {
 
 function statFile(filePath) {
   try { return statSync(filePath).isFile(); } catch { return false; }
+}
+
+function pathEntryExists(filePath) {
+  try { lstatSync(filePath); return true; }
+  catch (error) { if (error.code === "ENOENT") return false; throw error; }
 }
 
 function isWithin(parent, candidate) {
@@ -130,7 +173,7 @@ function parseWorkflowInput(inputText, projectId, helperPath) {
       const archiveParent = path.dirname(archivePath);
       if (!existsSync(archiveParent) || !statSync(archiveParent).isDirectory()) throw new Error("A pasta de destino do pacote não existe; crie-a antes de iniciar a publicação.");
       try { accessSync(archiveParent, constants.W_OK); } catch { throw new Error("A pasta de destino do pacote não permite gravação."); }
-      if (existsSync(archivePath)) throw new Error("O arquivo de pacote já existe; escolha um nome de destino novo para evitar sobrescrita.");
+      if (pathEntryExists(archivePath)) throw new Error("O caminho de pacote já está ocupado, inclusive por symlink; escolha um destino novo para evitar sobrescrita.");
       const actualArchivePath = path.join(realpathSync(archiveParent), path.basename(archivePath));
       if (isWithin(checkout, archivePath) || isWithin(checkout, actualArchivePath)) throw new Error("O pacote precisa ficar fora do checkout do Site para não entrar no commit.");
       const packageHelper = path.join(path.dirname(helperPath), "package-site.mjs");
@@ -153,7 +196,24 @@ function parseWorkflowInput(inputText, projectId, helperPath) {
 
 function ensureBuildCommand(commands, buildHelperPath) {
   if (!statFile(buildHelperPath)) throw new Error("O helper build-site.mjs não foi encontrado junto ao workflow oficial.");
-  const buildIndex = commands.findIndex((args) => args.some((arg) => typeof arg === "string" && /(?:^|[\\/])build-site\.mjs$/i.test(arg)));
+  const buildReferences = commands.flatMap((args, index) => args.flatMap((arg, argumentIndex) =>
+    typeof arg === "string" && path.basename(arg).toLowerCase() === "build-site.mjs" ? [{ index, argumentIndex, arg }] : [],
+  ));
+  if (buildReferences.length > 1) throw new Error("Informe o helper oficial de build no máximo uma vez.");
+  const buildReference = buildReferences[0];
+  let suppliedBuildHelper;
+  if (buildReference) {
+    if (!path.isAbsolute(buildReference.arg)) throw new Error("O build helper precisa ser informado por caminho absoluto.");
+    try { suppliedBuildHelper = realpathSync(buildReference.arg); } catch { throw new Error("O build helper informado não existe."); }
+  }
+  if (buildReference && suppliedBuildHelper !== buildHelperPath) {
+    throw new Error("O comando de build precisa apontar para o build-site.mjs da mesma instalação oficial do Sites.");
+  }
+  if (buildReference && (buildReference.argumentIndex !== 1 || commands[buildReference.index].length !== 2 ||
+      ![process.execPath, "node"].includes(commands[buildReference.index][0]))) {
+    throw new Error("Execute o build helper oficial diretamente como [node, build-site.mjs].");
+  }
+  const buildIndex = buildReference?.index ?? -1;
   // The installed Sites helper quotes each package-manager token for cmd.exe;
   // that form resolves npm-prefix.js relative to the project and fails on Windows.
   // cmd.exe /c with one fixed npm.cmd command string is also how npm ci runs above.
@@ -166,8 +226,20 @@ function ensureBuildCommand(commands, buildHelperPath) {
 
 function validCommands(commands) {
   return Array.isArray(commands) && commands.every((command) =>
-    Array.isArray(command) && command.length > 0 && command.every((arg) => typeof arg === "string"),
+    Array.isArray(command) && command.length > 0 && typeof command[0] === "string" && command[0].trim().length > 0 &&
+    command.every((arg) => typeof arg === "string" && !arg.includes("\0")),
   );
+}
+
+function removeNpmLifecycleEnvironment(environment) {
+  for (const key of Object.keys(environment)) {
+    const normalized = key.toLowerCase();
+    if (normalized.startsWith("npm_lifecycle_") || normalized.startsWith("npm_package_") ||
+        ["npm_execpath", "npm_node_execpath", "npm_command", "npm_config_local_prefix", "npm_config_user_agent", "init_cwd"].includes(normalized)) {
+      delete environment[key];
+    }
+  }
+  return environment;
 }
 
 async function prepareSiteDependencies(checkout) {
@@ -209,7 +281,7 @@ async function prepareSiteDependencies(checkout) {
 function runNpmCi(cwd) {
   const command = process.platform === "win32" ? (process.env.ComSpec || "cmd.exe") : "npm";
   const args = process.platform === "win32" ? ["/d", "/s", "/c", "npm ci"] : ["ci"];
-  const child = spawn(command, args, { cwd, stdio: "inherit", windowsHide: true });
+  const child = spawn(command, args, { cwd, env: removeNpmLifecycleEnvironment({ ...process.env }), stdio: "inherit", windowsHide: true });
   return new Promise((resolve, reject) => {
     child.once("error", () => reject(new Error("Não foi possível iniciar npm ci no checkout do Site.")));
     child.once("close", (code) => resolve(code ?? 1));
@@ -233,6 +305,7 @@ async function main() {
   }
 
   const workspace = mkdtempSync(path.join(os.tmpdir(), "beta-sites-workflow-"));
+  process.stderr.write(`Destino Sites: ${selected.target} (${siteOrigins[selected.target]}, projeto ${selected.projectId})\n`);
   process.stderr.write(`Workspace isolado do Sites: ${workspace}\n`);
 
   let input;
@@ -247,7 +320,7 @@ async function main() {
     return;
   }
 
-  const environment = { ...process.env };
+  const environment = removeNpmLifecycleEnvironment({ ...process.env });
   if (process.platform === "win32") {
     const systemRoot = environment.SystemRoot || environment.WINDIR || "C:\\Windows";
     const system32 = path.join(systemRoot, "System32");
@@ -260,15 +333,6 @@ async function main() {
     }
     const nodeDirectory = path.dirname(process.execPath);
     prependWindowsPath(environment, system32, nodeDirectory);
-    // Do not let the outer `npm run sites:workflow` lifecycle redirect nested npm
-    // commands to the monorepo's prefix or package metadata.
-    for (const key of Object.keys(environment)) {
-      const normalized = key.toLowerCase();
-      if (normalized.startsWith("npm_lifecycle_") || normalized.startsWith("npm_package_") ||
-          ["npm_execpath", "npm_node_execpath", "npm_command", "npm_config_local_prefix", "npm_config_user_agent", "init_cwd"].includes(normalized)) {
-        delete environment[key];
-      }
-    }
   }
 
   const child = spawn(process.execPath, [selected.helperPath, "--project-id", selected.projectId], {

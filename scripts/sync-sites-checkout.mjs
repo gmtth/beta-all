@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteOrigins, textExtensions } from "./sites-environments.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, "..");
@@ -37,6 +38,8 @@ function usage() {
       "  npm run sites:sync -- <caminho-do-checkout-sites> [--target production|homolog] [--dry-run]",
       "",
       "O comando preserva .git, .openai, arquivos ignorados e dados locais do checkout.",
+      "Em homologação, URLs de Produção nos arquivos da aplicação são trocadas pela origem configurada.",
+      `Origens: production=${siteOrigins.production}; homolog=${siteOrigins.homolog}`,
       "Depois, use o helper oficial do Sites para build, push e empacotamento.",
       "",
     ].join("\n"),
@@ -65,11 +68,52 @@ function isWithin(parent, candidate) {
 }
 
 function isExcluded(relativePath) {
-  return /^\.env(?:\.|$)/i.test(relativePath) || relativePath === ".openai/hosting.json";
+  return isEnvironmentFilePath(relativePath) || relativePath === ".openai/hosting.json";
+}
+
+function isEnvironmentFilePath(relativePath) {
+  return relativePath.split("/").some((segment) => /^\.env(?:\.|$)/i.test(segment));
 }
 
 function isManagedPath(relativePath) {
   return managedRootFiles.has(relativePath) || managedPrefixes.some((prefix) => relativePath.startsWith(prefix));
+}
+
+function contentForTarget(relativePath, content, targetName) {
+  if (targetName !== "homolog" || !relativePath.startsWith("app/") || !textExtensions.has(path.extname(relativePath).toLowerCase())) {
+    return { content, replacements: 0 };
+  }
+  const text = content.toString("utf8");
+  const productionOrigin = siteOrigins.production;
+  const matches = text.match(new RegExp(productionOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) ?? [];
+  return {
+    content: matches.length ? Buffer.from(text.split(productionOrigin).join(siteOrigins.homolog), "utf8") : content,
+    replacements: matches.length,
+  };
+}
+
+function inspectPath(root, relativePath) {
+  const parts = relativePath.split("/");
+  const finalPath = path.resolve(root, ...parts);
+  if (!isWithin(root, finalPath)) throw new Error(`O caminho sai da raiz permitida: ${relativePath}`);
+  let current = root;
+  for (let index = 0; index < parts.length; index += 1) {
+    current = path.join(current, parts[index]);
+    let info;
+    try { info = lstatSync(current); }
+    catch (error) {
+      if (error.code === "ENOENT") return { path: finalPath, info: undefined };
+      throw error;
+    }
+    if (info.isSymbolicLink()) throw new Error(`O caminho contém link simbólico; sincronização bloqueada: ${relativePath}`);
+    if (index < parts.length - 1 && !info.isDirectory()) {
+      throw new Error(`O caminho atravessa um componente que não é diretório: ${relativePath}`);
+    }
+    if (index === parts.length - 1 && !info.isFile()) {
+      throw new Error(`O destino não é um arquivo regular: ${relativePath}`);
+    }
+  }
+  return { path: current, info: lstatSync(current) };
 }
 
 function main() {
@@ -94,10 +138,11 @@ function main() {
     return;
   }
 
-  const targetRoot = path.resolve(positional[0]);
-  if (!existsSync(targetRoot) || !statSync(targetRoot).isDirectory()) {
+  const targetPath = path.resolve(positional[0]);
+  if (!existsSync(targetPath) || !statSync(targetPath).isDirectory()) {
     throw new Error("O caminho do checkout Sites não existe ou não é uma pasta.");
   }
+  const targetRoot = realpathSync(targetPath);
   if (isWithin(componentRoot, targetRoot) || isWithin(targetRoot, componentRoot)) {
     throw new Error("O checkout Sites não pode ser a pasta do componente nem conter a fonte canônica.");
   }
@@ -112,7 +157,7 @@ function main() {
     throw new Error(`O checkout Sites não corresponde ao destino ${targetName}; nenhum arquivo foi alterado.`);
   }
 
-  const targetGitRoot = path.resolve(git(targetRoot, ["rev-parse", "--show-toplevel"]).trim());
+  const targetGitRoot = realpathSync(git(targetRoot, ["rev-parse", "--show-toplevel"]).trim());
   if (targetGitRoot !== targetRoot) {
     throw new Error("O caminho informado precisa ser a raiz do checkout Git do Sites.");
   }
@@ -122,25 +167,31 @@ function main() {
     throw new Error("O checkout Sites tem alterações rastreadas locais. Preserve-as e abra um checkout limpo antes de sincronizar.");
   }
 
-  const sourcePaths = git(repoRoot, ["ls-files", "-z", "--", componentPrefix], { encoding: "buffer" })
+  const trackedSourcePaths = git(repoRoot, ["ls-files", "-z", "--", componentPrefix], { encoding: "buffer" })
     .toString("utf8")
     .split("\0")
     .filter(Boolean)
     .map((repoPath) => repoPath.slice(componentPrefix.length))
-    .filter(isManagedPath)
-    .filter((relativePath) => !isExcluded(relativePath));
+    .filter(isManagedPath);
 
-  const sensitivePaths = sourcePaths.filter((relativePath) => /^\.env(?:\.|$)/i.test(relativePath));
+  const sensitivePaths = trackedSourcePaths.filter(isEnvironmentFilePath);
   if (sensitivePaths.length) {
     throw new Error(`A fonte contém arquivos de ambiente rastreados (${sensitivePaths.length}); remova-os do Git antes de sincronizar.`);
   }
 
+  const sourcePaths = trackedSourcePaths.filter((relativePath) => !isExcluded(relativePath));
   const sourceSet = new Set(sourcePaths);
+  const preparedSources = new Map();
+  let originReplacements = 0;
   for (const relativePath of sourcePaths) {
-    const sourcePath = path.resolve(componentRoot, ...relativePath.split("/"));
-    if (!isWithin(componentRoot, sourcePath) || !existsSync(sourcePath) || !statSync(sourcePath).isFile()) {
+    const sourceRoot = realpathSync(componentRoot);
+    const source = inspectPath(sourceRoot, relativePath);
+    if (!isWithin(sourceRoot, source.path) || !source.info?.isFile()) {
       throw new Error(`Arquivo rastreado ausente na fonte canônica: ${relativePath}`);
     }
+    const prepared = contentForTarget(relativePath, readFileSync(source.path), targetName);
+    preparedSources.set(relativePath, prepared.content);
+    originReplacements += prepared.replacements;
   }
 
   const targetTracked = git(targetRoot, ["ls-files", "-z"], { encoding: "buffer" })
@@ -148,6 +199,7 @@ function main() {
     .split("\0")
     .filter(Boolean)
     .map((relativePath) => relativePath.replaceAll("\\", "/"));
+  const targetTrackedSet = new Set(targetTracked);
   const stalePaths = targetTracked.filter(
     (relativePath) => isManagedPath(relativePath) && !sourceSet.has(relativePath),
   );
@@ -156,9 +208,17 @@ function main() {
     ...stalePaths.map((relativePath) => ({ type: "remove", relativePath })),
   ];
 
+  for (const { type, relativePath } of actions) {
+    const target = inspectPath(targetRoot, relativePath);
+    if (!isWithin(targetRoot, target.path)) throw new Error(`O caminho sai do checkout Sites: ${relativePath}`);
+    if (type === "copy" && target.info && !targetTrackedSet.has(relativePath)) {
+      throw new Error(`O destino já contém um arquivo local não rastreado/ignorado; preserve-o antes de sincronizar: ${relativePath}`);
+    }
+  }
+
   if (dryRun) {
     process.stdout.write(
-      `Simulação: ${sourcePaths.length} arquivos para copiar, ${stalePaths.length} arquivos rastreados obsoletos para remover. Nenhuma alteração feita.\n`,
+      `Simulação para ${targetName} (${siteOrigins[targetName]}): ${sourcePaths.length} arquivos para copiar, ${stalePaths.length} arquivos rastreados obsoletos para remover, ${originReplacements} URLs de Produção ajustadas. Nenhuma alteração feita.\n`,
     );
     return;
   }
@@ -169,17 +229,21 @@ function main() {
     if (!isWithin(targetRoot, targetPath)) throw new Error("Foi detectado um caminho fora do checkout Sites.");
 
     if (type === "copy") {
-      const sourcePath = path.resolve(componentRoot, ...relativePath.split("/"));
-      mkdirSync(path.dirname(targetPath), { recursive: true });
-      writeFileSync(targetPath, readFileSync(sourcePath));
+      const target = inspectPath(targetRoot, relativePath);
+      if (target.info && !targetTrackedSet.has(relativePath)) {
+        throw new Error(`O destino já contém um arquivo local não rastreado/ignorado; preserve-o antes de sincronizar: ${relativePath}`);
+      }
+      mkdirSync(path.dirname(target.path), { recursive: true });
+      writeFileSync(target.path, preparedSources.get(relativePath));
     } else if (existsSync(targetPath)) {
-      if (!lstatSync(targetPath).isFile()) throw new Error(`O caminho obsoleto não é um arquivo regular: ${relativePath}`);
-      rmSync(targetPath);
+      const target = inspectPath(targetRoot, relativePath);
+      if (!target.info?.isFile()) throw new Error(`O caminho obsoleto não é um arquivo regular: ${relativePath}`);
+      rmSync(target.path);
     }
   }
 
   process.stdout.write(
-    `Sincronização concluída para ${targetName} (projeto Sites ${sourceManifest.project_id}): ${sourcePaths.length} arquivos copiados, ${stalePaths.length} obsoletos removidos.\n`,
+    `Sincronização concluída para ${targetName} (${siteOrigins[targetName]}, projeto Sites ${sourceManifest.project_id}): ${sourcePaths.length} arquivos copiados, ${stalePaths.length} obsoletos removidos, ${originReplacements} URLs de Produção ajustadas.\n`,
   );
 }
 

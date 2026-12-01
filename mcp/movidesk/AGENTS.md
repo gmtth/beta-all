@@ -137,7 +137,7 @@ O histórico, os tickets reais usados, as regressões e as justificativas de cad
 
 ## Verificação mínima
 
-Use os comandos documentados no `README.md`. Para mudanças nas ferramentas MCP, a verificação padrão é:
+Use os comandos documentados no [README principal do monorepositório](../../README.md#desenvolvimento-local-e-verificações). Para mudanças nas ferramentas MCP, a verificação padrão é:
 
 ```text
 node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/rendered-html.test.mjs

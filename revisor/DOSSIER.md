@@ -1,6 +1,6 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-10-22. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
 ## Resumo e escopo
 
@@ -10,7 +10,17 @@ Atualizado em 2026-10-22. Este dossier registra as regras de contexto, evidênci
 - **Modo:** somente leitura no produto, dados, serviços e revisão de PRs alheias. Por decisão explícita de 2026-11-27, este agente é o único autorizado a mesclar PRs e publicar o Site MCP em Produção, sempre depois de revisar a mudança antes do merge e revalidar o SHA aprovado antes do deploy. O usuário também autorizou manter este dossier, suas instruções e a referência no `AGENTS.md` mestre; essa manutenção documental não autoriza deploy automático.
 - **Princípio:** ausência de achado no escopo verificado não é garantia de ausência total de regressão.
 
-## Estado atual
+## Estado observado em 2026-12-01
+
+| Item | Estado observado | Evidência/limite |
+|---|---|---|
+| Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
+| `main` | `117c1d0a39c3d3d3f9f03a92a33f88cb46288584` | PR #67 mesclada por squash; comparação GitHub confirmou `main` idêntica a esse SHA. |
+| PRs abertas | Nenhuma | Busca atual em `gmtth/beta-all`, feita após a integração da #67. |
+| PR #67 | Mesclada; revisão final no head `c734b46b296e0633f5b03f36f5e3b28e8e7ba2b0` | Merge `117c1d0…`; build e publicação de Produção v118 confirmados abaixo. |
+| Cobertura histórica | Não recontada nesta atualização | Esta entrada acrescenta a revisão da #67; o snapshot de 2026-10-22 abaixo permanece histórico e não representa a cobertura remota atual. |
+
+## Snapshot histórico (2026-10-22)
 
 Snapshot remoto consultado em 2026-10-22:
 
@@ -247,3 +257,17 @@ A evidência exclusiva foi preservada seletivamente nos dossiers atuais e no art
 ## Autoridade de integração e Produção (2026-11-27)
 
 Por decisão explícita do usuário, este agente é o único autorizado a mesclar PRs do repositório e publicar o Site MCP em Produção. A autorização só se exerce após pedido explícito de merge e revisão independente satisfatória; um pedido de push não é gatilho. Após integrar, confirmar SHA em `main`, validar o estado integrado e publicar exatamente esse SHA em Produção, com smoke e registro da evidência. Implementadores mantêm a responsabilidade de publicar Homologação. Esta decisão atualiza a regra anterior de modo somente leitura: revisão de código continua somente leitura; merge e publicação em Produção são as únicas exceções operacionais, delimitadas no [`AGENTS.md`](AGENTS.md). Nenhum merge/deploy foi executado nesta atualização documental.
+
+## 2026-12-01 — Revisão, integração e publicação da PR #67
+
+A PR [#67 — tornar Homologação o alvo explícito](https://github.com/gmtth/beta-all/pull/67) foi revisada após a correção e integrada por squash. A revisão final cobriu o head `c734b46b296e0633f5b03f36f5e3b28e8e7ba2b0` contra a `main` em `c80952c8a78dc9fb7e98be554206f85041751dd2`; a comparação mostrava 8 commits à frente e nenhum atrás. Não havia reviews ou threads pendentes nem status checks/workflows configurados.
+
+**Achado corrigido antes do merge:** `scripts/sync-sites-checkout.mjs` chamava `realpathSync` sem importá-la. A falha fazia a sincronização válida de ambos os alvos terminar com `realpathSync is not defined`. Depois de acrescentar o import, os testes revelaram duas expectativas antigas (`Simulação:`) incompatíveis com a saída atual que informa alvo e URL; elas foram ajustadas para conferir as origens canônicas de Homologação e Produção.
+
+**Verificações:** `node --check scripts/sync-sites-checkout.mjs`, `node --check scripts/run-sites-workflow.mjs`, `node --check scripts/sites-environments.mjs`, `git diff --check` e `node --test scripts/tests/sites-sync.test.mjs scripts/tests/windows-env.test.mjs` passaram; suíte de scripts 6/6. O build Vinext do checkout Sites também concluiu.
+
+**Integração e Produção:** merge por squash em `main`, SHA `117c1d0a39c3d3d3f9f03a92a33f88cb46288584`. O Site `appgprj_6a7e4b46e0488191bf0e58066ab738d6` permaneceu ativo e público em `https://beta-mcp.thngrns.chatgpt.site`. Após sincronizar a árvore integrada, o helper Sites criou o commit-fonte `8aaa88473f853848496a2e321d306b3c74a12e8a`; a versão 118 (`appgprj_6a7e4b46e0488191bf0e58066ab738d6~appgver_8444725e25708191b81b29ced89dca88`) foi publicada no deployment `appgdep_6b0f1299741c819185feb74b31e2c855`, com status `succeeded`.
+
+**Smokes pós-deploy:** `/`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration` e `/.well-known/oauth-protected-resource` retornaram HTTP 200. `POST /mcp/` sem bearer retornou HTTP 401 e um challenge `WWW-Authenticate` com `resource_metadata` apontando para o protected-resource do mesmo host. Nenhuma chamada autenticada a ferramenta foi feita.
+
+**Limite de segurança observado no build:** `npm audit --omit=dev` contou 11 advisories no grafo instalado (2 críticos, 5 altos, 4 moderados), incluindo `cross-spawn` e `proxy-addr` transitivos. O PR não altera dependências. Não encontrei imports desses módulos em `app/` ou `worker/`, nem correspondências pelos nomes nos diretórios `dist/` e `.openai/`; isso limita, mas não substitui, uma auditoria de dependências dedicada. As advisories registram condições específicas de execução em Windows com argumentos não confiáveis (`cross-spawn`) e de configuração incorreta de trust subnet (`proxy-addr`): [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m), [GHSA-jqcg-44mw-7w3h](https://github.com/advisories/GHSA-jqcg-44mw-7w3h). A árvore de dependências não foi corrigida nesta PR.

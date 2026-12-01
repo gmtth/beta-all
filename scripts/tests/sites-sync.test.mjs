@@ -34,7 +34,7 @@ test("Sites sync accepts the explicitly selected homolog project", () => {
   withCheckout(homologId, (checkout) => {
     const result = sync(checkout, "--target", "homolog", "--dry-run");
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Simulação:/);
+    assert.match(result.stdout, /Simulação para homolog \(https:\/\/beta-mcp-homolog\.thngrns\.chatgpt\.site\):/);
   });
 });
 
@@ -42,7 +42,7 @@ test("Sites sync keeps production as the default target", () => {
   withCheckout(productionId, (checkout) => {
     const result = sync(checkout, "--dry-run");
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Simulação:/);
+    assert.match(result.stdout, /Simulação para production \(https:\/\/beta-mcp\.thngrns\.chatgpt\.site\):/);
   });
 });
 

@@ -2187,7 +2187,7 @@ Atualização da decisão de ambientes: somente o agente Revisor pode mesclar PR
 
 ### Correção do advisory crítico de React Server Components (2026-12-01)
 
-Na PR #69, `react-server-dom-webpack` foi atualizado de `19.2.6` para `19.2.9`, versão corrigida para o RCE crítico em React Server Components e o DoS em Server Functions. Como a versão `19.2.9` declara `react` e `react-dom` `^19.2.9` como peer dependencies, ambos também foram alinhados de `19.2.6` para `19.2.9`; nenhum outro pacote foi atualizado. `npm audit` no pacote MCP confirmou zero advisories críticos; permanecem 31 grupos de severidade alta, moderada ou baixa no grafo completo de desenvolvimento, fora do escopo desta correção. `git diff --check` passou. Build e testes não foram executados nesta etapa; merge e publicação não ocorreram.
+Na PR #69, `react-server-dom-webpack` foi atualizado de `19.2.6` para `19.2.9`, versão corrigida para o RCE crítico em React Server Components e o DoS em Server Functions. Como a versão `19.2.9` declara `react` e `react-dom` `^19.2.9` como peer dependencies, ambos também foram alinhados de `19.2.6` para `19.2.9`; nenhum outro pacote foi atualizado. `npm audit` no pacote MCP confirmou zero advisories críticos; permanecem 31 grupos de severidade alta, moderada ou baixa no grafo completo de desenvolvimento, fora do escopo desta correção. Após a atualização, `npm test` passou com build Vinext e 19/19 testes de renderização; a suíte MCP passou 152/152; `npm run validate:semantic-catalog` passou (13 categorias); `git diff --check` passou. Merge e publicação não ocorreram.
 
 ### Sincronização segura e URLs específicas por ambiente (2026-12-01)
 

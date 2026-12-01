@@ -15,10 +15,12 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef` | PR #69 mesclada por squash; consultado em GitHub após o merge. |
-| PRs abertas | #70, #71 e #72 | Consulta atual a `GET /repos/gmtth/beta-all/pulls?state=open`; não são parte da revisão da #69. |
+| `main` | `a9142ca34568a2596ae808cf2ec9c4e517273a14` | PR #71 mesclada por squash após reconciliar a branch com o `main` atualizado. |
+| PRs abertas | #72 | Consulta atual a `GET /repos/gmtth/beta-all/pulls?state=open`; #70 e #71 estão merged. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
-| Cobertura histórica | Não recontada nesta atualização | Esta entrada acrescenta a revisão da #69; o snapshot de 2026-10-22 abaixo permanece histórico e não representa a cobertura remota atual. |
+| PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
+| PR #71 | Mesclada; branch reconciliada `45460aa5bf176fa2c16ea6620f1b66c01df846b2` | Merge por squash `a9142ca34568a2596ae808cf2ec9c4e517273a14`; somente `AGENTS.md` e `DOSSIER.md` raiz, sem código/runtime. |
+| Cobertura histórica | Não recontada nesta atualização | Esta entrada acrescenta a revisão das #70 e #71; os snapshots mais antigos abaixo não representam a cobertura remota atual. |
 
 ## Snapshot histórico (2026-10-22)
 
@@ -52,6 +54,7 @@ Os pareceres são snapshots de revisão, não reviews formais submetidos ao GitH
 - A comunicação com o usuário deve ser em português natural, próxima e profissional; apresentar primeiro a conclusão, depois evidência e recomendação; preferir tabelas comparativas e links diretos. Em revisões, separar a decisão executiva, cada PR, achados, validações e limites sem esconder que testes/deploys foram apenas reportados ou não foram feitos nesta sessão.
 - Sempre distinguir código merged, migration aplicada, Sites implantado, teste local e smoke autenticado. Uma dessas etapas não comprova as demais.
 - Consultas GitHub e dados de produção são temporais; nova resposta de status exige consulta nova.
+- Regra do usuário registrada em 2026-12-01: mudanças concorrentes em dossiers devem ser reconciliadas sem perda, preservando todo conteúdo não conflitante; quando alterarem o mesmo fato, comparar evidências e produzir a versão mais útil sem apagar histórico verdadeiro. O procedimento obrigatório está em [`AGENTS.md`](AGENTS.md#estrutura-e-atualização-do-dossier).
 
 ## Mapa dos componentes de revisão
 
@@ -310,3 +313,11 @@ Os advisories de SDK/Zod incluem caminhos diretamente usados pelo runtime, entã
 A PR [#68 — consolidar o README e documentar o fluxo Sites](https://github.com/gmtth/beta-all/pull/68) foi revisada após a correção de uma gravação truncada e normalização dos fins de linha. Revisão final contra `main` em `8cbecf3a873c228feeaaa4111cc766f5a1c80790`, head aprovado `a8304175cb15f6c706e5f907db6f5986fe3c6b1f`. O escopo contém apenas documentação: README raiz, dossiers e referências MCP/Sites, e remoção do README duplicado de `mcp/movidesk/`. Comparei os documentos longos com a base após normalizar finais de linha: as instruções MCP preservavam o conteúdo, com uma troca de link; o dossier MCP preservava o histórico, com atualização do estado/link e registro de verificação Sites. O diff final normalizado ficou restrito às alterações pretendidas, sem remoções materiais fora da consolidação.
 
 A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeable=true`. O status combinado não tinha checks configurados, não havia reviews nem threads pendentes. Para esta mudança documental, conferi o diff completo, conteúdo consolidado, referências relativas e estado dos Sites; `git diff --check` passou na preparação da PR. Não executei testes de aplicação, pois nenhum código foi alterado. A PR foi integrada por squash em `main` no commit `1ec1f55cb3f71f59f5c283ccfba08498fbf526ee`; a comparação posterior confirmou o commit como head de `main`. Nenhuma configuração ou publicação Sites foi alterada nesta revisão.
+
+## 2026-12-01 — Revisão e integração das PRs #70 e #71
+
+**PR #70 — registro da revisão da #68:** somente documentação em `revisor/DOSSIER.md`. A branch original tinha base antiga (`1ec1f55…`) e divergira da `main` após #69/#73; como o mesmo dossier já continha atualizações posteriores, não integrei a cópia antiga. Reapliquei apenas o registro histórico da #68 sobre o dossier corrente, preservando integralmente as seções e evidências já existentes. Comparei a árvore reconciliada com a `main`: a diferença final ficou limitada ao registro da #68 e à normalização do fim de arquivo. A branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` ficou limpa/mergeable e a PR foi integrada por squash em `f97dd83f3094a314ecd633725f174aaa9559a55a`.
+
+**PR #71 — coordenação com subagentes:** somente `AGENTS.md` e `DOSSIER.md` raiz; não muda runtime ou comportamento de produto. A orientação limita delegação a frentes com ganho material, exige briefing, respeito às autoridades do agente coordenador, isolamento de escrita e revisão integrada pelo agente responsável. Verifiquei que, ao remover somente o novo bloco do `AGENTS.md` e a nova referência do `DOSSIER.md`, ambos os arquivos da branch correspondiam exatamente à `main` anterior à PR #71; portanto, a reconciliação preservou o conteúdo completo atual e acrescentou somente as mudanças revisadas. A branch reconciliada `45460aa5bf176fa2c16ea6620f1b66c01df846b2` ficou `ahead` da base, sem commits atrás; a PR foi integrada por squash em `a9142ca34568a2596ae808cf2ec9c4e517273a14`.
+
+**Verificações e limites:** ambas as PRs não tinham reviews, comentários ou threads pendentes; nenhum check-run/status check estava configurado. Os diffs finais ficaram em documentação, sem alteração de código que justificasse suíte de runtime ou publicação Sites. A busca atual encontrou apenas a PR #72 aberta, fora deste escopo. Nenhum deploy foi necessário ou executado para as #70/#71.

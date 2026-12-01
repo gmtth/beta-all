@@ -57,12 +57,35 @@ Mantenha a barra final em `/mcp/`. O servidor não altera tickets, status, respo
 - Ausência de correspondência retorna lista vazia. Falhas de autenticação, validação e indisponibilidade são diferenciadas.
 - `config/movidesk_semantic_models.yaml` define normalização, aliases, exclusões, desambiguações, pesos e regras de segurança. O snapshot JSON é carregado pelo runtime.
 
-## Configuração da base de conhecimento
+## Variáveis para uma nova publicação no Sites
 
-- `SUPABASE_URL`: URL do projeto Supabase.
-- `SUPABASE_SECRET_KEY`: segredo server-side do Supabase. Nunca o exponha ao cliente, no Git ou em logs. A chave secreta pode ignorar RLS; o backend valida o scope OAuth e a conta ativa antes da consulta. Restrinja os privilégios da chave/tabela ao mínimo necessário.
+Produção (`Beta MCP`) e Homologação (`Beta MCP Homolog`) têm runtimes independentes. Configure cada projeto Sites separadamente; variáveis, segredos, binding D1, usuários e tokens OAuth não são copiados entre eles. Os valores ficam nas configurações de ambiente do Sites, nunca no Git, em `.openai/hosting.json`, no bundle do navegador ou em logs. Marque como segredo os valores sensíveis.
 
-Verificação de produção em 2026-11-18: o inventário do Site `Beta MCP` lista `SUPABASE_URL` e `SUPABASE_SECRET_KEY`; a chave é segredo e seu valor é mascarado. Uma chamada autenticada `knowledge_list_sources` retornou as três fontes cadastradas (Movidesk, ClickUp e Documentos administrativos). Isso confirma a leitura do catálogo por essa ferramenta neste momento; não valida a busca de conteúdo nem operações de escrita. Nunca exponha nem registre o valor da chave.
+| Nome | Tipo no Sites | Quando configurar | Origem/uso |
+|---|---|---|---|
+| `MOVIDESK_TOKEN` | Segredo | Obrigatório para as ferramentas que consultam Movidesk. | Token de API do ambiente Movidesk que o Site deve consultar. |
+| `OAUTH_MASTER_EMAILS` | Segredo | Obrigatório ao inicializar um D1 novo para criar o primeiro acesso master. | Um ou mais e-mails autorizados, separados por vírgula. O runtime insere esses masters no D1 quando inicializa o schema. Depois do bootstrap, gerencie usuários pelo painel; remover um endereço da variável não desativa uma conta já criada. |
+| `SUPABASE_URL` | Variável de ambiente | Necessária para as ferramentas de conhecimento/feedback que usam Supabase. | URL do projeto Supabase correspondente ao ambiente. |
+| `SUPABASE_SECRET_KEY` | Segredo | Necessária junto com `SUPABASE_URL` para as ferramentas de conhecimento/feedback. | Chave secreta server-side do mesmo projeto Supabase. Pode ignorar RLS: mantenha privilégios mínimos e nunca a exponha ao cliente, Git ou logs. |
+| `OAUTH_GPT_ACTION_CLIENT_SECRET` | Segredo | Somente se a GPT Action for usada. | Gere um segredo para essa integração e informe exatamente o mesmo valor no campo Client Secret da configuração OAuth da GPT Action. Não é usado pelo cliente MCP. |
+
+Há configurações opcionais para casos específicos:
+
+- `OAUTH_MCP_REDIRECT_URIS` e `OAUTH_GPT_ACTION_REDIRECT_URIS`: listas separadas por vírgula para restringir callbacks OAuth a URIs exatos. Deixe ausentes se não precisar dessa restrição adicional. Para GPT Action, use o callback fornecido pelo editor do ChatGPT; não invente nem reutilize o callback MCP.
+- `FEEDBACK_CAPTURE_ENABLED`: deixe ausente ou como `false` por padrão. Somente configure como `true` quando a captura de feedback estiver aprovada e pronta para aquele ambiente.
+- `MCP_V2_SPIKE_ENABLED`: somente para testes explícitos de compatibilidade do endpoint experimental `/mcp-v2-spike`; deixe ausente ou como `false` no uso normal.
+
+O binding D1 `DB` não é variável de ambiente: ele precisa existir no projeto Sites conforme `mcp/movidesk/.openai/hosting.json`. Em um Site novo, use um D1 próprio; contas, permissões e tokens OAuth não migram junto com as variáveis.
+
+### Checklist antes de publicar
+
+1. Confirme se o alvo é Produção ou Homologação e confira o `project_id` em `.openai/hosting.json`; não substitua o identificador de um ambiente pelo do outro.
+2. Configure no runtime do projeto Sites as variáveis e segredos necessários acima. Preencha cada variável com o valor da fonte correspondente; não copie segredos entre ambientes.
+3. Para um D1 novo, inclua `OAUTH_MASTER_EMAILS` antes da primeira inicialização e confirme o binding `DB`. Cadastre depois os demais usuários e scopes pelo painel.
+4. Salve e implante uma versão após alterar variáveis de ambiente para que a nova revisão entre em vigor. Para alteração de código, siga o [fluxo de publicação do monorepo](../../docs/components/sites.md), sincronizando o commit integrado à `main`.
+5. Após o deploy, verifique o status e a URL do Sites, OAuth e as ferramentas habilitadas no ambiente. Uma variável aparecer no inventário não prova que seu valor seja válido; não leia nem registre valores secretos em verificações.
+
+Verificação de Produção em 2026-11-18: o inventário do Site `Beta MCP` listou `SUPABASE_URL` e `SUPABASE_SECRET_KEY`; o valor da chave secreta ficou mascarado. Uma chamada autenticada `knowledge_list_sources` retornou as três fontes cadastradas (Movidesk, ClickUp e Documentos administrativos). Isso confirma a leitura do catálogo por essa ferramenta naquele momento; não valida a busca de conteúdo nem operações de escrita.
 
 ## Desenvolvimento local
 
@@ -96,3 +119,4 @@ Alterações no catálogo devem atualizar o YAML e o snapshot JSON correspondent
 - Phase 3C: explicabilidade, evidências rastreáveis, tendências e qualidade da amostra.
 
 As ferramentas analíticas são determinísticas e conservadoras: fatos explícitos têm prioridade, textos administrativos são filtrados e nenhuma causa raiz é inventada.
+

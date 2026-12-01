@@ -1,6 +1,6 @@
 # Homologação do MCP Movidesk
 
-Este diretório guarda a identidade do Site separado de homologação. O runtime fonte continua canônico em `mcp/movidesk/`; sincronize-o explicitamente com `npm run sites:sync -- <checkout> --target homolog`.
+Este diretório guarda a identidade do Site separado de homologação. O runtime fonte continua canônico em `mcp/movidesk/`; sincronize-o com o comando de destino fixo `npm run sites:sync:homolog -- <checkout>`. Para abrir o workflow do Sites, use `npm run sites:workflow:homolog -- --helper <caminho-absoluto-site-workflow.mjs> --project-id <id-homolog>`; o wrapper valida o ID contra este manifesto.
 
 O binding `DB` pertence ao Site de homologação e deve permanecer independente da base D1 de Produção. Nunca copiar ou trocar o `project_id` de produção. Segredos de Movidesk e Supabase não são herdados do Sites de Produção: configurá-los no ambiente de homologação por procedimento próprio, sem gravá-los no Git. Se um segredo de integração não estiver configurado, a capacidade correspondente não estará pronta para smoke funcional.
 

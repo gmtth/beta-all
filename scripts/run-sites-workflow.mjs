@@ -10,6 +10,10 @@ import { fileURLToPath } from "node:url";
 import { prependWindowsPath } from "./windows-env.mjs";
 
 const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const siteManifests = {
+  production: path.join(monorepoRoot, "mcp", "movidesk", ".openai", "hosting.json"),
+  homolog: path.join(monorepoRoot, "mcp", "movidesk-environments", "homolog", ".openai", "hosting.json"),
+};
 
 function usage() {
   process.stdout.write(
@@ -19,7 +23,8 @@ function usage() {
       "No Windows, usa npm.cmd sem o quoting incompatível do helper e prioriza o tar nativo.",
       "",
       "Uso:",
-      "  npm run sites:workflow -- --helper <caminho-absoluto-site-workflow.mjs> --project-id <id>",
+      "  npm run sites:workflow:homolog -- --helper <caminho-absoluto-site-workflow.mjs> --project-id <id>",
+      "  npm run sites:workflow -- --target production --helper <caminho-absoluto-site-workflow.mjs> --project-id <id>",
       "",
       "Envie um único objeto JSON pelo stdin. Credenciais nunca devem ir em argumentos, arquivos ou logs.",
       "Workspaces com checkout são preservados; workspaces vazios são removidos.",
@@ -32,23 +37,31 @@ function parseArgs(args) {
   const values = new Map();
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index];
-    if (!["--helper", "--project-id"].includes(flag) || values.has(flag) || !args[index + 1]) {
-      throw new Error("Use --helper e --project-id, cada um uma vez.");
+    if (!["--helper", "--project-id", "--target"].includes(flag) || values.has(flag) || !args[index + 1]) {
+      throw new Error("Use --target, --helper e --project-id, cada um uma vez.");
     }
     values.set(flag, args[++index]);
   }
 
   const helper = values.get("--helper");
   const projectId = values.get("--project-id");
-  if (!helper || !path.isAbsolute(helper) || !projectId || !/^[A-Za-z0-9_-]+$/.test(projectId)) {
-    throw new Error("Informe o caminho absoluto do helper oficial e o project_id exato do Site.");
+  const target = values.get("--target");
+  if (!helper || !path.isAbsolute(helper) || !projectId || !/^[A-Za-z0-9_-]+$/.test(projectId) || !Object.hasOwn(siteManifests, target)) {
+    throw new Error("Informe --target production|homolog, o caminho absoluto do helper oficial e o project_id exato do Site.");
+  }
+
+  let expectedProjectId;
+  try { expectedProjectId = JSON.parse(readFileSync(siteManifests[target], "utf8")).project_id; }
+  catch { throw new Error(`O manifesto do destino ${target} está ausente ou inválido.`); }
+  if (!expectedProjectId || projectId !== expectedProjectId) {
+    throw new Error(`O project_id não corresponde ao manifesto do destino ${target}.`);
   }
 
   const helperPath = realpathSync(helper);
   if (path.basename(helperPath) !== "site-workflow.mjs" || !statSync(helperPath).isFile()) {
     throw new Error("O helper precisa apontar para um arquivo site-workflow.mjs existente.");
   }
-  return { helperPath, projectId };
+  return { helperPath, projectId, target };
 }
 
 function readInput() {
@@ -69,7 +82,7 @@ function readInput() {
       } else if (value.length > 65536) {
         finish(new Error("O JSON do workflow excede o limite permitido."));
       } else if (value.includes("\n") || value.includes("\r")) {
-        finish();
+        try { JSON.parse(value.trim()); finish(); } catch { /* O JSON pode estar formatado em várias linhas. */ }
       }
     };
     const onEnd = () => finish();

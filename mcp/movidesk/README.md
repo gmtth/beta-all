@@ -81,11 +81,11 @@ node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.
 O GitHub (`beta-all`) e o repositório-fonte gerenciado pelo Sites são separados. Depois de abrir um checkout limpo com o helper oficial do Sites, volte à raiz do monorepo e rode:
 
 ```bash
-npm run sites:sync -- "<checkout_path>" --dry-run
-npm run sites:sync -- "<checkout_path>"
+npm run sites:sync:homolog -- "<checkout_path>" --dry-run
+npm run sites:sync:homolog -- "<checkout_path>"
 ```
 
-O sincronizador valida se o checkout Git pertence ao mesmo projeto Sites, sincroniza somente os caminhos de runtime/build e remove obsoletos dentro deles. Preserva `.openai/hosting.json`, Git, arquivos locais ignorados/não rastreados e documentos, testes e históricos existentes no checkout. Depois, o helper oficial executa o build, faz commit/push e empacota; a versão ainda precisa ser salva e implantada pelas ferramentas Sites. O sincronizador não lê nem armazena tokens.
+O sincronizador valida se o checkout Git pertence ao projeto de Homologação, sincroniza somente os caminhos de runtime/build e remove obsoletos dentro deles. O alias mantém o destino fixo em Homologação. Preserva `.openai/hosting.json`, Git, arquivos locais ignorados/não rastreados e documentos, testes e históricos existentes no checkout; bloqueia symlinks, `.env` rastreados e colisões com arquivos locais. Depois, o helper oficial executa o build, faz commit/push e empacota; a versão ainda precisa ser salva e implantada pelas ferramentas Sites. O sincronizador não lê nem armazena tokens. O comando genérico `sites:sync` mantém Produção como padrão por compatibilidade e é exclusivo do Revisor.
 
 Alterações no catálogo devem atualizar o YAML e o snapshot JSON correspondente, mantendo `schema_version` e `ruleset_version`. Toda regra nova deve ter caso positivo e, quando aplicável, caso negativo.
 

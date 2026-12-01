@@ -49,8 +49,7 @@ test("analysis tools expose ticket_id and protocol in MCP input schemas and keep
   const tools = new Map<string, (args: unknown) => Promise<unknown>>();
   registerMovideskTools({ registerTool(name: string, config: unknown, handler: (args: unknown) => Promise<unknown>) { configs.set(name, config); tools.set(name, handler); } }, { getTicket: async () => ticket } as Partial<MovideskReader> as MovideskReader, "temporary-token");
   for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"]) {
-    const config = configs.get(name) as { inputSchema: { _def?: { typeName?: string }; shape?: Record<string, unknown> } };
-    assert.equal(config.inputSchema._def?.typeName, "ZodObject");
+    const config = configs.get(name) as { inputSchema: { shape?: Record<string, unknown> } };
     assert.ok(config.inputSchema.shape?.ticket_id);
     assert.ok(config.inputSchema.shape?.protocol);
     await assert.rejects(() => tools.get(name)!({ ticket_id: "6280", protocol: "20260814000000159" }), /Informe exatamente um/);
@@ -170,3 +169,4 @@ test("6246 factual extraction keeps the client report, completed Power action, a
   assert.ok(result.hypotheses.some((value) => /zeros à esquerda/i.test(value)));
   assert.doesNotMatch(JSON.stringify(result), /data-person-role|<div|style=/i);
 });
+

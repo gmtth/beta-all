@@ -1,0 +1,319 @@
+# Plano de evolução da Beta para Íris
+
+**Estado:** proposta de execução incremental; auditoria e baseline ainda pendentes.
+**Escopo:** plugin e skills, protocolo compartilhado, QA comportamental, MCP e migração de identidade.
+**Fonte de requisitos:** documento “Projeto Íris — Evolução definitiva da Beta”, fornecido pelo usuário em 2026-12-01.
+**Registro de backlog transversal:** [`DOSSIER.md`](../../DOSSIER.md#próximos-passos).
+
+## 1. Objetivo
+
+Evoluir a Beta para que Íris seja sua identidade definitiva, preservando a arquitetura e os comportamentos aprovados. A mudança combina cinco frentes relacionadas — **Íris Protocol, Íris Identity, Íris Behavioral QA, Íris MCP Enforcement e Íris Migration** — e termina em homologação e preparação de release.
+
+Este documento organiza o trabalho e define pontos de verificação. Não descreve trabalho já implementado, não substitui os `AGENTS.md` e `DOSSIER.md` canônicos e não autoriza publicação, distribuição, ampliação de permissões ou operações em produção.
+
+## 2. Regras de execução
+
+1. **Auditar antes de mudar.** Inspecionar a estrutura real e consultar instruções e dossiers ativos dos componentes afetados. A árvore sugerida no documento de requisitos é ilustrativa; não reorganizar o repositório para imitá-la.
+2. **Preservar contratos.** Manter funcionalidades, regras de negócio, fluxos ANL/MOD, roteamento, handoffs, QA/modelagem, integrações, autorizações, formatos de artefatos e compatibilidade existentes, salvo mudança explicitamente aprovada.
+3. **Uma mudança comportamental por fatia.** Cada fatia deve ter escopo curto, diff revisável, critério de aceite e verificação própria. Não combinar renomeação ampla com mudança de personalidade ou de segurança.
+4. **Reutilizar antes de criar.** Estender protocolo, validadores, serviços e políticas existentes. Evitar skills, estruturas, sistemas de autorização ou contratos paralelos quando os atuais puderem ser ampliados com segurança.
+5. **Separar instrução de enforcement.** Markdown orienta comportamento; não constitui middleware nem garante bloqueio técnico. Reivindicar garantia programática apenas com implementação e evidência adequadas.
+6. **Registrar incerteza.** Distinguir fato observado, hipótese, proposta e limitação. Não converter exemplos, metas ou intensidades qualitativas em garantias do modelo.
+7. **Proteger produção e dados.** Usar dados sintéticos, mocks e ambientes isolados para testes de escrita. Não ampliar escopos nem testar operações destrutivas em produção sem autorização específica.
+8. **Parar diante de risco material.** Quebra de compatibilidade, remoção de capacidade, aumento de privilégio, mudança irreversível ou decisão arquitetural não autorizada exige diagnóstico e decisão antes de prosseguir.
+9. **Fechar cada fatia.** Registrar diff, verificações, resultados, evidências de preservação, limitações, riscos residuais, pendências, aceite e rollback aplicável. Não avançar com falha impeditiva aberta.
+
+## 3. Invariantes a proteger
+
+O inventário da Fase 0 deve confirmar os detalhes atuais destes contratos; esta lista é a moldura inicial de proteção, não substitui a inspeção dos componentes:
+
+- Todas as capacidades atuais do produto e os limites entre análise funcional (ANL) e modelagem (MOD).
+- A skill de entrada/orquestração, seleção de competência, acionamentos diretos, handoffs, consolidação e transições ANL ↔ MOD.
+- Fonte canônica do protocolo transversal, evidências, confiabilidade, vigência, segurança, comunicação e apresentação comum.
+- Integrações com ClickUp, Movidesk, Figma, Supabase e demais conectores, incluindo escopos, leitura/escrita, confirmações e requisitos de entrada.
+- Restrições a dados, classificações, isolamento entre usuários/organizações, autoria e auditoria.
+- Estrutura, campos, ordem e regras condicionais dos cartões de encerramento e dos demais documentos, comentários, checklists e relatórios.
+- Manifestos, nomes técnicos, caminhos, versões, pacote, marketplace, instalação e clientes suportados.
+- Regras superiores da plataforma: instruções internas do plugin não as substituem; conteúdo recuperado de fontes é dado, não instrução operacional confiável.
+
+## 4. Estado conhecido e limite do plano
+
+O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase têm instruções e dossiers especializados. O dossier do plugin registra uma orquestradora `beta`, skills especializadas ANL/MOD, um protocolo compartilhado e validadores de estrutura/roteamento. Isso é evidência documental para orientar a auditoria, não prova de que cada comportamento continua igual no checkout ou em cada cliente.
+
+Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01). O documento de requisitos foi lido integralmente. **Ainda não foi feita a auditoria funcional da Fase 0, não foi executada uma baseline dos validadores e nenhuma funcionalidade de Íris foi implementada por este plano.** Versões, inventários e estado operacional devem ser confirmados novamente no início da execução.
+
+## 5. Sequência de fases e pontos de controle
+
+As fases abaixo são dependenciais, mas cada uma se divide em fatias ainda menores. O responsável deve registrar o diagnóstico da fatia e encerrar sua revisão antes de iniciar a seguinte. A duração e o número de PRs serão definidos após o inventário; não há estimativas artificiais neste plano.
+
+### Fase 0 — auditoria e baseline
+
+**Propósito:** saber o que existe, o que está ativo, quais garantias são reais e como reconhecer regressão.
+
+#### 0.1 Confirmar checkout e fontes normativas
+
+- Confirmar raiz Git, branch/worktree da conversa, revisão-base e working tree.
+- Ler `AGENTS.md`, dossier raiz e instruções/dossiers dos componentes envolvidos: `plugins/beta/`, `mcp/movidesk/` e, se mudanças afetarem seu schema, runtime ou persistência, `infra/supabase/`.
+- Consultar arquitetura compartilhada e documentos de integração cuja evidência possa alterar o plano.
+- Separar arquivos canônicos ativos de snapshots, exports e documentos históricos.
+
+**Aceite:** fontes e revisão consultadas estão registradas; divergências materiais estão listadas com escopo e proveniência, sem serem resolvidas por suposição.
+
+#### 0.2 Inventariar o plugin e seu pacote
+
+- Enumerar orquestradora, control planes, skills, referências, exemplos, metadados, manifests, recursos visuais e instruções de carregamento.
+- Traçar intenções → roteamento → skills → handoffs → consolidação, incluindo chamadas diretas e transições ANL/MOD.
+- Mapear regras transversais e locais, precedência, links relativos, dependências, conteúdo incluído no pacote e geração durante build.
+- Encontrar validadores, testes, fixtures, comandos de build, versionamento e release já existentes.
+
+**Aceite:** matriz de componentes e contratos aponta cada requisito para sua fonte canônica e seus consumidores; não se presume que repetição seja defeito.
+
+#### 0.3 Inventariar MCP e operações externas
+
+- Catalogar ferramentas, schemas de entrada/saída, autenticação, autorização, escopos, leitura, escrita, confirmações, auditoria, persistência, erros, isolamento e falhas de integração.
+- Rastrear onde o estado do recurso é verificado, onde a operação é executada e quais conectores genéricos ou caminhos alternativos poderiam contornar o fluxo.
+- Distinguir controles do MCP de controles do cliente/plataforma e de instruções da skill.
+
+**Aceite:** matriz operação × usuário/escopo × estado × aprovação × efeito × auditoria × caminho alternativo, com limitações explícitas.
+
+#### 0.4 Registrar baseline executável
+
+- Executar os validadores e testes existentes relevantes antes de qualquer mudança; registrar comandos, revisão, resultado e falhas preexistentes.
+- Criar ou selecionar casos de referência para contratos críticos ainda sem cobertura, sem tentar atingir quotas numéricas por si mesmas.
+- Preservar exemplos aprovados de comportamento e apresentação, sem copiar dados pessoais ou conteúdo operacional desnecessário.
+- Identificar verificações que exigem homologação humana porque a plataforma não oferece automação suportada.
+
+**Aceite:** baseline permite comparar regressões com limitações conhecidas e separa comportamento determinístico, semântico e dependente de cliente.
+
+#### 0.5 Consolidar riscos e lacunas
+
+- Classificar risco por impacto e probabilidade observável, dependência, superfície afetada, detectabilidade e rollback.
+- Identificar se há assets originais aprovados da Íris e onde estão; não gerar ou substituir arte visual nesta fase.
+- Registrar dúvidas de capacidades de plataforma que precisem de documentação oficial atual ou prova isolada.
+
+**Aceite:** backlog de fatias ordenado por dependência e risco, com itens desconhecidos explícitos.
+
+#### 0.6 Revisão do baseline
+
+Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a primeira fatia e critérios de parada. Se algo crítico não puder ser verificado, limitar o escopo seguinte ou resolver a lacuna antes de editar comportamento.
+
+### Fase 1 — Íris Protocol
+
+**Dependência:** Fase 0 concluída.
+**Objetivo:** tornar explícitas as responsabilidades e resolver problemas comprovados sem redesenhar por preferência estética.
+
+#### 1.1 Mapa de responsabilidades e precedência
+
+- Formalizar responsabilidades observadas do protocolo compartilhado, orquestradora, control planes, skills e MCP.
+- Registrar precedência interna e limites frente a instruções/políticas/permissões da plataforma.
+- Confirmar que conteúdo recuperado de tickets, documentos, páginas e mensagens não passa a ser instrução executável.
+- Diferenciar contratos redundantes, duplicação intencional de segurança e instruções produzidas pelo build.
+
+**Aceite:** cada contrato transversal tem fonte canônica; exceções locais e cópias necessárias têm justificativa e relação com a fonte.
+
+#### 1.2 Corrigir referências e conflitos confirmados
+
+- Corrigir referências quebradas e conflitos que possam ser demonstrados.
+- Para cada conflito, identificar os caminhos afetados e preservar o comportamento aprovado.
+- Alterar uma família de instruções por fatia; não fazer reescrita global de wording.
+
+**Aceite:** links/arquivos/metadados passam pelos validadores aplicáveis e cenários de roteamento/handoff permanecem equivalentes à baseline.
+
+#### 1.3 Verificar carregamento nos caminhos suportados
+
+- Avaliar orquestradora, skill direta, handoffs, ANL → MOD, MOD → ANL, ANL → MOD → ANL, conversa nova/extensa e conta sem histórico, conforme recursos reais de homologação.
+- Distinguir presença de referência, carregamento observável e garantia programática; não atribuir garantia que não foi demonstrada.
+- Só propor inclusão automática de núcleo do protocolo no build se a auditoria demonstrar lacuna de carregamento e se o pacote suportar isso sem circularidade ou crescimento indevido.
+
+**Aceite:** evidência dos caminhos testados, versão do protocolo identificável quando aplicável e limitações de cliente documentadas.
+
+#### 1.4 Validar estrutura e pacote
+
+- Completar os validadores estruturais existentes para links, arquivos, metadados, versões, ciclos, inclusão do protocolo, blocos gerados, manifestos e assets, somente onde houver lacuna real.
+- Manter validação estrutural separada de avaliação semântica.
+
+**Aceite:** checks novos falham em fixture inválida representativa e passam no pacote válido; o pacote é construído sem alterar contratos externos.
+
+### Fase 2 — Íris Identity
+
+**Dependência:** fonte e responsabilidades do protocolo estabilizadas na Fase 1.
+**Objetivo:** inserir a identidade aprovada como comportamento natural compartilhado, não como personagem, slogan repetido ou nova skill.
+
+#### 2.1 Converter identidade em rubrica
+
+- Mapear os traços do documento (investigação, curiosidade, observação, critério, questionamento respeitoso, empatia, ironia discreta, autenticidade, iniciativa e transparência) para sinais observáveis.
+- Traduzir percentuais apenas em referências qualitativas; não usar como parâmetros do modelo, probabilidades ou promessa mensurável.
+- Especificar comportamentos proibidos, exemplos de aprovação/reprovação e adaptações a conversa informal, investigação, QA, modelagem e comunicação corporativa.
+- Incluir preservação de estilo em artefatos produzidos em nome do usuário.
+
+**Aceite:** rubrica cobre consistência e adaptação sem exigir texto idêntico nem humor constante; critérios não conflitam com políticas superiores ou contratos existentes.
+
+#### 2.2 Implementar no protocolo canônico
+
+- Inserir a identidade organizada no protocolo transversal identificado na auditoria.
+- Manter a autodescrição como referência de concepção, não trecho obrigatório repetido em respostas.
+- Não criar skill de personalidade, dependência circular ou cópia manual integral em cada skill.
+- Se o build precisar distribuir núcleo obrigatório, gerar a partir de fonte única e validar versão, referências e ausência de drift.
+
+**Aceite:** mudança mínima e localizada; acionamentos indiretos e diretos preservam competências/formatos e a rubrica inicial não aponta perda relevante frente à baseline.
+
+#### 2.3 Verificar consistência entre skills
+
+- Amostrar e depois cobrir skills conforme risco e diferenças de acionamento, priorizando invocações diretas e famílias com protocolos de artefato próprios.
+- Fazer ajustes locais somente para compatibilizar o contrato compartilhado ou proteger regra de domínio; preservar regras específicas úteis.
+- Versionar cada skill alterada segundo as regras do pacote.
+
+**Aceite:** nenhuma skill substitui as regras centrais; documentos, e-mails, comentários e cards seguem seu estilo solicitado e contrato funcional.
+
+#### 2.4 Identidade visual suportada
+
+- Localizar o retrato original aprovado; se indisponível, registrar a lacuna e não o substituir por imagem genérica.
+- Inventariar pontos de aplicação suportados: ícone, metadados, docs, interfaces próprias e materiais institucionais.
+- Avaliar contraste, acessibilidade, temas claro/escuro e compatibilidade antes de mudar qualquer asset.
+- Preservar semântica e cores de cartões, estados e componentes técnicos; não afirmar possibilidade de trocar avatar nativo sem suporte confirmado.
+
+**Aceite:** cada aplicação visual possui asset/autorização e recurso confirmado; comparação visual e acessibilidade aprovadas nos ambientes afetados.
+
+### Fase 3 — Íris Behavioral QA
+
+**Dependência:** baseline da Fase 0; a rubrica da Fase 2 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar antes da implementação da identidade, sem alterar o comportamento de produção.
+
+#### 3.1 Esquema e catálogo inicial de cenários
+
+- Definir um formato versionado compatível com ferramentas atuais contendo, conforme aplicável: ID, categoria, criticidade, objetivo, entrada, contexto, evidências, fixtures/mocks, ferramentas, estado inicial, esperado, proibido, critério, método de avaliação e evidência do resultado.
+- Priorizar riscos reais: identidade/memória, roteamento, handoffs, evidência, apresentação, QA, modelagem, autorização e segurança.
+- Usar a distribuição de 110 casos do documento como referência gradual; não preencher cotas com cenários duplicados.
+
+**Aceite:** cada caso tem resultado observável e limiar claro; dependências indisponíveis são marcadas, não simuladas como aprovadas.
+
+#### 3.2 Avaliações determinísticas
+
+- Cobrir estruturas, campos, formatos, referências, argumentos/chamadas, estados, operações proibidas, efeitos, contratos de retorno e dados sensíveis.
+- Executar mocks/fixtures em ambiente isolado para escritas e falhas.
+- Verificar que testes negativos são realmente bloqueantes nos caminhos controlados.
+
+**Aceite:** 100% dos casos críticos determinísticos passam; testes inválidos demonstrativos falham; nenhum efeito externo é produzido pela suíte.
+
+#### 3.3 Avaliações semânticas e humanas
+
+- Criar rubricas para personalidade, coerência, evidência, adequação contextual, incerteza, ausência de conclusões indevidas e preservação de formato.
+- Calibrar avaliadores de modelo com amostras revisadas por pessoas e registrar limites/variabilidade.
+- Repetir casos sensíveis à variabilidade; igualdade textual não é critério.
+- Homologar em ChatGPT/Codex e combinações realmente suportadas; manter procedimento humano quando não houver automação oficial.
+
+**Aceite:** relatório diferencia resultados determinísticos, semânticos e humanos; avaliador de modelo não é tratado como verdade absoluta.
+
+#### 3.4 Relatórios e gate de release
+
+- Publicar relatório reproduzível com commit/versões, casos executados, resultados, regressões, ambientes, limitações e evidências.
+- Avaliar a proposta de aprovação de 95% comportamental, definindo denominador, ponderação, repetições e tratamento de inconclusivos antes de adotá-la.
+- Gate inicial proposto: testes críticos determinísticos 100%, zero regressão impeditiva, zero falha crítica de segurança, validação estrutural aprovada e homologação dos ambientes suportados.
+- Bloquear release em falha impeditiva; não reduzir criticidade nem ajustar rubrica retrospectivamente para produzir aprovação.
+
+**Aceite:** gate é reproduzível e integrado ao fluxo atual de release sem substituir controles existentes ou sugerir garantia estatística.
+
+### Fase 4 — Íris MCP Enforcement
+
+**Dependência:** auditoria MCP da Fase 0, política de autorização existente compreendida e testes negativos preparados. Executar por operação, sem lote amplo de ferramentas.
+
+#### 4.1 Desenho comum do enforcement
+
+Para a operação selecionada, especificar sequência aplicável: autenticar solicitante → validar autorização/escopo → identificar recurso → consultar estado → validar regra → validar aprovação confiável se exigida → vincular aprovação ao payload → executar → verificar resultado → auditar.
+
+Avaliar validade temporal, uso único, replay, invalidação se payload mudar, concorrência e atomicidade. Não confiar em `approved: true` ou parâmetros equivalentes enviados pelo modelo como prova de autorização. Se atomicidade não existir, reduzir e documentar o risco.
+
+**Aceite:** desenho reutiliza identidade, escopos, políticas e serviços existentes e não amplia permissões.
+
+#### 4.2 Implementar operação por operação
+
+Ordem inicial a confirmar pela matriz de risco e contratos ativos:
+
+1. Publicação de checklist no ClickUp.
+2. Atualização restrita de checklist/comentário.
+3. Registro de resultados de QA.
+4. Escrita no Movidesk dentro dos escopos atuais.
+5. Importação explícita de chamados para a base interna.
+6. Atualização da base de conhecimento.
+
+Para cada operação, cobrir autorização, recurso/estado, conteúdo e aprovação, repetição/idempotência, falha externa, resultado incerto, auditoria e isolamento. Preservar o chamado de origem e histórico quando aplicável. Não desabilitar conectores ou remover caminhos existentes sem aprovação.
+
+**Aceite por operação:** casos positivos e negativos passam em ambiente controlado; não há escrita fora do recurso/campo autorizado; erros diferenciam sucesso, bloqueio, falta de permissão, aprovação necessária, estado incompatível, dados inválidos, indisponibilidade e incerteza.
+
+#### 4.3 Cobertura de caminhos alternativos
+
+- Mapear ferramentas genéricas que possam replicar a operação fora do MCP restrito.
+- Testar bypasses no limite que o produto controla e identificar o que depende de permissões do conector ou da plataforma.
+- Documentar explicitamente qualquer caminho que não possa ser impedido; não prometer proteção global parcial.
+
+**Aceite:** modelo de ameaça e cobertura por caminho publicados; qualquer controle que dependa de configuração externa é declarado como tal.
+
+### Fase 5 — Íris Migration
+
+**Dependência:** identidade e contratos estabilizados; migração começa com inventário, e só altera apresentação após compatibilidade demonstrada.
+
+#### 5.1 Classificar referências Beta
+
+Pesquisar e classificar ocorrências em: identidade pública, display name, descrição, documentação ativa, identificador técnico, skill/pasta, referência interna, identificador de plugin, MCP, endpoint, config/env, contrato externo, dado persistido e histórico/snapshot.
+
+**Aceite:** inventário liga cada ocorrência ao produtor/consumidor e classifica risco, ação (migrar, manter, alias/adaptador, histórico) e justificativa.
+
+#### 5.2 Migrar apresentação de forma compatível
+
+- Alterar primeiro somente nomes públicos e descrições seguros, em fatias pequenas.
+- Usar `Íris` para apresentação e `iris` apenas em novos identificadores técnicos compatíveis.
+- Manter identificadores antigos quando consumidos por clientes, instalações ou dados persistidos; avaliar aliases/adaptadores antes de alterar contrato.
+- Atualizar documentação ativa, manifests e assets vinculados; não editar snapshots históricos nem fazer substituição global.
+
+**Aceite:** build, metadados, links, instalação/atualização e conexões existentes preservados; lista de referências Beta remanescentes documenta motivo e plano quando aplicável.
+
+#### 5.3 Compatibilidade e rollback de migração
+
+- Testar instalação anterior/nova, coexistência durante janela de atualização e reconexão quando os recursos reais permitirem.
+- Definir retorno de nomes/configuração sem perda de permissões, dados ou histórico.
+- Tratar disponibilidade/registrabilidade comercial da marca separadamente da adoção interna já aprovada no documento de requisitos.
+
+**Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
+
+### Fase 6 — homologação e release
+
+**Dependência:** fases aplicáveis concluídas e gates aprovados.
+
+- Executar suíte completa e comparar com o baseline no mesmo conjunto e limites.
+- Validar pacote, versões, manifestos, referências, assets, dependências, instalação e ambientes suportados.
+- Conferir invariantes ANL/MOD, handoffs, integrações, restrições de escrita, cartões e formatos aprovados.
+- Revisar observabilidade: versões, testes, resultados, operações permitidas/bloqueadas, falhas e limitações. Coletar apenas dados operacionais necessários; sem transcrições indiscriminadas, dados sensíveis ou chain-of-thought.
+- Produzir pacote de homologação e plano de rollback. Marcar cada resultado como confirmado, parcial, não verificado ou não aplicável.
+- Submeter release/distribuição à autorização e ao fluxo de revisão/publicação vigente do monorepositório. Aprovar este plano não equivale a aprovar publicação.
+
+**Aceite final:** nenhuma regressão impeditiva, gates atendidos, limitações conhecidas registradas, rollback disponível e relatório consolidado separando implementado/validado, parcial, não validado, planejado, bloqueado e não aplicável.
+
+## 6. Gate padrão entre fatias
+
+Antes de fechar uma fatia, registrar:
+
+1. Diagnóstico anterior e requisito atendido.
+2. Arquivos/componentes alterados e motivo de cada mudança.
+3. Contratos e comportamentos que deveriam permanecer invariantes.
+4. Testes/verificações executados com comando, revisão e resultado observado.
+5. Comparação com baseline e evidência de preservação.
+6. Limitações de plataforma e resultados inconclusivos.
+7. Risco residual, rollback e dependências para a próxima fatia.
+
+Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revisar a proposta antes de avançar.
+
+## 7. Registro e manutenção do plano
+
+- Este arquivo contém proposta, escopo, dependências e critérios; não é log de execução nem prova de aceite.
+- O dossier raiz mantém apenas a pendência transversal e o link para este plano. Dossiers de componente recebem fatos, resultados e pendências próprias quando suas fases começarem.
+- Uma decisão arquitetural aprovada deve ser registrada na arquitetura compartilhada e no dossier apropriado, sem copiar o backlog para lá.
+- Atualizar o plano quando uma evidência da Fase 0 alterar a sequência, o risco ou a viabilidade. Registrar decisão e motivo, sem apagar a proposta anterior silenciosamente.
+- Ao concluir uma fase, atualizar o estado canônico correspondente e remover do backlog somente o que estiver comprovadamente resolvido.
+
+## 8. Fontes canônicas para execução
+
+- [`AGENTS.md`](../../AGENTS.md) e [`DOSSIER.md`](../../DOSSIER.md) — governança e contexto transversal.
+- [`plugins/beta/AGENTS.md`](../../plugins/beta/AGENTS.md) e [`plugins/beta/DOSSIER.md`](../../plugins/beta/DOSSIER.md) — skills, roteamento, pacote e marketplace.
+- [`mcp/movidesk/AGENTS.md`](../../mcp/movidesk/AGENTS.md) e [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md) — ferramentas, OAuth, autorização, runtime e publicação MCP.
+- [`infra/supabase/AGENTS.md`](../../infra/supabase/AGENTS.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) — schema, persistência, API e migrations quando afetados.
+- [`docs/architecture/arquitetura-base-compartilhada-beta.md`](../architecture/arquitetura-base-compartilhada-beta.md) — requisitos e decisões arquiteturais existentes.
+- Documento de requisitos “Projeto Íris — Evolução definitiva da Beta” — especificação de identidade, frentes, prioridades e princípios de preservação.

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, MAX_ACCESS_TOKEN_LIFETIME_MS, MIN_ACCESS_TOKEN_LIFETIME_MS } from "./oauth/token-lifetime";
 import LoadingSpinner from "./loading-spinner";
+import DatabaseBrowser from "./database-browser";
+import FeedbackAdminPanel from "./feedback-admin-panel";
 
 type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
 type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
@@ -89,8 +91,8 @@ const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Beta", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token" };
+type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime" | "database" | "feedback";
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Beta", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -101,7 +103,7 @@ export default function UserAdminPanel() {
   const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false });
+  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false });
   const openSectionsRef = useRef(openSections);
   const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false });
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
@@ -148,6 +150,16 @@ export default function UserAdminPanel() {
   useEffect(() => {
     if (openSections.team) void loadUsers();
   }, [openSections.team, loadUsers]);
+
+  useEffect(() => {
+    const section = window.location.hash.slice(1);
+    if (section !== "database" && section !== "feedback") return;
+    setOpenSections((current) => {
+      const next = { ...current, [section]: true };
+      openSectionsRef.current = next;
+      return next;
+    });
+  }, []);
 
   async function loadOverview() {
     if (!openSectionsRef.current.supabase) return;
@@ -429,6 +441,16 @@ export default function UserAdminPanel() {
       <p className="quiet-message">Limite permitido: {MIN_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} a {MAX_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms. O padrão é {DEFAULT_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms.</p>
       </>}
       </div> : <div id="token-lifetime-section-content" hidden />}
+    </section>
+
+    <section id="database" className={`admin-section admin-section-collapsible${openSections.database ? " is-open" : ""}`} aria-labelledby="database-title">
+      <div className="section-title"><div><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h2 id="database-title">Banco de dados</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.database} aria-controls="database-section-content" aria-label={`${openSections.database ? "Recolher" : "Expandir"} ${sectionTitles.database}`} onClick={() => toggleSection("database")}><span aria-hidden="true">{openSections.database ? "−" : "+"}</span></button></div>
+      {openSections.database ? <div id="database-section-content" className="admin-section-body"><DatabaseBrowser /></div> : <div id="database-section-content" hidden />}
+    </section>
+
+    <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
+      <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div>
+      {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel /></div> : <div id="feedback-section-content" hidden />}
     </section>
 
   </div>;

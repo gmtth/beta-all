@@ -8,6 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prependWindowsPath } from "./windows-env.mjs";
+import { siteOrigins } from "./sites-environments.mjs";
 
 const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteManifests = {
@@ -246,6 +247,7 @@ async function main() {
   }
 
   const workspace = mkdtempSync(path.join(os.tmpdir(), "beta-sites-workflow-"));
+  process.stderr.write(`Destino Sites: ${selected.target} (${siteOrigins[selected.target]}, projeto ${selected.projectId})\n`);
   process.stderr.write(`Workspace isolado do Sites: ${workspace}\n`);
 
   let input;

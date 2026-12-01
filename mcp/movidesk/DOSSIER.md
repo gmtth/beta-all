@@ -34,6 +34,12 @@ Use este bloco quando for necessário entender o projeto antes de uma ação cur
 
 ## Resumo canônico atual
 
+### Remediação de advisories de dependências de produção — 2026-12-01
+
+Na branch `codex/security-dependency-advisories-20261201`, atualizados `@modelcontextprotocol/sdk` para 1.32.2, `js-yaml` para 4.3.2 e `zod` para 4.6.7, além dos transitivos vulneráveis (`@hono/node-server`, `body-parser`, `cross-spawn`, `fast-uri`, `hono`, `ip-address`, `proxy-addr` e `qs`) pelo lockfile. A auditoria inicial `npm audit --omit=dev` reportava 11 grupos vulneráveis; após a atualização, a mesma auditoria reportou zero. A migração major para Zod 4 também removeu do teste de contrato uma checagem de campo interno da versão 3, mantendo verificações de formato dos schemas e XOR dos parâmetros.
+
+**Validação local isolada:** `npm ci` concluiu em cópia temporária; `npm audit --omit=dev` encontrou zero vulnerabilidades; build Vinext e 19/19 testes de renderização passaram; suíte TypeScript MCP passou 132/132 via `node --import tsx --test tests/*.test.ts`; `npm run validate:semantic-catalog` passou. O `npm ci` ainda reportou 32 vulnerabilidades no grafo completo de desenvolvimento (1 baixa, 16 moderadas, 14 altas e 1 crítica); isso não aparece na auditoria de produção e permanece fora desta remediação. A Homologação recebeu a versão 4 em 2026-12-01, deployment `appgdep_6b0f4c4fc0948191979af4ba9f8153ff` (`succeeded`), fonte Sites `a31ed05cf1324f0daaca80e36d463622a89167f4`; smokes confirmaram raiz, metadados OAuth e protected-resource em HTTP 200 e `POST /mcp/` sem bearer em HTTP 401, com challenge/resource do host de Homologação. Não foi feita chamada autenticada de ferramenta. A PR #69 continua aberta; a mudança ainda não está integrada em `main` nem publicada em Produção.
+
 - **Objetivo:** consultar/analisar tickets Movidesk sem alterá-los e copiar chamados explicitamente solicitados para a base interna Supabase.
 - **Superfícies:** MCP, GPT Actions, REST interno e OAuth/PKCE coexistem no mesmo projeto Sites. O MCP roda no Worker consolidado (`worker/index.ts`, `worker/mcp.ts`, `worker/mcp-tools.ts`). A versão 81 declara `securitySchemes` por ferramenta e implementa metadados/desafio OAuth e refresh; o ciclo de reconexão durante chamada ainda não foi testado em conversa real do ChatGPT. O antigo `source-bundle` foi removido da árvore; deployment externo não identificado.
 - **Endpoints MCP:** Produção `https://beta-mcp.thngrns.chatgpt.site/mcp/`; Homologação `https://beta-mcp-homolog.thngrns.chatgpt.site/mcp/`. O Worker aceita `/mcp` sem a barra final nos dois Sites. OAuth e tokens são vinculados ao resource/origin; ao migrar o conector do host antigo ao novo, é necessária uma nova autorização.
@@ -2178,6 +2184,10 @@ Durante o bootstrap foi corrigido `scripts/run-sites-workflow.mjs`: no Windows, 
 ### Governança de merge e publicação em Produção (2026-11-27)
 
 Atualização da decisão de ambientes: somente o agente Revisor pode mesclar PRs e publicar o Site MCP de Produção. Antes do merge, deve concluir revisão independente e verificar checks/conflitos; imediatamente antes do deploy, revisar/revalidar que o SHA integrado na `main` é exatamente o conteúdo aprovado e confirmar manifesto, projeto e audiência; depois executar smoke. Implementadores validam e publicam em Homologação e entregam PR/evidências ao Revisor. Push sozinho não autoriza merge ou Produção. Ver [`AGENTS.md` raiz](../../AGENTS.md), [`AGENTS.md` do Revisor](../../revisor/AGENTS.md) e [`docs/components/sites.md`](../../docs/components/sites.md). Nenhuma PR foi mesclada nem Produção publicada por esta atualização documental.
+
+### Correção do advisory crítico de React Server Components (2026-12-01)
+
+Na PR #69, `react-server-dom-webpack` foi atualizado de `19.2.6` para `19.2.9`, versão corrigida para o RCE crítico em React Server Components e o DoS em Server Functions. Como a versão `19.2.9` declara `react` e `react-dom` `^19.2.9` como peer dependencies, ambos também foram alinhados de `19.2.6` para `19.2.9`; nenhum outro pacote foi atualizado. `npm audit` no pacote MCP confirmou zero advisories críticos; permanecem 31 grupos de severidade alta, moderada ou baixa no grafo completo de desenvolvimento, fora do escopo desta correção. Após a atualização, `npm test` passou com build Vinext e 19/19 testes de renderização; a suíte MCP passou 152/152; `npm run validate:semantic-catalog` passou (13 categorias); `git diff --check` passou. Merge e publicação não ocorreram.
 
 ### Sincronização segura e URLs específicas por ambiente (2026-12-01)
 

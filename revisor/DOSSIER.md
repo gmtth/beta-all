@@ -15,10 +15,10 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `117c1d0a39c3d3d3f9f03a92a33f88cb46288584` | PR #67 mesclada por squash; comparação GitHub confirmou `main` idêntica a esse SHA. |
-| PRs abertas | Nenhuma | Busca atual em `gmtth/beta-all`, feita após a integração da #67. |
-| PR #67 | Mesclada; revisão final no head `c734b46b296e0633f5b03f36f5e3b28e8e7ba2b0` | Merge `117c1d0…`; build e publicação de Produção v118 confirmados abaixo. |
-| Cobertura histórica | Não recontada nesta atualização | Esta entrada acrescenta a revisão da #67; o snapshot de 2026-10-22 abaixo permanece histórico e não representa a cobertura remota atual. |
+| `main` | `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef` | PR #69 mesclada por squash; consultado em GitHub após o merge. |
+| PRs abertas | #70, #71 e #72 | Consulta atual a `GET /repos/gmtth/beta-all/pulls?state=open`; não são parte da revisão da #69. |
+| PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
+| Cobertura histórica | Não recontada nesta atualização | Esta entrada acrescenta a revisão da #69; o snapshot de 2026-10-22 abaixo permanece histórico e não representa a cobertura remota atual. |
 
 ## Snapshot histórico (2026-10-22)
 
@@ -66,6 +66,20 @@ Os pareceres são snapshots de revisão, não reviews formais submetidos ao GitH
 | Histórico de migração | [`../docs/migration/`](../docs/migration/) e histórico Git até `fd7c090bb25b7b9086de9ebea38a1680df6bddb4` quando necessário | Proveniência, origem, lacunas e diferenças históricas; não usar como regra vigente automaticamente. |
 
 ## Histórico de revisões
+
+## 2026-12-01 — Revisão, merge e publicação da PR #69
+
+A PR [#69 — corrigir advisories de dependências de produção](https://github.com/gmtth/beta-all/pull/69) foi revisada contra `main` antes do merge. O head era `d8e52b8bda727ca464fa3340802b134300a5c522`; o GitHub indicava mergeabilidade, sem checks configurados nem reviews/thread pendentes. O merge por squash foi confirmado em `main` no commit `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef`.
+
+**Escopo e comportamento:** a PR atualizou MCP SDK 1.30.0→1.32.2, `js-yaml` 4.3.1→4.3.2, React/React DOM e `react-server-dom-webpack` 19.2.6→19.2.9, e Zod 3.25.76→4.6.7, com lockfile sincronizado. A atualização conjunta de React/React DOM/RSC evita incompatibilidade de peer dependency; a asserção do teste deixou de depender de metadados internos específicos do Zod v3, preservando as verificações de chaves e exclusividade. A versão corrigida 19.2.9 inclui a correção para a RCE crítica de React Server Components ([GHSA-xqc2-xf4c-x3h3](https://github.com/advisories/GHSA-xqc2-xf4c-x3h3)); a correção do DoS de Server Functions já está presente desde 19.2.8 ([GHSA-wx67-qw84-cm4g](https://github.com/advisories/GHSA-wx67-qw84-cm4g)). Não identifiquei perda de contrato no diff revisado; isso não garante ausência absoluta de regressões.
+
+**Verificações locais após `npm ci`:** build Vinext concluído; suíte MCP `node --import tsx --test tests/*.test.ts tests/*.test.mjs` passou 152/152; teste de pacote `npm test` passou 19/19; `npm run validate:semantic-catalog` passou nas 13 categorias; `npm audit --omit=dev` reportou zero vulnerabilidades. O audit completo ainda reporta 31 grupos de vulnerabilidade em dependências (1 baixa, 16 moderadas, 14 altas e nenhuma crítica). Os status/checks do GitHub estavam vazios, portanto essas verificações foram executadas localmente, não por CI.
+
+**Homologação:** o Site `appgprj_6b0979d5f1e081918325fab3e8b962c6` recebeu a versão 5 (`appgprj_6b0979d5f1e081918325fab3e8b962c6~appgver_5531aba09ad08191b8ad2f83a981e8ea`) a partir da fonte Sites `ce8bf1b8328ee27ae3e549dbfe88946dd88a59b0`; deployment `appgdep_6b0f56951e4c8191a1263c63f6c15b94` terminou `succeeded`. O build e o empacotamento foram concluídos. Requisições HTTP automatizadas para a raiz e discovery OAuth receberam HTTP 403 com `Cf-Mitigated: challenge`, página de desafio Cloudflare; portanto os smokes GET de Homologação não confirmaram a resposta da aplicação. O POST protegido `/mcp/` retornou 401.
+
+**Produção:** antes do deploy, foi reconfirmado que `main` continuava exatamente em `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef`. A sincronização validada pelo workflow selecionou o manifesto do projeto de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6`, preservou a origem de Produção e atualizou o runtime para a versão integrada. Build concluído; fonte Sites `575d7990f6b4de8b77a1ba005e9e6168eb6f4bc7`; Site Beta MCP público em [https://beta-mcp.thngrns.chatgpt.site](https://beta-mcp.thngrns.chatgpt.site), versão 119 (`appgprj_6a7e4b46e0488191bf0e58066ab738d6~appgver_894efbd7d26081919eeabc3d4d6d351e`), deployment `appgdep_6b0f575f35dc8191ac3370e61f21fb31`, status `succeeded`.
+
+**Smokes de Produção:** `/`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration` e `/.well-known/oauth-protected-resource` retornaram HTTP 200. `POST /mcp/` sem bearer retornou 401. Isso confirma entrega HTTP e desafio de autenticação; não foi executada chamada autenticada a ferramenta. O acesso automatizado aos endpoints Homologação continua limitado pelo desafio Cloudflare.
 
 Em 2026-10-22, a regra transversal foi atualizada para exigir worktree/branch exclusiva, push para a branch e PR própria por conversa. Isso substitui a autorização operacional anterior de commitar documentos do revisor diretamente em `main` sem PR; as entradas abaixo preservam o histórico do que ocorreu à época.
 
@@ -211,6 +225,7 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | Alta | Corrigir os dois defeitos de autorização identificados na #26. | Refresh token conserva `row.scope` em vez dos scopes efetivos; rota REST colapsa `insufficient_scope`. | Correção de runtime com testes de regressão e preservação dos demais grants/contratos. |
 | Alta | Restaurar visibilidade dos scopes efetivamente concedidos nos tokens. | #34 removeu sua apresentação, embora a API e o aviso de reconexão ainda dependam deles. | Painel distingue visualmente scopes do token dos scopes ativados pelo administrador e mantém acessibilidade. |
 | Alta | Validar reranking #36 em SQL e no corpus live. | Migração/teste SQL e repetição das 11 consultas continuam pendentes segundo os dossiers e a PR. | Teste SQL aprovado, migration remota comprovada e benchmark repetido com resultados comparáveis. |
+| Média | Repetir os smokes GET de Homologação em um cliente que consiga concluir o desafio Cloudflare ou identificar uma forma aprovada de bypass de teste. | Em 2026-12-01, raiz e discovery OAuth responderam `403 Cf-Mitigated: challenge`; a aplicação não foi alcançada por essas requisições. | `/` e os metadados OAuth retornam respostas da aplicação, e o protected-resource/challenge OAuth são verificados no host de Homologação. |
 
 ## Fontes de verdade
 
@@ -270,6 +285,8 @@ A PR [#67 — tornar Homologação o alvo explícito](https://github.com/gmtth/b
 
 **Smokes pós-deploy:** `/`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration` e `/.well-known/oauth-protected-resource` retornaram HTTP 200. `POST /mcp/` sem bearer retornou HTTP 401 e um challenge `WWW-Authenticate` com `resource_metadata` apontando para o protected-resource do mesmo host. Nenhuma chamada autenticada a ferramenta foi feita.
 
+> O inventário abaixo é um snapshot anterior à PR #69 e não descreve o estado atual das dependências. A revisão e o audit posteriores estão registrados na seção “Revisão, merge e publicação da PR #69”.
+
 **Inventário de dependências do build:** consulta `npm audit --omit=dev` no checkout Sites da versão 118, fonte `8aaa88473f853848496a2e321d306b3c74a12e8a`; lockfile canônico em `mcp/movidesk/package-lock.json`, blob Git `14e78eb47f459b901af8026595f77ded75afb726` na árvore integrada. O resumo do npm contém 11 grupos de pacotes vulneráveis (2 críticos, 5 altos e 4 moderados), com várias advisories por pacote. `@modelcontextprotocol/sdk` e `zod` são dependências diretas usadas pelo Worker; `js-yaml` é direta, mas não localizei import dela em `app/`/`worker/`. Os demais pacotes listados são transitivos no grafo. Não tratei a ausência de import direto de um pacote transitivo como prova de não alcançabilidade.
 
 | Pacote instalado | Gravidade do grupo | Dependência | Advisories e classes reportadas | Correção indicada pelo audit |
@@ -287,3 +304,4 @@ A PR [#67 — tornar Homologação o alvo explícito](https://github.com/gmtth/b
 | `zod@3.25.76` | Alta | Direta; importada pelo Worker | [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) — exaustão de memória em coleções com restrições de tamanho | `4.6.7`; atualização major (v3 → v4) segundo npm |
 
 Os advisories de SDK/Zod incluem caminhos diretamente usados pelo runtime, então não concluo que todos os achados sejam somente ferramentas de build. `cross-spawn` é específico de Windows/batch, e o cenário de `proxy-addr` exige determinada configuração de trust subnet; a alcançabilidade de cada advisory ao código implantado ainda precisa de triagem. O PR #67 não alterou dependências e nenhuma correção de pacote foi aplicada.
+

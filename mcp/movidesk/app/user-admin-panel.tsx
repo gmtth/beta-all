@@ -1,432 +1,11 @@
-"use client";
-
-import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, MAX_ACCESS_TOKEN_LIFETIME_MS, MIN_ACCESS_TOKEN_LIFETIME_MS } from "./oauth/token-lifetime";
-import LoadingSpinner from "./loading-spinner";
-
-type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
-type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
-type KnowledgeDiagnostic = "available" | "configuration_missing" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
-type ToolMetrics = {
-  window: { start: string; end: string; days: number };
-  periodComparison: { current: { calls: number; errors: number }; previous: { calls: number; errors: number } };
-  totalCalls: number;
-  usageByTool: Array<{ toolName: string; calls: number; errors: number; successRatePercent: number; averageLatencyMs: number | null }>;
-  recentErrors: Array<{ toolName: string; errorCode: string; occurredAt: string; durationMs: number | null; httpStatus: number | null; userEmail: string | null }>;
-  callsByDay: Array<{ date: string; calls: number; errors: number }>;
-  httpErrorsByStatus: Array<{ status: number; count: number }>;
-  errorsByCategory: Array<{ errorCode: string; count: number; previousCount: number }>;
-  errorsByAccount: Array<{ userEmail: string; count: number }>;
-  latencyByTool: Array<{ toolName: string; samples: number; p50Ms: number; p95Ms: number }>;
-};
-type Overview = {
-  connection: { status: "online" | "offline"; configured: boolean; latencyMs: number | null; diagnostic: ConnectionDiagnostic };
-  knowledge: { status: "available" | "unavailable"; diagnostic: KnowledgeDiagnostic; data: null | { sources: Array<{ id: string | null; code: string | null; name: string | null; active: boolean; recordCount: number; chunkCount: number }>; recordCount: number; chunkCount: number; recentImports: Array<{ ticketId: string | null; title: string | null; actorEmail: string | null; chunkCount: number; createdAt: string | null }> } };
-};
-
-const dateTime = (value: number | string | null) => value === null ? "â€”" : new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(typeof value === "number" ? new Date(value) : new Date(value));
-const RECENT_IMPORTS_PAGE_SIZE = 3;
-const MAX_RECENT_IMPORTS = 30;
-const connectionDiagnostics: Record<ConnectionDiagnostic, string> = {
-  configuration_missing: "ConfiguraÃ§Ã£o do servidor ausente",
-  invalid_url: "URL do Supabase invÃ¡lida",
-  available: "Data API do schema Beta acessÃ­vel",
-  invalid_credentials: "Credencial do servidor recusada",
-  schema_unavailable: "Schema beta ou tabela sem acesso",
-  rate_limited: "Supabase limitou as consultas",
-  api_error: "Erro no serviÃ§o Supabase",
-  request_rejected: "Consulta recusada pela Data API",
-  timeout: "Tempo limite da Data API excedido",
-  network_error: "NÃ£o foi possÃ­vel alcanÃ§ar a Data API",
-};
-const knowledgeDiagnostics: Record<KnowledgeDiagnostic, string> = {
-  available: "RPC de mÃ©tricas acessÃ­vel",
-  configuration_missing: "Faltam variÃ¡veis de conexÃ£o no servidor",
-  rpc_not_found: "RPC ausente; aplique a migration 20261020150000",
-  permission_denied: "Sem permissÃ£o para executar a RPC; revise o grant de service_role",
-  rate_limited: "Supabase limitou a consulta das mÃ©tricas",
-  service_error: "Erro temporÃ¡rio no serviÃ§o Supabase",
-  request_rejected: "Consulta da RPC recusada pelo Supabase",
-  timeout: "Tempo limite da RPC excedido",
-  network_error: "NÃ£o foi possÃ­vel alcanÃ§ar a RPC do Supabase",
-  invalid_response: "Resposta inesperada da RPC de mÃ©tricas",
-};
-const toolTitles: Record<string, string> = {
-  movidesk_get_ticket: "Consultar chamado",
-  movidesk_get_ticket_timeline: "Linha do tempo do chamado",
-  movidesk_summarize_ticket: "Resumir chamado",
-  movidesk_classify_ticket_issue: "Classificar problema",
-  movidesk_search_tickets: "Pesquisar chamados",
-  movidesk_list_open_tickets: "Listar chamados abertos",
-  movidesk_search_ticket_content: "Pesquisar conteÃºdo",
-  movidesk_find_similar_tickets: "Encontrar similares",
-  movidesk_detect_recurrent_issues: "Detectar recorrÃªncias",
-  movidesk_search_people: "Pesquisar pessoas",
-  movidesk_list_services: "Listar serviÃ§os",
-  knowledge_list_sources: "Listar fontes de conhecimento",
-  knowledge_search: "Pesquisar na base de conhecimento",
-  knowledge_import_movidesk_ticket: "Importar chamado para a base",
-  beta_record_feedback: "Registrar feedback da Beta",
-};
-const errorTitles: Record<string, string> = {
-  tool_error: "A ferramenta retornou uma falha",
-  authorization: "AutorizaÃ§Ã£o ausente ou insuficiente",
-  validation: "Entrada invÃ¡lida",
-  timeout: "Tempo limite excedido",
-  upstream_4xx: "ServiÃ§o externo recusou a solicitaÃ§Ã£o",
-  upstream_5xx: "ServiÃ§o externo indisponÃ­vel",
-  handler_exception: "Falha durante a execuÃ§Ã£o",
-};
-const scopeDescriptions: Record<string, string> = {
-  "movidesk:read": "Permite consultar chamados, pessoas, serviÃ§os e histÃ³ricos no Movidesk.",
-  "knowledge:read": "Permite consultar as fontes e informaÃ§Ãµes da base de conhecimento compartilhada.",
-  "knowledge:write": "Permite importar chamados para a base compartilhada quando solicitado explicitamente.",
-  "feedback:write": "Permite registrar feedback explÃ­cito e limitaÃ§Ãµes observadas da Beta, conforme os Termos de Uso e o Aviso de Privacidade.",
-  offline_access: "Permite renovar a sessÃ£o sem pedir autorizaÃ§Ã£o novamente, enquanto a autorizaÃ§Ã£o continuar vÃ¡lida.",
-};
-const editableScopes = ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write", "offline_access"];
-const toolTitle = (name: string) => toolTitles[name] ?? name;
-const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
-const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois perÃ­odos" : "novo neste perÃ­odo" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs perÃ­odo anterior`;
-const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Beta", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "ExpiraÃ§Ã£o do access token" };
-
-export default function UserAdminPanel() {
-  const [email, setEmail] = useState("");
-  const [users, setUsers] = useState<User[]>([]);
-  const [overview, setOverview] = useState<Overview | null>(null);
-  const [toolMetricsResponse, setToolMetricsResponse] = useState<{ status: "available" | "unavailable"; data: ToolMetrics | null } | null>(null);
-  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
-  const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
-  const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
-  const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false });
-  const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false });
-  const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
-  const requests = useRef<Partial<Record<AdminSectionKey, AbortController>>>({});
-  const [addingUser, setAddingUser] = useState(false);
-  const [recentImportsPage, setRecentImportsPage] = useState(0);
-
-  const notify = useCallback((message: string, tone: "success" | "error") => setToast({ message, tone }), []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(null), toast.tone === "error" ? 6500 : 4500);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
-
-  function beginRequest(section: AdminSectionKey) {
-    requests.current[section]?.abort();
-    const controller = new AbortController();
-    requests.current[section] = controller;
-    setLoadingSections((current) => ({ ...current, [section]: true }));
-    setSectionErrors((current) => ({ ...current, [section]: undefined }));
-    return controller;
-  }
-
-  function finishRequest(section: AdminSectionKey, controller: AbortController) {
-    if (controller.signal.aborted) return;
-    if (requests.current[section] === controller) requests.current[section] = undefined;
-    setLoadingSections((current) => ({ ...current, [section]: false }));
-  }
-
-  async function loadUsers() {
-    if (!openSectionsRef.current.team) return;
-    const controller = beginRequest("team");
-    try {
-      const response = await fetch("/api/admin/users", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error("NÃ£o foi possÃ­vel carregar as contas autorizadas.");
-      const data = await response.json() as User[];
-      if (!controller.signal.aborted) setUsers(data);
-    } catch {
-      if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, team: "NÃ£o foi possÃ­vel carregar as contas autorizadas." })); notify("NÃ£o foi possÃ­vel carregar as contas autorizadas.", "error"); }
-    } finally { finishRequest("team", controller); }
-  }
-
-  async function loadOverview() {
-    if (!openSectionsRef.current.supabase) return;
-    const controller = beginRequest("supabase");
-    try {
-      const response = await fetch("/api/admin/overview", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error("NÃ£o foi possÃ­vel atualizar o painel Supabase.");
-      const data = await response.json() as Overview;
-      if (!controller.signal.aborted) { setOverview(data); setRecentImportsPage(0); }
-    } catch {
-      if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, supabase: "NÃ£o foi possÃ­vel carregar os dados do Supabase." })); notify("NÃ£o foi possÃ­vel atualizar o painel Supabase.", "error"); }
-    } finally { finishRequest("supabase", controller); }
-  }
-
-  async function loadToolMetrics() {
-    if (!openSectionsRef.current.telemetry) return;
-    const controller = beginRequest("telemetry");
-    try {
-      const response = await fetch("/api/admin/tool-metrics", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error("MÃ©tricas indisponÃ­veis.");
-      const data = await response.json() as { status: "available" | "unavailable"; data: ToolMetrics | null };
-      if (!controller.signal.aborted) setToolMetricsResponse(data);
-    } catch {
-      if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, telemetry: "As mÃ©tricas do MCP estÃ£o indisponÃ­veis no momento." })); setToolMetricsResponse({ status: "unavailable", data: null }); }
-    } finally { finishRequest("telemetry", controller); }
-  }
-
-  async function loadTokenLifetime() {
-    if (!openSectionsRef.current.tokenLifetime) return;
-    const controller = beginRequest("tokenLifetime");
-    try {
-      const response = await fetch("/api/admin/token-lifetime", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error("NÃ£o foi possÃ­vel carregar a configuraÃ§Ã£o de expiraÃ§Ã£o.");
-      const settings = await response.json() as { accessTokenLifetimeMs?: number };
-      if (!controller.signal.aborted && Number.isSafeInteger(settings.accessTokenLifetimeMs)) setTokenLifetimeDraft(String(settings.accessTokenLifetimeMs));
-    } catch {
-      if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, tokenLifetime: "NÃ£o foi possÃ­vel carregar a configuraÃ§Ã£o de expiraÃ§Ã£o." })); notify("NÃ£o foi possÃ­vel carregar a configuraÃ§Ã£o de expiraÃ§Ã£o.", "error"); }
-    } finally { finishRequest("tokenLifetime", controller); }
-  }
-
-  function clearSectionData(section: AdminSectionKey) {
-    setSectionErrors((current) => ({ ...current, [section]: undefined }));
-    if (section === "team") setUsers([]);
-    if (section === "supabase") { setOverview(null); setRecentImportsPage(0); }
-    if (section === "telemetry") setToolMetricsResponse(null);
-    if (section === "tokenLifetime") setTokenLifetimeDraft(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
-  }
-
-  function toggleSection(section: AdminSectionKey) {
-    const willOpen = !openSectionsRef.current[section];
-    const next = { ...openSectionsRef.current, [section]: willOpen };
-    openSectionsRef.current = next;
-    setOpenSections(next);
-    if (willOpen) {
-      if (section === "team") void loadUsers();
-      if (section === "supabase") void loadOverview();
-      if (section === "telemetry") void loadToolMetrics();
-      if (section === "tokenLifetime") void loadTokenLifetime();
-      return;
-    }
-    requests.current[section]?.abort();
-    requests.current[section] = undefined;
-    setLoadingSections((current) => ({ ...current, [section]: false }));
-    clearSectionData(section);
-  }
-
-  useEffect(() => () => { Object.values(requests.current).forEach((controller) => controller?.abort()); }, []);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault(); setToast(null); setAddingUser(true);
-    try {
-      const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-      const data = await response.json();
-      if (!response.ok) { notify(data.error ?? "NÃ£o foi possÃ­vel cadastrar.", "error"); return; }
-      setEmail(""); notify("Acesso liberado. A pessoa deverÃ¡ autorizar as permissÃµes no ChatGPT.", "success"); await loadUsers();
-    } catch {
-      notify("NÃ£o foi possÃ­vel cadastrar. Tente novamente.", "error");
-    } finally {
-      setAddingUser(false);
-    }
-  }
-
-  async function remove(target: User) {
-    if (!window.confirm(`Remover o acesso de ${target.email}?`)) return;
-    setBusy(`remove:${target.email}`); setToast(null);
-    try {
-      const response = await fetch("/api/admin/users", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email }) });
-      const data = await response.json();
-      if (!response.ok) { notify(data.error ?? "NÃ£o foi possÃ­vel remover.", "error"); return; }
-      notify("Acesso removido.", "success"); await loadUsers();
-    } catch {
-      notify("NÃ£o foi possÃ­vel remover. Tente novamente.", "error");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function logout(target: User) {
-    if (!window.confirm(`Deslogar ${target.email}? Todos os access tokens, refresh tokens e autorizaÃ§Ãµes pendentes serÃ£o invalidados. A conta continuarÃ¡ autorizada e precisarÃ¡ conectar novamente.`)) return;
-    setBusy(`logout:${target.email}`); setToast(null);
-    try {
-      const response = await fetch("/api/admin/users/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email }) });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) { notify(data.error ?? "NÃ£o foi possÃ­vel deslogar a conta.", "error"); return; }
-      notify(`SessÃµes de ${target.email} encerradas. A conta deverÃ¡ se autenticar novamente.`, "success");
-      await loadUsers();
-    } catch {
-      notify("NÃ£o foi possÃ­vel deslogar a conta. Tente novamente.", "error");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function setScope(target: User, scope: string, enabled: boolean) {
-    const key = `scope:${target.email}:${scope}`;
-    setBusy(key); setToast(null);
-    try {
-      const response = await fetch("/api/admin/users", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email, scope, enabled }) });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) { notify(data.error ?? "NÃ£o foi possÃ­vel atualizar a permissÃ£o.", "error"); return; }
-      const reconnect = enabled && !target.tokenScopes.includes(scope);
-      notify(enabled ? reconnect ? `PermissÃ£o ativada. ${target.email} precisa reconectar para recebÃª-la no token.` : "PermissÃ£o ativada." : "PermissÃ£o desativada imediatamente.", "success");
-      await loadUsers();
-    } catch {
-      notify("NÃ£o foi possÃ­vel atualizar a permissÃ£o. Tente novamente.", "error");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function saveTokenLifetime(event: React.FormEvent) {
-    event.preventDefault(); setToast(null);
-    const accessTokenLifetimeMs = Number(tokenLifetimeDraft);
-    if (!Number.isSafeInteger(accessTokenLifetimeMs) || accessTokenLifetimeMs < MIN_ACCESS_TOKEN_LIFETIME_MS || accessTokenLifetimeMs > MAX_ACCESS_TOKEN_LIFETIME_MS) {
-      notify(`Informe um inteiro entre ${MIN_ACCESS_TOKEN_LIFETIME_MS} e ${MAX_ACCESS_TOKEN_LIFETIME_MS} ms.`, "error");
-      return;
-    }
-    setSavingTokenLifetime(true);
-    try {
-      const response = await fetch("/api/admin/token-lifetime", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessTokenLifetimeMs }) });
-      const data = await response.json() as { accessTokenLifetimeMs?: number; error?: string };
-      if (!response.ok) { notify(data.error ?? "NÃ£o foi possÃ­vel salvar a expiraÃ§Ã£o.", "error"); return; }
-      setTokenLifetimeDraft(String(data.accessTokenLifetimeMs ?? accessTokenLifetimeMs));
-      notify("Validade salva. SerÃ¡ aplicada aos prÃ³ximos access tokens emitidos.", "success");
-    } catch {
-      notify("NÃ£o foi possÃ­vel salvar a configuraÃ§Ã£o. Tente novamente.", "error");
-    } finally {
-      setSavingTokenLifetime(false);
-    }
-  }
-
-  const knowledge = overview?.knowledge.data;
-  const recentImports = knowledge?.recentImports.slice(0, MAX_RECENT_IMPORTS) ?? [];
-  const recentImportsPageCount = Math.ceil(recentImports.length / RECENT_IMPORTS_PAGE_SIZE);
-  const visibleRecentImports = recentImports.slice(recentImportsPage * RECENT_IMPORTS_PAGE_SIZE, (recentImportsPage + 1) * RECENT_IMPORTS_PAGE_SIZE);
-  const toolMetrics = toolMetricsResponse?.data;
-  const maxToolCalls = Math.max(1, ...(toolMetrics?.usageByTool.map((item) => item.calls) ?? []));
-  const maxDailyCalls = Math.max(1, ...(toolMetrics?.callsByDay.map((item) => item.calls) ?? []));
-  const maxHttpErrors = Math.max(1, ...(toolMetrics?.httpErrorsByStatus.map((item) => item.count) ?? []));
-  const maxLatencyP95 = Math.max(1, ...(toolMetrics?.latencyByTool.map((item) => item.p95Ms) ?? []));
-  const currentToolErrorRate = toolMetrics?.periodComparison.current.calls ? toolMetrics.periodComparison.current.errors / toolMetrics.periodComparison.current.calls * 100 : 0;
-  const previousToolErrorRate = toolMetrics?.periodComparison.previous.calls ? toolMetrics.periodComparison.previous.errors / toolMetrics.periodComparison.previous.calls * 100 : 0;
-  return <div className="admin-content">
-    {toast ? <div className={`toast toast-${toast.tone}`} role={toast.tone === "error" ? "alert" : "status"} aria-atomic="true">
-      <span className="toast-icon" aria-hidden="true">{toast.tone === "success" ? "âœ“" : "!"}</span>
-      <p className="toast-message">{toast.message}</p>
-      <button className="toast-dismiss" type="button" onClick={() => setToast(null)} aria-label="Fechar aviso">Ã—</button>
-    </div> : null}
-    <section className={`admin-section admin-section-collapsible${openSections.team ? " is-open" : ""}`} aria-labelledby="team-title">
-      <div className="section-title"><div><span className="panel-heading">PERMISSÃ•ES</span><h2 id="team-title">Equipe Beta</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.team} aria-controls="team-section-content" aria-label={`${openSections.team ? "Recolher" : "Expandir"} ${sectionTitles.team}`} onClick={() => toggleSection("team")}><span aria-hidden="true">{openSections.team ? "âˆ’" : "+"}</span></button></div>
-      {openSections.team ? <div id="team-section-content" className="admin-section-body" aria-busy={loadingSections.team}>
-      <p className="section-description">Gerencie separadamente as permissÃµes de cada conta. Desativar um escopo bloqueia seu uso imediatamente; ativar um escopo ausente do token exige reconexÃ£o no ChatGPT.</p>
-      <form onSubmit={submit} className="user-form"><div className="input-wrap"><span>+</span><input aria-label="E-mail do suporte" type="email" placeholder="analista@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div><button type="submit" disabled={addingUser}>{addingUser && <LoadingSpinner label="Liberando acesso" compact />}{addingUser ? "Liberandoâ€¦" : "Liberar acesso"}</button></form>
-      <div className="user-list"><div className="table-heading"><div><strong>Contas autorizadas</strong><span>{users.length} {users.length === 1 ? "pessoa" : "pessoas"}</span></div><span className="table-label">PAPEL / ESCOPOS / AÃ‡ÃƒO</span></div><div className="user-table">{loadingSections.team && users.length === 0 ? <div className="loading-message team-loading-message"><span className="team-loading-icon"><LoadingSpinner label="Carregando contas autorizadas" /></span><span>Carregando contasâ€¦</span></div> : sectionErrors.team ? <div className="empty-state" role="alert">{sectionErrors.team} <button type="button" onClick={() => void loadUsers()}>Tentar novamente</button></div> : users.map((item) => <div className="user-row" key={item.email}><span className="table-avatar">{item.email.slice(0, 1).toUpperCase()}</span><div className="user-info"><strong>{item.email}</strong><span>{item.activeTokenCount} token(s) ativo(s) Â· expira {dateTime(item.latestTokenExpiry)}</span><div className="user-scope-controls" aria-label={`PermissÃµes de ${item.email}`}><strong>PermissÃµes</strong>{editableScopes.map((scope) => { const enabled = item.enabledScopes.includes(scope); const busyKey = `scope:${item.email}:${scope}`; const saving = busy === busyKey; const description = scopeDescriptions[scope]; return <label className={`scope-toggle${saving ? " is-saving" : ""}`} key={scope} title={description} data-tooltip={description}><input type="checkbox" checked={enabled} disabled={Boolean(busy)} aria-label={`${enabled ? "Desativar" : "Ativar"} ${scope} para ${item.email}`} onChange={(event) => void setScope(item, scope, event.target.checked)} /><span className="scope-name">{scope}</span>{saving ? <LoadingSpinner label={`Salvando ${scope}`} compact /> : null}</label>; })}</div></div><span className={`role-badge ${item.role === "master" ? "role-master" : "role-support"}`}>{item.role === "master" ? "MASTER" : "ANALISTA"}</span><div className="user-actions"><button className="logout-button" type="button" onClick={() => void logout(item)} disabled={Boolean(busy)} aria-label={busy === `logout:${item.email}` ? `Deslogando ${item.email}` : `Deslogar ${item.email}`}>{busy === `logout:${item.email}` && <LoadingSpinner label={`Deslogando ${item.email}`} compact />}Deslogar</button><button className="remove-button" type="button" onClick={() => void remove(item)} disabled={Boolean(busy)} aria-label={busy === `remove:${item.email}` ? `Removendo ${item.email}` : `Remover ${item.email}`}>{busy === `remove:${item.email}` && <LoadingSpinner label={`Removendo ${item.email}`} compact />}Remover</button></div></div>)}{!loadingSections.team && !sectionErrors.team && users.length === 0 ? <div className="empty-state">Nenhuma pessoa autorizada.</div> : null}</div></div>
-      </div> : <div id="team-section-content" hidden />}
-    </section>
-    <section className={`admin-section admin-section-collapsible${openSections.supabase ? " is-open" : ""}`} aria-labelledby="connection-title">
-      <div className="section-title"><div><span className="panel-heading">CONEXÃƒO E CONHECIMENTO</span><h2 id="connection-title">Supabase</h2></div><div className="admin-section-actions">{openSections.supabase ? <button className="refresh-button" type="button" onClick={() => void loadOverview()} disabled={loadingSections.supabase}>{loadingSections.supabase && <LoadingSpinner label="Atualizando painel" compact />}{loadingSections.supabase ? "Atualizandoâ€¦" : "Atualizar painel"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.supabase} aria-controls="supabase-section-content" aria-label={`${openSections.supabase ? "Recolher" : "Expandir"} ${sectionTitles.supabase}`} onClick={() => toggleSection("supabase")}><span aria-hidden="true">{openSections.supabase ? "âˆ’" : "+"}</span></button></div></div>
-      {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
-      {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexÃ£o e indicadores" />Consultando Supabaseâ€¦</p> : overview ? <><div className="connection-card">
-        <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
-        <div className="connection-copy"><strong>{!overview ? "Verificando conexÃ£o" : overview.connection.status === "online" ? "ConexÃ£o disponÃ­vel" : "ConexÃ£o indisponÃ­vel"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando Data API do schema Beta"}</span></div>
-        <span className="connection-latency">{overview?.connection.latencyMs === null || !overview ? "â€”" : `${overview.connection.latencyMs} ms`}</span>
-      </div>
-      {overview ? <div className="diagnostic-row"><span>DiagnÃ³stico dos indicadores</span><strong className={overview.knowledge.status === "available" ? "diagnostic-ok" : "diagnostic-attention"}>{knowledgeDiagnostics[overview.knowledge.diagnostic]}</strong></div> : null}
-      {knowledge ? <>
-        <div className="metric-grid"><div className="metric-card"><span>FONTES ATIVAS</span><strong>{knowledge.sources.filter((source) => source.active).length}</strong></div><div className="metric-card"><span>REGISTROS INDEXADOS</span><strong>{knowledge.recordCount.toLocaleString("pt-BR")}</strong></div><div className="metric-card"><span>TRECHOS INDEXADOS</span><strong>{knowledge.chunkCount.toLocaleString("pt-BR")}</strong></div></div>
-        <div className="admin-data-grid">
-          <section className="data-card"><h3>Fontes cadastradas</h3>{knowledge.sources.length ? knowledge.sources.map((source) => <div className="source-row" key={source.id ?? source.code}><div><strong>{source.name ?? source.code ?? "Fonte"}</strong><span>{source.active ? "Ativa" : "Inativa"}</span></div><span>{source.recordCount} registros Â· {source.chunkCount} trechos</span></div>) : <p className="quiet-message">Nenhuma fonte cadastrada.</p>}</section>
-          <section className="data-card recent-imports-card"><h3>ImportaÃ§Ãµes recentes</h3>{recentImports.length ? <>
-            {visibleRecentImports.map((item, index) => <div className="source-row import-row" key={`${item.ticketId}-${item.createdAt}-${recentImportsPage}-${index}`}><div><strong>{item.title ?? `Chamado ${item.ticketId ?? ""}`}</strong><span>Movidesk {item.ticketId ? `Â· ${item.ticketId}` : ""} Â· {item.chunkCount} trechos Â· por {item.actorEmail ?? "analista"}</span></div><span>{dateTime(item.createdAt)}</span></div>)}
-            {recentImportsPageCount > 1 ? <nav className="recent-import-pagination" aria-label="PaginaÃ§Ã£o das importaÃ§Ãµes recentes"><span>Mostrando {recentImportsPage * RECENT_IMPORTS_PAGE_SIZE + 1}â€“{Math.min((recentImportsPage + 1) * RECENT_IMPORTS_PAGE_SIZE, recentImports.length)} de {recentImports.length} Â· pÃ¡gina {recentImportsPage + 1} de {recentImportsPageCount}</span><div><button type="button" aria-label="PÃ¡gina anterior de importaÃ§Ãµes" onClick={() => setRecentImportsPage((page) => Math.max(0, page - 1))} disabled={recentImportsPage === 0}>Anterior</button><button type="button" aria-label="PrÃ³xima pÃ¡gina de importaÃ§Ãµes" onClick={() => setRecentImportsPage((page) => Math.min(recentImportsPageCount - 1, page + 1))} disabled={recentImportsPage >= recentImportsPageCount - 1}>PrÃ³xima</button></div></nav> : <p className="recent-import-count">Ãšltimas {recentImports.length} importaÃ§Ãµes Â· mÃ¡ximo de 30</p>}
-          </> : <p className="quiet-message">Nenhuma importaÃ§Ã£o registrada.</p>}</section>
-        </div>
-      </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda nÃ£o estÃ£o disponÃ­veis. Consulte o diagnÃ³stico acima para identificar o prÃ³ximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimentoâ€¦</>}</p>}
-      </> : null}
-      </div> : <div id="supabase-section-content" hidden />}
-    </section>
-
-    <section className={`admin-section admin-section-collapsible${openSections.telemetry ? " is-open" : ""}`} aria-labelledby="telemetry-title">
-      <div className="section-title"><div><span className="panel-heading">ATIVIDADE DO MCP</span><h2 id="telemetry-title">Uso e erros</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.telemetry} aria-controls="telemetry-section-content" aria-label={`${openSections.telemetry ? "Recolher" : "Expandir"} ${sectionTitles.telemetry}`} onClick={() => toggleSection("telemetry")}><span aria-hidden="true">{openSections.telemetry ? "âˆ’" : "+"}</span></button></div>
-      {openSections.telemetry ? <div id="telemetry-section-content" className="admin-section-body" aria-busy={loadingSections.telemetry}>
-      <p className="section-description">MÃ©tricas das chamadas processadas pelo MCP neste Site.</p>
-      {loadingSections.telemetry && !toolMetrics ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando mÃ©tricas do MCP" />Carregando mÃ©tricas do MCPâ€¦</p> : toolMetricsResponse?.status === "unavailable" ? <p className="quiet-message" role="alert">{sectionErrors.telemetry ?? "As mÃ©tricas do MCP estÃ£o indisponÃ­veis no momento."} <button type="button" onClick={() => void loadToolMetrics()}>Tentar novamente</button></p> : !toolMetrics ? <p className="quiet-message">As mÃ©tricas ainda nÃ£o foram carregadas.</p> : <div className="admin-data-grid telemetry-grid">
-        <div className="period-comparison-grid" aria-label="ComparaÃ§Ã£o dos Ãºltimos 30 dias com os 30 dias anteriores">
-          <div className="period-metric"><span>CHAMADAS Â· 30 DIAS</span><strong>{toolMetrics.periodComparison.current.calls.toLocaleString("pt-BR")}</strong><small className="comparison-neutral">{comparisonLabel(toolMetrics.periodComparison.current.calls, toolMetrics.periodComparison.previous.calls)}</small><small>{toolMetrics.periodComparison.previous.calls.toLocaleString("pt-BR")} no perÃ­odo anterior</small></div>
-          <div className="period-metric"><span>ERROS Â· 30 DIAS</span><strong>{toolMetrics.periodComparison.current.errors.toLocaleString("pt-BR")}</strong><small className={`comparison-${comparisonTone(toolMetrics.periodComparison.current.errors, toolMetrics.periodComparison.previous.errors, true)}`}>{comparisonLabel(toolMetrics.periodComparison.current.errors, toolMetrics.periodComparison.previous.errors)}</small><small>{toolMetrics.periodComparison.previous.errors.toLocaleString("pt-BR")} no perÃ­odo anterior</small></div>
-          <div className="period-metric"><span>TAXA DE ERRO</span><strong>{currentToolErrorRate.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</strong><small className={`comparison-${comparisonTone(currentToolErrorRate, previousToolErrorRate, true)}`}>{currentToolErrorRate === previousToolErrorRate ? "estÃ¡vel vs perÃ­odo anterior" : `${currentToolErrorRate > previousToolErrorRate ? "+" : ""}${(currentToolErrorRate - previousToolErrorRate).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} p.p. vs perÃ­odo anterior`}</small><small>{previousToolErrorRate.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% no perÃ­odo anterior</small></div>
-        </div>
-        <div className="telemetry-error-grid">
-          <section className="data-card telemetry-card" aria-labelledby="activity-trend-title">
-          <div className="telemetry-heading"><div><h3 id="activity-trend-title">Atividade diÃ¡ria</h3><span>Chamadas e falhas nos Ãºltimos 30 dias</span></div><strong>{toolMetrics.callsByDay.reduce((sum, day) => sum + day.errors, 0)} erros</strong></div>
-          <div className="activity-chart" role="img" aria-label="Chamadas diÃ¡rias, divididas entre sucesso e erro, nos Ãºltimos 30 dias">
-            {toolMetrics.callsByDay.map((day) => {
-              const barHeight = day.calls ? Math.max(3, day.calls / maxDailyCalls * 100) : 0;
-              const successes = Math.max(0, day.calls - day.errors);
-              return <div className="activity-chart-column" key={day.date} title={`${shortDate(day.date)}: ${day.calls} chamadas, ${successes} sucessos, ${day.errors} erros`}><span className="activity-count" aria-hidden="true" style={{ bottom: `calc(${barHeight}% + 3px)` }}>{day.calls > 0 && (day.calls >= maxDailyCalls * 0.45 || day.errors > 0) ? day.calls : ""}</span><span className="activity-bar" style={{ height: `${barHeight}%` }}><span className="activity-errors-segment" style={{ flexGrow: day.errors }} /><span className="activity-success-segment" style={{ flexGrow: successes }} /></span><span className="sr-only">{shortDate(day.date)}: {day.calls} chamadas, {successes} sucessos e {day.errors} erros</span></div>;
-            })}
-          </div>
-          <div className="chart-axis-labels"><span>{toolMetrics.callsByDay[0] ? shortDate(toolMetrics.callsByDay[0].date) : ""}</span><span>Hoje</span></div>
-          <div className="activity-legend"><span><i className="legend-success" />Sucesso</span><span><i className="legend-error" />Erro</span></div>
-          </section>
-          <section className="data-card telemetry-card" aria-labelledby="http-errors-title">
-            <div className="telemetry-heading"><div><h3 id="http-errors-title">Retornos HTTP de erro</h3><span>CÃ³digos reportados pelas ferramentas Â· Ãºltimos 30 dias</span></div><strong>{toolMetrics.httpErrorsByStatus.reduce((sum, item) => sum + item.count, 0)}</strong></div>
-            {toolMetrics.httpErrorsByStatus.length ? <div className="http-status-chart" role="img" aria-label="Retornos HTTP de erro por cÃ³digo nos Ãºltimos 30 dias">
-              {toolMetrics.httpErrorsByStatus.map((item) => <div className="http-status-row" key={item.status} title={`HTTP ${item.status}: ${item.count} ${item.count === 1 ? "retorno" : "retornos"}`}>
-                <strong className="http-status-code">{item.status}</strong><span className="usage-bar-track"><span className="http-status-fill" style={{ width: `${Math.max(2, item.count / maxHttpErrors * 100)}%` }} /></span><strong>{item.count.toLocaleString("pt-BR")}</strong>
-              </div>)}
-            </div> : <p className="quiet-message">Nenhum cÃ³digo HTTP de erro identificado neste perÃ­odo.</p>}
-            <p className="http-status-note">Inclui erros que informaram um status HTTP; as demais falhas aparecem nas categorias e na lista recente.</p>
-          </section>
-          <section className="data-card telemetry-card" aria-labelledby="error-category-title">
-            <div className="telemetry-heading"><div><h3 id="error-category-title">Causas registradas</h3><span>Tipos de falha Â· Ãºltimos 30 dias</span></div><strong>{toolMetrics.errorsByCategory.reduce((sum, item) => sum + item.count, 0)}</strong></div>
-            {toolMetrics.errorsByCategory.length ? <div className="error-category-list">{toolMetrics.errorsByCategory.map((item) => <div className="error-category-row" key={item.errorCode}><span>{errorTitles[item.errorCode] ?? "Falha na ferramenta"}<small>{item.count.toLocaleString("pt-BR")} atual Â· {item.previousCount.toLocaleString("pt-BR")} anterior Â· {comparisonLabel(item.count, item.previousCount)}</small></span><strong>{item.count.toLocaleString("pt-BR")}</strong></div>)}</div> : <p className="quiet-message">Nenhuma falha registrada neste perÃ­odo.</p>}
-          </section>
-          <section className="data-card telemetry-card" aria-labelledby="error-account-title">
-            <div className="telemetry-heading"><div><h3 id="error-account-title">Contas mais afetadas</h3><span>Somente erros com identidade validada Â· 30 dias</span></div></div>
-            {toolMetrics.errorsByAccount.length ? <div className="error-category-list">{toolMetrics.errorsByAccount.map((item) => <div className="error-category-row error-account-row" key={item.userEmail}><span title={item.userEmail}>{item.userEmail}</span><strong>{item.count.toLocaleString("pt-BR")}</strong></div>)}</div> : <p className="quiet-message">Sem erros associados a uma conta neste perÃ­odo.</p>}
-          </section>
-          <section className="data-card telemetry-card recent-errors-card" aria-labelledby="recent-errors-title">
-          <div className="telemetry-heading"><div><h3 id="recent-errors-title">Dez erros mais recentes</h3><span>RetenÃ§Ã£o de atÃ© 90 dias</span></div></div>
-          {toolMetrics.recentErrors.length ? <div className="recent-error-list">{toolMetrics.recentErrors.map((item, index) => <div className="recent-error-row" key={`${item.occurredAt}-${item.toolName}-${index}`}><div><strong className="tool-name-line"><span className="tool-name-friendly">{toolTitle(item.toolName)}</span><code className="tool-name-technical">{item.toolName}</code></strong><span>{errorTitles[item.errorCode] ?? "Falha na ferramenta"}</span><span>{item.userEmail ?? "Conta nÃ£o identificada"} Â· {item.durationMs === null ? "DuraÃ§Ã£o indisponÃ­vel" : `${item.durationMs.toLocaleString("pt-BR")} ms`}{item.httpStatus ? ` Â· HTTP ${item.httpStatus}` : ""}</span></div><time dateTime={item.occurredAt}>{dateTime(item.occurredAt)}</time></div>)}</div> : <p className="quiet-message">Nenhum erro registrado.</p>}
-          </section>
-        </div>
-        <section className="data-card telemetry-card usage-telemetry-card" aria-labelledby="tool-usage-title">
-          <div className="telemetry-heading"><div><h3 id="tool-usage-title">Uso por ferramenta</h3><span>Ãšltimos 30 dias Â· latÃªncia mÃ©dia das mediÃ§Ãµes disponÃ­veis</span></div><strong>{toolMetrics.totalCalls.toLocaleString("pt-BR")}</strong></div>
-          {toolMetrics.usageByTool.length ? <div className="usage-chart" role="img" aria-label="Chamadas Ã s ferramentas da Beta nos Ãºltimos 30 dias">
-            {toolMetrics.usageByTool.map((item) => <div className="usage-bar-row" key={item.toolName} title={`${toolTitle(item.toolName)} (${item.toolName}): ${item.calls} calls, ${item.errors} erros`}>
-              <div className="usage-tool-header"><span className="tool-name-line"><span className="tool-name-friendly">{toolTitle(item.toolName)}</span><code className="tool-name-technical">{item.toolName}</code></span><strong>{item.calls.toLocaleString("pt-BR")} calls</strong></div>
-              <div className="usage-metrics"><span>{item.successRatePercent.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% sucesso</span><span>{item.averageLatencyMs === null ? "latÃªncia indisponÃ­vel" : `${item.averageLatencyMs.toLocaleString("pt-BR")} ms mÃ©d.`}</span></div>
-              <span className="usage-bar-track"><span className="usage-bar-fill" style={{ width: `${Math.max(2, item.calls / maxToolCalls * 100)}%` }} /></span><small className="usage-error-count">{item.errors} erros</small>
-            </div>)}
-          </div> : <p className="quiet-message">Ainda nÃ£o hÃ¡ chamadas registradas neste perÃ­odo.</p>}
-        </section>
-        <section className="data-card telemetry-card latency-telemetry-card" aria-labelledby="latency-title">
-          <div className="telemetry-heading"><div><h3 id="latency-title">Ferramentas com maior latÃªncia</h3><span>P95 e P50 das execuÃ§Ãµes medidas Â· Ãºltimos 30 dias</span></div></div>
-          {toolMetrics.latencyByTool.length ? <>
-            <div className="latency-legend"><span><i className="latency-p95-key" />Faixa atÃ© P95</span><span><i className="latency-p50-key" />P50 (tÃ­pica)</span></div>
-            <div className="latency-chart">{toolMetrics.latencyByTool.map((item) => <div className="latency-row" key={item.toolName} title={`${toolTitle(item.toolName)} (${item.toolName}): P50 ${item.p50Ms.toLocaleString("pt-BR")} ms, P95 ${item.p95Ms.toLocaleString("pt-BR")} ms em ${item.samples} execuÃ§Ãµes medidas`}>
-              <div className="latency-tool-header"><span className="tool-name-line"><span className="tool-name-friendly">{toolTitle(item.toolName)}</span><code className="tool-name-technical">{item.toolName}</code></span><strong>{item.samples.toLocaleString("pt-BR")} {item.samples === 1 ? "mediÃ§Ã£o" : "mediÃ§Ãµes"}</strong></div>
-              <span className="latency-values"><strong>P95 {item.p95Ms.toLocaleString("pt-BR")} ms</strong><small>P50 {item.p50Ms.toLocaleString("pt-BR")} ms</small></span>
-              <span className="latency-track"><span className="latency-p95" style={{ width: `${Math.max(2, item.p95Ms / maxLatencyP95 * 100)}%` }}><span className="latency-p50" style={{ width: `${item.p95Ms ? Math.min(100, item.p50Ms / item.p95Ms * 100) : 0}%` }} /></span></span>
-            </div>)}</div>
-            <p className="http-status-note">P95 ajuda a perceber lentidÃ£o que a mÃ©dia pode esconder. Considere o nÃºmero de execuÃ§Ãµes ao comparar ferramentas; amostras pequenas variam mais.</p>
-          </> : <p className="quiet-message">Ainda nÃ£o hÃ¡ duraÃ§Ãµes suficientes registradas neste perÃ­odo.</p>}
-        </section>
-      </div>}
-      </div> : <div id="telemetry-section-content" hidden />}
-    </section>
-
-    <section className={`admin-section admin-section-collapsible${openSections.tokenLifetime ? " is-open" : ""}`} aria-labelledby="token-lifetime-title">
-      <div className="section-title"><div><span className="panel-heading">SEGURANÃ‡A DA SESSÃƒO</span><h2 id="token-lifetime-title">ExpiraÃ§Ã£o do access token</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.tokenLifetime} aria-controls="token-lifetime-section-content" aria-label={`${openSections.tokenLifetime ? "Recolher" : "Expandir"} ${sectionTitles.tokenLifetime}`} onClick={() => toggleSection("tokenLifetime")}><span aria-hidden="true">{openSections.tokenLifetime ? "âˆ’" : "+"}</span></button></div>
-      {openSections.tokenLifetime ? <div id="token-lifetime-section-content" className="admin-section-body" aria-busy={loadingSections.tokenLifetime}>
-      {loadingSections.tokenLifetime ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando validade do access token" />Carregando configuraÃ§Ã£oâ€¦</p> : sectionErrors.tokenLifetime ? <p className="quiet-message" role="alert">{sectionErrors.tokenLifetime} <button type="button" onClick={() => void loadTokenLifetime()}>Tentar novamente</button></p> : <>
-      <p className="section-description">Define a validade em milissegundos para access tokens novos e renovados. Tokens jÃ¡ emitidos mantÃªm a expiraÃ§Ã£o atual; refresh tokens continuam com validade prÃ³pria de atÃ© 90 dias.</p>
-      <form onSubmit={saveTokenLifetime} className="user-form">
-        <div className="input-wrap"><input aria-label="Validade do access token em milissegundos" type="number" min={MIN_ACCESS_TOKEN_LIFETIME_MS} max={MAX_ACCESS_TOKEN_LIFETIME_MS} step="1" value={tokenLifetimeDraft} onChange={(event) => setTokenLifetimeDraft(event.target.value)} required /><span aria-hidden="true">ms</span></div>
-        <button type="submit" disabled={savingTokenLifetime}>{savingTokenLifetime && <LoadingSpinner label="Salvando validade" compact />}{savingTokenLifetime ? "Salvandoâ€¦" : "Salvar validade"}</button>
-      </form>
-      <p className="quiet-message">Limite permitido: {MIN_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} a {MAX_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms. O padrÃ£o Ã© {DEFAULT_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms.</p>
-      </>}
-      </div> : <div id="token-lifetime-section-content" hidden />}
-    </section>
-
-  </div>;
-}
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×µí:-jZ.¶›­–)Ş³R'W6R6Æ–VçB#°Ğ Ğ¦–×÷'B²W6T6ÆÆ&6²ÂW6TVffV7BÂW6U&VbÂW6U7FFRÒg&öÒ'&V7B#°Ğ¦–×÷'B²DTdTÅEô44U55õDô´TåôÄ”dUD”ÔUôÕ2ÂÔ…ô44U55õDô´TåôÄ”dUD”ÔUôÕ2ÂÔ”åô44U55õDô´TåôÄ”dUD”ÔUôÕ2Òg&öÒ"âööWF‚÷Fö¶VâÖÆ–fWF–ÖR#°Ğ¦–×÷'BÆöF–æu7–ææW"g&öÒ"âöÆöF–ær×7–ææW"#°Ğ Ğ§G—RW6W"Ò²VÖ–Ã¢7G&–æs²&öÆS¢7G&–æs²7F—fS¢çVÖ&W#²7&VFVEöC¢çVÖ&W#²Fö¶Vå66÷W3¢7G&–æuµÓ²Væ&ÆVE66÷W3¢7G&–æuµÓ²7F—fUFö¶Vä6÷VçC¢çVÖ&W#²ÆFW7EFö¶VäW‡—'“¢çVÖ&W"ÂçVÆÂÓ°Ğ§G—R6öææV7F–öäF–væ÷7F–2Ò&6öæf–wW&F–öåöÖ—76–ær"Â&–çfÆ–E÷W&Â"Â&f–Æ&ÆR"Â&–çfÆ–Eö7&VFVçF–Ç2"Â'66†VÖ÷Væf–Æ&ÆR"Â'&FUöÆ–Ö—FVB"Â&•öW'&÷""Â'&WVW7E÷&V¦V7FVB"Â'F–ÖV÷WB"Â&æWGv÷&µöW'&÷"#°Ğ§G—R¶æ÷vÆVFvTF–væ÷7F–2Ò&f–Æ&ÆR"Â&6öæf–wW&F–öåöÖ—76–ær"Â''5öæ÷Eöf÷VæB"Â'W&Ö—76–öåöFVæ–VB"Â'&FUöÆ–Ö—FVB"Â'6W'f–6UöW'&÷""Â'&WVW7E÷&V¦V7FVB"Â'F–ÖV÷WB"Â&æWGv÷&µöW'&÷""Â&–çfÆ–E÷&W7öç6R#°Ğ§G—RFööÄÖWG&–72Ò°Ğ¢v–æF÷s¢²7F'C¢7G&–æs²VæC¢7G&–æs²F—3¢çVÖ&W"Ó°Ğ¢W&–öD6ö×&—6öã¢²7W'&VçC¢²6ÆÇ3¢çVÖ&W#²W'&÷'3¢çVÖ&W"Ó²&Wf–÷W3¢²6ÆÇ3¢çVÖ&W#²W'&÷'3¢çVÖ&W"ÒÓ°Ğ¢F÷FÄ6ÆÇ3¢çVÖ&W#°Ğ¢W6vT'•FööÃ¢'&“Ç²FööÄæÖS¢7G&–æs²6ÆÇ3¢çVÖ&W#²W'&÷'3¢çVÖ&W#²7V66W75&FUW&6VçC¢çVÖ&W#²fW&vTÆFVæ7”×3¢çVÖ&W"ÂçVÆÂÓã°Ğ¢&V6VçDW'&÷'3¢'&“Ç²FööÄæÖS¢7G&–æs²W'&÷$6öFS¢7G&–æs²ö67W'&VDC¢7G&–æs²GW&F–öä×3¢çVÖ&W"ÂçVÆÃ²‡GG7FGW3¢çVÖ&W"ÂçVÆÃ²W6W$VÖ–Ã¢7G&–ærÂçVÆÂÓã°Ğ¢6ÆÇ4'”F“¢'&“Ç²FFS¢7G&–æs²6ÆÇ3¢çVÖ&W#²W'&÷'3¢çVÖ&W"Óã°Ğ¢‡GGW'&÷'4'•7FGW3¢'&“Ç²7FGW3¢çVÖ&W#²6÷VçC¢çVÖ&W"Óã°Ğ¢W'&÷'4'”6FVv÷'“¢'&“Ç²W'&÷$6öFS¢7G&–æs²6÷VçC¢çVÖ&W#²&Wf–÷W46÷VçC¢çVÖ&W"Óã°Ğ¢W'&÷'4'”66÷VçC¢'&“Ç²W6W$VÖ–Ã¢7G&–æs²6÷VçC¢çVÖ&W"Óã°Ğ¢ÆFVæ7”'•FööÃ¢'&“Ç²FööÄæÖS¢7G&–æs²6×ÆW3¢çVÖ&W#²S×3¢çVÖ&W#²“T×3¢çVÖ&W"Óã°Ğ§Ó°Ğ§G—R÷fW'f–WrÒ°Ğ¢6öææV7F–öã¢²7FGW3¢&öæÆ–æR"Â&öffÆ–æR#²6öæf–wW&VC¢&ööÆVã²ÆFVæ7”×3¢çVÖ&W"ÂçVÆÃ²F–væ÷7F–3¢6öææV7F–öäF–væ÷7F–2Ó°Ğ¢¶æ÷vÆVFvS¢²7FGW3¢&f–Æ&ÆR"Â'Væf–Æ&ÆR#²F–væ÷7F–3¢¶æ÷vÆVFvTF–væ÷7F–3²FF¢çVÆÂÂ²6÷W&6W3¢'&“Ç²–C¢7G&–ærÂçVÆÃ²6öFS¢7G&–ærÂçVÆÃ²æÖS¢7G&–ærÂçVÆÃ²7F—fS¢&ööÆVã²&V6÷&D6÷VçC¢çVÖ&W#²6‡Væ´6÷VçC¢çVÖ&W"Óã²&V6÷&D6÷VçC¢çVÖ&W#²6‡Væ´6÷VçC¢çVÖ&W#²&V6VçD–×÷'G3¢'&“Ç²F–6¶WD–C¢7G&–ærÂçVÆÃ²F—FÆS¢7G&–ærÂçVÆÃ²7F÷$VÖ–Ã¢7G&–ærÂçVÆÃ²6‡Væ´6÷VçC¢çVÖ&W#²7&VFVDC¢7G&–ærÂçVÆÂÓâÒÓ°Ğ§Ó°Ğ Ğ¦6öç7BFFUF–ÖRÒ‡fÇVS¢çVÖ&W"Â7G&–ærÂçVÆÂ’ÓâfÇVRÓÓÒçVÆÂò.(	B"¢æWr–çFÂäFFUF–ÖTf÷&ÖB‚'BÔ%""Â²FFU7G–ÆS¢'6†÷'B"ÂF–ÖU7G–ÆS¢'6†÷'B"Ò’æf÷&ÖB‡G—VöbfÇVRÓÓÒ&çVÖ&W""òæWrFFR‡fÇVR’¢æWrFFR‡fÇVR’“°Ğ¦6öç7B$T4TåEô”Õõ%E5õtUõ4•¤RÒ3°Ğ¦6öç7BÔ…õ$T4TåEô”Õõ%E2Ò3°Ğ¦6öç7B6öææV7F–öäF–væ÷7F–73¢&V6÷&CÄ6öææV7F–öäF–væ÷7F–2Â7G&–æsâÒ°Ğ¢6öæf–wW&F–öåöÖ—76–æs¢$6öæf–wW&:|:6òFò6W'f–F÷"W6VçFR"ÀĞ¢–çfÆ–E÷W&Ã¢%U$ÂFò7W&6R–çl:Æ–F"ÀĞ¢f–Æ&ÆS¢$FF’Fò66†VÖ&WF6W7<:×fVÂ"ÀĞ¢–çfÆ–Eö7&VFVçF–Ç3¢$7&VFVæ6–ÂFò6W'f–F÷"&V7W6F"ÀĞ¢66†VÖ÷Væf–Æ&ÆS¢%66†VÖ&WF÷RF&VÆ6VÒ6W76ò"ÀĞ¢&FUöÆ–Ö—FVC¢%7W&6RÆ–Ö—F÷R26öç7VÇF2"ÀĞ¢•öW'&÷#¢$W'&òæò6W'fœ:vò7W&6R"ÀĞ¢&WVW7E÷&V¦V7FVC¢$6öç7VÇF&V7W6FVÆFF’"ÀĞ¢F–ÖV÷WC¢%FV×òÆ–Ö—FRFFF’W†6VF–Fò"ÀĞ¢æWGv÷&µöW'&÷#¢$ì:6òfö’÷7<:×fVÂÆ6ì:v"FF’"ÀĞ§Ó°Ğ¦6öç7B¶æ÷vÆVFvTF–væ÷7F–73¢&V6÷&CÄ¶æ÷vÆVFvTF–væ÷7F–2Â7G&–æsâÒ°Ğ¢f–Æ&ÆS¢%%2FRÜ:—G&–626W7<:×fVÂ"ÀĞ¢6öæf–wW&F–öåöÖ—76–æs¢$fÇFÒf&œ:fV—2FR6öæWŒ:6òæò6W'f–F÷""ÀĞ¢'5öæ÷Eöf÷VæC¢%%2W6VçFS²Æ—VRÖ–w&F–öâ##c#S"ÀĞ¢W&Ö—76–öåöFVæ–VC¢%6VÒW&Ö—7<:6ò&W†V7WF"%3²&Wf—6Ròw&çBFR6W'f–6U÷&öÆR"ÀĞ¢&FUöÆ–Ö—FVC¢%7W&6RÆ–Ö—F÷R6öç7VÇFF2Ü:—G&–62"ÀĞ¢6W'f–6UöW'&÷#¢$W'&òFV×÷,:&–òæò6W'fœ:vò7W&6R"ÀĞ¢&WVW7E÷&V¦V7FVC¢$6öç7VÇFF%2&V7W6FVÆò7W&6R"ÀĞ¢F–ÖV÷WC¢%FV×òÆ–Ö—FRF%2W†6VF–Fò"ÀĞ¢æWGv÷&µöW'&÷#¢$ì:6òfö’÷7<:×fVÂÆ6ì:v"%2Fò7W&6R"ÀĞ¢–çfÆ–E÷&W7öç6S¢%&W7÷7F–æW7W&FF%2FRÜ:—G&–62"ÀĞ§Ó°Ğ¦6öç7BFööÅF—FÆW3¢&V6÷&CÇ7G&–ærÂ7G&–æsâÒ°Ğ¢Ö÷f–FW6µövWE÷F–6¶WC¢$6öç7VÇF"6†ÖFò"ÀĞ¢Ö÷f–FW6µövWE÷F–6¶WE÷F–ÖVÆ–æS¢$Æ–æ†FòFV×òFò6†ÖFò"ÀĞ¢Ö÷f–FW6µ÷7VÖÖ&—¦U÷F–6¶WC¢%&W7VÖ—"6†ÖFò"ÀĞ¢Ö÷f–FW6µö6Æ76–g•÷F–6¶WEö—77VS¢$6Æ76–f–6"&ö&ÆVÖ"ÀĞ¢Ö÷f–FW6µ÷6V&6…÷F–6¶WG3¢%W7V—6"6†ÖF÷2"ÀĞ¢Ö÷f–FW6µöÆ—7Eö÷Vå÷F–6¶WG3¢$Æ—7F"6†ÖF÷2&W'F÷2"ÀĞ¢Ö÷f–FW6µ÷6V&6…÷F–6¶WEö6öçFVçC¢%W7V—6"6öçF\;¦Fò"ÀĞ¢Ö÷f–FW6µöf–æE÷6–Ö–Æ%÷F–6¶WG3¢$Væ6öçG&"6–Ö–Æ&W2"ÀĞ¢Ö÷f–FW6µöFWFV7E÷&V7W'&VçEö—77VW3¢$FWFV7F"&V6÷',:¦æ6–2"ÀĞ¢Ö÷f–FW6µ÷6V&6…÷V÷ÆS¢%W7V—6"W76ö2"ÀĞ¢Ö÷f–FW6µöÆ—7E÷6W'f–6W3¢$Æ—7F"6W'fœ:v÷2"ÀĞ¢¶æ÷vÆVFvUöÆ—7E÷6÷W&6W3¢$Æ—7F"föçFW2FR6öæ†V6–ÖVçFò"ÀĞ¢¶æ÷vÆVFvU÷6V&6ƒ¢%W7V—6"æ&6RFR6öæ†V6–ÖVçFò"ÀĞ¢¶æ÷vÆVFvUö–×÷'EöÖ÷f–FW6µ÷F–6¶WC¢$–×÷'F"6†ÖFò&&6R"ÀĞ¢&WF÷&V6÷&EöfVVF&6³¢%&Vv—7G&"fVVF&6²F&WF"ÀĞ§Ó°Ğ¦6öç7BW'&÷%F—FÆW3¢&V6÷&CÇ7G&–ærÂ7G&–æsâÒ°Ğ¢FööÅöW'&÷#¢$fW'&ÖVçF&WF÷&æ÷RVÖfÆ†"ÀĞ¢WF†÷&—¦F–öã¢$WF÷&—¦:|:6òW6VçFR÷R–ç7Vf–6–VçFR"ÀĞ¢fÆ–FF–öã¢$VçG&F–çl:Æ–F"ÀĞ¢F–ÖV÷WC¢%FV×òÆ–Ö—FRW†6VF–Fò"ÀĞ¢W7G&VÕóG‡ƒ¢%6W'fœ:vòW‡FW&æò&V7W6÷R6öÆ–6—F:|:6ò"ÀĞ¢W7G&VÕóW‡ƒ¢%6W'fœ:vòW‡FW&æò–æF—7öì:×fVÂ"ÀĞ¢†æFÆW%öW†6WF–öã¢$fÆ†GW&çFRW†V7\:|:6ò"ÀĞ§Ó°Ğ¦6öç7B66÷TFW67&—F–öç3¢&V6÷&CÇ7G&–ærÂ7G&–æsâÒ°Ğ¢&Ö÷f–FW6³§&VB#¢%W&Ö—FR6öç7VÇF"6†ÖF÷2ÂW76ö2Â6W'fœ:v÷2R†—7L;7&–6÷2æòÖ÷f–FW6²â"ÀĞ¢&¶æ÷vÆVFvS§&VB#¢%W&Ö—FR6öç7VÇF"2föçFW2R–æf÷&Ö:|;VW2F&6RFR6öæ†V6–ÖVçFò6ö×'F–Æ†Fâ"ÀĞ¢&¶æ÷vÆVFvS§w&—FR#¢%W&Ö—FR–×÷'F"6†ÖF÷2&&6R6ö×'F–Æ†FVæFò6öÆ–6—FFòW‡Æ–6—FÖVçFRâ"ÀĞ¢&fVVF&6³§w&—FR#¢%W&Ö—FR&Vv—7G&"fVVF&6²W‡Ì:Ö6—FòRÆ–Ö—F:|;VW2ö'6W'fF2F&WFÂ6öæf÷&ÖR÷2FW&Ö÷2FRW6òRòf—6òFR&—f6–FFRâ"ÀĞ¢öffÆ–æUö66W73¢%W&Ö—FR&Væ÷f"6W7<:6ò6VÒVF—"WF÷&—¦:|:6òæ÷fÖVçFRÂVçVçFòWF÷&—¦:|:6ò6öçF–çV"l:Æ–Fâ"ÀĞ§Ó°Ğ¦6öç7BVF—F&ÆU66÷W2Ò²&Ö÷f–FW6³§&VB"Â&¶æ÷vÆVFvS§&VB"Â&¶æ÷vÆVFvS§w&—FR"Â&fVVF&6³§w&—FR"Â&öffÆ–æUö66W72%Ó°Ğ¦6öç7BFööÅF—FÆRÒ†æÖS¢7G&–ær’ÓâFööÅF—FÆW5¶æÖUÒóòæÖS°Ğ¦6öç7B6†÷'DFFRÒ‡fÇVS¢7G&–ær’ÓâæWr–çFÂäFFUF–ÖTf÷&ÖB‚'BÔ%""Â²F“¢#"ÖF–v—B"ÂÖöçFƒ¢#"ÖF–v—B"Ò’æf÷&ÖB†æWrFFR†G·fÇVWÕC#££¦’“°Ğ¦6öç7B6ö×&—6öäÆ&VÂÒ†7W'&VçC¢çVÖ&W"Â&Wf–÷W3¢çVÖ&W"’Óâ&Wf–÷W2ÓÓÒò7W'&VçBÓÓÒò'6VÒ&Vv—7G&÷2æ÷2Fö—2W,:ÖöF÷2"¢&æ÷fòæW7FRW,:ÖöFò"¢G¶7W'&VçBâ&Wf–÷W2ò"²"¢"'ÒG²‚†7W'&VçBÒ&Wf–÷W2’ò&Wf–÷W2¢’çFôÆö6ÆU7G&–ær‚'BÔ%""Â²Ö†–×VÔg&7F–öäF–v—G3¢Ò—ÒRg2W,:ÖöFòçFW&–÷&°Ğ¦6öç7B6ö×&—6öåFöæRÒ†7W'&VçC¢çVÖ&W"Â&Wf–÷W3¢çVÖ&W"ÂÆ÷vW$—4&WGFW#¢&ööÆVâ’Óâ7W'&VçBÓÓÒ&Wf–÷W2ò&æWWG&Â"¢Æ÷vW$—4&WGFW"ò7W'&VçBâ&Wf–÷W2ò&æVvF—fR"¢'÷6—F—fR"¢&æWWG&Â#°Ğ§G—RFÖ–å6V7F–öä¶W’Ò'FVÒ"Â'7W&6R"Â'FVÆVÖWG'’"Â'Fö¶VäÆ–fWF–ÖR#°Ğ¦6öç7B6V7F–öåF—FÆW3¢&V6÷&CÄFÖ–å6V7F–öä¶W’Â7G&–æsâÒ²FVÓ¢$WV—R&WF"Â7W&6S¢%7W&6R"ÂFVÆVÖWG'“¢%W6òRW'&÷2"ÂFö¶VäÆ–fWF–ÖS¢$W‡—&:|:6òFò66W72Fö¶Vâ"Ó°Ğ Ğ¦W‡÷'BFVfVÇBgVæ7F–öâW6W$FÖ–åæVÂ‚’°Ğ¢6öç7B¶VÖ–ÂÂ6WDVÖ–ÅÒÒW6U7FFR‚""“°Ğ¢6öç7B·W6W'2Â6WEW6W'5ÒÒW6U7FFSÅW6W%µÓâ…µÒ“°Ğ¢6öç7B¶÷fW'f–WrÂ6WD÷fW'f–WuÒÒW6U7FFSÄ÷fW'f–WrÂçVÆÃâ†çVÆÂ“°Ğ¢6öç7B·FööÄÖWG&–75&W7öç6RÂ6WEFööÄÖWG&–75&W7öç6UÒÒW6U7FFSÇ²7FGW3¢&f–Æ&ÆR"Â'Væf–Æ&ÆR#²FF¢FööÄÖWG&–72ÂçVÆÂÒÂçVÆÃâ†çVÆÂ“°Ğ¢6öç7B·Fö7BÂ6WEFö7EÒÒW6U7FFSÇ²ÖW76vS¢7G&–æs²FöæS¢'7V66W72"Â&W'&÷""ÒÂçVÆÃâ†çVÆÂ“°Ğ¢6öç7B·Fö¶VäÆ–fWF–ÖTG&gBÂ6WEFö¶VäÆ–fWF–ÖTG&gEÒÒW6U7FFR…7G&–ær„DTdTÅEô44U55õDô´TåôÄ”dUD”ÔUôÕ2’“°Ğ¢6öç7B·6f–æuFö¶VäÆ–fWF–ÖRÂ6WE6f–æuFö¶VäÆ–fWF–ÖUÒÒW6U7FFR†fÇ6R“°Ğ¢6öç7B¶'W7’Â6WD'W7•ÒÒW6U7FFR‚""“°Ğ¢6öç7B¶÷Vå6V7F–öç2Â6WD÷Vå6V7F–öç5ÒÒW6U7FFSÅ&V6÷&CÄFÖ–å6V7F–öä¶W’Â&ööÆVããâ‡²FVÓ¢G'VRÂ7W&6S¢fÇ6RÂFVÆVÖWG'“¢fÇ6RÂFö¶VäÆ–fWF–ÖS¢fÇ6RÒ“°Ğ¢6öç7B÷Vå6V7F–öç5&VbÒW6U&Vb†÷Vå6V7F–öç2“°Ğ¢6öç7B¶ÆöF–æu6V7F–öç2Â6WDÆöF–æu6V7F–öç5ÒÒW6U7FFSÅ&V6÷&CÄFÖ–å6V7F–öä¶W’Â&ööÆVããâ‡²FVÓ¢fÇ6RÂ7W&6S¢fÇ6RÂFVÆVÖWG'“¢fÇ6RÂFö¶VäÆ–fWF–ÖS¢fÇ6RÒ“°Ğ¢6öç7B·6V7F–öäW'&÷'2Â6WE6V7F–öäW'&÷'5ÒÒW6U7FFSÅ'F–ÃÅ&V6÷&CÄFÖ–å6V7F–öä¶W’Â7G&–æsããâ‡·Ò“°Ğ¢6öç7B&WVW7G2ÒW6U&VcÅ'F–ÃÅ&V6÷&CÄFÖ–å6V7F–öä¶W’Â&÷'D6öçG&öÆÆW#ããâ‡·Ò“°Ğ¢6öç7B¶FF–æuW6W"Â6WDFF–æuW6W%ÒÒW6U7FFR†fÇ6R“°Ğ¢6öç7B·&V6VçD–×÷'G5vRÂ6WE&V6VçD–×÷'G5vUÒÒW6U7FFRƒ“°Ğ Ğ¢6öç7Bæ÷F–g’ÒW6T6ÆÆ&6²‚†ÖW76vS¢7G&–ærÂFöæS¢'7V66W72"Â&W'&÷""’Óâ6WEFö7B‡²ÖW76vRÂFöæRÒ’ÂµÒ“°Ğ Ğ¢W6TVffV7B‚‚’Óâ°Ğ¢–b‚Fö7B’&WGW&ã°Ğ¢6öç7BF–ÖV÷WBÒv–æF÷rç6WEF–ÖV÷WB‚‚’Óâ6WEFö7B†çVÆÂ’ÂFö7BçFöæRÓÓÒ&W'&÷""òcS¢CS“°Ğ¢&WGW&â‚’Óâv–æF÷ræ6ÆV%F–ÖV÷WB‡F–ÖV÷WB“°Ğ¢ÒÂ·Fö7EÒ“°Ğ Ğ¢6öç7B&Vv–å&WVW7BÒW6T6ÆÆ&6²‚‡6V7F–öã¢FÖ–å6V7F–öä¶W’’Óâ°Ğ¢&WVW7G2æ7W'&VçE·6V7F–öåÓòæ&÷'B‚“°Ğ¢6öç7B6öçG&öÆÆW"ÒæWr&÷'D6öçG&öÆÆW"‚“°Ğ¢&WVW7G2æ7W'&VçE·6V7F–öåÒÒ6öçG&öÆÆW#°Ğ¢6WDÆöF–æu6V7F–öç2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂ·6V7F–öåÓ¢G'VRÒ’“°Ğ¢6WE6V7F–öäW'&÷'2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂ·6V7F–öåÓ¢VæFVf–æVBÒ’“°Ğ¢&WGW&â6öçG&öÆÆW#°Ğ¢ÒÂµÒ“°Ğ Ğ¢6öç7Bf–æ—6…&WVW7BÒW6T6ÆÆ&6²‚‡6V7F–öã¢FÖ–å6V7F–öä¶W’Â6öçG&öÆÆW#¢&÷'D6öçG&öÆÆW"’Óâ°Ğ¢–b†6öçG&öÆÆW"ç6–væÂæ&÷'FVB’&WGW&ã°Ğ¢–b‡&WVW7G2æ7W'&VçE·6V7F–öåÒÓÓÒ6öçG&öÆÆW"’&WVW7G2æ7W'&VçE·6V7F–öåÒÒVæFVf–æVC°Ğ¢6WDÆöF–æu6V7F–öç2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂ·6V7F–öåÓ¢fÇ6RÒ’“°Ğ¢ÒÂµÒ“°Ğ Ğ¢6öç7BÆöEW6W'2ÒW6T6ÆÆ&6²†7–æ2‚’Óâ°Ğ¢–b‚÷Vå6V7F–öç5&Vbæ7W'&VçBçFVÒ’&WGW&ã°Ğ¢6öç7B6öçG&öÆÆW"Ò&Vv–å&WVW7B‚'FVÒ"“°Ğ¢G'’°Ğ¢6öç7B&W7öç6RÒv—BfWF6‚‚"ö’öFÖ–â÷W6W'2"Â²66†S¢&æò×7F÷&R"Â6–væÃ¢6öçG&öÆÆW"ç6–væÂÒ“°Ğ¢–b‚&W7öç6Ræö²’F‡&÷ræWrW'&÷"‚$ì:6òfö’÷7<:×fVÂ6'&Vv"26öçF2WF÷&—¦F2â"“°Ğ¢6öç7BFFÒv—B&W7öç6Ræ§6öâ‚’2W6W%µÓ°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’6WEW6W'2†FF“°Ğ¢Ò6F6‚°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’²6WE6V7F–öäW'&÷'2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂFVÓ¢$ì:6òfö’÷7<:×fVÂ6'&Vv"26öçF2WF÷&—¦F2â"Ò’“²æ÷F–g’‚$ì:6òfö’÷7<:×fVÂ6'&Vv"26öçF2WF÷&—¦F2â"Â&W'&÷""“²ĞĞ¢Òf–æÆÇ’²f–æ—6…&WVW7B‚'FVÒ"Â6öçG&öÆÆW"“²ĞĞ¢ÒÂ¶&Vv–å&WVW7BÂf–æ—6…&WVW7BÂæ÷F–g•Ò“°Ğ Ğ¢W6TVffV7B‚‚’Óâ°Ğ¢–b†÷Vå6V7F–öç2çFVÒ’fö–BÆöEW6W'2‚“°Ğ¢ÒÂ¶÷Vå6V7F–öç2çFVÒÂÆöEW6W'5Ò“°Ğ Ğ¢7–æ2gVæ7F–öâÆöD÷fW'f–Wr‚’°Ğ¢–b‚÷Vå6V7F–öç5&Vbæ7W'&VçBç7W&6R’&WGW&ã°Ğ¢6öç7B6öçG&öÆÆW"Ò&Vv–å&WVW7B‚'7W&6R"“°Ğ¢G'’°Ğ¢6öç7B&W7öç6RÒv—BfWF6‚‚"ö’öFÖ–âö÷fW'f–Wr"Â²66†S¢&æò×7F÷&R"Â6–væÃ¢6öçG&öÆÆW"ç6–væÂÒ“°Ğ¢–b‚&W7öç6Ræö²’F‡&÷ræWrW'&÷"‚$ì:6òfö’÷7<:×fVÂGVÆ—¦"ò–æVÂ7W&6Râ"“°Ğ¢6öç7BFFÒv—B&W7öç6Ræ§6öâ‚’2÷fW'f–Ws°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’²6WD÷fW'f–Wr†FF“²6WE&V6VçD–×÷'G5vRƒ“²ĞĞ¢Ò6F6‚°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’²6WE6V7F–öäW'&÷'2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂ7W&6S¢$ì:6òfö’÷7<:×fVÂ6'&Vv"÷2FF÷2Fò7W&6Râ"Ò’“²æ÷F–g’‚$ì:6òfö’÷7<:×fVÂGVÆ—¦"ò–æVÂ7W&6Râ"Â&W'&÷""“²ĞĞ¢Òf–æÆÇ’²f–æ—6…&WVW7B‚'7W&6R"Â6öçG&öÆÆW"“²ĞĞ¢ĞĞ Ğ¢7–æ2gVæ7F–öâÆöEFööÄÖWG&–72‚’°Ğ¢–b‚÷Vå6V7F–öç5&Vbæ7W'&VçBçFVÆVÖWG'’’&WGW&ã°Ğ¢6öç7B6öçG&öÆÆW"Ò&Vv–å&WVW7B‚'FVÆVÖWG'’"“°Ğ¢G'’°Ğ¢6öç7B&W7öç6RÒv—BfWF6‚‚"ö’öFÖ–â÷FööÂÖÖWG&–72"Â²66†S¢&æò×7F÷&R"Â6–væÃ¢6öçG&öÆÆW"ç6–væÂÒ“°Ğ¢–b‚&W7öç6Ræö²’F‡&÷ræWrW'&÷"‚$Ü:—G&–62–æF—7öì:×fV—2â"“°Ğ¢6öç7BFFÒv—B&W7öç6Ræ§6öâ‚’2²7FGW3¢&f–Æ&ÆR"Â'Væf–Æ&ÆR#²FF¢FööÄÖWG&–72ÂçVÆÂÓ°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’6WEFööÄÖWG&–75&W7öç6R†FF“°Ğ¢Ò6F6‚°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’²6WE6V7F–öäW'&÷'2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂFVÆVÖWG'“¢$2Ü:—G&–62FòÔ5W7L:6ò–æF—7öì:×fV—2æòÖöÖVçFòâ"Ò’“²6WEFööÄÖWG&–75&W7öç6R‡²7FGW3¢'Væf–Æ&ÆR"ÂFF¢çVÆÂÒ“²ĞĞ¢Òf–æÆÇ’²f–æ—6…&WVW7B‚'FVÆVÖWG'’"Â6öçG&öÆÆW"“²ĞĞ¢ĞĞ Ğ¢7–æ2gVæ7F–öâÆöEFö¶VäÆ–fWF–ÖR‚’°Ğ¢–b‚÷Vå6V7F–öç5&Vbæ7W'&VçBçFö¶VäÆ–fWF–ÖR’&WGW&ã°Ğ¢6öç7B6öçG&öÆÆW"Ò&Vv–å&WVW7B‚'Fö¶VäÆ–fWF–ÖR"“°Ğ¢G'’°Ğ¢6öç7B&W7öç6RÒv—BfWF6‚‚"ö’öFÖ–â÷Fö¶VâÖÆ–fWF–ÖR"Â²66†S¢&æò×7F÷&R"Â6–væÃ¢6öçG&öÆÆW"ç6–væÂÒ“°Ğ¢–b‚&W7öç6Ræö²’F‡&÷ræWrW'&÷"‚$ì:6òfö’÷7<:×fVÂ6'&Vv"6öæf–wW&:|:6òFRW‡—&:|:6òâ"“°Ğ¢6öç7B6WGF–æw2Òv—B&W7öç6Ræ§6öâ‚’2²66W75Fö¶VäÆ–fWF–ÖT×3ó¢çVÖ&W"Ó°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVBbbçVÖ&W"æ—56fT–çFVvW"‡6WGF–æw2æ66W75Fö¶VäÆ–fWF–ÖT×2’’6WEFö¶VäÆ–fWF–ÖTG&gB…7G&–ær‡6WGF–æw2æ66W75Fö¶VäÆ–fWF–ÖT×2’“°Ğ¢Ò6F6‚°Ğ¢–b‚6öçG&öÆÆW"ç6–væÂæ&÷'FVB’²6WE6V7F–öäW'&÷'2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂFö¶VäÆ–fWF–ÖS¢$ì:6òfö’÷7<:×fVÂ6'&Vv"6öæf–wW&:|:6òFRW‡—&:|:6òâ"Ò’“²æ÷F–g’‚$ì:6òfö’÷7<:×fVÂ6'&Vv"6öæf–wW&:|:6òFRW‡—&:|:6òâ"Â&W'&÷""“²ĞĞ¢Òf–æÆÇ’²f–æ—6…&WVW7B‚'Fö¶VäÆ–fWF–ÖR"Â6öçG&öÆÆW"“²ĞĞ¢ĞĞ Ğ¢gVæ7F–öâ6ÆV%6V7F–öäFF‡6V7F–öã¢FÖ–å6V7F–öä¶W’’°Ğ¢6WE6V7F–öäW'&÷'2‚†7W'&VçB’Óâ‡²ââæ7W'&VçBÂ·6V7F–öåÓ¢VæFVf–æVBÒ’“°Ğ¢–b‡6V7F–öâÓÓÒ'FVÒ"’6WEW6W'2…µÒ“°Ğ¢–b‡6V7F–öâÓÓÒ'7W&6R"’²6WD÷fW'f–Wr†çVÆÂ“²6WE&V6VçD–×÷'G5vRƒ“²ĞĞ¢–b‡6V7F–öâÓÓÒ'FVÆVÖWG'’"’6WEFööÄÖWG&–75&W7öç6R†çVÆÂ“°Ğ¢–b‡6V7F–öâÓÓÒ'Fö¶VäÆ–fWF–ÖR"’6WEFö¶VäÆ–fWF–ÖTG&gB…7G&–ær„DTdTÅEô44U55õDô´TåôÄ”dUD”ÔUôÕ2’“°Ğ¢ĞĞ Ğ¢gVæ7F–öâFövvÆU6V7F–öâ‡6V7F–öã¢FÖ–å6V7F–öä¶W’’°Ğ¢6öç7Bv–ÆÄ÷VâÒ÷Vå6V7F–öç5&Vbæ7W'&VçE·6V7F–öåÓ°Ğ¢6öç7BæW‡BÒ²ââæ÷Vå6V7F–öç5&Vbæ7W'&VçBÂ·6V>¶×»h‘éì¶»§q«^u•Ù¥½ÕÌ¹…±±Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ô¹¼Á•Ëµ½‘¼…¹Ñ•É¥½Èğ½Íµ…±°øğ½‘¥Øø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Á•É¥½µµ•ÑÉ¥ŒˆøñÍÁ…¸ùII=Lƒ
+Ü€ÌÀ%Lğ½ÍÁ…¸øñÍÑÉ½¹œùíÑ½½±5•ÑÉ¥Ì¹Á•É¥½‘½µÁ…É¥Í½¸¹ÕÉÉ•¹Ğ¹•ÉÉ½ÉÌ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôğ½ÍÑÉ½¹œøñÍµ…±°±…ÍÍ9…µ”õí½µÁ…É¥Í½¸´‘í½µÁ…É¥Í½¹Q½¹”¡Ñ½½±5•ÑÉ¥Ì¹Á•É¥½‘½µÁ…É¥Í½¸¹ÕÉÉ•¹Ğ¹•ÉÉ½ÉÌ°Ñ½½±5•ÑÉ¥Ì¹Á•É¥½‘½µÁ…É¥Í½¸¹ÁÉ•Ù¥½ÕÌ¹•ÉÉ½ÉÌ°ÑÉÕ”¥õôùí½µÁ…É¥Í½¹1…‰•°¡Ñ½½±5•ÑÉ¥Ì¹Á•É¥½‘½µÁ…É¥Í½¸¹ÕÉÉ•¹Ğ¹•ÉÉ½ÉÌ°Ñ½½±5•ÑÉ¥Ì¹Á•É¥½‘½µÁ…É¥Í½¸¹ÁÉ•Ù¥½ÕÌ¹•ÉÉ½ÉÌ¥ôğ½Íµ…±°øñÍµ…±°ùíÑ½½±5•ÑÉ¥Ì¹Á•É¥½‘½µÁ…É¥Í½¸¹ÁÉ•Ù¥½ÕÌ¹•ÉÉ½ÉÌ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ô¹¼Á•Ëµ½‘¼…¹Ñ•É¥½Èğ½Íµ…±°øğ½‘¥Øø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Á•É¥½µµ•ÑÉ¥ŒˆøñÍÁ…¸ùQaII<ğ½ÍÁ…¸øñÍÑÉ½¹œùíÕÉÉ•¹ÑQ½½±ÉÉ½ÉI…Ñ”¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ°ìµ…á¥µÕµÉ…Ñ¥½¹¥¥ÑÌè€Äô¥ô”ğ½ÍÑÉ½¹œøñÍµ…±°±…ÍÍ9…µ”õí½µÁ…É¥Í½¸´‘í½µÁ…É¥Í½¹Q½¹”¡ÕÉÉ•¹ÑQ½½±ÉÉ½ÉI…Ñ”°ÁÉ•Ù¥½ÕÍQ½½±ÉÉ½ÉI…Ñ”°ÑÉÕ”¥õôùíÕÉÉ•¹ÑQ½½±ÉÉ½ÉI…Ñ”€ôôôÁÉ•Ù¥½ÕÍQ½½±ÉÉ½ÉI…Ñ”€ü€‰•ÍÓ…Ù•°ÙÌÁ•Ëµ½‘¼…¹Ñ•É¥½Èˆ€è€‘íÕÉÉ•¹ÑQ½½±ÉÉ½ÉI…Ñ”€øÁÉ•Ù¥½ÕÍQ½½±ÉÉ½ÉI…Ñ”€ü€ˆ¬ˆ€è€ˆ‰ô‘ì¡ÕÉÉ•¹ÑQ½½±ÉÉ½ÉI…Ñ”€´ÁÉ•Ù¥½ÕÍQ½½±ÉÉ½ÉI…Ñ”¤¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ°ìµ…á¥µÕµÉ…Ñ¥½¹¥¥ÑÌè€Äô¥ôÀ¹À¸ÙÌÁ•Ëµ½‘¼…¹Ñ•É¥½Éôğ½Íµ…±°øñÍµ…±°ùíÁÉ•Ù¥½ÕÍQ½½±ÉÉ½ÉI…Ñ”¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ°ìµ…á¥µÕµÉ…Ñ¥½¹¥¥ÑÌè€Äô¥ô”¹¼Á•Ëµ½‘¼…¹Ñ•É¥½Èğ½Íµ…±°øğ½‘¥Øø4(€€€€€€€€ğ½‘¥Øø4(€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ•ÉÉ½ÈµÉ¥ˆø4(€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰…Ñ¥Ù¥ÑäµÑÉ•¹µÑ¥Ñ±”ˆø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰…Ñ¥Ù¥ÑäµÑÉ•¹µÑ¥Ñ±”ˆùÑ¥Ù¥‘…‘”‘§…É¥„ğ½ ÌøñÍÁ…¸ù¡…µ…‘…Ì”™…±¡…Ì¹½Ìƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìğ½ÍÁ…¸øğ½‘¥ØøñÍÑÉ½¹œùíÑ½½±5•ÑÉ¥Ì¹…±±Í	å…ä¹É•‘Õ” ¡ÍÕ´°‘…ä¤€ôøÍÕ´€¬‘…ä¹•ÉÉ½ÉÌ°€À¥ô•ÉÉ½Ìğ½ÍÑÉ½¹œøğ½‘¥Øø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰…Ñ¥Ù¥Ñäµ¡…ÉĞˆÉ½±”ô‰¥µœˆ…É¥„µ±…‰•°ô‰¡…µ…‘…Ì‘§…É¥…Ì°‘¥Ù¥‘¥‘…Ì•¹ÑÉ”ÍÕ•ÍÍ¼”•ÉÉ¼°¹½Ìƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìˆø4(€€€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹…±±Í	å…ä¹µ…À ¡‘…ä¤€ôøì4(€€€€€€€€€€€€€½¹ÍĞ‰…É!•¥¡Ğ€ô‘…ä¹…±±Ì€ü5…Ñ ¹µ…à Ì°‘…ä¹…±±Ì€¼µ…á…¥±å…±±Ì€¨€ÄÀÀ¤€è€Àì4(€€€€€€€€€€€€€½¹ÍĞÍÕ•ÍÍ•Ì€ô5…Ñ ¹µ…à À°‘…ä¹…±±Ì€´‘…ä¹•ÉÉ½ÉÌ¤ì4(€€€€€€€€€€€€€É•ÑÕÉ¸€ñ‘¥Ø±…ÍÍ9…µ”ô‰…Ñ¥Ù¥Ñäµ¡…ÉĞµ½±Õµ¸ˆ­•äõí‘…ä¹‘…Ñ•ôÑ¥Ñ±”õí€‘íÍ¡½ÉÑ…Ñ”¡‘…ä¹‘…Ñ”¥ôè€‘í‘…ä¹…±±Íô¡…µ…‘…Ì°€‘íÍÕ•ÍÍ•ÍôÍÕ•ÍÍ½Ì°€‘í‘…ä¹•ÉÉ½ÉÍô•ÉÉ½ÍôøñÍÁ…¸±…ÍÍ9…µ”ô‰…Ñ¥Ù¥Ñäµ½Õ¹Ğˆ…É¥„µ¡¥‘‘•¸ô‰ÑÉÕ”ˆÍÑå±”õíì‰½ÑÑ½´è…±Œ ‘í‰…É!•¥¡Ñô”€¬€ÍÁà¥€õôùí‘…ä¹…±±Ì€ø€À€˜˜€¡‘…ä¹…±±Ì€øôµ…á…¥±å…±±Ì€¨€À¸ĞÔñğ‘…ä¹•ÉÉ½ÉÌ€ø€À¤€ü‘…ä¹…±±Ì€è€ˆ‰ôğ½ÍÁ…¸øñÍÁ…¸±…ÍÍ9…µ”ô‰…Ñ¥Ù¥Ñäµ‰…ÈˆÍÑå±”õíì¡•¥¡Ğè€‘í‰…É!•¥¡Ñô•€õôøñÍÁ…¸±…ÍÍ9…µ”ô‰…Ñ¥Ù¥Ñäµ•ÉÉ½ÉÌµÍ•µ•¹ĞˆÍÑå±”õíì™±•áÉ½Üè‘…ä¹•ÉÉ½ÉÌõô€¼øñÍÁ…¸±…ÍÍ9…µ”ô‰…Ñ¥Ù¥ÑäµÍÕ•ÍÌµÍ•µ•¹ĞˆÍÑå±”õíì™±•áÉ½ÜèÍÕ•ÍÍ•Ìõô€¼øğ½ÍÁ…¸øñÍÁ…¸±…ÍÍ9…µ”ô‰ÍÈµ½¹±äˆùíÍ¡½ÉÑ…Ñ”¡‘…ä¹‘…Ñ”¥ôèí‘…ä¹…±±Íô¡…µ…‘…Ì°íÍÕ•ÍÍ•ÍôÍÕ•ÍÍ½Ì”í‘…ä¹•ÉÉ½ÉÍô•ÉÉ½Ìğ½ÍÁ…¸øğ½‘¥Øøì4(€€€€€€€€€€€ô¥ô4(€€€€€€€€€€ğ½‘¥Øø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰¡…ÉĞµ…á¥Ìµ±…‰•±ÌˆøñÍÁ…¸ùíÑ½½±5•ÑÉ¥Ì¹…±±Í	å…ålÁt€üÍ¡½ÉÑ…Ñ”¡Ñ½½±5•ÑÉ¥Ì¹…±±Í	å…ålÁt¹‘…Ñ”¤€è€ˆ‰ôğ½ÍÁ…¸øñÍÁ…¸ù!½©”ğ½ÍÁ…¸øğ½‘¥Øø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰…Ñ¥Ù¥Ñäµ±••¹ˆøñÍÁ…¸øñ¤±…ÍÍ9…µ”ô‰±••¹µÍÕ•ÍÌˆ€¼ùMÕ•ÍÍ¼ğ½ÍÁ…¸øñÍÁ…¸øñ¤±…ÍÍ9…µ”ô‰±••¹µ•ÉÉ½Èˆ€¼ùÉÉ¼ğ½ÍÁ…¸øğ½‘¥Øø4(€€€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰¡ÑÑÀµ•ÉÉ½ÉÌµÑ¥Ñ±”ˆø4(€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰¡ÑÑÀµ•ÉÉ½ÉÌµÑ¥Ñ±”ˆùI•Ñ½É¹½Ì!QQ@‘”•ÉÉ¼ğ½ ÌøñÍÁ…¸ùÍ‘¥½ÌÉ•Á½ÉÑ…‘½ÌÁ•±…Ì™•ÉÉ…µ•¹Ñ…Ìƒ
+Üƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìğ½ÍÁ…¸øğ½‘¥ØøñÍÑÉ½¹œùíÑ½½±5•ÑÉ¥Ì¹¡ÑÑÁÉÉ½ÉÍ	åMÑ…ÑÕÌ¹É•‘Õ” ¡ÍÕ´°¥Ñ•´¤€ôøÍÕ´€¬¥Ñ•´¹½Õ¹Ğ°€À¥ôğ½ÍÑÉ½¹œøğ½‘¥Øø4(€€€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹¡ÑÑÁÉÉ½ÉÍ	åMÑ…ÑÕÌ¹±•¹Ñ €ü€ñ‘¥Ø±…ÍÍ9…µ”ô‰¡ÑÑÀµÍÑ…ÑÕÌµ¡…ÉĞˆÉ½±”ô‰¥µœˆ…É¥„µ±…‰•°ô‰I•Ñ½É¹½Ì!QQ@‘”•ÉÉ¼Á½ÈÍ‘¥¼¹½Ìƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìˆø4(€€€€€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹¡ÑÑÁÉÉ½ÉÍ	åMÑ…ÑÕÌ¹µ…À ¡¥Ñ•´¤€ôø€ñ‘¥Ø±…ÍÍ9…µ”ô‰¡ÑÑÀµÍÑ…ÑÕÌµÉ½Üˆ­•äõí¥Ñ•´¹ÍÑ…ÑÕÍôÑ¥Ñ±”õí!QQ@€‘í¥Ñ•´¹ÍÑ…ÑÕÍôè€‘í¥Ñ•´¹½Õ¹Ñô€‘í¥Ñ•´¹½Õ¹Ğ€ôôô€Ä€ü€‰É•Ñ½É¹¼ˆ€è€‰É•Ñ½É¹½Ì‰õôø4(€€€€€€€€€€€€€€€€ñÍÑÉ½¹œ±…ÍÍ9…µ”ô‰¡ÑÑÀµÍÑ…ÑÕÌµ½‘”ˆùí¥Ñ•´¹ÍÑ…ÑÕÍôğ½ÍÑÉ½¹œøñÍÁ…¸±…ÍÍ9…µ”ô‰ÕÍ…”µ‰…ÈµÑÉ…¬ˆøñÍÁ…¸±…ÍÍ9…µ”ô‰¡ÑÑÀµÍÑ…ÑÕÌµ™¥±°ˆÍÑå±”õíìİ¥‘Ñ è€‘í5…Ñ ¹µ…à È°¥Ñ•´¹½Õ¹Ğ€¼µ…á!ÑÑÁÉÉ½ÉÌ€¨€ÄÀÀ¥ô•€õô€¼øğ½ÍÁ…¸øñÍÑÉ½¹œùí¥Ñ•´¹½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôğ½ÍÑÉ½¹œø4(€€€€€€€€€€€€€€ğ½‘¥Øø¥ô4(€€€€€€€€€€€€ğ½‘¥Øø€è€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆù9•¹¡Õ´Í‘¥¼!QQ@‘”•ÉÉ¼¥‘•¹Ñ¥™¥…‘¼¹•ÍÑ”Á•Ëµ½‘¼¸ğ½Àùô4(€€€€€€€€€€€€ñÀ±…ÍÍ9…µ”ô‰¡ÑÑÀµÍÑ…ÑÕÌµ¹½Ñ”ˆù%¹±Õ¤•ÉÉ½ÌÅÕ”¥¹™½Éµ…É…´Õ´ÍÑ…ÑÕÌ!QQ@ì…Ì‘•µ…¥Ì™…±¡…Ì…Á…É••´¹…Ì…Ñ•½É¥…Ì”¹„±¥ÍÑ„É••¹Ñ”¸ğ½Àø4(€€€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰•ÉÉ½Èµ…Ñ•½ÉäµÑ¥Ñ±”ˆø4(€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰•ÉÉ½Èµ…Ñ•½ÉäµÑ¥Ñ±”ˆù…ÕÍ…ÌÉ•¥ÍÑÉ…‘…Ìğ½ ÌøñÍÁ…¸ùQ¥Á½Ì‘”™…±¡„ƒ
+Üƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìğ½ÍÁ…¸øğ½‘¥ØøñÍÑÉ½¹œùíÑ½½±5•ÑÉ¥Ì¹•ÉÉ½ÉÍ	å…Ñ•½Éä¹É•‘Õ” ¡ÍÕ´°¥Ñ•´¤€ôøÍÕ´€¬¥Ñ•´¹½Õ¹Ğ°€À¥ôğ½ÍÑÉ½¹œøğ½‘¥Øø4(€€€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹•ÉÉ½ÉÍ	å…Ñ•½Éä¹±•¹Ñ €ü€ñ‘¥Ø±…ÍÍ9…µ”ô‰•ÉÉ½Èµ…Ñ•½Éäµ±¥ÍĞˆùíÑ½½±5•ÑÉ¥Ì¹•ÉÉ½ÉÍ	å…Ñ•½Éä¹µ…À ¡¥Ñ•´¤€ôø€ñ‘¥Ø±…ÍÍ9…µ”ô‰•ÉÉ½Èµ…Ñ•½ÉäµÉ½Üˆ­•äõí¥Ñ•´¹•ÉÉ½É½‘•ôøñÍÁ…¸ùí•ÉÉ½ÉQ¥Ñ±•Ím¥Ñ•´¹•ÉÉ½É½‘•t€üü€‰…±¡„¹„™•ÉÉ…µ•¹Ñ„‰ôñÍµ…±°ùí¥Ñ•´¹½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ô…ÑÕ…°ƒ
+Üí¥Ñ•´¹ÁÉ•Ù¥½ÕÍ½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ô…¹Ñ•É¥½Èƒ
+Üí½µÁ…É¥Í½¹1…‰•°¡¥Ñ•´¹½Õ¹Ğ°¥Ñ•´¹ÁÉ•Ù¥½ÕÍ½Õ¹Ğ¥ôğ½Íµ…±°øğ½ÍÁ…¸øñÍÑÉ½¹œùí¥Ñ•´¹½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôğ½ÍÑÉ½¹œøğ½‘¥Øø¥ôğ½‘¥Øø€è€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆù9•¹¡Õµ„™…±¡„É•¥ÍÑÉ…‘„¹•ÍÑ”Á•Ëµ½‘¼¸ğ½Àùô4(€€€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰•ÉÉ½Èµ…½Õ¹ĞµÑ¥Ñ±”ˆø4(€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰•ÉÉ½Èµ…½Õ¹ĞµÑ¥Ñ±”ˆù½¹Ñ…Ìµ…¥Ì…™•Ñ…‘…Ìğ½ ÌøñÍÁ…¸ùM½µ•¹Ñ”•ÉÉ½Ì½´¥‘•¹Ñ¥‘…‘”Ù…±¥‘…‘„ƒ
+Ü€ÌÀ‘¥…Ìğ½ÍÁ…¸øğ½‘¥Øøğ½‘¥Øø4(€€€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹•ÉÉ½ÉÍ	å½Õ¹Ğ¹±•¹Ñ €ü€ñ‘¥Ø±…ÍÍ9…µ”ô‰•ÉÉ½Èµ…Ñ•½Éäµ±¥ÍĞˆùíÑ½½±5•ÑÉ¥Ì¹•ÉÉ½ÉÍ	å½Õ¹Ğ¹µ…À ¡¥Ñ•´¤€ôø€ñ‘¥Ø±…ÍÍ9…µ”ô‰•ÉÉ½Èµ…Ñ•½ÉäµÉ½Ü•ÉÉ½Èµ…½Õ¹ĞµÉ½Üˆ­•äõí¥Ñ•´¹ÕÍ•Éµ…¥±ôøñÍÁ…¸Ñ¥Ñ±”õí¥Ñ•´¹ÕÍ•Éµ…¥±ôùí¥Ñ•´¹ÕÍ•Éµ…¥±ôğ½ÍÁ…¸øñÍÑÉ½¹œùí¥Ñ•´¹½Õ¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôğ½ÍÑÉ½¹œøğ½‘¥Øø¥ôğ½‘¥Øø€è€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆùM•´•ÉÉ½Ì…ÍÍ½¥…‘½Ì„Õµ„½¹Ñ„¹•ÍÑ”Á•Ëµ½‘¼¸ğ½Àùô4(€€€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…ÉÉ••¹Ğµ•ÉÉ½ÉÌµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰É••¹Ğµ•ÉÉ½ÉÌµÑ¥Ñ±”ˆø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰É••¹Ğµ•ÉÉ½ÉÌµÑ¥Ñ±”ˆù•è•ÉÉ½Ìµ…¥ÌÉ••¹Ñ•Ìğ½ ÌøñÍÁ…¸ùI•Ñ•»Ÿ¼‘”…Ó¤€äÀ‘¥…Ìğ½ÍÁ…¸øğ½‘¥Øøğ½‘¥Øø4(€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹É••¹ÑÉÉ½ÉÌ¹±•¹Ñ €ü€ñ‘¥Ø±…ÍÍ9…µ”ô‰É••¹Ğµ•ÉÉ½Èµ±¥ÍĞˆùíÑ½½±5•ÑÉ¥Ì¹É••¹ÑÉÉ½ÉÌ¹µ…À ¡¥Ñ•´°¥¹‘•à¤€ôø€ñ‘¥Ø±…ÍÍ9…µ”ô‰É••¹Ğµ•ÉÉ½ÈµÉ½Üˆ­•äõí€‘í¥Ñ•´¹½ÕÉÉ•‘Ñô´‘í¥Ñ•´¹Ñ½½±9…µ•ô´‘í¥¹‘•áõôøñ‘¥ØøñÍÑÉ½¹œ±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µ±¥¹”ˆøñÍÁ…¸±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µ™É¥•¹‘±äˆùíÑ½½±Q¥Ñ±”¡¥Ñ•´¹Ñ½½±9…µ”¥ôğ½ÍÁ…¸øñ½‘”±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µÑ•¡¹¥…°ˆùí¥Ñ•´¹Ñ½½±9…µ•ôğ½½‘”øğ½ÍÑÉ½¹œøñÍÁ…¸ùí•ÉÉ½ÉQ¥Ñ±•Ím¥Ñ•´¹•ÉÉ½É½‘•t€üü€‰…±¡„¹„™•ÉÉ…µ•¹Ñ„‰ôğ½ÍÁ…¸øñÍÁ…¸ùí¥Ñ•´¹ÕÍ•Éµ…¥°€üü€‰½¹Ñ„»¼¥‘•¹Ñ¥™¥…‘„‰ôƒ
+Üí¥Ñ•´¹‘ÕÉ…Ñ¥½¹5Ì€ôôô¹Õ±°€ü€‰ÕÉ‡Ÿ¼¥¹‘¥ÍÁ½»µÙ•°ˆ€è€‘í¥Ñ•´¹‘ÕÉ…Ñ¥½¹5Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÍõí¥Ñ•´¹¡ÑÑÁMÑ…ÑÕÌ€ü€ƒ
+Ü!QQ@€‘í¥Ñ•´¹¡ÑÑÁMÑ…ÑÕÍõ€€è€ˆ‰ôğ½ÍÁ…¸øğ½‘¥ØøñÑ¥µ”‘…Ñ•Q¥µ”õí¥Ñ•´¹½ÕÉÉ•‘Ñôùí‘…Ñ•Q¥µ”¡¥Ñ•´¹½ÕÉÉ•‘Ğ¥ôğ½Ñ¥µ”øğ½‘¥Øø¥ôğ½‘¥Øø€è€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆù9•¹¡Õ´•ÉÉ¼É•¥ÍÑÉ…‘¼¸ğ½Àùô4(€€€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€€€ğ½‘¥Øø4(€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…ÉÕÍ…”µÑ•±•µ•ÑÉäµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰Ñ½½°µÕÍ…”µÑ¥Ñ±”ˆø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰Ñ½½°µÕÍ…”µÑ¥Ñ±”ˆùUÍ¼Á½È™•ÉÉ…µ•¹Ñ„ğ½ ÌøñÍÁ…¸ûi±Ñ¥µ½Ì€ÌÀ‘¥…Ìƒ
+Ü±…Ó©¹¥„·¥‘¥„‘…Ìµ•‘§ŸÕ•Ì‘¥ÍÁ½»µÙ•¥Ìğ½ÍÁ…¸øğ½‘¥ØøñÍÑÉ½¹œùíÑ½½±5•ÑÉ¥Ì¹Ñ½Ñ…±…±±Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôğ½ÍÑÉ½¹œøğ½‘¥Øø4(€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹ÕÍ…•	åQ½½°¹±•¹Ñ €ü€ñ‘¥Ø±…ÍÍ9…µ”ô‰ÕÍ…”µ¡…ÉĞˆÉ½±”ô‰¥µœˆ…É¥„µ±…‰•°ô‰¡…µ…‘…ÌƒÌ™•ÉÉ…µ•¹Ñ…Ì‘„	•Ñ„¹½Ìƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìˆø4(€€€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹ÕÍ…•	åQ½½°¹µ…À ¡¥Ñ•´¤€ôø€ñ‘¥Ø±…ÍÍ9…µ”ô‰ÕÍ…”µ‰…ÈµÉ½Üˆ­•äõí¥Ñ•´¹Ñ½½±9…µ•ôÑ¥Ñ±”õí€‘íÑ½½±Q¥Ñ±”¡¥Ñ•´¹Ñ½½±9…µ”¥ô€ ‘í¥Ñ•´¹Ñ½½±9…µ•ô¤è€‘í¥Ñ•´¹…±±Íô…±±Ì°€‘í¥Ñ•´¹•ÉÉ½ÉÍô•ÉÉ½Íôø4(€€€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰ÕÍ…”µÑ½½°µ¡•…‘•ÈˆøñÍÁ…¸±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µ±¥¹”ˆøñÍÁ…¸±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µ™É¥•¹‘±äˆùíÑ½½±Q¥Ñ±”¡¥Ñ•´¹Ñ½½±9…µ”¥ôğ½ÍÁ…¸øñ½‘”±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µÑ•¡¹¥…°ˆùí¥Ñ•´¹Ñ½½±9…µ•ôğ½½‘”øğ½ÍÁ…¸øñÍÑÉ½¹œùí¥Ñ•´¹…±±Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ô…±±Ìğ½ÍÑÉ½¹œøğ½‘¥Øø4(€€€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰ÕÍ…”µµ•ÑÉ¥ÌˆøñÍÁ…¸ùí¥Ñ•´¹ÍÕ•ÍÍI…Ñ•A•É•¹Ğ¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ°ìµ…á¥µÕµÉ…Ñ¥½¹¥¥ÑÌè€Äô¥ô”ÍÕ•ÍÍ¼ğ½ÍÁ…¸øñÍÁ…¸ùí¥Ñ•´¹…Ù•É…•1…Ñ•¹å5Ì€ôôô¹Õ±°€ü€‰±…Ó©¹¥„¥¹‘¥ÍÁ½»µÙ•°ˆ€è€‘í¥Ñ•´¹…Ù•É…•1…Ñ•¹å5Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌ·¥¹ôğ½ÍÁ…¸øğ½‘¥Øø4(€€€€€€€€€€€€€€ñÍÁ…¸±…ÍÍ9…µ”ô‰ÕÍ…”µ‰…ÈµÑÉ…¬ˆøñÍÁ…¸±…ÍÍ9…µ”ô‰ÕÍ…”µ‰…Èµ™¥±°ˆÍÑå±”õíìİ¥‘Ñ è€‘í5…Ñ ¹µ…à È°¥Ñ•´¹…±±Ì€¼µ…áQ½½±…±±Ì€¨€ÄÀÀ¥ô•€õô€¼øğ½ÍÁ…¸øñÍµ…±°±…ÍÍ9…µ”ô‰ÕÍ…”µ•ÉÉ½Èµ½Õ¹Ğˆùí¥Ñ•´¹•ÉÉ½ÉÍô•ÉÉ½Ìğ½Íµ…±°ø4(€€€€€€€€€€€€ğ½‘¥Øø¥ô4(€€€€€€€€€€ğ½‘¥Øø€è€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆù¥¹‘„»¼£„¡…µ…‘…ÌÉ•¥ÍÑÉ…‘…Ì¹•ÍÑ”Á•Ëµ½‘¼¸ğ½Àùô4(€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”ô‰‘…Ñ„µ…ÉÑ•±•µ•ÑÉäµ…É±…Ñ•¹äµÑ•±•µ•ÑÉäµ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰±…Ñ•¹äµÑ¥Ñ±”ˆø4(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Ñ•±•µ•ÑÉäµ¡•…‘¥¹œˆøñ‘¥Øøñ Ì¥ô‰±…Ñ•¹äµÑ¥Ñ±”ˆù•ÉÉ…µ•¹Ñ…Ì½´µ…¥½È±…Ó©¹¥„ğ½ ÌøñÍÁ…¸ù@äÔ”@ÔÀ‘…Ì•á•×ŸÕ•Ìµ•‘¥‘…Ìƒ
+Üƒé±Ñ¥µ½Ì€ÌÀ‘¥…Ìğ½ÍÁ…¸øğ½‘¥Øøğ½‘¥Øø4(€€€€€€€€€íÑ½½±5•ÑÉ¥Ì¹±…Ñ•¹å	åQ½½°¹±•¹Ñ €ü€ğø4(€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰±…Ñ•¹äµ±••¹ˆøñÍÁ…¸øñ¤±…ÍÍ9…µ”ô‰±…Ñ•¹äµÀäÔµ­•äˆ€¼ù…¥á„…Ó¤@äÔğ½ÍÁ…¸øñÍÁ…¸øñ¤±…ÍÍ9…µ”ô‰±…Ñ•¹äµÀÔÀµ­•äˆ€¼ù@ÔÀ€¡ÓµÁ¥„¤ğ½ÍÁ…¸øğ½‘¥Øø4(€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰±…Ñ•¹äµ¡…ÉĞˆùíÑ½½±5•ÑÉ¥Ì¹±…Ñ•¹å	åQ½½°¹µ…À ¡¥Ñ•´¤€ôø€ñ‘¥Ø±…ÍÍ9…µ”ô‰±…Ñ•¹äµÉ½Üˆ­•äõí¥Ñ•´¹Ñ½½±9…µ•ôÑ¥Ñ±”õí€‘íÑ½½±Q¥Ñ±”¡¥Ñ•´¹Ñ½½±9…µ”¥ô€ ‘í¥Ñ•´¹Ñ½½±9…µ•ô¤è@ÔÀ€‘í¥Ñ•´¹ÀÔÁ5Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌ°@äÔ€‘í¥Ñ•´¹ÀäÕ5Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌ•´€‘í¥Ñ•´¹Í…µÁ±•Íô•á•×ŸÕ•Ìµ•‘¥‘…Íôø4(€€€€€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰±…Ñ•¹äµÑ½½°µ¡•…‘•ÈˆøñÍÁ…¸±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µ±¥¹”ˆøñÍÁ…¸±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µ™É¥•¹‘±äˆùíÑ½½±Q¥Ñ±”¡¥Ñ•´¹Ñ½½±9…µ”¥ôğ½ÍÁ…¸øñ½‘”±…ÍÍ9…µ”ô‰Ñ½½°µ¹…µ”µÑ•¡¹¥…°ˆùí¥Ñ•´¹Ñ½½±9…µ•ôğ½½‘”øğ½ÍÁ…¸øñÍÑÉ½¹œùí¥Ñ•´¹Í…µÁ±•Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôí¥Ñ•´¹Í…µÁ±•Ì€ôôô€Ä€ü€‰µ•‘§Ÿ¼ˆ€è€‰µ•‘§ŸÕ•Ì‰ôğ½ÍÑÉ½¹œøğ½‘¥Øø4(€€€€€€€€€€€€€€ñÍÁ…¸±…ÍÍ9…µ”ô‰±…Ñ•¹äµÙ…±Õ•ÌˆøñÍÑÉ½¹œù@äÔí¥Ñ•´¹ÀäÕ5Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌğ½ÍÑÉ½¹œøñÍµ…±°ù@ÔÀí¥Ñ•´¹ÀÔÁ5Ì¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌğ½Íµ…±°øğ½ÍÁ…¸ø4(€€€€€€€€€€€€€€ñÍÁ…¸±…ÍÍ9…µ”ô‰±…Ñ•¹äµÑÉ…¬ˆøñÍÁ…¸±…ÍÍ9…µ”ô‰±…Ñ•¹äµÀäÔˆÍÑå±”õíìİ¥‘Ñ è€‘í5…Ñ ¹µ…à È°¥Ñ•´¹ÀäÕ5Ì€¼µ…á1…Ñ•¹å@äÔ€¨€ÄÀÀ¥ô•€õôøñÍÁ…¸±…ÍÍ9…µ”ô‰±…Ñ•¹äµÀÔÀˆÍÑå±”õíìİ¥‘Ñ è€‘í¥Ñ•´¹ÀäÕ5Ì€ü5…Ñ ¹µ¥¸ ÄÀÀ°¥Ñ•´¹ÀÔÁ5Ì€¼¥Ñ•´¹ÀäÕ5Ì€¨€ÄÀÀ¤€è€Áô•€õô€¼øğ½ÍÁ…¸øğ½ÍÁ…¸ø4(€€€€€€€€€€€€ğ½‘¥Øø¥ôğ½‘¥Øø4(€€€€€€€€€€€€ñÀ±…ÍÍ9…µ”ô‰¡ÑÑÀµÍÑ…ÑÕÌµ¹½Ñ”ˆù@äÔ…©Õ‘„„Á•É•‰•È±•¹Ñ¥“¼ÅÕ”„·¥‘¥„Á½‘”•Í½¹‘•È¸½¹Í¥‘•É”¼»éµ•É¼‘”•á•×ŸÕ•Ì…¼½µÁ…É…È™•ÉÉ…µ•¹Ñ…Ìì…µ½ÍÑÉ…ÌÁ•ÅÕ•¹…ÌÙ…É¥…´µ…¥Ì¸ğ½Àø4(€€€€€€€€€€ğ¼ø€è€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆù¥¹‘„»¼£„‘ÕÉ‡ŸÕ•ÌÍÕ™¥¥•¹Ñ•ÌÉ•¥ÍÑÉ…‘…Ì¹•ÍÑ”Á•Ëµ½‘¼¸ğ½Àùô4(€€€€€€€€ğ½Í•Ñ¥½¸ø4(€€€€€€ğ½‘¥Øùô4(€€€€€€ğ½‘¥Øø€è€ñ‘¥Ø¥ô‰Ñ•±•µ•ÑÉäµÍ•Ñ¥½¸µ½¹Ñ•¹Ğˆ¡¥‘‘•¸€¼ùô4(€€€€ğ½Í•Ñ¥½¸ø4(4(€€€€ñÍ•Ñ¥½¸±…ÍÍ9…µ”õí…‘µ¥¸µÍ•Ñ¥½¸…‘µ¥¸µÍ•Ñ¥½¸µ½±±…ÁÍ¥‰±”‘í½Á•¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ”€ü€ˆ¥Ìµ½Á•¸ˆ€è€ˆ‰õô…É¥„µ±…‰•±±•‘‰äô‰Ñ½­•¸µ±¥™•Ñ¥µ”µÑ¥Ñ±”ˆø4(€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰Í•Ñ¥½¸µÑ¥Ñ±”ˆøñ‘¥ØøñÍÁ…¸±…ÍÍ9…µ”ô‰Á…¹•°µ¡•…‘¥¹œˆùMUI;MMO<ğ½ÍÁ…¸øñ È¥ô‰Ñ½­•¸µ±¥™•Ñ¥µ”µÑ¥Ñ±”ˆùáÁ¥É‡Ÿ¼‘¼…•ÍÌÑ½­•¸ğ½ Èøğ½‘¥Øøñ‰ÕÑÑ½¸±…ÍÍ9…µ”ô‰…‘µ¥¸µÍ•Ñ¥½¸µÑ½±”ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ…É¥„µ•áÁ…¹‘•õí½Á•¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ•ô…É¥„µ½¹ÑÉ½±Ìô‰Ñ½­•¸µ±¥™•Ñ¥µ”µÍ•Ñ¥½¸µ½¹Ñ•¹Ğˆ…É¥„µ±…‰•°õí€‘í½Á•¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ”€ü€‰I•½±¡•Èˆ€è€‰áÁ…¹‘¥È‰ô€‘íÍ•Ñ¥½¹Q¥Ñ±•Ì¹Ñ½­•¹1¥™•Ñ¥µ•õô½¹±¥¬õì ¤€ôøÑ½±•M•Ñ¥½¸ ‰Ñ½­•¹1¥™•Ñ¥µ”ˆ¥ôøñÍÁ…¸…É¥„µ¡¥‘‘•¸ô‰ÑÉÕ”ˆùí½Á•¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ”€ü€‹Š"Hˆ€è€ˆ¬‰ôğ½ÍÁ…¸øğ½‰ÕÑÑ½¸øğ½‘¥Øø4(€€€€€í½Á•¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ”€ü€ñ‘¥Ø¥ô‰Ñ½­•¸µ±¥™•Ñ¥µ”µÍ•Ñ¥½¸µ½¹Ñ•¹Ğˆ±…ÍÍ9…µ”ô‰…‘µ¥¸µÍ•Ñ¥½¸µ‰½‘äˆ…É¥„µ‰ÕÍäõí±½…‘¥¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ•ôø4(€€€€€í±½…‘¥¹M•Ñ¥½¹Ì¹Ñ½­•¹1¥™•Ñ¥µ”€ü€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”±½…‘¥¹œµµ•ÍÍ…”ˆøñ1½…‘¥¹MÁ¥¹¹•È±…‰•°ô‰…ÉÉ•…¹‘¼Ù…±¥‘…‘”‘¼…•ÍÌÑ½­•¸ˆ€¼ù…ÉÉ•…¹‘¼½¹™¥ÕÉ‡Ÿ¿Š˜ğ½Àø€èÍ•Ñ¥½¹ÉÉ½ÉÌ¹Ñ½­•¹1¥™•Ñ¥µ”€ü€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆÉ½±”ô‰…±•ÉĞˆùíÍ•Ñ¥½¹ÉÉ½ÉÌ¹Ñ½­•¹1¥™•Ñ¥µ•ô€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ½¹±¥¬õì ¤€ôøÙ½¥±½…‘Q½­•¹1¥™•Ñ¥µ” ¥ôùQ•¹Ñ…È¹½Ù…µ•¹Ñ”ğ½‰ÕÑÑ½¸øğ½Àø€è€ğø4(€€€€€€ñÀ±…ÍÍ9…µ”ô‰Í•Ñ¥½¸µ‘•ÍÉ¥ÁÑ¥½¸ˆù•™¥¹”„Ù…±¥‘…‘”•´µ¥±¥ÍÍ•Õ¹‘½ÌÁ…É„…•ÍÌÑ½­•¹Ì¹½Ù½Ì”É•¹½Ù…‘½Ì¸Q½­•¹Ì«„•µ¥Ñ¥‘½Ìµ…¹Ó©´„•áÁ¥É‡Ÿ¼…ÑÕ…°ìÉ•™É•Í Ñ½­•¹Ì½¹Ñ¥¹Õ…´½´Ù…±¥‘…‘”ÁËÍÁÉ¥„‘”…Ó¤€äÀ‘¥…Ì¸ğ½Àø4(€€€€€€ñ™½É´½¹MÕ‰µ¥ĞõíÍ…Ù•Q½­•¹1¥™•Ñ¥µ•ô±…ÍÍ9…µ”ô‰ÕÍ•Èµ™½É´ˆø4(€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰¥¹ÁÕĞµİÉ…Àˆøñ¥¹ÁÕĞ…É¥„µ±…‰•°ô‰Y…±¥‘…‘”‘¼…•ÍÌÑ½­•¸•´µ¥±¥ÍÍ•Õ¹‘½ÌˆÑåÁ”ô‰¹Õµ‰•Èˆµ¥¸õí5%9}MM}Q=-9}1%Q%5}5Môµ…àõí5a}MM}Q=-9}1%Q%5}5MôÍÑ•ÀôˆÄˆÙ…±Õ”õíÑ½­•¹1¥™•Ñ¥µ•É…™Ñô½¹¡…¹”õì¡•Ù•¹Ğ¤€ôøÍ•ÑQ½­•¹1¥™•Ñ¥µ•É…™Ğ¡•Ù•¹Ğ¹Ñ…É•Ğ¹Ù…±Õ”¥ôÉ•ÅÕ¥É•€¼øñÍÁ…¸…É¥„µ¡¥‘‘•¸ô‰ÑÉÕ”ˆùµÌğ½ÍÁ…¸øğ½‘¥Øø4(€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰ÍÕ‰µ¥Ğˆ‘¥Í…‰±•õíÍ…Ù¥¹Q½­•¹1¥™•Ñ¥µ•ôùíÍ…Ù¥¹Q½­•¹1¥™•Ñ¥µ”€˜˜€ñ1½…‘¥¹MÁ¥¹¹•È±…‰•°ô‰M…±Ù…¹‘¼Ù…±¥‘…‘”ˆ½µÁ…Ğ€¼ùõíÍ…Ù¥¹Q½­•¹1¥™•Ñ¥µ”€ü€‰M…±Ù…¹‘¿Š˜ˆ€è€‰M…±Ù…ÈÙ…±¥‘…‘”‰ôğ½‰ÕÑÑ½¸ø4(€€€€€€ğ½™½É´ø4(€€€€€€ñÀ±…ÍÍ9…µ”ô‰ÅÕ¥•Ğµµ•ÍÍ…”ˆù1¥µ¥Ñ”Á•Éµ¥Ñ¥‘¼èí5%9}MM}Q=-9}1%Q%5}5L¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ô„í5a}MM}Q=-9}1%Q%5}5L¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌ¸<Á…‘Ë¼ƒ¤íU1Q}MM}Q=-9}1%Q%5}5L¹Ñ½1½…±•MÑÉ¥¹œ ‰ÁĞµ	Hˆ¥ôµÌ¸ğ½Àø4(€€€€€€ğ¼ùô4(€€€€€€ğ½‘¥Øø€è€ñ‘¥Ø¥ô‰Ñ½­•¸µ±¥™•Ñ¥µ”µÍ•Ñ¥½¸µ½¹Ñ•¹Ğˆ¡¥‘‘•¸€¼ùô4(€€€€ğ½Í•Ñ¥½¸ø4(4(€€ğ½‘¥Øøì4)ô4

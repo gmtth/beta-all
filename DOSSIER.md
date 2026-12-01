@@ -32,6 +32,7 @@ Referência: 2026-10-22. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Si
 - Telemetria operacional MCP fica no D1 do Sites. Feedback contextual e sinais de frustração/autodiagnóstico ficam no Supabase, com minimização, retenção e controles separados. Não guardar transcrições completas nem raciocínio privado.
 - “Commitado”, “enviado”, “PR aberta”, “mesclado”, “publicado” e “disponível ao cliente” são estados diferentes. O fluxo normativo e os critérios de evidência estão no [`AGENTS.md`](AGENTS.md); detalhes de Sites ficam no documento operacional acima.
 - O runtime MCP Movidesk possui dois destinos Sites separados com código idêntico: implementadores publicam alterações verificadas em Homologação; somente o Revisor, após revisão, pode mesclar PRs e publicar Produção no SHA aprovado e integrado à `main`. Cada ambiente mantém origem OAuth, tokens, permissões e D1 separados; segredos não se replicam automaticamente. O README principal lista endpoints e variáveis; o procedimento está em [`docs/components/sites.md`](docs/components/sites.md).
+- O Codex pode delegar tarefas independentes a subagentes quando isso trouxer ganho material; as regras de briefing, isolamento de escrita e responsabilidade por integração estão em [`AGENTS.md`](AGENTS.md#coordenação-com-subagentes). Os `AGENTS.md` são instruções por área, não definições que criam agentes.
 
 ## Marcos transversais e proveniência
 

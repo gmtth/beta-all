@@ -102,6 +102,15 @@ Construir a Beta como assistente compartilhada por quatro analistas, com uma bas
 
 Estas regras são a fonte única para branch/worktree, codificação, commit, PR, merge e publicação no Sites. Todos os `AGENTS.md` de componente devem mandar ler este arquivo primeiro e manter aqui as regras transversais; instruções locais ficam limitadas a arquitetura, comandos, contratos e riscos próprios do componente.
 
+### Coordenação com subagentes
+
+- O Codex deve avaliar se a tarefa se beneficia de subagentes e pode criá-los quando houver frentes independentes, investigação paralelizável ou ganho material de revisão independente. Prefira trabalhar sozinho em tarefas curtas, sequenciais ou que disputem a mesma superfície de escrita.
+- Cada delegação deve definir objetivo, escopo, resultado esperado, arquivos e instruções aplicáveis (`AGENTS.md` e `DOSSIER.md`), ações permitidas, verificações e formato do retorno. Não delegue autorização que o agente coordenador não possui.
+- Subagentes devem seguir as mesmas regras de segurança, Git, dados, publicação e autoridade do projeto. Um `AGENTS.md` descreve instruções para o trabalho naquela área; ele não cria nem inicia um agente automaticamente.
+- Como os agentes podem compartilhar a worktree, atribua um único responsável por cada arquivo ou superfície mutável. Não permita edições concorrentes no mesmo arquivo; use delegação paralela para investigação/revisão independente ou áreas de escrita isoladas.
+- O agente coordenador continua responsável por reconciliar os resultados, revisar o diff integrado e executar verificações proporcionais antes de concluir. Não considere o trabalho concluído apenas com base no resumo de um subagente.
+- Merge de PR e publicação do Site MCP em Produção continuam exclusivos do Revisor, conforme esta seção e [`revisor/AGENTS.md`](revisor/AGENTS.md); delegar não altera essa autoridade.
+
 ### Worktree e isolamento por conversa
 
 - Cada conversa que altera este repositório trabalha em uma worktree própria e em uma branch exclusiva daquela conversa. Nunca misture commits, mudanças ou PRs de conversas/worktrees diferentes nem reutilize uma branch pertencente a outra conversa.

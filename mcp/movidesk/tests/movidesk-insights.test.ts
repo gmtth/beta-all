@@ -169,4 +169,3 @@ test("6246 factual extraction keeps the client report, completed Power action, a
   assert.ok(result.hypotheses.some((value) => /zeros à esquerda/i.test(value)));
   assert.doesNotMatch(JSON.stringify(result), /data-person-role|<div|style=/i);
 });
-

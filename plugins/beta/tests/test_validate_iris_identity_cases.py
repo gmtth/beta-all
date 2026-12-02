@@ -1,0 +1,60 @@
+"""Regression checks for the versioned Íris identity scenario catalog."""
+
+import json
+from pathlib import Path
+import re
+import unittest
+
+from scripts.validate_iris_identity_cases import DEFAULT_CASE_FILE, validate_cases
+
+
+def catalog():
+    return json.loads(DEFAULT_CASE_FILE.read_text(encoding="utf-8"))
+
+
+class IdentityCaseCatalogTests(unittest.TestCase):
+    def test_accepts_versioned_catalog_and_marks_all_cases_unrun(self):
+        document = catalog()
+        repository_root = Path(__file__).resolve().parents[3]
+        rubric = (repository_root / document["rubric"]).read_text(encoding="utf-8")
+        source_path = repository_root / document["source"].split("#", 1)[0]
+        rubric_ids = re.findall(r"(?m)^\| (IDENTITY-\d{3}) \|", rubric)
+        catalog_ids = [case["id"] for case in document["cases"]]
+
+        self.assertEqual(document["suite_version"], 1)
+        self.assertEqual(len(document["cases"]), 10)
+        self.assertTrue(source_path.is_file())
+        self.assertEqual(catalog_ids, rubric_ids)
+        self.assertEqual(validate_cases(document), [])
+        self.assertTrue(all(case["evaluation"]["status"] == "not_run" for case in document["cases"]))
+
+    def test_rejects_duplicate_case_ids(self):
+        document = catalog()
+        document["cases"][1]["id"] = document["cases"][0]["id"]
+
+        errors = validate_cases(document)
+
+        self.assertTrue(any("duplicate id" in error for error in errors))
+
+    def test_rejects_case_without_acceptance_criteria(self):
+        document = catalog()
+        document["cases"][0]["acceptance_criteria"] = []
+
+        errors = validate_cases(document)
+
+        self.assertTrue(any("acceptance_criteria must not be empty" in error for error in errors))
+
+    def test_rejects_unsubstantiated_pass_result(self):
+        document = catalog()
+        evaluation = document["cases"][0]["evaluation"]
+        evaluation["status"] = "passed"
+        evaluation["result"] = "passed"
+        evaluation["limitation"] = ""
+
+        errors = validate_cases(document)
+
+        self.assertTrue(any("evaluated case must include execution evidence" in error for error in errors))
+
+
+if __name__ == "__main__":
+    unittest.main()

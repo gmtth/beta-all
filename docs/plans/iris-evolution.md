@@ -211,6 +211,8 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.2 Avaliações determinísticas
 
+**Cobertura local inicial (2026-12-02):** testes determinísticos verificam formato/campos do catálogo, IDs únicos alinhados à rubrica, referências existentes, critérios não vazios, resultados não executados sem evidência e ausência de ferramentas nos cenários sintéticos de identidade. Eles não executam nem aprovam comportamento do plugin. Os dez casos permanecem `semantic_human` e `not_run`; acionamentos, tom, revisão de conclusões e outras respostas exigem avaliação semântica/humana em cliente suportado.
+
 - Cobrir estruturas, campos, formatos, referências, argumentos/chamadas, estados, operações proibidas, efeitos, contratos de retorno e dados sensíveis.
 - Executar mocks/fixtures em ambiente isolado para escritas e falhas.
 - Verificar que testes negativos são realmente bloqueantes nos caminhos controlados.

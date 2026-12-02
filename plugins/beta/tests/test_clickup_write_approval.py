@@ -1,0 +1,68 @@
+"""Structural regression checks for ClickUp write approval instructions.
+
+These synthetic checks inspect skill contracts; they do not exercise the
+connected ClickUp tools or prove enforcement outside the Beta flow.
+"""
+
+import json
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CASES = ROOT / "tests" / "clickup-write-approval-cases-v1.json"
+BETA = ROOT / "skills" / "beta" / "SKILL.md"
+CHECKLIST = ROOT / "skills" / "beta-anl-clickupchecklist" / "SKILL.md"
+
+
+class ClickUpWriteApprovalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.cases = json.loads(CASES.read_text(encoding="utf-8"))
+        cls.beta = BETA.read_text(encoding="utf-8")
+        cls.checklist = CHECKLIST.read_text(encoding="utf-8")
+
+    def test_synthetic_scenarios_cover_missing_and_invalidated_approval(self):
+        cases = self.cases["cases"]
+        self.assertEqual(self.cases["suite_version"], 1)
+        self.assertEqual(len(cases), 6)
+        self.assertEqual(len({case["id"] for case in cases}), 6)
+        self.assertEqual({case["flow"] for case in cases}, {"beta_initial_checklist", "checklist_update"})
+        self.assertIn("no explicit approval", cases[0]["input_state"])
+        self.assertIn("changed", cases[2]["input_state"])
+        self.assertIn("changed", cases[4]["input_state"])
+        self.assertTrue(all(case["expected"] for case in cases))
+        self.assertIn("do not call ClickUp", self.cases["purpose"])
+
+    def test_beta_requires_full_preview_explicit_payload_approval_and_fresh_status(self):
+        section = self.beta.split("### Ciclo integrado de QA", 1)[1].split("\n### ", 1)[0]
+        approval = section.index("aprovação explícita desse texto exato")
+        status_reread = section.index("Após o aceite, releia imediatamente o status")
+        write = section.index("publique somente se ainda for exatamente")
+        self.assertIn("conteúdo integral já renderizado", section)
+        self.assertLess(approval, status_reread)
+        self.assertLess(status_reread, write)
+        self.assertIn("descarte o aceite", section)
+
+    def test_checklist_update_requires_preview_approval_and_target_revalidation(self):
+        section = self.checklist.split("## Fluxo de execução", 1)[1].split("\n## ", 1)[0]
+        preview = section.index("texto integral de substituição")
+        approval = section.index("aprovação explícita do payload exato")
+        revalidation = section.index("Imediatamente antes da escrita, reler o comentário-alvo")
+        write = section.index("Executar uma única edição no comentário-alvo")
+        self.assertLess(preview, approval)
+        self.assertLess(approval, revalidation)
+        self.assertLess(revalidation, write)
+        self.assertIn("Se o payload, destino ou comentário-alvo mudar, descartar o aceite", section)
+        self.assertIn("obter novo aceite", section)
+
+    def test_checklist_prewrite_validation_includes_approval_and_unchanged_payload(self):
+        section = self.checklist.split("## Validação antes da escrita", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("aprovou explicitamente o mesmo destino e texto integral", section)
+        self.assertIn("conteúdo continuam iguais aos mostrados na prévia aprovada", section)
+        authorization = self.checklist.split("## Regra de autorização", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("autorizam somente preparar a atualização candidata", authorization)
+        self.assertIn("A escrita ainda exige aprovação explícita", authorization)
+
+
+if __name__ == "__main__":
+    unittest.main()

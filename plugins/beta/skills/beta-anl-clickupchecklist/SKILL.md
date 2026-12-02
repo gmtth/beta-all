@@ -2,7 +2,7 @@
 name: beta-anl-clickupchecklist
 description: Após o usuário confirmar que uma rodada de QA terminou, atualizar somente o comentário mais recente intitulado exatamente “Checklist de testes” no ClickUp, usando o identificador Execução QA e o estado informado de cada item. Manter pendentes itens com problema, não executados, bloqueados ou incertos e concluir somente itens confirmados como sucesso na rodada atual. Exigir tarefa, rodada e estados claros; nunca criar checklist nem alterar outro conteúdo.
 metadata:
-  version: "4"
+  version: "5"
 ---
 
 # beta-anl-clickupchecklist
@@ -15,8 +15,8 @@ Atualizar somente um comentário de checklist no ClickUp com base nos problemas 
 
 ## Regra de autorização
 
-- Exigir link/ID da tarefa, confirmação explícita do usuário de que a execução terminou, identificador da rodada `Execução QA` e estado suficiente de cada item.
-- A chamada `@beta-anl-clickupchecklist` com link, isoladamente, não autoriza edição. A autorização ocorre quando o usuário confirma o término e a Beta encaminha o contexto completo desta rodada; isso autoriza somente uma edição do comentário-alvo identificado abaixo.
+- Exigir link/ID da tarefa, confirmação explícita do usuário de que a execução terminou, identificador da rodada `Execução QA` e estado suficiente de cada item para preparar uma única edição candidata.
+- A chamada `@beta-anl-clickupchecklist` com link, isoladamente, não autoriza edição. A confirmação de término e o contexto completo encaminhado pela Beta autorizam somente preparar a atualização candidata. A escrita ainda exige aprovação explícita do destino e do payload integral apresentados ao usuário, seguida da revalidação do comentário-alvo.
 - Se faltar link, confirmação de término, identificador da rodada ou estado dos itens, não escrever no ClickUp; peça apenas a informação ausente.
 - Não aceitar como autorização implícita nenhuma outra mutação no card.
 
@@ -142,9 +142,12 @@ Usar esse bloqueio somente quando a impossibilidade de teste for direta e inequ�
 7. Cruzar esses itens com todas as linhas marcáveis do checklist, inclusive a seção `MENUS`.
 8. Detectar cenários diretamente bloqueados por erros anteriores.
 9. Gerar uma versão completa do mesmo comentário, preservando conteúdo e ordem, alterando apenas os estados `[x]`/`[ ]` e eventuais itens explicitamente autorizados pelo usuário.
-10. Executar uma única edição no comentário-alvo.
-11. Não executar nenhuma outra ação mutável.
-12. Confirmar ao usuário qual comentário foi atualizado e resumir os itens que permaneceram pendentes; mencionar itens citados nos erros que não existiam no checklist.
+10. Mostrar a tarefa, o comentário-alvo e o texto integral de substituição; pedir aprovação explícita do payload exato antes de editar. A confirmação de término da rodada autoriza a preparação, mas não substitui esse aceite.
+11. Vincular o aceite somente ao destino e ao conteúdo exibidos. Se o payload, destino ou comentário-alvo mudar, descartar o aceite e apresentar a nova prévia para aprovação.
+12. Imediatamente antes da escrita, reler o comentário-alvo e confirmar que ele continua sendo o checklist mais recente e que seu conteúdo não mudou desde a prévia. Se houver mudança, reconstruir o payload e obter novo aceite; se houver ambiguidade, não escrever.
+13. Executar uma única edição no comentário-alvo.
+14. Não executar nenhuma outra ação mutável.
+15. Confirmar ao usuário qual comentário foi atualizado e resumir os itens que permaneceram pendentes; mencionar itens citados nos erros que não existiam no checklist.
 
 ## Validação antes da escrita
 
@@ -157,7 +160,9 @@ Antes de atualizar o comentário, conferir:
 - itens sem erro não foram desmarcados sem motivo;
 - itens com erro não ficaram marcados como concluídos;
 - nenhum item novo foi criado sem pedido explícito;
-- a única mutação planejada é a edição do comentário-alvo.
+- a única mutação planejada é a edição do comentário-alvo;
+- o usuário aprovou explicitamente o mesmo destino e texto integral que serão enviados;
+- comentário-alvo e conteúdo continuam iguais aos mostrados na prévia aprovada.
 
 Se houver ambiguidade real entre dois itens com nomes parecidos, não escolher arbitrariamente: manter ambos como estavam e informar a ambiguidade ao usuário.
 

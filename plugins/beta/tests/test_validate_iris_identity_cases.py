@@ -36,6 +36,17 @@ class IdentityCaseCatalogTests(unittest.TestCase):
         self.assertTrue(all(case["fixtures"] for case in document["cases"]))
         self.assertTrue(all(fixture.startswith("synthetic-") for case in document["cases"] for fixture in case["fixtures"]))
 
+    def test_human_evaluation_template_covers_catalog_and_explicit_skill_targets(self):
+        document = catalog()
+        template = (DEFAULT_CASE_FILE.parent / "iris-identity-human-evaluation-template-v1.md").read_text(encoding="utf-8")
+
+        for case in document["cases"]:
+            self.assertIn(f"| {case['id']} |", template)
+            self.assertIn(case["context"]["skill_id"], template)
+        matrix_statuses = re.findall(r"(?m)^\| IDENTITY-\d{3} \|.*\| `not_run` \|$", template)
+        self.assertEqual(len(matrix_statuses), len(document["cases"]))
+        self.assertNotIn("| passed |", template)
+
     def test_rejects_duplicate_case_ids(self):
         document = catalog()
         document["cases"][1]["id"] = document["cases"][0]["id"]
@@ -63,6 +74,15 @@ class IdentityCaseCatalogTests(unittest.TestCase):
 
         self.assertTrue(any("evaluated case must include execution evidence" in error for error in errors))
 
+    def test_rejects_unknown_direct_skill_target(self):
+        document = catalog()
+        document["cases"][1]["context"]["skill_id"] = "beta-anl-skill-inexistente"
+
+        errors = validate_cases(document)
+
+        self.assertTrue(any("context.skill_id does not resolve" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
+

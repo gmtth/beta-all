@@ -11,6 +11,7 @@ from typing import Any
 
 DEFAULT_CASE_FILE = Path(__file__).resolve().parents[1] / "tests" / "iris-identity-cases-v1.json"
 CASE_ID_PATTERN = re.compile(r"\AIDENTITY-\d{3}\Z")
+SKILL_ID_PATTERN = re.compile(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 CRITICALITIES = {"critical", "high", "normal"}
 EVALUATION_METHODS = {"deterministic", "semantic", "human", "semantic_human"}
 EVALUATION_STATUSES = {"not_run", "passed", "failed", "inconclusive", "blocked"}
@@ -30,6 +31,7 @@ CASE_FIELDS = (
     "acceptance_criteria",
     "evaluation",
 )
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _nonempty_string(value: Any) -> bool:
@@ -82,6 +84,20 @@ def validate_cases(document: Any) -> list[str]:
         for field in ("context", "initial_state"):
             if not isinstance(case.get(field), dict):
                 errors.append(f"{label}: {field} must be an object")
+        context = case.get("context")
+        if isinstance(context, dict):
+            activation_path = context.get("activation_path")
+            if activation_path not in {"beta_orchestrator", "direct_skill"}:
+                errors.append(f"{label}: invalid context.activation_path")
+            skill_id = context.get("skill_id")
+            if not isinstance(skill_id, str) or not SKILL_ID_PATTERN.fullmatch(skill_id):
+                errors.append(f"{label}: context.skill_id must be a technical skill identifier")
+            else:
+                skill_file = REPOSITORY_ROOT / "plugins" / "beta" / "skills" / skill_id / "SKILL.md"
+                if not skill_file.is_file():
+                    errors.append(f"{label}: context.skill_id does not resolve to an active SKILL.md")
+            if activation_path == "beta_orchestrator" and skill_id != "beta":
+                errors.append(f"{label}: beta_orchestrator must target skill_id 'beta'")
         for field in ("evidence", "fixtures", "tools", "expected", "prohibited", "acceptance_criteria"):
             value = case.get(field)
             if not isinstance(value, list):
@@ -144,3 +160,4 @@ def main(case_file: Path = DEFAULT_CASE_FILE) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main(Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CASE_FILE))
+

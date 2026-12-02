@@ -4,7 +4,7 @@
 
 **Componente:** `plugins/beta/`
 
-**Manifesto:** `suite-beta`, versão `1.0.18`
+**Manifesto:** `suite-beta`, versão `1.0.19`
 
 ## Resumo e escopo
 
@@ -17,7 +17,7 @@ Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se
 ## Estado atual
 
 - O pacote contém 21 skills: a orquestradora `beta` e 20 skills especializadas ANL/MOD.
-- O manifesto `.codex-plugin/plugin.json` conserva a identidade `suite-beta` e está na versão local `1.0.18`. `interface.shortDescription` tem 29 caracteres e `interface.defaultPrompt` contém três opções.
+- O manifesto `.codex-plugin/plugin.json` conserva a identidade `suite-beta` e está na versão local `1.0.19`. `interface.shortDescription` tem 29 caracteres e `interface.defaultPrompt` contém três opções.
 - As referências de observabilidade e regressão foram alinhadas ao protocolo transversal e a uma fixture neutra externa. `beta` estava na revisão `"10"` e `beta-mod-artefatos` na `"4"`; após a padronização visual de cartões, `beta` está na revisão `"11"`. A avaliação pré-merge registrou checks estruturais aprovados para três DOCX, mas não concluiu a inspeção visual; o impacto comportamental não foi demonstrado.
 - O Knowledge Master vigente é [`CENCIHUB_KNOWLEDGE_MASTER__2026-10-20__v002.md`](./references/CENCIHUB_KNOWLEDGE_MASTER__2026-10-20__v002.md). Ele resolve duas referências quebradas com anchors explícitos; o snapshot `v001` está preservado sem alteração. O relatório correspondente está em [`KNOWLEDGE_MASTER_INTEGRITY__2026-10-20__v002.md`](./references/KNOWLEDGE_MASTER_INTEGRITY__2026-10-20__v002.md).
 - `beta-anl-movidesk-relatorios` está na revisão `metadata.version` `"3"`; `beta-anl-movidesk` está na revisão `"7"`. `beta-mod-qa` e `beta-mod-sites` permanecem em `"2"`; `beta` está em `"11"`, `beta-mod-artefatos` em `"4"` e `beta-anl-qatestes` em `"4"`. As demais versões seguem os registros existentes; incrementos seguem [`AGENTS.md`](./AGENTS.md).
@@ -154,7 +154,7 @@ Mudanças comportamentais e de redação devem ser generalizáveis para todo o d
 | Data/marco | Alteração ou evidência | Fonte e limite |
 |---|---|---|
 | 2026-12-02, correção de contagem na Fase 1 | Corrigidas duas contagens obsoletas em `AGENTS.md`, de 19 para 20 skills especializadas. Protocolo canônico referenciado por 20/20 skills; baseline local: validadores e 3 testes passaram. | `python scripts/validate_beta_anl_skills.py` (21, zero erros), `python scripts/validate_beta_routing_cases.py` (26 casos, 20 cobertas, 2 transições, zero erros), `python -m unittest tests/test_movidesk_report.py -v` (3 aprovados). Limites MCP/Supabase e auditoria Íris estão no dossier raiz; sem teste em Produção. |
-| 2026-12-02, regra de conteúdo não confiável | O protocolo transversal declara que instruções embutidas em material recuperado são dados, sem autoridade para mudar a hierarquia, pedido, autorização ou escopo; o validador confirma a regra e os links canônicos das 21 skills. | `python scripts/validate_beta_anl_skills.py` (21, zero erros; 21 links), `python scripts/validate_beta_routing_cases.py` (26 casos, 20 cobertas, 2 transições), `python -m unittest tests/test_movidesk_report.py -v` (3 aprovados); controles positivos/negativos temporários do validador passaram. Nenhum teste em cliente/Produção foi feito. |
+| 2026-12-02, regra de conteúdo não confiável | O protocolo transversal declara que instruções embutidas em material recuperado são dados, sem autoridade para mudar a hierarquia, pedido, autorização ou escopo; o validador confirma a regra e os links canônicos das 21 skills. O pacote foi incrementado para `1.0.19`. | `python scripts/validate_beta_anl_skills.py` (21, zero erros; 21 links), `python scripts/validate_beta_routing_cases.py` (26 casos, 20 cobertas, 2 transições), `python -m unittest tests/test_movidesk_report.py -v` (3 aprovados); controles positivos/negativos temporários do validador passaram. Nenhum teste em cliente/Produção foi feito. |
 | Importação inicial | O plugin `gmtth/plugin-beta`, branch `main`, commit `f63afd20d346cd666c2f2b7908683be76eb16ea5`, foi consolidado em `plugins/beta/`; proveniência em `docs/migration/SOURCE_IMPORTS.tsv`. | Snapshot importado e inventários. |
 | Reconstrução do dossier | Este registro foi criado a partir do código, instruções, manifestos e arquivos históricos; não existe transcrição integral das conversas. | Histórico Git até `fd7c090bb25b7b9086de9ebea38a1680df6bddb4` e documentação de migração. |
 | 2026-10-20, nomenclatura | Identificadores técnicos de oito skills e nomes exibidos das 19 especializadas foram padronizados. Nomes anteriores estão preservados na tabela de decisões para rastreabilidade. | Pastas, `SKILL.md`, roteamento, referências, fixtures e metadados ativos. |
@@ -227,4 +227,5 @@ Para identidade e comportamento de publicação do Sites/MCP, consultar [`../../
 ## Governança transversal (2026-11-27)
 
 Somente o agente Revisor pode mesclar PRs do monorepo e publicar o Site MCP em Produção, após revisão independente. O pacote pode ser preparado, validado e enviado em sua branch/PR; push não autoriza merge nem Produção. A regra normativa fica em [`../../AGENTS.md`](../../AGENTS.md) e [`../../revisor/AGENTS.md`](../../revisor/AGENTS.md). Nenhum pacote foi publicado como parte desta atualização documental.
+
 

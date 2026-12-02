@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 4109)
-Total output lines: 86
-
 # Dossier da Beta — índice executivo e histórico transversal
 
 Atualizado em 2026-12-02. Este dossier é a fonte de contexto compartilhado entre componentes: resume o objetivo do produto, decisões transversais, marcos de integração e pendências que atravessam mais de uma área. Estado técnico detalhado e histórico operacional pertencem aos dossiers canônicos listados abaixo.
@@ -43,7 +40,19 @@ Referência: 2026-10-22. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Si
 
 - **Domínio canônico de Produção atualizado (2026-11-27):** Sites confirmou `https://beta-mcp.thngrns.chatgpt.site/` para o mesmo Site público de Produção. Configurações ativas de MCP/OAuth e pacotes agora usam esse host; tokens vinculados à origem anterior exigem nova autorização. O runtime ainda precisa passar pelo fluxo de PR e revisão antes de chegar à Produção. Histórico e smoke constam no [dossier MCP](mcp/movidesk/DOSSIER.md) e no [guia Sites](docs/components/sites.md).
 
-- **Painel administrativo consolidado (2026-12-01):** PR [#72](https://github.com/gmtth/beta-all/pull/72) integrada em `main` no commit `3b9485273b3468c5c299cf031234cb82eb81f645` e runtime publicado em Produção v120, deployment `appgdep_6b0f7749bb18819182b7bb9f27bb4366`. Build e smokes HTTP …609 tokens truncated…sos), [`MCP — próximos passos`](mcp/movidesk/DOSSIER.md#próximos-passos) |
+- **Painel administrativo consolidado (2026-12-01):** PR [#72](https://github.com/gmtth/beta-all/pull/72) integrada em `main` no commit `3b9485273b3468c5c299cf031234cb82eb81f645` e runtime publicado em Produção v120, deployment `appgdep_6b0f7749bb18819182b7bb9f27bb4366`. Build e smokes HTTP de compatibilidade, login e proteção MCP passaram; inspeção visual autenticada e chamada autenticada de ferramenta não foram feitas. Evidências completas nos [dossiers MCP](mcp/movidesk/DOSSIER.md), [Sites](docs/components/sites.md) e [Revisor](revisor/DOSSIER.md).
+
+- **Consolidação do monorepo (2026-10-20):** fontes e histórico foram importados para os caminhos canônicos, sem submódulos ativos; a proveniência e os checksums estão no [inventário](docs/migration/source-inventory.md), e a comparação documental está na [reconciliação](docs/migration/document-reconciliation.md). Os checkouts e repositórios antigos foram preservados conforme registrado ali.
+- **Governança documental (2026-10-22):** regras atuais estão nos AGENTS; fatos, decisões e evidências ficam nos dossiers. O padrão comum está em [`AGENTS.md`](AGENTS.md#padrão-comum-dos-dossiers). Este dossier raiz é executivo/transversal; cronologias e diagnósticos de um componente ficam na fonte especializada.
+- **Limites entre componentes:** detalhes históricos de OAuth, Site, telemetria, migrations, ingestões, marketplace e revisões permanecem nos seus dossiers canônicos. `docs/migration/source-documents/` contém documentos históricos; o conteúdo do antigo `legacy/` pode ser recuperado da árvore Git no commit `fd7c090bb25b7b9086de9ebea38a1680df6bddb4`. Nenhuma dessas fontes históricas indica estado atual.
+
+- **Remoção do diretório histórico (2026-10-22):** `legacy/` saiu da árvore ativa por solicitação do usuário. Os 959 arquivos removidos permanecem recuperáveis na história Git anterior à remoção; inventários e manifests de importação continuam registrando a proveniência.
+
+## Próximos passos
+
+| Item transversal | Estado e dependência | Fonte de acompanhamento |
+|---|---|---|
+| Busca diagnóstica | A busca lexical com reranking foi medida live no conjunto v1: Recall@5 0,750, MRR@5 0,733 e latência via conector mediana 6,840 s/p95 8,059 s. Ainda há perguntas em que o caso esperado não aparece no top 5; falsos positivos e abstenção final precisam de adjudicação. Busca híbrida exige decidir embeddings, classificação dos dados enviados, custo e reindexação, além de comparar as métricas na mesma avaliação. | [`Avaliação lexical v1`](infra/supabase/evaluations/knowledge-search-v1.md), [`Supabase — avaliação e próximos passos`](infra/supabase/DOSSIER.md#próximos-passos), [`MCP — próximos passos`](mcp/movidesk/DOSSIER.md#próximos-passos) |
 | Sincronização das fontes | Há importação explícita de chamados Movidesk, mas ainda não sincronização incremental em lote de Movidesk, ClickUp e documentos administrativos; mudanças, exclusões, retries e auditoria precisam ser cobertos. | [`Supabase — próximos passos`](infra/supabase/DOSSIER.md#próximos-passos), [`MCP — ingestão`](mcp/movidesk/DOSSIER.md#próximos-passos) |
 | Diagnóstico interativo | Primeira rodada manual das 11 perguntas concluída em 2026-10-24: 8 respostas adequadas e 3 parciais; nenhuma atribuiu causa ao equipamento atual sem evidência. Permanecem pontos parciais no acionamento da busca, na escolha do precedente mais direto e nas perguntas de esclarecimento/linguagem do controle negativo. Repetir esses casos após os ajustes pertinentes e ampliar a avaliação depois. | [`Plugin — avaliação de respostas`](plugins/beta/DOSSIER.md#próximos-passos), [`MCP — busca e avaliação`](mcp/movidesk/DOSSIER.md#próximos-passos) |
 | Governança e privacidade | OAuth e escopos individuais existem; fechar classificação e divulgação por público, acesso/retenção de eventos, autoria das atualizações e validações autenticadas. Captura de feedback continua desligada até cumprir as condições dos componentes. | [`Supabase — feedback e autorização`](infra/supabase/DOSSIER.md#próximos-passos), [`MCP — autorização e privacidade`](mcp/movidesk/DOSSIER.md#próximos-passos) |

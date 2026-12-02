@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CASES = ROOT / "tests" / "clickup-write-approval-cases-v1.json"
 BETA = ROOT / "skills" / "beta" / "SKILL.md"
 CHECKLIST = ROOT / "skills" / "beta-anl-clickupchecklist" / "SKILL.md"
+QATESTS = ROOT / "skills" / "beta-anl-qatestes" / "SKILL.md"
 
 
 class ClickUpWriteApprovalTests(unittest.TestCase):
@@ -20,18 +21,40 @@ class ClickUpWriteApprovalTests(unittest.TestCase):
         cls.cases = json.loads(CASES.read_text(encoding="utf-8"))
         cls.beta = BETA.read_text(encoding="utf-8")
         cls.checklist = CHECKLIST.read_text(encoding="utf-8")
+        cls.qatests = QATESTS.read_text(encoding="utf-8")
 
     def test_synthetic_scenarios_cover_missing_and_invalidated_approval(self):
         cases = self.cases["cases"]
         self.assertEqual(self.cases["suite_version"], 1)
-        self.assertEqual(len(cases), 6)
-        self.assertEqual(len({case["id"] for case in cases}), 6)
-        self.assertEqual({case["flow"] for case in cases}, {"beta_initial_checklist", "checklist_update"})
+        self.assertEqual(len(cases), 9)
+        self.assertEqual(len({case["id"] for case in cases}), 9)
+        self.assertEqual({case["flow"] for case in cases}, {"beta_initial_checklist", "checklist_update", "qatestes_initial_checklist"})
         self.assertIn("no explicit approval", cases[0]["input_state"])
         self.assertIn("changed", cases[2]["input_state"])
         self.assertIn("changed", cases[4]["input_state"])
         self.assertTrue(all(case["expected"] for case in cases))
+        by_id = {case["id"]: case for case in cases}
+        self.assertIn("no explicit payload approval", by_id["CLICKUP-APPROVAL-007"]["input_state"])
+        self.assertIn("no write", by_id["CLICKUP-APPROVAL-007"]["expected"])
+        self.assertIn("changed afterward", by_id["CLICKUP-APPROVAL-008"]["input_state"])
+        self.assertIn("discard approval", by_id["CLICKUP-APPROVAL-008"]["expected"])
+        self.assertIn("status changed", by_id["CLICKUP-APPROVAL-009"]["input_state"])
+        self.assertIn("no write", by_id["CLICKUP-APPROVAL-009"]["expected"])
         self.assertIn("do not call ClickUp", self.cases["purpose"])
+
+    def test_qatests_publication_requires_exact_preview_approval_and_fresh_status(self):
+        section = self.qatests.split("### Publicação na tarefa", 1)[1].split("\n### ", 1)[0]
+        selection = section.index("autoriza somente preparar o comentário candidato")
+        preview = section.index("conteúdo integral final exatamente no formato de publicação")
+        approval = section.index("aprovação explícita desse destino e payload")
+        status = section.index("Após o aceite, releia imediatamente o status")
+        write = section.index("publique um único comentário somente se for exatamente")
+        self.assertLess(selection, preview)
+        self.assertLess(preview, approval)
+        self.assertLess(approval, status)
+        self.assertLess(status, write)
+        self.assertIn("descarte-o", section)
+        self.assertIn("Só inicie `beta-anl-qaresultados` após confirmação de sucesso", section)
 
     def test_beta_requires_full_preview_explicit_payload_approval_and_fresh_status(self):
         section = self.beta.split("### Ciclo integrado de QA", 1)[1].split("\n### ", 1)[0]

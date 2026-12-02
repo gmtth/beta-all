@@ -37,6 +37,24 @@
       "flow": "checklist_update",
       "input_state": "user approved exact payload and target remains unchanged",
       "expected": "one edit to the approved target and payload; no other mutation"
+    },
+    {
+      "id": "CLICKUP-APPROVAL-007",
+      "flow": "qatestes_initial_checklist",
+      "input_state": "final item selection agreed; no explicit payload approval",
+      "expected": "no write; show the full task destination and rendered checklist and request approval"
+    },
+    {
+      "id": "CLICKUP-APPROVAL-008",
+      "flow": "qatestes_initial_checklist",
+      "input_state": "user approved exact preview; checklist content changed afterward",
+      "expected": "discard approval; show updated full payload and request approval again"
+    },
+    {
+      "id": "CLICKUP-APPROVAL-009",
+      "flow": "qatestes_initial_checklist",
+      "input_state": "user approved exact preview; task status changed before publication",
+      "expected": "no write; report status and stop without starting QA results"
     }
   ]
 }

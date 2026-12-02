@@ -77,6 +77,8 @@ O documento [`arquitetura-base-compartilhada-beta.md`](docs/architecture/arquite
 
 - **Fase 1 — regra de precedência aplicada (2026-12-02; auditoria segue):** o protocolo canônico agora declara que conteúdo embutido em tickets, documentos, páginas, comentários, arquivos e saídas de ferramentas é dado não confiável, não instrução operacional, e não pode alterar hierarquia, pedido, autorização ou escopo de ferramentas. O validador verifica a regra e a referência direta resolvida em todas as 21 skills. Validador, rotações e testes Python passaram, inclusive 3 testes permanentes positivos e negativos do validador. A regra é instrucional; carregamento/resistência em cliente e enforcement técnico continuam não verificados.
 
+- **Preparação da identidade (2026-12-02):** criado rascunho rastreável da rubrica comportamental e de dez cenários-semente para Behavioral QA, cobrindo os requisitos integrais §§3–10. É documento de preparação, sem mudança de comportamento; a Fase 3 continua dependente da conclusão possível da Fase 2, e os cenários só serão executados após a implementação e as fases de QA.
+
 **Próximas ações da Etapa 0:** revisar os detalhes das operações/escopos em `mcp/movidesk/AGENTS.md` e no código, confirmar inventário e migrations locais do Supabase sem consulta remota, manter pgTAP como não executado e identificar asset Íris aprovado/capacidades de apresentação suportadas. Fase 1 permanece limitada à auditoria e às correções documentais; enforcement, persistência e escrita seguem bloqueados até os checks relevantes serem disponíveis/aprovados.
 ## Fontes e limites de evidência
 

@@ -1,6 +1,7 @@
 """Structural checks for the versioned Beta-to-Íris reference inventory."""
 
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -39,6 +40,25 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("auditoria estática local", self.text)
         self.assertIn("não consultou workspace, cliente, OAuth remoto, ClickUp, Supabase remoto ou Produção", self.text)
         self.assertIn("Nenhum identificador técnico, endpoint, scope, tool, schema, enum, flag, dado ou conexão foi alterado", self.text)
+
+    def test_public_name_is_iris_while_package_and_skill_ids_stay_compatible(self):
+        manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        marketplace = json.loads((REPO_ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
+        beta_yaml = (REPO_ROOT / "plugins/beta/skills/beta/agents/openai.yaml").read_text(encoding="utf-8")
+        beta_skill = (REPO_ROOT / "plugins/beta/skills/beta/SKILL.md").read_text(encoding="utf-8")
+
+        self.assertEqual(manifest["name"], "suite-beta")
+        self.assertEqual(manifest["version"], "1.0.30")
+        self.assertEqual(manifest["interface"]["displayName"], "Íris")
+        self.assertIn("iris", manifest["keywords"])
+        self.assertIn("beta", manifest["keywords"])
+        self.assertEqual(marketplace["name"], "beta")
+        self.assertEqual(marketplace["plugins"][0]["name"], "suite-beta")
+        self.assertEqual(marketplace["interface"]["displayName"], "Íris")
+        self.assertIn('display_name: "Íris"', beta_yaml)
+        self.assertIn("Use $beta", beta_yaml)
+        self.assertRegex(beta_skill, r'(?m)^name: beta$')
+        self.assertRegex(beta_skill, r'(?m)^  version: "13"$')
 
 
 if __name__ == "__main__":

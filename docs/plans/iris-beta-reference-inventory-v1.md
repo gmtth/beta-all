@@ -35,3 +35,11 @@ Este inventário agrupa ocorrências pelo contrato que as produz e consome, em v
 - Nenhum identificador técnico, endpoint, scope, tool, schema, enum, flag, dado ou conexão foi alterado nesta fase.
 - Ações futuras de apresentação devem ser pequenas, aditivas quando possível, sincronizadas entre produtor e consumidores e testadas no cliente suportado. Mudanças persistidas/OAuth precisam de plano de compatibilidade e revisão próprios.
 - **Limite:** a busca foi estática e local. Não prova todos os consumidores externos, configurações de workspace, versões instaladas nem dados remotos.
+
+## Registro de migração local — Fase 9.2 (2026-12-02)
+
+- O nome exibido do pacote em [`plugin.json`](../../plugins/beta/.codex-plugin/plugin.json), o marketplace em [`marketplace.json`](../../.agents/plugins/marketplace.json) e `display_name` em [`openai.yaml`](../../plugins/beta/skills/beta/agents/openai.yaml) agora são Íris. Descrições públicas foram alinhadas; `iris` foi acrescentado às keywords e `beta` foi preservado.
+- Identificadores técnicos preservados: `suite-beta`, nome de marketplace `beta`, invocação `$beta`, pasta/`name` da skill `beta` e demais IDs ANL/MOD.
+- Permanecem sem alteração host/rota MCP, servidor `movidesk`, scopes, `BETA_TERMS_VERSION`, nome da ferramenta de feedback, schema e enum persistidos, feature flag, conectores, cor e assets.
+- Manifesto `1.0.29`→`1.0.30`; revisão da skill `beta` `"12"`→`"13"` devido à mudança em `agents/openai.yaml`.
+- Estado desta execução: branch local revisada; nenhuma sincronização do marketplace, instalação, verificação de UI, chamada OAuth/MCP, teste no cliente ou publicação foi feita. A homologação em cliente continua pendente.

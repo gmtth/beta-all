@@ -1,12 +1,13 @@
 {
   "name": "suite-beta",
-  "version": "1.0.29",
-  "description": "Orquestradora única das famílias Beta ANL e Beta MOD para análise funcional, modelagem, QA e integrações do CENCIHUB.",
+  "version": "1.0.30",
+  "description": "Íris reúne as famílias ANL e MOD para análise funcional, modelagem, QA e integrações do CENCIHUB.",
   "author": {
     "name": "thngrns",
     "email": "39179366+gmtth@users.noreply.github.com"
   },
   "keywords": [
+    "iris",
     "beta",
     "cencihub",
     "beta-anl",
@@ -18,9 +19,9 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Beta",
+    "displayName": "Íris",
     "shortDescription": "Análise e modelagem funcional",
-    "longDescription": "Une Beta ANL e Beta MOD em uma entrada única, com análise funcional, modelagem, QA, Dossiê, ClickUp, consultas Movidesk e importação explícita de conhecimento.",
+    "longDescription": "Íris reúne as famílias ANL e MOD em uma entrada única, com análise funcional, modelagem, QA, Dossiê, ClickUp, consultas Movidesk e importação explícita de conhecimento.",
     "developerName": "thngrns",
     "category": "Productivity",
     "capabilities": [

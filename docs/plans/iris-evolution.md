@@ -298,6 +298,8 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 #### 5.2 Migrar apresentação de forma compatível
 
+**Resultado local da Fase 9.2 (2026-12-02):** metadados exibidos do plugin e marketplace e apresentação da skill de entrada passaram a Íris; os textos públicos da descrição foram alinhados. IDs técnicos permanecem `suite-beta`, marketplace `beta` e `$beta`; os diretórios/IDs de skills, host, scopes, tools, schema/dados, flag, consentimento e assets não mudaram. Versões `beta` 12→13 e pacote 1.0.29→1.0.30. A alteração está somente nesta branch: nenhuma sincronização do marketplace ou renderização/instalação no cliente foi executada. A validação local verifica consistência estrutural e preservação dos identificadores.
+
 - Alterar primeiro somente nomes públicos e descrições seguros, em fatias pequenas.
 - Usar `Íris` para apresentação e `iris` apenas em novos identificadores técnicos compatíveis.
 - Manter identificadores antigos quando consumidos por clientes, instalações ou dados persistidos; avaliar aliases/adaptadores antes de alterar contrato.

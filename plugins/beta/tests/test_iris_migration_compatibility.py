@@ -17,6 +17,8 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
         self.assertIn("`1.0.29`", self.matrix)
         self.assertIn("`1.0.30`", self.matrix)
         self.assertIn("`1.0.31`", self.matrix)
+        self.assertIn("`1.0.32`", self.matrix)
+        self.assertIn("Candidato local atual", self.matrix)
         self.assertIn("`verified_static`", self.matrix)
         self.assertIn("`not_run`", self.matrix)
         self.assertIn("Nunca sincronizada/publicada nesta execução", self.matrix)
@@ -29,7 +31,7 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
         self.assertIn("Não revogar tokens, alterar scopes ou migrar dados", self.matrix)
 
     def test_client_compatibility_is_not_reported_as_passed(self):
-        self.assertIn("Atualizar instalação `1.0.29` para `1.0.31`", self.matrix)
+        self.assertIn("Atualizar instalação `1.0.29` para `1.0.32`", self.matrix)
         self.assertIn("`not_run`", self.matrix)
         self.assertIn("aceitação da Fase 9.3 permanece parcial", self.matrix)
         self.assertIn("não sincronizou o marketplace nem acionou cliente remoto", self.matrix)

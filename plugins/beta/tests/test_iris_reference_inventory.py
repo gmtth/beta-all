@@ -48,7 +48,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         beta_skill = (REPO_ROOT / "plugins/beta/skills/beta/SKILL.md").read_text(encoding="utf-8")
 
         self.assertEqual(manifest["name"], "suite-beta")
-        self.assertEqual(manifest["version"], "1.0.31")
+        self.assertEqual(manifest["version"], "1.0.32")
         self.assertEqual(manifest["interface"]["displayName"], "Íris")
         self.assertIn("iris", manifest["keywords"])
         self.assertIn("beta", manifest["keywords"])
@@ -62,6 +62,14 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         plugin_agents = (REPO_ROOT / "plugins/beta/AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("O nome exibido da orquestradora é `Íris`", plugin_agents)
         self.assertIn("identificador técnico e invocação permanecem `beta` e `$beta`", plugin_agents)
+        self.assertIn("As demais skills não devem começar com `Íris`", plugin_agents)
+        plugin_dossier = (REPO_ROOT / "plugins/beta/DOSSIER.md").read_text(encoding="utf-8")
+        self.assertIn("identificador técnico `beta` e nome exibido `Íris`", plugin_dossier)
+        protocol = (REPO_ROOT / "plugins/beta/skills/beta/references/protocolo-evidencias-e-handoffs.md").read_text(encoding="utf-8")
+        self.assertIn("Inclua `Íris` quando a orquestradora (identificador técnico `beta`)", protocol)
+        self.assertNotIn("Inclua `Beta` quando a orquestradora", protocol)
+        self.assertIn("Não inclua logotipo/nome “Íris”", protocol)
+        self.assertNotIn("Não inclua logotipo/nome “Beta”", protocol)
 
 
 if __name__ == "__main__":

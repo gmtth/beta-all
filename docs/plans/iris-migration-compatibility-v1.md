@@ -10,8 +10,9 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 | Referência | Estado | Evidência / limite |
 |---|---|---|
 | Beta, pacote `1.0.29` | Baseline anterior à Fase 9.2 | Versão e rótulos registrados no histórico da branch; não se afirma que esse pacote esteja instalado em todos os clientes. |
-| Íris, pacote `1.0.30` | Iteração da Fase 9.2, supersedida na branch | Nunca sincronizada/publicada nesta execução. A Fase 9.3 atualiza o manifesto para `1.0.31`, mantendo os mesmos rótulos e contratos. |
-| Íris, pacote `1.0.31` | Candidato local atual | Inclui o alinhamento da instrução do projeto; manifesto JSON e testes estruturais locais passam. Não está integrado, sincronizado nem instalado em cliente. |
+| Íris, pacote `1.0.30` | Iteração da Fase 9.2, supersedida na branch | Nunca sincronizada/publicada nesta execução. Fases 9.3 atualizam o manifesto para `1.0.32`, mantendo IDs técnicos e contratos. |
+| Íris, pacote `1.0.31` | Iteração local supersedida | Alinhou a regra de nomenclatura em `AGENTS.md`; nunca integrada, sincronizada ou instalada. |
+| Íris, pacote `1.0.32` | Candidato local atual | Alinha a nomenclatura das instruções e a saída do protocolo que lista skills ativadas; manifesto JSON e testes estruturais locais passam. Não está integrado, sincronizado nem instalado em cliente. |
 
 ## Matriz de compatibilidade
 
@@ -20,8 +21,9 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 | Identidade técnica do pacote | `name: suite-beta` não mudou | Instalação/atualização real não testada | `verified_static` |
 | Identidade do marketplace | ID técnico `beta` preservado; `displayName` configurado como Íris | Renderização após sync não testada | `verified_static` |
 | Skill de entrada | Pasta e `name` continuam `beta`; prompt ainda usa `$beta` | Invocação direta no cliente não testada | `verified_static` |
+| Cartão “Skills acionadas” | Protocolo usa o nome exibido Íris para a orquestradora, mantendo `beta` como identificador técnico | Renderização do cartão no cliente não testada | `verified_static` |
 | MCP e OAuth | Diff da Fase 9.2 não mudou `.mcp.json`, host, scopes ou política | Reconexão, sessão/token existente e permissões após atualização não testadas | `verified_static` |
-| Atualização de Beta para Íris | Mesmo identificador técnico `suite-beta`; não há rename de pacote no manifesto | Atualizar instalação `1.0.29` para `1.0.31` sem perda de acesso | `not_run` |
+| Atualização de Beta para Íris | Mesmo identificador técnico `suite-beta`; não há rename de pacote no manifesto | Atualizar instalação `1.0.29` para `1.0.32` sem perda de acesso | `not_run` |
 | Coexistência das duas versões | Mesmo ID `suite-beta`; não presumir instalação paralela como suportada | Comportamento do cliente não testado; tratar como atualização do mesmo pacote até evidência contrária | `not_run` |
 | Retorno após falha de UI ou autenticação | IDs, host, scopes e dados foram preservados no diff | Nenhum cenário de rollback ou reconexão foi executado em cliente | `not_run` |
 

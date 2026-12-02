@@ -315,7 +315,7 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
 
-**Preparação local da Fase 9.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A instrução do plugin que ainda nomeava a orquestradora como Beta foi alinhada a Íris, preservando `beta`/`$beta`; por isso o pacote passou de `1.0.30` para `1.0.31`. Instalação/atualização, coexistência, invocação e reconexão permanecem `not_run`; o aceite da fase está parcial e depende dos clientes suportados.
+**Preparação local da Fase 9.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A regra do nome exibido no plugin e o cartão de skills acionadas foram alinhados a Íris, preservando `beta`/`$beta`; o pacote local chegou a `1.0.32` após revisões consecutivas da branch. Instalação/atualização, coexistência, invocação, renderização do cartão e reconexão permanecem `not_run`; o aceite da fase está parcial e depende dos clientes suportados.
 
 ### Fase 11 — homologação, rollback e preparação de release
 

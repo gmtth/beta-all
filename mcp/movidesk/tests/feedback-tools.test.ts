@@ -102,6 +102,22 @@ test("beta_record_feedback challenges a caller without feedback:write and does n
   assert.equal(writes, 0);
 });
 
+test("beta_record_feedback remains disabled without its server-side feature flag", async () => {
+  const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
+  delete process.env.FEEDBACK_CAPTURE_ENABLED;
+  let writes = 0;
+  try {
+    const tool = setup(async () => { writes += 1; return { eventId: "event-1", inserted: true }; });
+    const result = await tool.handler(validEvent());
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /ainda não está habilitado/);
+    assert.equal(writes, 0);
+  } finally {
+    if (previous === undefined) delete process.env.FEEDBACK_CAPTURE_ENABLED;
+    else process.env.FEEDBACK_CAPTURE_ENABLED = previous;
+  }
+});
+
 test("beta_record_feedback reports duplicate writes and fails safely on storage errors", async () => {
   const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
   process.env.FEEDBACK_CAPTURE_ENABLED = "true";

@@ -2,7 +2,7 @@
 name: beta-anl-clickupgeradorcards
 description: Criar, consolidar e revisar cards do ClickUp com análise funcional, rastreabilidade e solicitação clara para desenvolvimento.
 metadata:
-  version: "3"
+  version: "4"
 ---
 
 ## Protocolo transversal obrigatório

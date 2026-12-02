@@ -1,9 +1,9 @@
 interface:
   display_name: "Triagem de incidentes"
   short_description: "Isola incidentes e organiza evidências e hipóteses."
-  icon_small: "./assets/fundo.png"
-  icon_large: "./assets/fundo.png"
-  brand_color: "#C11D26"
+  icon_small: "./assets/iris-wireframe-small.png"
+  icon_large: "./assets/iris-anl.png"
+  brand_color: "#7620D1"
   default_prompt: "Use $beta-anl-triagemincidentes para triar este incidente sem fechar o diagnóstico sem evidências."
 
 policy:

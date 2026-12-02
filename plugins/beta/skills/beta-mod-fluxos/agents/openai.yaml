@@ -2,8 +2,8 @@ interface:
   display_name: "Fluxos"
   short_description: "Analisa fluxos de telas, navegação e estados funcionais."
   brand_color: "#E3DB0B"
-  icon_small: "./assets/beta-mod.png"
-  icon_large: "./assets/beta-mod.png"
+  icon_small: "./assets/iris-wireframe-small.png"
+  icon_large: "./assets/iris-mod.png"
   default_prompt: "Use $beta-mod-fluxos para analisar este fluxo de telas, navegação ou estados funcionais."
 
 policy:

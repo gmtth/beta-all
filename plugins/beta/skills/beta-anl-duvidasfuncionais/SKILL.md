@@ -2,7 +2,7 @@
 name: beta-anl-duvidasfuncionais
 description: Explicar conceitos e funcionamento do CENCIHUB de forma curta, funcional e didática, sem inventar detalhes.
 metadata:
-  version: "3"
+  version: "4"
 ---
 
 ## Protocolo transversal obrigatório

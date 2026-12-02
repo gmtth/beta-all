@@ -1,8 +1,8 @@
 interface:
   display_name: "Movidesk"
   short_description: "Consulta tickets e importa casos autorizados para a base Beta."
-  icon_small: "./assets/fundo.png"
-  icon_large: "./assets/fundo.png"
+  icon_small: "./assets/iris-wireframe-small.png"
+  icon_large: "./assets/iris-movidesk.png"
   brand_color: "#FF2A28"
   default_prompt: "Use $beta-anl-movidesk para consultar um ticket do Movidesk e resumir o resultado."
 

@@ -2,7 +2,7 @@
 name: beta-anl-qatestes
 description: Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco e ao escopo informado.
 metadata:
-  version: "5"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório

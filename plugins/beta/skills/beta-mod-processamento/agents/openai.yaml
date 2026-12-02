@@ -2,8 +2,8 @@ interface:
   display_name: "Processamento"
   short_description: "Analisa ciclo de vida, estados e processamento funcional."
   brand_color: "#E3DB0B"
-  icon_small: "./assets/beta-mod.png"
-  icon_large: "./assets/beta-mod.png"
+  icon_small: "./assets/iris-wireframe-small.png"
+  icon_large: "./assets/iris-mod.png"
   default_prompt: "Use $beta-mod-processamento para analisar o ciclo de vida, estados e processamento deste cenário."
 
 policy:

@@ -1,6 +1,6 @@
 # Plano de evolução da Beta para Íris
 
-**Estado:** proposta de execução incremental; Etapa 0 iniciada em 2026-12-02, com inventário parcial e baseline incompleta. A situação corrente e as evidências estão no [`DOSSIER.md`](../../DOSSIER.md#auditoria-íris--etapa-0-2026-12-02).
+**Estado:** proposta de execução incremental; Etapa 0 em andamento, baseline local do plugin/MCP executada; teste SQL Supabase pulado por falta de Docker. Fase 1 em auditoria documental. A situação corrente e as evidências estão no [`DOSSIER.md`](../../DOSSIER.md#auditoria-íris--etapa-0-2026-12-02).
 **Escopo:** plugin e skills, protocolo compartilhado, QA comportamental, MCP e migração de identidade.
 **Fonte integral de requisitos:** [`iris-evolution-requirements.md`](iris-evolution-requirements.md), cópia byte a byte do documento “Projeto Íris — Evolução definitiva da Beta” fornecido pelo usuário em 2026-12-01. SHA-256 da cópia conferido: `09E1CE556F98046A1D4EE32D2890B6F4A4F1050FC2D9717A3BE16E8695004CF3`.
 **Registro de backlog transversal:** [`DOSSIER.md`](../../DOSSIER.md#próximos-passos).
@@ -41,7 +41,7 @@ O inventário da Fase 0 deve confirmar os detalhes atuais destes contratos; esta
 
 O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase têm instruções e dossiers especializados. O dossier do plugin registra uma orquestradora `beta`, skills especializadas ANL/MOD, um protocolo compartilhado e validadores de estrutura/roteamento. Isso é evidência documental para orientar a auditoria, não prova de que cada comportamento continua igual no checkout ou em cada cliente.
 
-Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **A auditoria funcional da Etapa 0 foi iniciada, mas permanece parcial:** os validadores/testes disponíveis do plugin passaram; testes e build do MCP não foram executados porque as dependências locais não estão instaladas, e o teste Supabase não foi executado porque CLI e Docker não estão disponíveis. Não foi realizada validação remota/de cliente nem implementada funcionalidade de Íris. Versões, inventários e estado operacional devem ser confirmados novamente no início da execução. Veja o registro datado no dossier raiz.
+Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **A baseline local do plugin e do MCP foi executada:** validadores, testes e build passaram. O teste SQL Supabase foi pulado porque Docker não está disponível, conforme orientação do usuário; nenhuma verificação Supabase remota ou teste em Produção foi feito. Nenhuma funcionalidade de Íris foi implementada. A Etapa 0 continua registrando limites e inventários; veja o dossier raiz.
 
 ## 5. Ordem de execução — Etapa 0 + 12 fases
 

@@ -449,3 +449,12 @@ Este registro do merge é feito nesta pasta autorizada; não abrir outra PR some
 **Comportamento e validações:** os identificadores técnicos `suite-beta`, `beta` e `$beta`, contratos OAuth/MCP e dados continuam preservados no diff consultado. As exigências de aprovação ClickUp são mudanças em instruções das skills, não enforcement transacional; não encontrei nova perda de capacidade no diff. A PR declara 30/30 testes do plugin, 117/117 da suíte MCP, build/validadores e `git diff --check` do delta recente; não reproduzi esses testes. O GitHub não apresenta CI. Os gates humanos/clientes, OAuth, YAML oficial, pacote e marketplace continuam `not_run`/parciais; não há base para release ou publicação.
 
 **Recomendação:** os dois achados anteriores foram corrigidos; recomendo reconciliar também a frase histórica da Fase 12 antes do merge. Não fiz merge nesta solicitação de revisão. Fonte: diff completo/lista de arquivos, comparação base-head, metadados/statuses GitHub, template, manifestos, plano e instruções de teste consultados em 2026-12-02.
+
+
+## Correção e merge da PR #75 — 2026-12-02
+
+A PR [#75](https://github.com/gmtth/beta-all/pull/75) foi atualizada após a revisão e integrada por squash. O GitHub confirmou o merge no commit `a37c6ae98e709911afcf2d8d34b2312c1a865bff`; head da branch da PR: `2e60381e618bf3295bb709816beac3f7e4d052cc`. A correção alterou somente `docs/plans/iris-final-review-v1.md` e `plugins/beta/tests/test_iris_migration_compatibility.py`: a conclusão da Fase 12 agora identifica o snapshot de `29d8c8784f8eaf7cb383809853adfef16e24cd83` e distingue o status histórico de rascunho do estado operacional atual; o teste protege essa distinção.
+
+**Verificação independente nesta revisão:** teste estrutural focado 5/5; suíte Python completa do plugin 30/30; `git diff --check` passou no delta da correção. O diff adicional foi de 2 arquivos, 4 inserções e 2 remoções. GitHub reportou PR aberta, fora de draft e mergeable antes do merge; não havia checks ou CI. A PR está agora fechada como merged. Nenhuma validação em cliente, chamada remota, release, marketplace ou Produção foi executada; o merge documental não declara gates do produto aprovados.
+
+**Preservação:** não houve alteração de runtime nesta correção. O conteúdo prévio da PR foi integrado integralmente por squash; nenhum arquivo ou seção dos dossiers foi substituído por esta revisão. Este histórico é aditivo e mantém os snapshots anteriores como evidência histórica.

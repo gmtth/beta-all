@@ -1,7 +1,7 @@
 @import "tailwindcss";
 :root { --ink: #f8f7f5; --muted: #a3a0a4; --line: rgba(255,255,255,.12); --panel: rgba(255,255,255,.065); --accent: #ff8a24; --hot: #ffb24a; }
 * { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; overflow-x: hidden; background: #100d13; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
+body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-gradient(circle at 15% 18%, rgba(255, 138, 36, .16), transparent 30%), radial-gradient(circle at 88% 86%, rgba(255, 120, 25, .13), transparent 34%), #100d13; background-attachment: fixed; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
 .shell { min-height: 100vh; display: grid; place-items: center; overflow: hidden; position: relative; padding: 28px 20px; background: radial-gradient(circle at 15% 18%, rgba(255, 138, 36, .16), transparent 30%), radial-gradient(circle at 88% 86%, rgba(255, 120, 25, .13), transparent 34%), #100d13; }
 .ambient { position: absolute; width: 360px; height: 360px; border-radius: 50%; filter: blur(80px); opacity: .16; pointer-events: none; }.ambient-one { top: -180px; left: -100px; background: #ff8a24; }.ambient-two { right: -140px; bottom: -190px; background: #ffb24a; }
 .card { width: min(680px, 100%); padding: clamp(24px, 5vw, 48px); position: relative; border: 1px solid var(--line); border-radius: 28px; background: linear-gradient(145deg, rgba(40,31,40,.93), rgba(20,16,24,.97)); box-shadow: 0 30px 100px rgba(0,0,0,.45), inset 0 1px rgba(255,255,255,.05); }
@@ -54,7 +54,7 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: #100d13; co
 @media(max-width:800px) { .database-layout { grid-template-columns:1fr; }.database-table-nav { position:static; grid-template-columns:repeat(2,minmax(0,1fr)); }.database-table-detail { padding:13px; } }
 @media(max-width:600px) { .database-access-grid,.database-structure-grid { grid-template-columns:1fr; }.database-access .section-title { align-items:flex-start; }.database-access .refresh-button { align-self:flex-end; }.database-table-nav { grid-template-columns:1fr 1fr; }.database-meta-list li { grid-template-columns:1fr; }.database-meta-list li>span { grid-column:1; }.database-detail-heading { align-items:flex-start; flex-direction:column; }.database-preview-heading { flex-direction:column; gap:6px; }.database-schema-table th,.database-schema-table td { padding:8px; } }
 .instructions-shell { display: block; min-height: 100vh; overflow: visible; }
-.admin-shell { display: block; min-height: 100vh; min-height: 100svh; overflow: visible; background-attachment: fixed; }
+.admin-shell { display: block; min-height: 100vh; min-height: 100svh; overflow: visible; background: transparent; }
 .admin-shell > .admin-card { margin-inline: auto; }
 .instructions-shell .instructions-card { margin: 28px 0; }
 .instructions-shell .instructions-card { margin-left: auto; margin-right: auto; min-width: 0; }

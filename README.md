@@ -116,7 +116,7 @@ npm ci
 npm run dev
 npm run build
 npm run validate:semantic-catalog
-node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/rendered-html.test.mjs tests/oauth-clients.test.ts tests/knowledge-tools.test.ts tests/supabase-knowledge.test.ts
+node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/rendered-html.test.mjs tests/oauth-clients.test.ts tests/knowledge-tools.test.ts tests/supabase-knowledge.test.ts
 ```
 
 Para mudanças nas ferramentas MCP, siga também a verificação mínima indicada em [`mcp/movidesk/AGENTS.md`](mcp/movidesk/AGENTS.md). Mudanças no catálogo semântico devem atualizar YAML e snapshot JSON, manter `schema_version` e `ruleset_version` e incluir casos positivos e negativos pertinentes. Não afirme validação de produção com base apenas em testes locais.

@@ -48,7 +48,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         beta_skill = (REPO_ROOT / "plugins/beta/skills/beta/SKILL.md").read_text(encoding="utf-8")
 
         self.assertEqual(manifest["name"], "suite-beta")
-        self.assertEqual(manifest["version"], "1.0.34")
+        self.assertEqual(manifest["version"], "1.0.35")
         self.assertEqual(manifest["interface"]["displayName"], "Íris")
         self.assertIn("iris", manifest["keywords"])
         self.assertIn("beta", manifest["keywords"])

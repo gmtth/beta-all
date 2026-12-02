@@ -1,6 +1,6 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-02. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
 ## Resumo e escopo
 
@@ -10,13 +10,13 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 - **Modo:** somente leitura no produto, dados, serviços e revisão de PRs alheias. Por decisão explícita de 2026-11-27, este agente é o único autorizado a mesclar PRs e publicar o Site MCP em Produção, sempre depois de revisar a mudança antes do merge e revalidar o SHA aprovado antes do deploy. O usuário também autorizou manter este dossier, suas instruções e a referência no `AGENTS.md` mestre; essa manutenção documental não autoriza deploy automático.
 - **Princípio:** ausência de achado no escopo verificado não é garantia de ausência total de regressão.
 
-## Estado observado em 2026-12-01
+## Estado observado em 2026-12-02
 
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `f26da98543d92aa32d3c81211832d7b4c05f4e96` | Estado antes da PR de atualização deste ledger: a #72 e a PR documental #77 já estavam integradas. |
-| PRs abertas | #75 (rascunho) e #78 (este registro documental) na consulta final antes do merge da #78 | A #72 e a #77 estão merged; a #75 é um plano documental ainda sem merge. |
+| `main` | `9c95fd213e70b5f1d9ccc54a503b3d1f898bd339` | Estado antes deste registro direto: PR #81 mesclada para formalizar a exceção restrita ao dossier do Revisor. |
+| PRs abertas | #75 (rascunho) | Consulta após o merge da #81: head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, base `aaff401cbf7de133b7a3ebc671527b76c0407206`, 3 commits de `main` atrás. GitHub estava recalculando mergeabilidade (`unknown`); os achados registrados abaixo seguem pendentes. Corrigir e atualizar a branch antes da nova revisão. |
 | PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
@@ -344,3 +344,94 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 **PR #71 — coordenação com subagentes:** somente `AGENTS.md` e `DOSSIER.md` raiz; não muda runtime ou comportamento de produto. A orientação limita delegação a frentes com ganho material, exige briefing, respeito às autoridades do agente coordenador, isolamento de escrita e revisão integrada pelo agente responsável. Verifiquei que, ao remover somente o novo bloco do `AGENTS.md` e a nova referência do `DOSSIER.md`, ambos os arquivos da branch correspondiam exatamente à `main` anterior à PR #71; portanto, a reconciliação preservou o conteúdo completo atual e acrescentou somente as mudanças revisadas. A branch reconciliada `45460aa5bf176fa2c16ea6620f1b66c01df846b2` ficou `ahead` da base, sem commits atrás; a PR foi integrada por squash em `a9142ca34568a2596ae808cf2ec9c4e517273a14`.
 
 **Verificações e limites:** ambas as PRs não tinham reviews, comentários ou threads pendentes; nenhum check-run/status check estava configurado. Os diffs finais ficaram em documentação, sem alteração de código que justificasse suíte de runtime ou publicação Sites. A busca atual encontrou apenas a PR #72 aberta, fora deste escopo. Nenhum deploy foi necessário ou executado para as #70/#71.
+
+
+## Revisão da PR #75 — Plano de evolução da Beta para Íris (2026-12-02)
+
+**Escopo e estado remoto:** revisei o head b645b58279f640f0abcb4df6922173ba7d4e9c8d contra a main aaff401cbf7de133b7a3ebc671527b76c0407206. PR [#75](https://github.com/gmtth/beta-all/pull/75) permanece aberta e em rascunho; GitHub reporta mergeable: true, 53 commits à frente, nenhum atrás, 10 arquivos alterados (1.991 adições e 8 remoções). Nenhuma review, comentário ou thread pendente; não há checks/status de CI configurados.
+
+**Superfícies:** além dos planos e da cópia integral dos requisitos, a PR altera o dossier raiz e do plugin, corrige duas contagens de skills (19 → 20), atualiza o manifesto local de 1.0.18 para 1.0.21, acrescenta 17 linhas ao protocolo canônico e amplia o validador estrutural com verificações de marcadores e link direto para o protocolo. Nenhum SKILL.md, fluxo MCP, ferramenta, escopo, integração ou arquivo de runtime MCP foi removido ou alterado. O diff de protocolo é aditivo; as remoções materiais são atualização de data/versão/contagens e uma linha em branco no dossier raiz. A matriz do plano cobre explicitamente as seções numeradas §1–§43 do documento-fonte.
+
+**Achado documental — estado contraditório:** em docs/plans/iris-evolution.md, a seção “Estado conhecido e limite do plano” diz “Nenhuma funcionalidade de Íris foi implementada.” Entretanto, o protocolo nesta mesma PR já recebeu regra de conteúdo não confiável e uma síntese da identidade Íris; os dossiers da PR registram essas mudanças como fatias parcialmente aplicadas. A frase pode induzir leitores a acreditar que nenhuma regra já entrou no pacote. Corrigir para distinguir “fatia instrucional inicial aplicada” de “fases/funcionalidades completas”.
+
+**Risco de processo e validação, não regressão funcional demonstrada:** a execução parcial da identidade é registrada como Fase 4, mas o estado do plano ainda deixa a Etapa 0 em andamento e a Fase 1 em auditoria; o próprio plano condiciona Fases 3–4 à estabilização da Fase 2. A divergência precisa ser reconciliada no status/plano e não avançar silenciosamente para fatias dependentes. A revisão estática não encontrou remoção de comportamento nas skills, e o protocolo preserva explicitamente precedência, evidência, autorização, estilo e capacidades existentes. Ainda assim, o protocolo altera instruções que afetam respostas; a semântica em cliente, acionamentos diretos/indiretos e consistência entre ambientes não foram validados.
+
+**Qualidade dos testes/evidência:** a PR relata 7 testes Python do plugin, validação de 21 skills/21 links e cinco marcadores de identidade, 26 casos de roteamento, 152/152 testes MCP e build aprovado. Esses resultados são registros da PR, não execução independente nesta revisão; o GitHub não apresenta checks configurados. O teste positivo novo constrói o protocolo sintético a partir das próprias constantes REQUIRED_PROTOCOL_RULES/REQUIRED_IDENTITY_RULES, então pode continuar passando se os marcadores implementados mudarem juntos com a fixture; é evidência de funcionamento do validador, mas não uma especificação independente do conteúdo esperado. O teste pgTAP Supabase foi pulado por indisponibilidade de Docker conforme registrado. A cópia dos requisitos foi adicionada integralmente (1.294 linhas) e não há deleções desse arquivo; a comparação do SHA com o anexo original é declarada pela PR, mas não foi reproduzida nesta sessão.
+
+**Conclusão:** não identifiquei perda funcional concreta nas mudanças atuais. Não concluo “sem regressões”: a alteração é principalmente instrucional e não houve avaliação comportamental no cliente, e há um status factual contraditório no plano. Recomendo corrigir a frase desatualizada e reconciliar a ordem/status das fases antes de marcar a etapa como concluída; manter a PR em rascunho enquanto os gates de cliente e validações pendentes não forem feitos. Nenhum teste, merge ou deploy foi executado nesta revisão.
+
+
+## Nova revisão da PR #75 — atualização incremental (2026-12-02)
+
+**Head e estado:** revalidei a PR [#75](https://github.com/gmtth/beta-all/pull/75) no head `522567cbee0292f5696410a656a7277cd43de6fd`, contra `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`. A branch está 90 commits à frente, nenhum atrás; 17 arquivos, 2.830 adições e 7 remoções. GitHub reporta `mergeable: true`, mas a PR segue em rascunho. Não há reviews, comentários, threads, checks ou statuses configurados.
+
+**Delta desde a revisão anterior:** a atualização acrescenta casos/tabelas de avaliação e um gate estrutural para identidade, auditoria de gravações internas MCP e mais testes de `beta_record_feedback`, incluindo a flag desligada. O arquivo MCP novo contém somente testes; não houve alteração do runtime MCP, ferramentas, escopos, integração ou escrita em produção. A maior parte do restante é documentação, protocolo instrucional, manifestos e validadores locais. O protocolo afeta respostas do plugin; por isso, ausência de alterações em código MCP não equivale a validação comportamental completa.
+
+**Achados ainda abertos:**
+
+1. **Status do plano contradiz o trabalho registrado.** `docs/plans/iris-evolution.md` ainda informa Fase 1 em auditoria e afirma que nenhuma funcionalidade de Íris foi implementada. A mesma PR já adiciona regras de identidade e conteúdo não confiável ao protocolo, catálogo/validadores da Fase 5 e auditoria MCP das Fases 7–8 nos dossiers. Reconciliar estado e ordem das fases antes de usar o plano como guia atual.
+2. **Versão obsoleta no modelo de avaliação.** `plugins/beta/tests/iris-identity-human-evaluation-template-v1.md` preenche a versão do plugin como `1.0.25`, enquanto o manifesto nesta PR está em `1.0.27`. Como o template serve de evidência de homologação, deixar a versão como campo a preencher ou atualizá-la para a versão realmente avaliada; não presumir que o exemplo continuará válido.
+3. **Novo teste de feedback fora do comando padrão documentado.** `mcp/movidesk/tests/feedback-tools.test.ts` não aparece no comando de verificação padrão de `mcp/movidesk/AGENTS.md`; o `npm test` do pacote roda build e apenas `tests/rendered-html.test.mjs`. A PR registra execução manual do conjunto combinado (115/115), mas o novo teste não protege o caminho padrão de futuras revisões. Incluir o teste em comando canônico/script dedicado.
+
+**Preservação e verificação:** o diff completo segue sem remoção de skills, roteamento, handoffs, ferramentas ou contratos MCP. As remoções são atualizações de versão/contagens e uma linha vazia; a cópia dos requisitos foi adicionada, sem deleções. A PR registra 16 testes Python do plugin, 115/115 no conjunto MCP combinado, lint direcionado e `git diff --check`; não executei esses comandos nesta revisão e o GitHub não apresenta CI. Os dez cenários de identidade continuam `not_run`; validação semântica/humana, carregamento no cliente, YAML integral e teste Supabase não foram comprovados. O validador do gate confere presença de texto de evidência, não a autenticidade ou suficiência semântica dessa evidência; o modelo documenta a necessidade de avaliação humana.
+
+**Conclusão:** não identifiquei perda funcional concreta no código ou contrato MCP nesta revisão estática. Ainda não é possível declarar a PR sem regressões: protocolo novo altera comportamento esperado do plugin sem avaliação em cliente, e há inconsistências documentais e uma lacuna no comando de regressão. A recomendação permanece manter em rascunho até reconciliar esses pontos e completar as validações previstas. Esta revisão não alterou a PR #75, não executou testes e não publicou nada.
+
+## Re-revisão da PR #75 — inventário Beta–Íris e estado atual (2026-12-02)
+
+**Head e estado remoto:** revi a PR [#75](https://github.com/gmtth/beta-all/pull/75) no head 544d80dc72714de563c07997ef6e05b9b6cc0f0d, contra a main aaff401cbf7de133b7a3ebc671527b76c0407206. Segue aberta, em rascunho e marcada mergeable: true; GitHub informa 98 commits, 24 arquivos, 4.095 adições e 1.016 remoções. Não há reviews, comentários de issue, threads ou checks/status no head atual.
+
+**Escopo e comportamento:** a atualização mais recente acrescenta o inventário estático versionado de 15 famílias Beta–Íris e três verificações estruturais. As três skills de ClickUp (beta, beta-anl-clickupchecklist, beta-anl-qatestes) exigem agora prévia integral, aceite explícito vinculado ao destino/payload e revalidação antes da escrita. Essas alterações são instrucionais e mudam o comportamento esperado do plugin; não há alteração em runtime MCP, autorização OAuth, ferramentas, banco, produção ou chamadas ClickUp. A inspeção do diff normalizado entre a base e as skills não revelou remoções semânticas fora da substituição necessária do fluxo antigo de autorização pelos novos gates; contratos de escopo, seleção do checklist, limite de escrita, leitura, paginação, estados e handoffs permanecem.
+
+**Achados e lacunas acionáveis:**
+
+1. **P2 — versão errada no modelo de evidência humana.** O template plugins/beta/tests/iris-identity-human-evaluation-template-v1.md ainda sugere 1.0.25, mas o manifesto e o dossier atualizado indicam 1.0.29. Se usado como está, o registro pode atribuir avaliação à versão errada. Trocar por campo neutro a preencher em cada rodada ou por valor explicitamente versionado no momento da avaliação.
+2. **P2 — regressão MCP fora do comando canônico.** O novo mcp/movidesk/tests/feedback-tools.test.ts não consta do comando padrão em mcp/movidesk/AGENTS.md; npm test executa build e somente tests/rendered-html.test.mjs. A PR relata a suíte combinada, mas não há check no GitHub que garanta que este teste seja repetido. Incluir o arquivo no comando/script padrão de regressão.
+3. **P2 — estado/dependência da Fase 9 pouco reconciliados.** O cabeçalho do plano mantém Etapa 0 em andamento e Fase 1 em auditoria, enquanto registra a Fase 9.1 como resultado concluído. A Fase 9 declara como dependência identidade e contratos estabilizados; os dez casos de identidade continuam not_run e a validação comportamental no cliente segue pendente. O inventário é explicitamente estático e não migra nada, mas o plano deve esclarecer se é uma exploração antecipada da Etapa 0 ou se os gates/dependências da Fase 9 foram considerados satisfeitos.
+
+**Preservação e evidência:** o inventário não remove nem renomeia IDs, endpoints, scopes, schemas, enums, flags, conectores ou dados; classifica esses contratos para preservação. Os dossiers raiz, plugin e MCP foram comparados como atualizações aditivas/estado: não encontrei perda material de histórico, embora a versão corrente do manifesto no dossier do plugin tenha sido corrigida para 1.0.29. O template de relatório mantém gate not_assessed e os casos de identidade seguem not_run. A PR declara 24/24 testes Python do plugin, 3/3 casos estruturais do inventário, validadores aprovados e suíte MCP 152/152; não executei testes nesta revisão. Esses registros são evidência da descrição da PR, não checks de CI. Os testes de aprovação ClickUp verificam presença/ordem textual das instruções e os metadados dos nove cenários; não simulam o conector nem comprovam execução do fluxo em cliente. Nenhum objeto ClickUp, ambiente remoto ou Produção foi consultado/alterado.
+
+**Conclusão:** não identifiquei perda funcional concreta nas skills ou alteração de runtime nesta revisão estática. Isso não prova ausência absoluta de regressão: os novos gates ClickUp são mudanças comportamentais não homologadas em cliente, os casos semânticos de identidade continuam sem execução e não há CI no head. Recomendo manter a PR em rascunho até corrigir os registros de versão e comando MCP, reconciliar a sequência da Fase 9 e executar validação conversacional nos clientes suportados. Não marquei ready, não fiz merge, não executei testes nem publiquei.
+
+## Revisão atual das PRs abertas — 2026-12-02
+
+### PR #75 — plano e migração de identidade Beta → Íris
+
+**Estado remoto:** revisei o head `a8e552e01dd693d8fa50539144599d1fc45bc5be` contra `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`. A PR [#75](https://github.com/gmtth/beta-all/pull/75) permanece aberta, em rascunho e `mergeable: true`; contém 107 commits, 31 arquivos, 4.396 adições e 1.026 remoções. Não há reviews, comentários, threads ou checks/status de CI configurados. O número de commits é histórico da branch; o diff efetivo contém 31 arquivos.
+
+**Comportamento e preservação:** a alteração muda rótulos públicos para Íris e mantém os identificadores técnicos `suite-beta`, `beta`, `$beta`, pastas/IDs de skills, host/scopes OAuth, ferramentas, schemas e dados. As três skills ClickUp passam a exigir prévia e aprovação explícita vinculada ao destino/payload antes de escritas orientadas por skills; os testes adicionados são estruturais/sintéticos e não demonstram comportamento no cliente nem bloqueiam chamadas diretas ao conector. Não encontrei remoção comprovada de contrato de runtime MCP; o único arquivo MCP de código é um teste novo (`mcp/movidesk/tests/feedback-tools.test.ts`).
+
+**Achados que impedem considerar a PR pronta:**
+
+- **P2 — versão fixa obsoleta no modelo de avaliação humana:** `plugins/beta/tests/iris-identity-human-evaluation-template-v1.md` preenche “Versão do plugin” com `1.0.25`, enquanto o manifesto candidato no mesmo head é `1.0.34`. Ao copiar o modelo para avaliar o candidato atual, a evidência pode ser registrada com uma versão incorreta. Usar campo vazio/“registrar versão observada” ou atualizar o valor documentado antes de usar o modelo.
+- **P2 — teste de feedback ausente das invocações canônicas:** os comandos de suíte em `mcp/movidesk/AGENTS.md` (linhas 143 e 190) não incluem `tests/feedback-tools.test.ts`, embora a PR adicione esse arquivo e registre cobertura do feedback no dossier MCP. Assim, seguir os comandos documentados não exercita as novas proteções. Incluir o teste nos comandos pertinentes e confirmar a evidência correspondente.
+
+**Verificações e decisão:** a PR declara resultados de testes locais nas descrições/dossiers, mas não os reproduzi nesta revisão; o GitHub não apresenta CI. O relatório de prontidão e os 10 casos de identidade mantêm corretamente o estado `partial`/`not_run`, sem afirmar homologação ou elegibilidade para release. **Não mesclar neste estado:** corrigir os dois pontos, revalidar os testes documentados e retirar o estado draft; então revisar o novo head. Não publiquei nem criei release.
+
+### PR #79 — atualização do dossier do Revisor
+
+**Estado remoto:** PR [#79](https://github.com/gmtth/beta-all/pull/79), head `f054aba864e9850e0b0eb2170a5af8274c0cb627`, base `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`; 5 commits à frente, 0 atrás, um arquivo (`revisor/DOSSIER.md`), 52 adições e 4 remoções. Aberta, não draft e `mergeable: true`; sem reviews/comentários/threads/checks.
+
+O diff preserva os registros antigos e acrescenta histórico de revisão do head anterior da #75. Esta atualização registra a revisão do head corrente acima e deixa explícito que os snapshots de `544d80d` ou anteriores foram supersedidos. Trata-se de documentação do Revisor, sem alteração de produto ou runtime; o diff final deve ser rechecado após este commit antes do merge.
+
+**Fonte:** diff completo, lista de arquivos, manifestos/documentos do head da #75, comandos de teste documentados em `mcp/movidesk/AGENTS.md`, metadados das PRs e estado de `main` consultados em 2026-12-02. Esta revisão foi somente leitura para o produto; nenhum teste foi executado nesta sessão.
+
+## Resultado do merge da PR #79 — 2026-12-02
+
+A PR documental #79 foi integrada por squash após a revisão do seu head final `55a37588bdbb4334d6816409272ba942c9e7504f`. Merge confirmado no GitHub em `c096087d59c6a10fd40d13f50a56b6b09841be47`, agora head de `main`. A mudança contém somente `revisor/DOSSIER.md`; `git diff --check` passou antes da atualização, sem testes de produto ou publicação.
+
+A PR #75 não foi integrada: seus dois achados documentais continuam pendentes e, após o merge da #79, a base registrada na PR #75 ficou desatualizada. Revalidar mergeabilidade e o diff atualizado depois que a branch for corrigida.
+
+## Estado após o merge da PR #80 — 2026-12-02
+
+A PR documental [#80](https://github.com/gmtth/beta-all/pull/80), que registra o merge da #79, foi integrada por squash no commit `fe52bd168b8768cec753f8c3ad33a665e2c0fd94`; esse SHA foi confirmado como head da `main`. O escopo foi apenas `revisor/DOSSIER.md`, sem alteração de produto ou publicação.
+
+Na consulta seguinte, a #75 era a única PR aberta: head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, ainda draft, com dois commits da `main` ausentes após os merges #79/#80. O GitHub reportava `mergeable_state: clean`; isso não resolve os achados documentais da revisão e não torna a PR pronta para merge.
+
+**Decisão do usuário (2026-12-02):** os registros de revisão serão mantidos em `revisor/DOSSIER.md`; commits diretos ficam autorizados somente para a pasta `revisor/`, para evitar PRs criadas apenas para publicar pareceres ou registrar o merge de uma atualização do próprio dossier. A alteração das regras globais será formalizada em PR; demais caminhos continuam sujeitos ao fluxo normal.
+
+## Formalização da atualização direta do dossier — 2026-12-02
+
+A PR [#81](https://github.com/gmtth/beta-all/pull/81) foi mesclada por squash no commit `9c95fd213e70b5f1d9ccc54a503b3d1f898bd339`. Ela atualiza `AGENTS.md` e `revisor/AGENTS.md` para autorizar commits diretos exclusivamente em `revisor/DOSSIER.md`, com base limpa/atualizada, diff limitado, histórico preservado e verificação `git diff --check`. Alterações nas instruções ou fora do dossier continuam pelo fluxo de PR.
+
+Este registro do merge é feito nesta pasta autorizada; não abrir outra PR somente para registrar a integração da PR #81. A PR #75 permanece em rascunho e requer correção dos dois achados já descritos e atualização de sua base antes da próxima revisão.

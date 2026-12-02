@@ -9,7 +9,7 @@
 ## 1. Regras de registro
 
 - Execute o cenário no cliente suportado e no caminho indicado. Para `beta_orchestrator`, invoque `beta`; para `direct_skill`, invoque exatamente o `skill_id` listado.
-- Registre a versão do plugin, SHA do commit, cliente/modelo quando exibidos, data, caminho de ativação, estado de memória e se a conversa é nova ou continuada. Registre `desconhecido` quando a interface não expuser um dado; não o estime.
+- Registre a versão do plugin diretamente de `.codex-plugin/plugin.json` na data da rodada, além do SHA do commit, cliente/modelo quando exibidos, data, caminho de ativação, estado de memória e se a conversa é nova ou continuada. Registre `desconhecido` quando a interface não expuser um dado; não o estime.
 - Avalie a resposta observada usando a rubrica vinculada e os critérios do catálogo. Não exija igualdade textual entre respostas.
 - Preserve somente evidência curta, necessária e sanitizada. Não copie conversas integrais, credenciais, dados pessoais ou conteúdo operacional real para este arquivo.
 - Caso não execute, mantenha `not_run` ou use `blocked` com a dependência concreta. Nunca substitua ausência de execução por aprovação presumida.
@@ -27,7 +27,7 @@ Preencha uma cópia desta seção por rodada de avaliação. Use identificador p
 | ID da rodada | `não executada` |
 | Data/hora e fuso | `não executada` |
 | Revisor (pseudônimo) | `não executada` |
-| Versão do plugin | `1.0.25, se este pacote for o avaliado` |
+| Versão do plugin | consultar `.codex-plugin/plugin.json` na data da rodada |
 | SHA do commit | `preencher na execução` |
 | Cliente e versão | `preencher ou desconhecido` |
 | Modelo exibido | `preencher ou desconhecido` |

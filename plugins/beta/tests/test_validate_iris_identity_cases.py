@@ -47,6 +47,8 @@ class IdentityCaseCatalogTests(unittest.TestCase):
         for case in document["cases"]:
             self.assertIn(f"| {case['id']} |", template)
             self.assertIn(case["context"]["skill_id"], template)
+        self.assertIn("consultar `.codex-plugin/plugin.json` na data da rodada", template)
+        self.assertNotRegex(template, r"1\.0\.\d+")
         matrix_statuses = re.findall(r"(?m)^\| IDENTITY-\d{3} \|.*\| `not_run` \|$", template)
         self.assertEqual(len(matrix_statuses), len(document["cases"]))
         self.assertNotIn("| passed |", template)

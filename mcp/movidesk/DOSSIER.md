@@ -2249,3 +2249,9 @@ Foi adicionada regressão direta para `beta_record_feedback` em `tests/feedback-
 ## Fase 7–8 — limite da superfície ClickUp (2026-12-02)
 
 Foi feita somente inspeção do catálogo de ferramentas do conector ClickUp conectado nesta sessão: existem operações dedicadas de criação/atualização de tarefas e comentários, além de `clickup_execute_operator`. `clickup_get_operators` listou 52 grupos/modelos habilitados, incluindo `task.create_many` e `task.update_many`; não foi localizado operador com nome específico de checklist. As descrições de criar/atualizar tarefa e comentário não especificam prévia/aceite transacional; a exigência de escolher uma lista ao criar tarefa é somente resolução do destino. Confirmação nativa eventualmente aplicada pelo host não é observável no catálogo. Isso comprova caminhos genéricos de escrita, mas não comprova permissões por objeto, entitlements do workspace ou comportamento em outras sessões/clientes. Nenhuma tarefa, comentário, checklist, workspace ou usuário foi lido ou alterado. O Worker MCP não consegue impor controles nesses caminhos; resta decidir se as escritas devem ser roteadas por superfície controlada ou se o conector direto permanece disponível com esta limitação documentada. O plano canônico registra esse limite na seção 4.3.
+
+## Correção dos comandos canônicos de teste (2026-12-02)
+
+A revisão da PR #75 identificou que `tests/feedback-tools.test.ts` não aparecia nos comandos canônicos, embora já houvesse regressões diretas para `beta_record_feedback`. O arquivo foi incluído na verificação mínima, no comando de caracterização/combinado de `mcp/movidesk/AGENTS.md` e na lista do README raiz.
+
+**Revalidação local:** a suíte documentada no README (incluindo `feedback-tools.test.ts`) passou com 117/117 testes; `vinext build` e `validate-semantic-catalog.mjs` passaram. Os testes usam doubles/fixtures; não houve chamadas a cliente remoto, banco real ou Produção. A PR não reporta checks de CI configurados.

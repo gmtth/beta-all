@@ -16,7 +16,7 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
 | `main` | `f26da98543d92aa32d3c81211832d7b4c05f4e96` | Estado antes da PR de atualização deste ledger: a #72 e a PR documental #77 já estavam integradas. |
-| PRs abertas | Nenhuma na consulta final desta tarefa | A #72 e a #77 estão merged. |
+| PRs abertas | #75 (rascunho) e #78 (este registro documental) na consulta final antes do merge da #78 | A #72 e a #77 estão merged; a #75 é um plano documental ainda sem merge. |
 | PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |

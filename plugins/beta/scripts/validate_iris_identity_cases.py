@@ -32,10 +32,22 @@ CASE_FIELDS = (
     "evaluation",
 )
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+IDENTITY_GATE_CASE_COUNT = 10
 
 
 def _nonempty_string(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def evaluate_identity_behavioral_gate(statuses: list[str]) -> str:
+    """Require all ten human identity cases to pass before review eligibility."""
+    if len(statuses) != IDENTITY_GATE_CASE_COUNT or any(status not in EVALUATION_STATUSES for status in statuses):
+        return "not_assessed"
+    if "failed" in statuses:
+        return "blocked"
+    if all(status == "passed" for status in statuses):
+        return "eligible_for_review"
+    return "not_assessed"
 
 
 def validate_cases(document: Any) -> list[str]:
@@ -154,10 +166,13 @@ def main(case_file: Path = DEFAULT_CASE_FILE) -> int:
             print(f"ERROR: {error}")
         return 1
     print("unrun_cases=" + str(sum(case["evaluation"]["status"] == "not_run" for case in cases)))
+    gate_statuses = [case["evaluation"]["status"] for case in cases]
+    print("behavioral_gate=" + evaluate_identity_behavioral_gate(gate_statuses))
     print("iris-identity-cases-validation=PASS")
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main(Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_CASE_FILE))
+
 

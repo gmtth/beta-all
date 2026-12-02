@@ -45,6 +45,14 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
         self.assertIn("Sincronização do marketplace e Produção | `not_run`", report)
         self.assertIn("Não há base para declarar gates completos", report)
 
+    def test_phase12_review_assigns_a_valid_status_to_all_43_requirements(self):
+        report = (REPO_ROOT / "docs" / "plans" / "iris-final-review-v1.md").read_text(encoding="utf-8")
+        allowed = r"(?:atendido|partial|not_verified|bloqueado|não aplicável)"
+        for section in range(1, 44):
+            self.assertRegex(report, rf"(?m)^\| {section} \|.*\| `{allowed}` \|")
+        self.assertIn("**Veredito:** `partial`", report)
+        self.assertIn("PR #75 permanece rascunho", report)
+
 
 if __name__ == "__main__":
     unittest.main()

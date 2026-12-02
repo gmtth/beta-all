@@ -334,6 +334,8 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 ### Fase 12 — revisão integral e autoavaliação
 
+**Resultado local (2026-12-02):** revisadas as 43 seções do documento original, com status e evidência/lacuna por requisito, em [`iris-final-review-v1.md`](./iris-final-review-v1.md). O relatório registra 30/30 testes e validadores estruturais locais aprovados, mas mantém a conclusão `partial`: os dez casos humanos de identidade e gates de cliente, OAuth, YAML oficial, empacotamento e Produção não foram executados. A versão candidata do pacote passou de `1.0.33` para `1.0.34` para incluir o relatório e seu teste estrutural. Sem merge, sync ou publicação.
+
 **Dependência:** fases de entrega concluídas e evidências da Fase 11 disponíveis.
 
 - Repercorrer as 43 seções da fonte integral e a matriz de rastreabilidade, confirmando para cada requisito o estado e a evidência correspondente.

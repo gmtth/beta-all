@@ -118,6 +118,7 @@ No diretório `plugins/beta/`, execute:
 ```text
 python scripts/validate_beta_anl_skills.py
 python scripts/validate_beta_routing_cases.py
+python scripts/validate_iris_identity_cases.py
 ```
 
 Também confira:

@@ -15,12 +15,25 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `a9142ca34568a2596ae808cf2ec9c4e517273a14` | PR #71 mesclada por squash após reconciliar a branch com o `main` atualizado. |
-| PRs abertas | #72 | Consulta atual a `GET /repos/gmtth/beta-all/pulls?state=open`; #70 e #71 estão merged. |
+| `main` | `430d7a2746d5b9ceeb514f68d8a6cc451e185edc` | Atualização documental da regra de reconciliação sem perda, integrada em 2026-12-01 após a #71. |
+| PRs abertas | #72 | Consulta atual: #72 continua aberta, `mergeable: true`; #70 e #71 estão merged. |
+| PR #72 | Revisada em 2026-12-01; head `2a533d908591a5b43823a744ee9cff2e513f12c2`; base antiga `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef` | Não aprovada para merge/publicação: `loadingSections` omite chaves exigidas pelo `Record<AdminSectionKey, boolean>`. Sem typecheck configurado ou CI no head. Ver parecer detalhado abaixo. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
 | PR #71 | Mesclada; branch reconciliada `45460aa5bf176fa2c16ea6620f1b66c01df846b2` | Merge por squash `a9142ca34568a2596ae808cf2ec9c4e517273a14`; somente `AGENTS.md` e `DOSSIER.md` raiz, sem código/runtime. |
 | Cobertura histórica | Não recontada nesta atualização | Esta entrada acrescenta a revisão das #70 e #71; os snapshots mais antigos abaixo não representam a cobertura remota atual. |
+
+## Revisão da PR #72 — painel administrativo (2026-12-01)
+
+**Escopo e estado remoto:** PR [#72](https://github.com/gmtth/beta-all/pull/72), head `2a533d908591a5b43823a744ee9cff2e513f12c2`, base capturada na abertura `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef`. A `main` consultada estava em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`; comparação anteriormente consultada indicava a branch divergente, com 19 commits exclusivos e 4 commits de `main` ausentes. GitHub reportava `mergeable: true`, mas sem checks/status de CI configurados. A PR seguia aberta no momento da revisão.
+
+**Comportamento e achado:** a mudança consolida Banco de dados e Feedback em acordeões sob `/admin/users`, mantém redirects dos caminhos antigos, conserva as APIs e a proteção master na página destino, abre Equipe Beta inicialmente e adiciona cancelamento de leituras ao desmontar componentes. O dossier MCP descreve carregamento lazy das seções e os caminhos administrativos protegidos; a PR preserva o acesso por links antigos através de redirects, e o diff mantém a guarda de sessão/role no destino. Não identifiquei remoção de API nem bypass de autorização no diff consultado.
+
+- **P2 — estado de carregamento não cobre as novas seções:** `AdminSectionKey` passa a incluir `database` e `feedback`, e `loadingSections` está tipado como `Record<AdminSectionKey, boolean>`, mas o valor inicial contém somente `team`, `supabase`, `telemetry` e `tokenLifetime`. Um typecheck TypeScript estrito acusa propriedades ausentes. O build Vinext reportado pela PR e a inspeção visual em Homologação não demonstram que essa verificação de tipos foi executada. Correção mínima sugerida: inicializar também `database: false` e `feedback: false` (ou alterar conscientemente o tipo para estado parcial); depois executar typecheck. Evidência: [inicialização em `user-admin-panel.tsx`](https://github.com/gmtth/beta-all/blob/2a533d908591a5b43823a744ee9cff2e513f12c2/mcp/movidesk/app/user-admin-panel.tsx#L108).
+
+**Validações e limites:** a descrição da PR reporta build Vinext, `git diff --check`, smoke HTTP dos redirects/guarda de sessão e inspeção visual autenticada em Homologação v8; estes resultados não foram reproduzidos nesta revisão. A PR declara testes automatizados não executados. O manifesto do pacote não contém script `typecheck`; o head não tem checks de CI. Não executei testes, build, typecheck, smoke ou publicação nesta revisão. Produção permaneceu sem alteração segundo o estado consultado; não confirmei diretamente Sites nesta rodada.
+
+**Decisão:** não mesclar nem publicar em Produção ainda. A falha de tipagem precisa ser corrigida na branch da PR, e o typecheck deve confirmar a correção. Após isso, revisar o novo head e reconciliar a branch com a `main` atual antes do merge e deploy do SHA integrado.
 
 ## Snapshot histórico (2026-10-22)
 

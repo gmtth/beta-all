@@ -76,14 +76,16 @@ export default function DatabaseBrowser() {
   }, []);
 
   useEffect(() => {
-    void loadSchema();
-    return () => schemaRequest.current?.abort();
+    let active = true;
+    queueMicrotask(() => { if (active) void loadSchema(); });
+    return () => { active = false; schemaRequest.current?.abort(); };
   }, [loadSchema]);
   useEffect(() => {
-    if (activeTable === "record_chunk") { setPage(null); setPageDiagnostic(null); setLoadingPage(false); return; }
+    if (activeTable === "record_chunk") return;
     const controller = new AbortController();
-    void loadPage(activeTable, currentCursor, controller.signal);
-    return () => controller.abort();
+    let active = true;
+    queueMicrotask(() => { if (active) void loadPage(activeTable, currentCursor, controller.signal); });
+    return () => { active = false; controller.abort(); };
   }, [activeTable, currentCursor, loadPage]);
 
   const selectedTable = useMemo(() => schemaResult.data?.tables.find((table) => table.key === activeTable) ?? null, [activeTable, schemaResult.data]);
@@ -91,6 +93,8 @@ export default function DatabaseBrowser() {
   const changeTable = (table: DatabaseBrowserTable) => {
     setPageCursors([null]);
     setPage(null);
+    setPageDiagnostic(null);
+    if (table === "record_chunk") setLoadingPage(false);
     setActiveTable(table);
   };
   const nextPage = () => {
@@ -149,3 +153,4 @@ export default function DatabaseBrowser() {
     </section>
   </div>;
 }
+

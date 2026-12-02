@@ -15,8 +15,8 @@ Atualizado em 2026-12-02. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `fe52bd168b8768cec753f8c3ad33a665e2c0fd94` | Estado confirmado após os merges documentais #79 e #80 em 2026-12-02. |
-| PRs abertas | #75 (rascunho) | Consulta após o merge da #80: #75 segue aberta/draft, head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, base `aaff401cbf7de133b7a3ebc671527b76c0407206`, 2 commits de `main` atrás e `mergeable_state: clean`. Os dois achados registrados abaixo continuam pendentes; corrigir e atualizar a branch antes de pedir nova revisão. |
+| `main` | `9c95fd213e70b5f1d9ccc54a503b3d1f898bd339` | Estado antes deste registro direto: PR #81 mesclada para formalizar a exceção restrita ao dossier do Revisor. |
+| PRs abertas | #75 (rascunho) | Consulta após o merge da #81: head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, base `aaff401cbf7de133b7a3ebc671527b76c0407206`, 3 commits de `main` atrás. GitHub estava recalculando mergeabilidade (`unknown`); os achados registrados abaixo seguem pendentes. Corrigir e atualizar a branch antes da nova revisão. |
 | PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
@@ -429,3 +429,9 @@ A PR documental [#80](https://github.com/gmtth/beta-all/pull/80), que registra o
 Na consulta seguinte, a #75 era a única PR aberta: head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, ainda draft, com dois commits da `main` ausentes após os merges #79/#80. O GitHub reportava `mergeable_state: clean`; isso não resolve os achados documentais da revisão e não torna a PR pronta para merge.
 
 **Decisão do usuário (2026-12-02):** os registros de revisão serão mantidos em `revisor/DOSSIER.md`; commits diretos ficam autorizados somente para a pasta `revisor/`, para evitar PRs criadas apenas para publicar pareceres ou registrar o merge de uma atualização do próprio dossier. A alteração das regras globais será formalizada em PR; demais caminhos continuam sujeitos ao fluxo normal.
+
+## Formalização da atualização direta do dossier — 2026-12-02
+
+A PR [#81](https://github.com/gmtth/beta-all/pull/81) foi mesclada por squash no commit `9c95fd213e70b5f1d9ccc54a503b3d1f898bd339`. Ela atualiza `AGENTS.md` e `revisor/AGENTS.md` para autorizar commits diretos exclusivamente em `revisor/DOSSIER.md`, com base limpa/atualizada, diff limitado, histórico preservado e verificação `git diff --check`. Alterações nas instruções ou fora do dossier continuam pelo fluxo de PR.
+
+Este registro do merge é feito nesta pasta autorizada; não abrir outra PR somente para registrar a integração da PR #81. A PR #75 permanece em rascunho e requer correção dos dois achados já descritos e atualização de sua base antes da próxima revisão.

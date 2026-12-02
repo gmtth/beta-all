@@ -16,10 +16,15 @@ test("the proxy renders its branded access page", async () => {
   assert.doesNotMatch(page, /codex-preview/);
 });
 
-test("feedback admin returns to the access page with a full navigation", async () => {
-  const page = await read("app/admin/feedback/page.tsx");
-  assert.match(page, /<a className="back-link" href="\/">← Voltar ao acesso<\/a>/);
-  assert.doesNotMatch(page, /<Link className="back-link"/);
+test("database and feedback admin pages are consolidated into control panel accordions", async () => {
+  const config = await read("next.config.ts");
+  const panel = await read("app/user-admin-panel.tsx");
+  const home = await read("app/page.tsx");
+  assert.match(config, /source: "\/admin\/database", destination: "\/admin\/users#database"/);
+  assert.match(config, /source: "\/admin\/feedback", destination: "\/admin\/users#feedback"/);
+  assert.match(panel, /openSections\.database \? <div id="database-section-content"[^>]*><DatabaseBrowser \/>/);
+  assert.match(panel, /openSections\.feedback \? <div id="feedback-section-content"[^>]*><FeedbackAdminPanel \/>/);
+  assert.doesNotMatch(home, /href="\/admin\/(database|feedback)"/);
 });
 
 test("the consolidated docs page links its four sections and returns to access", async () => {

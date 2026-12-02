@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import LoadingSpinner from "./loading-spinner";
 
 type Group = { group_id: string; cluster_id: string | null; category: string; label: string; summary: string; status: string; event_count: number; last_recorded_at: string };
@@ -32,8 +32,8 @@ const sourceLabels: Record<string, string> = { explicit_user: "Feedback explíci
 const statusLabels: Record<string, string> = { new: "Pendente", suggested: "Sugerido pela IA", reviewed: "Em revisão", resolved: "Resolvido", dismissed: "Descartado", confirmed: "Confirmado", merged: "Agrupado" };
 const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url, { cache: "no-store" });
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch(url, { cache: "no-store", signal });
   if (!response.ok) throw new Error(response.status === 503 ? "Supabase indisponível ou ainda sem as RPCs necessárias." : "Não foi possível carregar os registros.");
   return (await response.json() as { data: T }).data;
 }
@@ -50,36 +50,57 @@ export default function FeedbackAdminPanel() {
   const [busy, setBusy] = useState("");
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
+  const pendingGetRequests = useRef(new Set<AbortController>());
+  const mounted = useRef(false);
+
+  const getPanelJson = useCallback(async <T,>(url: string): Promise<T> => {
+    const controller = new AbortController();
+    pendingGetRequests.current.add(controller);
+    try { return await getJson<T>(url, controller.signal); }
+    finally { pendingGetRequests.current.delete(controller); }
+  }, []);
 
   const load = useCallback(async (reset = true, startOffset = 0) => {
+    if (!mounted.current) return;
     setLoading(true); setLoadingMore(!reset); setError("");
     try {
       const nextOffset = reset ? 0 : startOffset;
       const [nextSummary, nextGroups, nextProfanity] = await Promise.all([
-        getJson<Summary>("/api/admin/feedback?view=summary&months=1"),
-        getJson<Group[]>(`/api/admin/feedback?view=groups&limit=25&offset=${nextOffset}`),
-        getJson<Profanity[]>("/api/admin/feedback?view=profanity&months=1&limit=25&offset=0"),
+        getPanelJson<Summary>("/api/admin/feedback?view=summary&months=1"),
+        getPanelJson<Group[]>(`/api/admin/feedback?view=groups&limit=25&offset=${nextOffset}`),
+        getPanelJson<Profanity[]>("/api/admin/feedback?view=profanity&months=1&limit=25&offset=0"),
       ]);
       setSummary(nextSummary);
       setGroups((current) => reset ? nextGroups : [...current, ...nextGroups]);
       setHasMore(nextGroups.length === 25);
       setOffset(nextOffset + nextGroups.length);
       setProfanity(nextProfanity);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao carregar o painel."); }
-    finally { setLoading(false); setLoadingMore(false); }
-  }, []);
+    } catch (cause) {
+      if (mounted.current && !(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Falha ao carregar o painel.");
+    }
+    finally { if (mounted.current) { setLoading(false); setLoadingMore(false); } }
+  }, [getPanelJson]);
 
-  useEffect(() => { queueMicrotask(() => { void load(); }); }, [load]);
+  useEffect(() => {
+    mounted.current = true;
+    queueMicrotask(() => { void load(); });
+    const requests = pendingGetRequests.current;
+    return () => {
+      mounted.current = false;
+      requests.forEach((controller) => controller.abort());
+      requests.clear();
+    };
+  }, [load]);
 
   async function toggleGroup(group: Group) {
     if (expanded === group.group_id) { setExpanded(null); return; }
     setExpanded(group.group_id);
     if (events[group.group_id]) return;
     try {
-      const groupEvents = await getJson<Event[]>(`/api/admin/feedback?view=events&group_id=${group.group_id}&limit=25&offset=0`);
+      const groupEvents = await getPanelJson<Event[]>(`/api/admin/feedback?view=events&group_id=${group.group_id}&limit=25&offset=0`);
       setEvents((current) => ({ ...current, [group.group_id]: groupEvents }));
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível abrir os detalhes."); }
+    catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Não foi possível abrir os detalhes."); }
   }
 
   async function review(objectType: "event" | "cluster", objectId: string, action: "review" | "resolve" | "dismiss" | "confirm") {
@@ -168,3 +189,4 @@ function FeedbackEventCard({ event, busy, onReview, onCorrect, onDelete }: {
     <div className="feedback-actions">{!editing && <button disabled={busy.endsWith(event.event_id)} onClick={() => setEditing(true)}>Corrigir contexto</button>}{event.review_status === "new" && <button disabled={busy.endsWith(event.event_id)} onClick={() => onReview("review")}>{busy === `review:${event.event_id}` && <LoadingSpinner label="Atualizando revisão" compact />}{busy === `review:${event.event_id}` ? "Salvando…" : "Marcar em revisão"}</button>}{event.review_status !== "resolved" && <button disabled={busy.endsWith(event.event_id)} onClick={() => onReview("resolve")}>{busy === `resolve:${event.event_id}` && <LoadingSpinner label="Resolvendo evento" compact />}{busy === `resolve:${event.event_id}` ? "Salvando…" : "Resolver"}</button>}{event.review_status !== "dismissed" && <button disabled={busy.endsWith(event.event_id)} onClick={() => onReview("dismiss")}>{busy === `dismiss:${event.event_id}` && <LoadingSpinner label="Descartando evento" compact />}{busy === `dismiss:${event.event_id}` ? "Salvando…" : "Descartar"}</button>}<button className="feedback-delete" disabled={busy.endsWith(event.event_id)} onClick={onDelete}>{busy === `delete-event:${event.event_id}` && <LoadingSpinner label="Apagando evento" compact />}{busy === `delete-event:${event.event_id}` ? "Apagando…" : "Apagar evento"}</button></div>
   </div>;
 }
+

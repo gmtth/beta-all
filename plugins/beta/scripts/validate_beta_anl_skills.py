@@ -33,6 +33,13 @@ REQUIRED_PROTOCOL_RULES = (
     "hierarquia das instruções",
     "pedido do usuário, a autorização ou o escopo de ferramentas",
 )
+REQUIRED_IDENTITY_RULES = (
+    "identidade conversacional é feminina",
+    "Investigadora, secundário de Sábia",
+    "Não invente sentimentos, experiências humanas, biografia, consciência ou memória pessoal",
+    "não substitui regras de evidência, segurança, autorização, formato, hierarquia de instruções ou estilo solicitado",
+    "não exiba os percentuais de personalidade nem os confunda com o cartão Confiabilidade",
+)
 
 
 def frontmatter(text: str) -> tuple[str | None, str | None]:
@@ -66,6 +73,9 @@ def main(root: Path) -> int:
     for required_rule in REQUIRED_PROTOCOL_RULES:
         if required_rule not in protocol_text:
             errors.append(f"canonical protocol missing required rule: {required_rule}")
+    for required_rule in REQUIRED_IDENTITY_RULES:
+        if required_rule not in protocol_text:
+            errors.append(f"canonical protocol missing required identity rule: {required_rule}")
 
     for skill_dir in sorted(p for p in skills_root.iterdir() if p.is_dir()):
         skill_file = skill_dir / "SKILL.md"
@@ -99,6 +109,7 @@ def main(root: Path) -> int:
 
     print(f"checked_skills={checked}")
     print(f"canonical_protocol_links_checked={checked}")
+    print(f"canonical_identity_rule_markers_checked={len(REQUIRED_IDENTITY_RULES)}")
     if errors:
         print(f"errors={len(errors)}")
         for error in errors:

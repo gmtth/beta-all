@@ -1,6 +1,6 @@
 # Dossier do plugin Beta
 
-**Atualizado:** 2026-11-27
+**Atualizado:** 2026-12-02
 
 **Componente:** `plugins/beta/`
 
@@ -153,6 +153,7 @@ Mudanças comportamentais e de redação devem ser generalizáveis para todo o d
 
 | Data/marco | Alteração ou evidência | Fonte e limite |
 |---|---|---|
+| 2026-12-02, correção de contagem na Fase 1 | Corrigidas duas contagens obsoletas em `AGENTS.md`, de 19 para 20 skills especializadas. Protocolo canônico referenciado por 20/20 skills; baseline local: validadores e 3 testes passaram. | `python scripts/validate_beta_anl_skills.py` (21, zero erros), `python scripts/validate_beta_routing_cases.py` (26 casos, 20 cobertas, 2 transições, zero erros), `python -m unittest tests/test_movidesk_report.py -v` (3 aprovados). Limites MCP/Supabase e auditoria Íris estão no dossier raiz; sem teste em Produção. |
 | Importação inicial | O plugin `gmtth/plugin-beta`, branch `main`, commit `f63afd20d346cd666c2f2b7908683be76eb16ea5`, foi consolidado em `plugins/beta/`; proveniência em `docs/migration/SOURCE_IMPORTS.tsv`. | Snapshot importado e inventários. |
 | Reconstrução do dossier | Este registro foi criado a partir do código, instruções, manifestos e arquivos históricos; não existe transcrição integral das conversas. | Histórico Git até `fd7c090bb25b7b9086de9ebea38a1680df6bddb4` e documentação de migração. |
 | 2026-10-20, nomenclatura | Identificadores técnicos de oito skills e nomes exibidos das 19 especializadas foram padronizados. Nomes anteriores estão preservados na tabela de decisões para rastreabilidade. | Pastas, `SKILL.md`, roteamento, referências, fixtures e metadados ativos. |

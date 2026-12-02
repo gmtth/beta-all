@@ -4,7 +4,7 @@
 
 **Componente:** `plugins/beta/`
 
-**Manifesto:** `suite-beta`, versão `1.0.24`
+**Manifesto:** `suite-beta`, versão `1.0.25`
 
 ## Resumo e escopo
 
@@ -17,7 +17,7 @@ Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se
 ## Estado atual
 
 - O pacote contém 21 skills: a orquestradora `beta` e 20 skills especializadas ANL/MOD.
-- O manifesto `.codex-plugin/plugin.json` conserva a identidade `suite-beta` e está na versão local `1.0.24`. `interface.shortDescription` tem 29 caracteres e `interface.defaultPrompt` contém três opções.
+- O manifesto `.codex-plugin/plugin.json` conserva a identidade `suite-beta` e está na versão local `1.0.25`. `interface.shortDescription` tem 29 caracteres e `interface.defaultPrompt` contém três opções.
 - As referências de observabilidade e regressão foram alinhadas ao protocolo transversal e a uma fixture neutra externa. `beta` estava na revisão `"10"` e `beta-mod-artefatos` na `"4"`; após a padronização visual de cartões, `beta` está na revisão `"11"`. A avaliação pré-merge registrou checks estruturais aprovados para três DOCX, mas não concluiu a inspeção visual; o impacto comportamental não foi demonstrado.
 - O Knowledge Master vigente é [`CENCIHUB_KNOWLEDGE_MASTER__2026-10-20__v002.md`](./references/CENCIHUB_KNOWLEDGE_MASTER__2026-10-20__v002.md). Ele resolve duas referências quebradas com anchors explícitos; o snapshot `v001` está preservado sem alteração. O relatório correspondente está em [`KNOWLEDGE_MASTER_INTEGRITY__2026-10-20__v002.md`](./references/KNOWLEDGE_MASTER_INTEGRITY__2026-10-20__v002.md).
 - `beta-anl-movidesk-relatorios` está na revisão `metadata.version` `"3"`; `beta-anl-movidesk` está na revisão `"7"`. `beta-mod-qa` e `beta-mod-sites` permanecem em `"2"`; `beta` está em `"11"`, `beta-mod-artefatos` em `"4"` e `beta-anl-qatestes` em `"4"`. As demais versões seguem os registros existentes; incrementos seguem [`AGENTS.md`](./AGENTS.md).
@@ -158,6 +158,7 @@ Mudanças comportamentais e de redação devem ser generalizáveis para todo o d
 | 2026-12-02, primeira fatia da identidade Íris | O protocolo passou a orientar identidade feminina, investigativa e colaborativa, sinais de rigor, revisão de conclusões, empatia, humor contextual, transparência, adaptação por finalidade e preservação do estilo do usuário. O validador exige cinco marcadores de identidade; nenhum `SKILL.md` individual foi alterado. Pacote `1.0.20` → `1.0.21`. | `python scripts/validate_beta_anl_skills.py` (21 skills, 21 links, 5 marcadores); `python scripts/validate_beta_routing_cases.py` (26 casos, 20 cobertas, 2 transições); `python -m unittest discover -s tests -v` (7 aprovados). Sem avaliação semântica no cliente ou teste em Produção. |
 | 2026-12-02, catálogo inicial de Behavioral QA (Fase 5.1) | Criados dez casos de identidade com critérios, contextos sintéticos, ferramentas vazias e avaliação marcada `not_run`; o validador estrutural não executa o plugin nem simula aprovação. Manifesto passou de `1.0.21` para `1.0.22`. O novo comando de validação foi incluído neste `AGENTS.md`; manifesto passou para `1.0.23`. | `python scripts/validate_iris_identity_cases.py` (10 casos, 10 não executados); `python -m unittest tests/test_validate_iris_identity_cases.py -v` (4 aprovados); suíte Python completa (11 aprovados). Avaliação semântica no cliente continua pendente. |
 | 2026-12-02, classificação determinística/semântica (Fase 5.2) | Regressão confirma que os 10 casos permanecem semânticos/humanos, não executados, usam fixtures sintéticas e não disponibilizam ferramentas. Isso valida o perfil do catálogo, não as respostas da Íris. Manifesto passou de `1.0.23` para `1.0.24`. | `python -m unittest tests/test_validate_iris_identity_cases.py -v` (5 aprovados); suíte Python completa (12 aprovados), validador do catálogo (10 não executados), validadores de skills e roteamento. Avaliação comportamental no cliente segue pendente. |
+| 2026-12-02, formulário de avaliação humana (Fase 5.3) | Criada folha reproduzível com contexto de execução, ativação, evidência mínima sanitizada, rubrica, resultados, repetição e limitações. Os dez casos têm alvos técnicos explícitos (`beta` ou `beta-anl-triagemincidentes`) validados contra SKILL.md ativo. Todos permanecem `not_run`; não houve execução semântica. Manifesto passou de `1.0.24` para `1.0.25`. | Testes do catálogo (7 aprovados), suíte Python completa e validadores do catálogo, skills e roteamento. Folha confere cobertura dos dez IDs/alvos e estados não executados. Avaliação em cliente segue pendente. |
 | Importação inicial | O plugin `gmtth/plugin-beta`, branch `main`, commit `f63afd20d346cd666c2f2b7908683be76eb16ea5`, foi consolidado em `plugins/beta/`; proveniência em `docs/migration/SOURCE_IMPORTS.tsv`. | Snapshot importado e inventários. |
 | Reconstrução do dossier | Este registro foi criado a partir do código, instruções, manifestos e arquivos históricos; não existe transcrição integral das conversas. | Histórico Git até `fd7c090bb25b7b9086de9ebea38a1680df6bddb4` e documentação de migração. |
 | 2026-10-20, nomenclatura | Identificadores técnicos de oito skills e nomes exibidos das 19 especializadas foram padronizados. Nomes anteriores estão preservados na tabela de decisões para rastreabilidade. | Pastas, `SKILL.md`, roteamento, referências, fixtures e metadados ativos. |
@@ -230,3 +231,4 @@ Para identidade e comportamento de publicação do Sites/MCP, consultar [`../../
 ## Governança transversal (2026-11-27)
 
 Somente o agente Revisor pode mesclar PRs do monorepo e publicar o Site MCP em Produção, após revisão independente. O pacote pode ser preparado, validado e enviado em sua branch/PR; push não autoriza merge nem Produção. A regra normativa fica em [`../../AGENTS.md`](../../AGENTS.md) e [`../../revisor/AGENTS.md`](../../revisor/AGENTS.md). Nenhum pacote foi publicado como parte desta atualização documental.
+

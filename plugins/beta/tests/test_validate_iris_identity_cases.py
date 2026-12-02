@@ -28,6 +28,14 @@ class IdentityCaseCatalogTests(unittest.TestCase):
         self.assertEqual(validate_cases(document), [])
         self.assertTrue(all(case["evaluation"]["status"] == "not_run" for case in document["cases"]))
 
+    def test_behavioral_cases_are_semantic_and_side_effect_free(self):
+        document = catalog()
+
+        self.assertTrue(all(case["evaluation"]["method"] == "semantic_human" for case in document["cases"]))
+        self.assertTrue(all(case["tools"] == [] for case in document["cases"]))
+        self.assertTrue(all(case["fixtures"] for case in document["cases"]))
+        self.assertTrue(all(fixture.startswith("synthetic-") for case in document["cases"] for fixture in case["fixtures"]))
+
     def test_rejects_duplicate_case_ids(self):
         document = catalog()
         document["cases"][1]["id"] = document["cases"][0]["id"]

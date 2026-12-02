@@ -363,7 +363,7 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 
 ## Nova revisão da PR #75 — atualização incremental (2026-12-02)
 
-**Head e estado:** revalidei a PR [#75](https://github.com/gmtth/beta-all/pull/75) no head `522567cbee0292f5696410a656a7277cd43de6fd`, contra `main` `aaff401cbf7de133b7a3ebc671527b76c0407206). A branch está 90 commits à frente, nenhum atrás; 17 arquivos, 2.830 adições e 7 remoções. GitHub reporta `mergeable: true`, mas a PR segue em rascunho. Não há reviews, comentários, threads, checks ou statuses configurados.
+**Head e estado:** revalidei a PR [#75](https://github.com/gmtth/beta-all/pull/75) no head `522567cbee0292f5696410a656a7277cd43de6fd`, contra `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`. A branch está 90 commits à frente, nenhum atrás; 17 arquivos, 2.830 adições e 7 remoções. GitHub reporta `mergeable: true`, mas a PR segue em rascunho. Não há reviews, comentários, threads, checks ou statuses configurados.
 
 **Delta desde a revisão anterior:** a atualização acrescenta casos/tabelas de avaliação e um gate estrutural para identidade, auditoria de gravações internas MCP e mais testes de `beta_record_feedback`, incluindo a flag desligada. O arquivo MCP novo contém somente testes; não houve alteração do runtime MCP, ferramentas, escopos, integração ou escrita em produção. A maior parte do restante é documentação, protocolo instrucional, manifestos e validadores locais. O protocolo afeta respostas do plugin; por isso, ausência de alterações em código MCP não equivale a validação comportamental completa.
 

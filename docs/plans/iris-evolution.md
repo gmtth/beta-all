@@ -22,6 +22,7 @@ Este documento organiza o trabalho e define pontos de verificação. Não descre
 7. **Proteger produção e dados.** Usar dados sintéticos, mocks e ambientes isolados para testes de escrita. Não ampliar escopos nem testar operações destrutivas em produção sem autorização específica.
 8. **Parar diante de risco material.** Quebra de compatibilidade, remoção de capacidade, aumento de privilégio, mudança irreversível ou decisão arquitetural não autorizada exige diagnóstico e decisão antes de prosseguir.
 9. **Fechar cada fatia.** Registrar diff, verificações, resultados, evidências de preservação, limitações, riscos residuais, pendências, aceite e rollback aplicável. Não avançar com falha impeditiva aberta.
+10. **Criar autotestes por fase.** Antes de implementar, identificar critérios de aceite que possam ser automatizados e verificar a cobertura existente. Na mesma fase da mudança, criar ou ampliar autotestes para cobrir o comportamento novo/alterado, regressões relevantes e casos negativos; não há quantidade fixa: a suíte deve cobrir todos os critérios automatizáveis proporcionais ao risco, sem testes redundantes para cumprir cota. Executar e registrar os resultados antes de fechar a fase. Para critérios não automatizáveis, registrar motivo, limite e verificação alternativa/humana.
 
 ## 3. Invariantes a proteger
 
@@ -42,9 +43,9 @@ O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase 
 
 Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **Ainda não foi feita a auditoria funcional da Etapa 0, não foi executada uma baseline dos validadores e nenhuma funcionalidade de Íris foi implementada por este plano.** Versões, inventários e estado operacional devem ser confirmados novamente no início da execução.
 
-## 5. Ordem de execução — Etapa 0 + 11 fases
+## 5. Ordem de execução — Etapa 0 + 12 fases
 
-**Contagem para não haver ambiguidade:** a Etapa 0 é a preparação obrigatória de auditoria e baseline. Depois dela há **11 fases de entrega, numeradas de 1 a 11**. Portanto, são 11 fases de entrega; 12 passos se a Etapa 0 também for contada. As sete frentes/etapas do documento-fonte são agrupamentos; a tabela abaixo é a ordem executável detalhada.
+**Contagem para não haver ambiguidade:** a Etapa 0 é a preparação obrigatória de auditoria e baseline. Depois dela há **12 fases de entrega, numeradas de 1 a 12**. Portanto, são 12 fases de entrega; 13 passos se a Etapa 0 também for contada. As sete frentes/etapas do documento-fonte são agrupamentos; a tabela abaixo é a ordem executável detalhada.
 
 | Ordem | Fase | Escopo principal | Origem no documento-fonte |
 |---:|---|---|---|
@@ -59,7 +60,8 @@ Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca
 | 8 | Enforcement MCP incremental | Endurecer operações uma por vez, cobrir erros/resultados incertos e testar cenários positivos, negativos e bypass. | MCP Enforcement §27–31 |
 | 9 | Inventário de migração e compatibilidade | Classificar todas as ocorrências de Beta e mapear produtores, consumidores, aliases e riscos. | Migration §32–34 |
 | 10 | Migração de apresentação | Migrar nomes públicos e documentação segura, preservando identificadores e compatibilidade. | Migration §32–34 |
-| 11 | Homologação, rollback e release | Comparar com baseline, testar ambientes/pacotes e preparar release sujeita ao fluxo de aprovação vigente. | Governança §35–43 |
+| 11 | Homologação, rollback e preparação de release | Comparar com baseline, testar ambientes/pacotes, validar rollback e preparar release sujeita ao fluxo de aprovação vigente. | Governança §35–43 |
+| 12 | Revisão integral e autoavaliação | Revisar o projeto completo contra a fonte original, requisitos, fases, evidências, autotestes, riscos, pendências e critérios finais; registrar veredito e lacunas antes de qualquer decisão de publicação. | Governança §41–43 |
 
 As fases são dependenciais, mas cada uma deve ser entregue em fatias menores, com diagnóstico e revisão antes de avançar. A duração e o número de PRs serão definidos após o inventário; não há estimativas artificiais neste plano.
 
@@ -291,7 +293,7 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
 
-### Fase 11 — homologação e release
+### Fase 11 — homologação, rollback e preparação de release
 
 **Dependência:** Etapa 0 e fases aplicáveis concluídas e gates aprovados.
 
@@ -302,16 +304,28 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 - Produzir pacote de homologação e plano de rollback. Marcar cada resultado como confirmado, parcial, não verificado ou não aplicável.
 - Submeter release/distribuição à autorização e ao fluxo de revisão/publicação vigente do monorepositório. Aprovar este plano não equivale a aprovar publicação.
 
-**Aceite final:** nenhuma regressão impeditiva, gates atendidos, limitações conhecidas registradas, rollback disponível e relatório consolidado separando implementado/validado, parcial, não validado, planejado, bloqueado e não aplicável.
+**Aceite da Fase 11:** suíte completa comparada com o baseline; gates aplicáveis atendidos; pacote e rollback verificados; limitações registradas; relatório de homologação concluído. A preparação não autoriza publicação ou distribuição.
+
+### Fase 12 — revisão integral e autoavaliação
+
+**Dependência:** fases de entrega concluídas e evidências da Fase 11 disponíveis.
+
+- Repercorrer as 43 seções da fonte integral e a matriz de rastreabilidade, confirmando para cada requisito o estado e a evidência correspondente.
+- Revisar diffs, decisões, contratos preservados, resultados dos autotestes por fase, regressões, riscos residuais, limitações, itens parciais/não verificados e rollback.
+- Verificar que cada fase criou ou atualizou autotestes suficientes para os comportamentos alterados e que os testes relevantes foram executados; documentar lacunas e justificativas quando um critério não puder ser automatizado.
+- Fazer autoavaliação explícita contra os critérios de sucesso, sem transformar parecer interno em aprovação independente ou garantia.
+- Produzir relatório final com conclusão por requisito (atendido, parcial, não verificado, bloqueado ou não aplicável), evidências, pendências e recomendação de próximos passos.
+
+**Aceite final:** nenhuma exigência da fonte fica sem estado; todos os critérios têm evidência ou lacuna declarada; autotestes relevantes estão ligados às mudanças e resultados; riscos e pendências estão visíveis. Aprovação desta revisão não equivale a autorização de publicação/distribuição, que segue o fluxo vigente.
 
 ## 6. Rastreabilidade integral dos requisitos
 
-O arquivo [`iris-evolution-requirements.md`](iris-evolution-requirements.md) preserva integralmente o documento original, sem reescrita. A tabela abaixo aponta onde cada grupo de requisitos é tratado no plano de execução. A decomposição em fases reorganiza a sequência; não revoga nem reduz nenhum requisito da fonte.
+O arquivo [`iris-evolution-requirements.md`](iris-evolution-requirements.md) preserva integralmente o documento original, sem reescrita. A tabela abaixo aponta onde cada requisito é tratado no plano de execução. A decomposição em fases reorganiza a sequência; não revoga nem reduz nenhum requisito da fonte.
 
 | Seção | Requisito coberto | Fase(s) e ponto de verificação |
 |---:|---|---|
-| §1 — Objetivo geral | Identidade definitiva Íris e as cinco frentes do projeto. | Escopo §§1–5; ordem completa Etapa 0 e Fases 1–11. |
-| §2 — Diretriz fundamental de preservação | Evolução incremental, auditoria prévia e preservação de funcionalidades, integrações, autorização, apresentação e compatibilidade. | Etapa 0 inventaria contratos; todas as fases usam gate §7; Fase 11 compara com baseline. |
+| §1 — Objetivo geral | Identidade definitiva Íris e as cinco frentes do projeto. | Escopo §§1–5; ordem completa Etapa 0 e Fases 1–12. |
+| §2 — Diretriz fundamental de preservação | Evolução incremental, auditoria prévia e preservação de funcionalidades, integrações, autorização, apresentação e compatibilidade. | Etapa 0 inventaria contratos; todas as fases usam gate §7; Fase 11 compara com baseline; Fase 12 revisa as evidências do projeto completo. |
 | §3 — Identidade oficial | Nome, significado, identidade conversacional, arquétipos, postura, propósito e filosofia. | Fase 3 converte em rubrica; Fase 4 aplica; Fases 5–6 avaliam. |
 | §4 — Autodescrição canônica | Texto integral de autodescrição usado como referência, sem repetição literal obrigatória. | Fase 3; casos da Fase 5; fonte literal preservada em `iris-evolution-requirements.md`. |
 | §5 — Traços fundamentais de personalidade | Comportamentos investigativos, curiosos, observadores, criteriosos, questionadores, empáticos, irônicos, autênticos, propositivos e transparentes. | Rubrica da Fase 3; implementação na Fase 4; avaliações nas Fases 5–6. |
@@ -327,32 +341,32 @@ O arquivo [`iris-evolution-requirements.md`](iris-evolution-requirements.md) pre
 | §15 — Garantia de carregamento | Acionamentos diretos/indiretos, handoffs, transições ANL/MOD, conversas novas/extensas e contas sem histórico; limites do Markdown e núcleo gerado. | Testes de carregamento nas Fases 1–2; avaliação semântica/humana na Fase 6. |
 | §16 — Validação estrutural automatizada | Referências, arquivos, metadados, versões, ciclos, protocolo, blocos gerados, manifestos, IDs e assets. | Implementação/ajuste na Fase 2; gates de estrutura nas Fases 6 e 11. |
 | §17 — Objetivo (Behavioral QA) | Suite reproduzível, versionada e integrada, não uma skill que analisa skills. | Desenho na Fase 5; automação e integração na Fase 6. |
-| §18 — Baseline antes das alterações | Versão, funções consolidadas, testes, cenários de referência, exemplos e limitações prévias. | Etapa 0 antes de mudança comportamental; comparação na Fase 11. |
+| §18 — Baseline antes das alterações | Versão, funções consolidadas, testes, cenários de referência, exemplos e limitações prévias. | Etapa 0 antes de mudança comportamental; comparação na Fase 11 e revisão na Fase 12. |
 | §19 — Cobertura de testes | Categorias, quantidades de referência e prioridade a risco real sem preencher cotas redundantes. | Catálogo na Fase 5; expansão/gates na Fase 6; contagens originais preservadas na fonte. |
 | §20 — Estrutura dos cenários | Campos dos casos, fixtures/mocks, estados, esperado/proibido, critérios, método e evidências. | Esquema e catálogo na Fase 5; resultados na Fase 6. |
 | §21 — Testes específicos de personalidade | Identidade, memória, discordância, evidência, tom, ironia, formatos, erros, limitações e consistência. | Casos na Fase 5; execução e repetição na Fase 6. |
 | §22 — Modalidades de avaliação | Testes determinísticos, semânticos calibrados com humanos e homologação humana em clientes reais. | Fase 6, com fixtures criadas na Fase 5. |
 | §23 — Matriz de ambientes | Conversas, contas, memória, modelos, skills diretas/indiretas, conectores e versões; dados controlados e sem escrita em produção. | Planejamento de casos na Fase 5; homologação nas Fases 6 e 11. |
-| §24 — Critérios de aprovação de releases | Metas propostas, métrica de 95%, testes críticos, regressão, segurança, estrutura e não prometer garantia estatística. | Gate definido na Fase 6; aplicado na Fase 11. |
+| §24 — Critérios de aprovação de releases | Metas propostas, métrica de 95%, testes críticos, regressão, segurança, estrutura e não prometer garantia estatística. | Gate definido na Fase 6; aplicado nas Fases 11–12. |
 | §25 — Objetivo (MCP Enforcement) | Mover restrições críticas para validação programática sem remover proteções existentes. | Auditoria na Fase 7; implementação gradual na Fase 8. |
 | §26 — Auditoria do MCP existente | Ferramentas, schemas, autenticação/autorização, scopes, escritas, confirmação, erros, auditoria, isolamento e persistência. | Inventário da Fase 7. |
 | §27 — Operações prioritárias | Checklist ClickUp, QA, Movidesk, importação de chamados e atualização do conhecimento, com seus controles específicos. | Uma operação por fatia na Fase 8; cada aceite usa os requisitos completos da fonte integral. |
-| §28 — Validação de operações sensíveis | Autenticação até auditoria, aprovação confiável, vínculo ao payload, validade, uso único, replay e concorrência. | Desenho e testes da Fase 8; homologação na Fase 11. |
+| §28 — Validação de operações sensíveis | Autenticação até auditoria, aprovação confiável, vínculo ao payload, validade, uso único, replay e concorrência. | Desenho e testes da Fase 8; homologação na Fase 11 e revisão na Fase 12. |
 | §29 — Caminhos alternativos e bypass | Conectores genéricos, escopos, permissões, não remover competências sem aprovação e declarar cobertura parcial. | Mapa de risco na Fase 7; testes/limites na Fase 8. |
 | §30 — Respostas estruturadas e erros | Resultado, código, descrição, bloqueio, estado, evidência e distinção entre sucesso, bloqueio, permissão, erro e incerteza. | Contratos de retorno por operação na Fase 8. |
 | §31 — Testes do enforcement | Casos positivos/negativos, estado, aprovação, replay, falha, concorrência, bypass, isolamento e auditoria. | Testes isolados da Fase 8; conjunto completo na Fase 11. |
 | §32 — Transição definitiva da marca | Beta deixa progressivamente de ser a identidade pública; nomes Íris para as frentes. | Inventário na Fase 9; migração de apresentação na Fase 10. |
-| §33 — Retrocompatibilidade | Classificação de ocorrências, aliases/adaptadores, preservação de IDs, dados, configurações, conexões e instalações. | Matriz da Fase 9; testes e rollback da Fase 10; validação da Fase 11. |
+| §33 — Retrocompatibilidade | Classificação de ocorrências, aliases/adaptadores, preservação de IDs, dados, configurações, conexões e instalações. | Matriz da Fase 9; testes e rollback da Fase 10; validação na Fase 11 e revisão na Fase 12. |
 | §34 — Convenções técnicas | `Íris` público, `iris` em novos identificadores compatíveis, manter IDs legados até validação; marca comercial separada. | Decisão de classificação na Fase 9; execução na Fase 10. |
-| §35 — Ordem de execução | Sequência original de sete etapas, preservação de dependências e proibição de publicação automática. | Decomposta sem perda em Etapa 0 + Fases 1–11 neste §5; autorização de distribuição permanece na Fase 11. |
+| §35 — Ordem de execução | Sequência original de sete etapas, preservação de dependências e proibição de publicação automática. | Decomposta sem perda em Etapa 0 + Fases 1–12 neste §5; preparação ocorre na Fase 11, seguida pela revisão da Fase 12; autorização de distribuição continua no fluxo vigente. |
 | §36 — Organização do repositório | Árvore ilustrativa, sem reorganização apenas para imitá-la; padrões reais têm prioridade. | Inventário na Etapa 0; aplicar nas Fases 2, 5, 6 e 8 somente se necessário. |
-| §37 — Pipeline de release | Validações, testes, pacote, homologação, aprovação e distribuição autorizada. | Integração na Fase 6; execução/documentação na Fase 11. |
+| §37 — Pipeline de release | Validações, testes, pacote, homologação, aprovação e distribuição autorizada. | Integração na Fase 6; execução na Fase 11 e revisão na Fase 12. |
 | §38 — Observabilidade | Versões, testes, operações e limitações, minimizando dados e preservando apresentação existente. | Requisitos dos relatórios nas Fases 6, 8 e 11. |
-| §39 — Consistência entre usuários | Padrão consistente sem exigir texto idêntico e reconhecendo diferenças de modelo, permissões, memória e fontes. | Rubrica da Fase 3; matriz da Fase 6; homologação da Fase 11. |
-| §40 — Princípios inegociáveis | Preservação, fonte canônica, memória independente, personalidade, evidência, segurança, autorização, testes, versão e rastreabilidade. | Invariantes §3 e gate §7, aplicáveis a Etapa 0 e Fases 1–11. |
+| §39 — Consistência entre usuários | Padrão consistente sem exigir texto idêntico e reconhecendo diferenças de modelo, permissões, memória e fontes. | Rubrica da Fase 3; matriz da Fase 6; homologação na Fase 11 e revisão na Fase 12. |
+| §40 — Princípios inegociáveis | Preservação, fonte canônica, memória independente, personalidade, evidência, segurança, autorização, testes, versão e rastreabilidade. | Invariantes §3 e gate §7, aplicáveis à Etapa 0 e Fases 1–12. |
 | §41 — Comportamento esperado durante o desenvolvimento | Auditoria, capacidades reais, baseline, não inventar testes/garantias e parar perante risco não autorizado. | Etapa 0 e gate §7; limita a execução de todas as fases. |
-| §42 — Entregáveis esperados | Diagnóstico, decisões, diffs, testes, evidências, riscos, pendências, aceite e rollback; relatório final por estado. | Gate §7 para cada fase; relatório final da Fase 11. |
-| §43 — Critério final de sucesso | Íris reconhecível e consistente sem perder capacidades, com protocolo, QA reproduzível e enforcement confiável. | Critério final da Fase 11; comparação com baseline da Etapa 0. |
+| §42 — Entregáveis esperados | Diagnóstico, decisões, diffs, testes, evidências, riscos, pendências, aceite e rollback; relatório final por estado. | Gate §7 para cada fase; relatório final da Fase 12, com evidências da Fase 11. |
+| §43 — Critério final de sucesso | Íris reconhecível e consistente sem perder capacidades, com protocolo, QA reproduzível e enforcement confiável. | Critério revisado na Fase 12; comparação com o baseline registrado na Etapa 0 e aferido na Fase 11. |
 
 ### Checklist de não perda
 

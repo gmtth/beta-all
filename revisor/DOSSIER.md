@@ -15,8 +15,8 @@ Atualizado em 2026-12-02. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `9c95fd213e70b5f1d9ccc54a503b3d1f898bd339` | Estado antes deste registro direto: PR #81 mesclada para formalizar a exceção restrita ao dossier do Revisor. |
-| PRs abertas | #75 (rascunho) | Consulta após o merge da #81: head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, base `aaff401cbf7de133b7a3ebc671527b76c0407206`, 3 commits de `main` atrás. GitHub estava recalculando mergeabilidade (`unknown`); os achados registrados abaixo seguem pendentes. Corrigir e atualizar a branch antes da nova revisão. |
+| `main` | `8584b203f05a4c0bdea7263557c365ce82e8184a` | Base contra a qual a re-revisão atual da PR #75 foi feita; este registro será acrescentado diretamente ao dossier. |
+| PRs abertas | #75 | Na re-revisão de 2026-12-02: head `d6286ac03409a375f95d94bb910243a1c9bd1cb3`, base `8584b203f05a4c0bdea7263557c365ce82e8184a`; aberta, fora de draft, mergeable/clean, 0 commits atrás, 33 arquivos (diff contra a base). A única pendência encontrada está registrada na revisão abaixo. |
 | PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
@@ -435,3 +435,17 @@ Na consulta seguinte, a #75 era a única PR aberta: head `a8e552e01dd693d8fa5053
 A PR [#81](https://github.com/gmtth/beta-all/pull/81) foi mesclada por squash no commit `9c95fd213e70b5f1d9ccc54a503b3d1f898bd339`. Ela atualiza `AGENTS.md` e `revisor/AGENTS.md` para autorizar commits diretos exclusivamente em `revisor/DOSSIER.md`, com base limpa/atualizada, diff limitado, histórico preservado e verificação `git diff --check`. Alterações nas instruções ou fora do dossier continuam pelo fluxo de PR.
 
 Este registro do merge é feito nesta pasta autorizada; não abrir outra PR somente para registrar a integração da PR #81. A PR #75 permanece em rascunho e requer correção dos dois achados já descritos e atualização de sua base antes da próxima revisão.
+
+## Re-revisão da PR #75 — 2026-12-02
+
+**Estado e escopo:** revisei novamente a PR [#75](https://github.com/gmtth/beta-all/pull/75), head `d6286ac03409a375f95d94bb910243a1c9bd1cb3`, contra a base atual `8584b203f05a4c0bdea7263557c365ce82e8184a`. GitHub informa `open`, fora de draft, `mergeable_state: clean`, 108 commits na branch, 33 arquivos alterados (4.411 adições/1.029 remoções). A comparação contra a base está 108 à frente e 0 atrás. Não há reviews, comentários, check-runs nem statuses de CI.
+
+**Correções confirmadas desde a revisão anterior:** o template humano já não fixa a versão `1.0.25`; instrui a consultar o manifesto e o teste estrutural impede valor de versão hardcoded. O novo `feedback-tools.test.ts` agora consta dos comandos canônicos em `mcp/movidesk/AGENTS.md` e no README raiz. A numeração e as dependências das Fases 9–12 estão reconciliadas no plano. Os dois achados anteriores estão resolvidos nesta revisão.
+
+**Achado documental remanescente:**
+
+- **P2 — conclusão da Fase 12 conserva status de draft contraditório:** `docs/plans/iris-final-review-v1.md` termina afirmando que “a PR #75 permanece rascunho”, e `test_iris_migration_compatibility.py` fixa essa frase. A PR está agora fora de draft e a própria descrição registra que saiu desse estado. A conclusão pode representar corretamente o snapshot da Fase 12, mas o relatório não identifica o head/data daquele snapshot; hoje parece contradizer o estado atual. Marcar explicitamente o status como histórico (com data/SHA) e ajustar o teste para validar essa delimitação, ou remover o status operacional do relatório e manter o estado atual apenas no dossier do Revisor.
+
+**Comportamento e validações:** os identificadores técnicos `suite-beta`, `beta` e `$beta`, contratos OAuth/MCP e dados continuam preservados no diff consultado. As exigências de aprovação ClickUp são mudanças em instruções das skills, não enforcement transacional; não encontrei nova perda de capacidade no diff. A PR declara 30/30 testes do plugin, 117/117 da suíte MCP, build/validadores e `git diff --check` do delta recente; não reproduzi esses testes. O GitHub não apresenta CI. Os gates humanos/clientes, OAuth, YAML oficial, pacote e marketplace continuam `not_run`/parciais; não há base para release ou publicação.
+
+**Recomendação:** os dois achados anteriores foram corrigidos; recomendo reconciliar também a frase histórica da Fase 12 antes do merge. Não fiz merge nesta solicitação de revisão. Fonte: diff completo/lista de arquivos, comparação base-head, metadados/statuses GitHub, template, manifestos, plano e instruções de teste consultados em 2026-12-02.

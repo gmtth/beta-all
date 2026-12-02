@@ -48,7 +48,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         beta_skill = (REPO_ROOT / "plugins/beta/skills/beta/SKILL.md").read_text(encoding="utf-8")
 
         self.assertEqual(manifest["name"], "suite-beta")
-        self.assertEqual(manifest["version"], "1.0.30")
+        self.assertEqual(manifest["version"], "1.0.31")
         self.assertEqual(manifest["interface"]["displayName"], "Íris")
         self.assertIn("iris", manifest["keywords"])
         self.assertIn("beta", manifest["keywords"])
@@ -59,6 +59,9 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("Use $beta", beta_yaml)
         self.assertRegex(beta_skill, r'(?m)^name: beta$')
         self.assertRegex(beta_skill, r'(?m)^  version: "13"$')
+        plugin_agents = (REPO_ROOT / "plugins/beta/AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("O nome exibido da orquestradora é `Íris`", plugin_agents)
+        self.assertIn("identificador técnico e invocação permanecem `beta` e `$beta`", plugin_agents)
 
 
 if __name__ == "__main__":

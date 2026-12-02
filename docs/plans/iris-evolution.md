@@ -221,6 +221,8 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.3 Avaliações semânticas e humanas
 
+**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/beta/tests/iris-identity-human-evaluation-template-v1.md`](../../plugins/beta/tests/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
+
 - Criar rubricas para personalidade, coerência, evidência, adequação contextual, incerteza, ausência de conclusões indevidas e preservação de formato.
 - Calibrar avaliadores de modelo com amostras revisadas por pessoas e registrar limites/variabilidade.
 - Repetir casos sensíveis à variabilidade; igualdade textual não é critério.
@@ -412,3 +414,4 @@ Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revis
 - [`infra/supabase/AGENTS.md`](../../infra/supabase/AGENTS.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) — schema, persistência, API e migrations quando afetados.
 - [`docs/architecture/arquitetura-base-compartilhada-beta.md`](../architecture/arquitetura-base-compartilhada-beta.md) — requisitos e decisões arquiteturais existentes.
 - [`iris-evolution-requirements.md`](iris-evolution-requirements.md) — fonte integral dos requisitos fornecidos pelo usuário.
+

@@ -84,10 +84,11 @@ export default function FeedbackAdminPanel() {
   useEffect(() => {
     mounted.current = true;
     queueMicrotask(() => { void load(); });
+    const requests = pendingGetRequests.current;
     return () => {
       mounted.current = false;
-      pendingGetRequests.current.forEach((controller) => controller.abort());
-      pendingGetRequests.current.clear();
+      requests.forEach((controller) => controller.abort());
+      requests.clear();
     };
   }, [load]);
 
@@ -188,3 +189,4 @@ function FeedbackEventCard({ event, busy, onReview, onCorrect, onDelete }: {
     <div className="feedback-actions">{!editing && <button disabled={busy.endsWith(event.event_id)} onClick={() => setEditing(true)}>Corrigir contexto</button>}{event.review_status === "new" && <button disabled={busy.endsWith(event.event_id)} onClick={() => onReview("review")}>{busy === `review:${event.event_id}` && <LoadingSpinner label="Atualizando revisão" compact />}{busy === `review:${event.event_id}` ? "Salvando…" : "Marcar em revisão"}</button>}{event.review_status !== "resolved" && <button disabled={busy.endsWith(event.event_id)} onClick={() => onReview("resolve")}>{busy === `resolve:${event.event_id}` && <LoadingSpinner label="Resolvendo evento" compact />}{busy === `resolve:${event.event_id}` ? "Salvando…" : "Resolver"}</button>}{event.review_status !== "dismissed" && <button disabled={busy.endsWith(event.event_id)} onClick={() => onReview("dismiss")}>{busy === `dismiss:${event.event_id}` && <LoadingSpinner label="Descartando evento" compact />}{busy === `dismiss:${event.event_id}` ? "Salvando…" : "Descartar"}</button>}<button className="feedback-delete" disabled={busy.endsWith(event.event_id)} onClick={onDelete}>{busy === `delete-event:${event.event_id}` && <LoadingSpinner label="Apagando evento" compact />}{busy === `delete-event:${event.event_id}` ? "Apagando…" : "Apagar evento"}</button></div>
   </div>;
 }
+

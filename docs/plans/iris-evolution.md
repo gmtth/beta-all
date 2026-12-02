@@ -278,6 +278,8 @@ Para cada operação, cobrir autorização, recurso/estado, conteúdo e aprovaç
 - Testar bypasses no limite que o produto controla e identificar o que depende de permissões do conector ou da plataforma.
 - Documentar explicitamente qualquer caminho que não possa ser impedido; não prometer proteção global parcial.
 
+**Inventário parcial do conector ClickUp (2026-12-02):** o conector disponível nesta sessão expõe ferramentas de criação/atualização de tarefas e comentários, além de um executor genérico de operadores. A listagem habilitada mostrou 52 grupos/modelos, incluindo `task.create_many` e `task.update_many`; não apareceu operador com nome específico de checklist. Isso é metadado da superfície conectada, não prova de autorização por objeto, confirmação transacional, entitlement do workspace ou comportamento em outra sessão/cliente. O Worker MCP Beta não controla esses caminhos. A próxima auditoria deve identificar a operação exata que publica checklist/QA e verificar somente seus contratos e controles; nenhuma ação externa deve ser executada nessa inspeção.
+
 **Aceite:** modelo de ameaça e cobertura por caminho publicados; qualquer controle que dependa de configuração externa é declarado como tal.
 
 ### Fases 9–10 — Íris Migration

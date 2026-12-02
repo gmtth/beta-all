@@ -15,9 +15,9 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `430d7a2746d5b9ceeb514f68d8a6cc451e185edc` | Atualização documental da regra de reconciliação sem perda, integrada em 2026-12-01 após a #71. |
-| PRs abertas | #72 | Consulta atual: #72 continua aberta, `mergeable: true`; #70 e #71 estão merged. |
-| PR #72 | Revisada em 2026-12-01; head `2a533d908591a5b43823a744ee9cff2e513f12c2`; base antiga `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef` | Não aprovada para merge/publicação: `loadingSections` omite chaves exigidas pelo `Record<AdminSectionKey, boolean>`. Sem typecheck configurado ou CI no head. Ver parecer detalhado abaixo. |
+| `main` | `f26da98543d92aa32d3c81211832d7b4c05f4e96` | Estado antes da PR de atualização deste ledger: a #72 e a PR documental #77 já estavam integradas. |
+| PRs abertas | #75 (rascunho) e #78 (este registro documental) na consulta final antes do merge da #78 | A #72 e a #77 estão merged; a #75 é um plano documental ainda sem merge. |
+| PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
 | PR #71 | Mesclada; branch reconciliada `45460aa5bf176fa2c16ea6620f1b66c01df846b2` | Merge por squash `a9142ca34568a2596ae808cf2ec9c4e517273a14`; somente `AGENTS.md` e `DOSSIER.md` raiz, sem código/runtime. |
@@ -34,6 +34,16 @@ Atualizado em 2026-12-01. Este dossier registra as regras de contexto, evidênci
 **Validações e limites:** a descrição da PR reporta build Vinext, `git diff --check`, smoke HTTP dos redirects/guarda de sessão e inspeção visual autenticada em Homologação v8; estes resultados não foram reproduzidos nesta revisão. A PR declara testes automatizados não executados. O manifesto do pacote não contém script `typecheck`; o head não tem checks de CI. Não executei testes, build, typecheck, smoke ou publicação nesta revisão. Produção permaneceu sem alteração segundo o estado consultado; não confirmei diretamente Sites nesta rodada.
 
 **Decisão:** não mesclar nem publicar em Produção ainda. A falha de tipagem precisa ser corrigida na branch da PR, e o typecheck deve confirmar a correção. Após isso, revisar o novo head e reconciliar a branch com a `main` atual antes do merge e deploy do SHA integrado.
+
+## Revisão final, merge e publicação da PR #72 (2026-12-01)
+
+Após correção, reavaliei o diff remoto completo da PR [#72](https://github.com/gmtth/beta-all/pull/72) contra a finalidade do painel e o dossier MCP. A branch recebeu as correções e o registro aditivo do dossier. Uma primeira gravação pelo conector normalizou CRLF e truncou um arquivo grande; a conferência do diff detectou isso antes do merge. Regravei os arquivos com LF, reenviei o `user-admin-panel.tsx` integral em partes e comparei os quatro arquivos remotos com o conteúdo completo. O diff final ficou nas 11 superfícies da PR, com 148 adições e 74 remoções; não houve perda por regravação integral.
+
+**Achado P2 resolvido antes do merge:** `loadingSections` agora inicializa `database: false` e `feedback: false`, cobrindo o `Record<AdminSectionKey, boolean>`. Os efeitos nos três componentes administrativos enfileiram carregamentos com `queueMicrotask`, impedem execução após cleanup e cancelam leituras pendentes quando possível. Selecionar `record_chunk` limpa diagnóstico/carregamento e não consulta página. Permanecem a expansão inicial da Equipe, o carregamento lazy das demais seções, APIs, proteção de sessão/master, redirects legados e cancelamento ao desmontar.
+
+**Verificações:** `npm test` passou com build Vinext e 19/19 testes de HTML renderizado; ESLint passou nos três arquivos ajustados; build Vinext manteve `/admin/users` e as APIs administrativas. O typecheck completo continuou com diagnósticos reproduzidos no baseline `main`; o erro específico das chaves ausentes deixou de ocorrer. O lint integral também mantém erros preexistentes fora dos arquivos alterados. GitHub não tinha checks configurados, reviews ou threads pendentes. Homologação v9 e os smokes sem sessão passaram; inspeção visual autenticada e chamada autenticada a ferramenta não foram feitas.
+
+**Merge e Produção:** squash em `main` no SHA `3b9485273b3468c5c299cf031234cb82eb81f645`. O Site MCP público recebeu a versão 120 no deployment `appgdep_6b0f7749bb18819182b7bb9f27bb4366`, a partir do commit-fonte Sites `7dd0f1d164b957de570572ba65df24fd2f4718ea`; revisão de ambiente 15 e audiência pública preservada. Smokes: discovery OAuth/OpenID/protected-resource 200; redirects de login/admin apropriados; API admin e `/mcp/` sem credenciais 401, com challenge apontando ao protected-resource de Produção. A primeira resposta a `/admin/database` foi transitória para login; leituras repetidas em Produção e Homologação confirmaram o redirect para a âncora. Nenhuma ferramenta foi chamada autenticada. Detalhes constam também nos dossiers MCP e Sites.
 
 ## Snapshot histórico (2026-10-22)
 

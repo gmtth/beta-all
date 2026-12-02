@@ -1,6 +1,6 @@
 # Dossier da Beta — índice executivo e histórico transversal
 
-Atualizado em 2026-11-27. Este dossier é a fonte de contexto compartilhado entre componentes: resume o objetivo do produto, decisões transversais, marcos de integração e pendências que atravessam mais de uma área. Estado técnico detalhado e histórico operacional pertencem aos dossiers canônicos listados abaixo.
+Atualizado em 2026-12-01. Este dossier é a fonte de contexto compartilhado entre componentes: resume o objetivo do produto, decisões transversais, marcos de integração e pendências que atravessam mais de uma área. Estado técnico detalhado e histórico operacional pertencem aos dossiers canônicos listados abaixo.
 
 ## Objetivo e escopo do produto
 
@@ -39,6 +39,8 @@ Referência: 2026-10-22. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Si
 - **Separação de Homologação/Produção do MCP (2026-11-27):** Homologação `appgprj_6b0979d5f1e081918325fab3e8b962c6` publicada na v2 em `https://beta-mcp-homolog.thngrns.chatgpt.site`, executando o mesmo runtime de `mcp/movidesk/`; smokes HTTP/OAuth básicos passaram. Chamadas autenticadas ainda aguardam os segredos de serviço próprios do ambiente. O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` não foi alterado. Fluxo: alterações verificadas vão primeiro para Homologação; Produção só recebe a versão correspondente após pedido explícito de merge e integração confirmada na `main`. Detalhes e deployment no [dossier MCP/Sites](mcp/movidesk/DOSSIER.md) e [guia Sites](docs/components/sites.md).
 
 - **Domínio canônico de Produção atualizado (2026-11-27):** Sites confirmou `https://beta-mcp.thngrns.chatgpt.site/` para o mesmo Site público de Produção. Configurações ativas de MCP/OAuth e pacotes agora usam esse host; tokens vinculados à origem anterior exigem nova autorização. O runtime ainda precisa passar pelo fluxo de PR e revisão antes de chegar à Produção. Histórico e smoke constam no [dossier MCP](mcp/movidesk/DOSSIER.md) e no [guia Sites](docs/components/sites.md).
+
+- **Painel administrativo consolidado (2026-12-01):** PR [#72](https://github.com/gmtth/beta-all/pull/72) integrada em `main` no commit `3b9485273b3468c5c299cf031234cb82eb81f645` e runtime publicado em Produção v120, deployment `appgdep_6b0f7749bb18819182b7bb9f27bb4366`. Build e smokes HTTP de compatibilidade, login e proteção MCP passaram; inspeção visual autenticada e chamada autenticada de ferramenta não foram feitas. Evidências completas nos [dossiers MCP](mcp/movidesk/DOSSIER.md), [Sites](docs/components/sites.md) e [Revisor](revisor/DOSSIER.md).
 
 - **Consolidação do monorepo (2026-10-20):** fontes e histórico foram importados para os caminhos canônicos, sem submódulos ativos; a proveniência e os checksums estão no [inventário](docs/migration/source-inventory.md), e a comparação documental está na [reconciliação](docs/migration/document-reconciliation.md). Os checkouts e repositórios antigos foram preservados conforme registrado ali.
 - **Governança documental (2026-10-22):** regras atuais estão nos AGENTS; fatos, decisões e evidências ficam nos dossiers. O padrão comum está em [`AGENTS.md`](AGENTS.md#padrão-comum-dos-dossiers). Este dossier raiz é executivo/transversal; cronologias e diagnósticos de um componente ficam na fonte especializada.

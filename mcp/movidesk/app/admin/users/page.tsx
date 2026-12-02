@@ -7,7 +7,7 @@ export default async function UsersPage() {
   await ensureSchema();
   const role = await getUserRole(user.email);
   if (!isMaster(role)) return <main className="shell"><section className="card"><h1>Acesso restrito</h1><p>Apenas contas master podem gerenciar usuários.</p></section></main>;
-  return <main className="shell"><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="card admin-card">
+  return <main className="shell admin-shell"><div className="ambient ambient-one" /><div className="ambient ambient-two" /><section className="card admin-card">
     <header className="brandbar internal-brandbar"><a className="back-link" href="/">← Voltar ao acesso</a></header>
     <UserAdminPanel />
   </section></main>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DatabaseBrowserPage, DatabaseBrowserSchema } from "../worker/supabase-knowledge";
 import { DATABASE_BROWSER_TABLES, type DatabaseBrowserTable, type DatabasePreviewTable } from "../worker/database-browser-contract";
 import LoadingSpinner from "./loading-spinner";
@@ -33,46 +33,59 @@ export default function DatabaseBrowser() {
   const [loadingSchema, setLoadingSchema] = useState(true);
   const [loadingPage, setLoadingPage] = useState(false);
   const [pageDiagnostic, setPageDiagnostic] = useState<string | null>(null);
+  const schemaRequest = useRef<AbortController | null>(null);
   const currentCursor = pageCursors.at(-1) ?? null;
 
   const loadSchema = useCallback(async () => {
+    schemaRequest.current?.abort();
+    const controller = new AbortController();
+    schemaRequest.current = controller;
     setLoadingSchema(true);
     try {
-      const response = await fetch("/api/admin/database/schema", { cache: "no-store" });
+      const response = await fetch("/api/admin/database/schema", { cache: "no-store", signal: controller.signal });
       const payload = await response.json() as DatabaseBrowserSchema & { diagnostic?: string };
       if (!response.ok) throw new Error(payload.diagnostic ?? "request_rejected");
       setSchemaResult({ data: payload, diagnostic: null });
       const available = payload.tables.find((table) => table.previewAllowed);
       if (available && !payload.tables.some((table) => table.key === activeTable)) setActiveTable(available.key as DatabasePreviewTable);
     } catch (error) {
-      setSchemaResult({ data: null, diagnostic: error instanceof Error ? error.message : "request_rejected" });
+      if (!controller.signal.aborted) setSchemaResult({ data: null, diagnostic: error instanceof Error ? error.message : "request_rejected" });
     } finally {
-      setLoadingSchema(false);
+      if (schemaRequest.current === controller) schemaRequest.current = null;
+      if (!controller.signal.aborted) setLoadingSchema(false);
     }
   }, [activeTable]);
 
-  const loadPage = useCallback(async (table: DatabasePreviewTable, cursor: string | null) => {
+  const loadPage = useCallback(async (table: DatabasePreviewTable, cursor: string | null, signal: AbortSignal) => {
     setLoadingPage(true);
     setPageDiagnostic(null);
     try {
       const query = new URLSearchParams({ table: table, page_size: "25" });
       if (cursor) query.set("after_id", cursor);
-      const response = await fetch("/api/admin/database/preview?" + query.toString(), { cache: "no-store" });
+      const response = await fetch("/api/admin/database/preview?" + query.toString(), { cache: "no-store", signal });
       const payload = await response.json() as DatabaseBrowserPage & { diagnostic?: string };
       if (!response.ok) throw new Error(payload.diagnostic ?? "request_rejected");
       setPage(payload);
     } catch (error) {
+      if (signal.aborted) return;
       setPage(null);
       setPageDiagnostic(error instanceof Error ? error.message : "request_rejected");
     } finally {
-      setLoadingPage(false);
+      if (!signal.aborted) setLoadingPage(false);
     }
   }, []);
 
-  useEffect(() => { void loadSchema(); }, [loadSchema]);
   useEffect(() => {
-    if (activeTable !== "record_chunk") void loadPage(activeTable, currentCursor);
-    else { setPage(null); setPageDiagnostic(null); }
+    let active = true;
+    queueMicrotask(() => { if (active) void loadSchema(); });
+    return () => { active = false; schemaRequest.current?.abort(); };
+  }, [loadSchema]);
+  useEffect(() => {
+    if (activeTable === "record_chunk") return;
+    const controller = new AbortController();
+    let active = true;
+    queueMicrotask(() => { if (active) void loadPage(activeTable, currentCursor, controller.signal); });
+    return () => { active = false; controller.abort(); };
   }, [activeTable, currentCursor, loadPage]);
 
   const selectedTable = useMemo(() => schemaResult.data?.tables.find((table) => table.key === activeTable) ?? null, [activeTable, schemaResult.data]);
@@ -80,6 +93,8 @@ export default function DatabaseBrowser() {
   const changeTable = (table: DatabaseBrowserTable) => {
     setPageCursors([null]);
     setPage(null);
+    setPageDiagnostic(null);
+    if (table === "record_chunk") setLoadingPage(false);
     setActiveTable(table);
   };
   const nextPage = () => {
@@ -138,3 +153,4 @@ export default function DatabaseBrowser() {
     </section>
   </div>;
 }
+

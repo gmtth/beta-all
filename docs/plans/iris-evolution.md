@@ -158,7 +158,7 @@ Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a 
 **Dependência:** fonte e responsabilidades do protocolo estabilizadas na Fase 2.
 **Objetivo:** inserir a identidade aprovada como comportamento natural compartilhado, não como personagem, slogan repetido ou nova skill.
 
-Rascunho preparatório da rubrica: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft.md). Ele não satisfaz o aceite da Fase 3 nem autoriza implementação enquanto a dependência acima permanecer aberta.
+Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft.md). A seção resumida de identidade foi inserida no protocolo canônico após aprovação explícita; isso não satisfaz o aceite das Fases 3–4, que continua dependendo de avaliação de consistência e comportamento nos caminhos suportados.
 
 #### 2.1 Converter identidade em rubrica
 

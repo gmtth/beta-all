@@ -199,6 +199,8 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 
 **Dependência:** baseline da Etapa 0; a rubrica da Fase 3 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar após a Etapa 0, antes da implementação da identidade, sem alterar o comportamento de produção.
 
+A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.json`](../../plugins/beta/tests/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
+
 #### 3.1 Esquema e catálogo inicial de cenários
 
 - Definir um formato versionado compatível com ferramentas atuais contendo, conforme aplicável: ID, categoria, criticidade, objetivo, entrada, contexto, evidências, fixtures/mocks, ferramentas, estado inicial, esperado, proibido, critério, método de avaliação e evidência do resultado.

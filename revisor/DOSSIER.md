@@ -458,3 +458,14 @@ A PR [#75](https://github.com/gmtth/beta-all/pull/75) foi atualizada após a rev
 **Verificação independente nesta revisão:** teste estrutural focado 5/5; suíte Python completa do plugin 30/30; `git diff --check` passou no delta da correção. O diff adicional foi de 2 arquivos, 4 inserções e 2 remoções. GitHub reportou PR aberta, fora de draft e mergeable antes do merge; não havia checks ou CI. A PR está agora fechada como merged. Nenhuma validação em cliente, chamada remota, release, marketplace ou Produção foi executada; o merge documental não declara gates do produto aprovados.
 
 **Preservação:** não houve alteração de runtime nesta correção. O conteúdo prévio da PR foi integrado integralmente por squash; nenhum arquivo ou seção dos dossiers foi substituído por esta revisão. Este histórico é aditivo e mantém os snapshots anteriores como evidência histórica.
+
+
+## Revisão da PR #82 — identidade visual da Íris — 2026-12-02
+
+**Estado remoto:** consultei a PR [#82](https://github.com/gmtth/beta-all/pull/82) no head `ff5ecb191300e0c8347da7df95e212eafb4c6e58`, contra `main` em `c49900215eb3278d41f57f19881de23ec3826c85`. Está aberta, fora de draft, `mergeable: true`, um commit à frente e nenhum atrás; 97 arquivos alterados (221 adições, 96 remoções). Não há reviews, comentários, threads, check-runs ou statuses no head.
+
+**Escopo e preservação:** a PR atualiza os assets do plugin e das 21 skills, cores e metadados; manifesto `1.0.35`→`1.0.36`. Verifiquei o patch de todos os 21 `SKILL.md`: cada um altera somente `metadata.version` em +1; prompts, roteamento, instruções e IDs técnicos não mudam. O teste novo compara mapeamentos, cópias locais e PNGs; o diff não mostra perda de comportamento funcional.
+
+**Achado P2 — contraste da variante pequena não validado:** o arquivo `iris-wireframe-small.png` é traço branco com fundo transparente e passa a ser `icon_small` de todas as 21 skills e `composerIcon` do plugin. Inspecionei os sete assets centrais; não houve renderização real no cliente. Em tema claro, o traço pode ficar invisível se o host não aplicar um fundo de marca. O plano de evolução exige avaliar contraste, acessibilidade e compatibilidade em tema claro/escuro antes de aceitar a aplicação visual; esse critério segue sem evidência. A própria descrição da PR marca essa renderização como pendente.
+
+**Verificações e decisão:** a descrição da PR informa 33 testes Python, validadores de skills/roteamento e inventário visual aprovados; não executei esses comandos nesta revisão. GitHub não apresenta CI/checks. Os testes estruturais verificam caminhos, dimensão, cópias, cores e mapeamento, mas não contraste nem legibilidade em cliente. **Não mesclar ainda:** confirmar a aparência do `icon_small`/`composerIcon` em tema claro e escuro no cliente suportado ou fornecer variante com contraste garantido; depois revisar o head atualizado. Não publiquei/sincronizei o marketplace nem alterei Produção.

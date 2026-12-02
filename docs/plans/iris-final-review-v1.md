@@ -1,7 +1,9 @@
 # Íris — revisão integral e autoavaliação v1
 
-**Data:** 2026-12-02  
-**Fase:** 12 — revisão integral e autoavaliação  
+**Data:** 2026-12-02
+
+**Fase:** 12 — revisão integral e autoavaliação
+
 **Veredito:** `partial`; os requisitos têm estado e evidência/lacuna, mas o projeto não atingiu o critério final nem está apto a release.
 
 ## Método e evidência

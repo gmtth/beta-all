@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 12021)
+Total output lines: 461
+
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -105,7 +108,7 @@ export default function UserAdminPanel() {
   const [busy, setBusy] = useState("");
   const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false });
   const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false });
+  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false });
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
   const requests = useRef<Partial<Record<AdminSectionKey, AbortController>>>({});
   const [addingUser, setAddingUser] = useState(false);
@@ -148,7 +151,10 @@ export default function UserAdminPanel() {
   }, [beginRequest, finishRequest, notify]);
 
   useEffect(() => {
-    if (openSections.team) void loadUsers();
+    if (!openSections.team) return;
+    let active = true;
+    queueMicrotask(() => { if (active) void loadUsers(); });
+    return () => { active = false; };
   }, [openSections.team, loadUsers]);
 
   useEffect(() => {
@@ -247,122 +253,7 @@ export default function UserAdminPanel() {
     try {
       const response = await fetch("/api/admin/users", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email }) });
       const data = await response.json();
-      if (!response.ok) { notify(data.error ?? "Não foi possível remover.", "error"); return; }
-      notify("Acesso removido.", "success"); await loadUsers();
-    } catch {
-      notify("Não foi possível remover. Tente novamente.", "error");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function logout(target: User) {
-    if (!window.confirm(`Deslogar ${target.email}? Todos os access tokens, refresh tokens e autorizações pendentes serão invalidados. A conta continuará autorizada e precisará conectar novamente.`)) return;
-    setBusy(`logout:${target.email}`); setToast(null);
-    try {
-      const response = await fetch("/api/admin/users/logout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email }) });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) { notify(data.error ?? "Não foi possível deslogar a conta.", "error"); return; }
-      notify(`Sessões de ${target.email} encerradas. A conta deverá se autenticar novamente.`, "success");
-      await loadUsers();
-    } catch {
-      notify("Não foi possível deslogar a conta. Tente novamente.", "error");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function setScope(target: User, scope: string, enabled: boolean) {
-    const key = `scope:${target.email}:${scope}`;
-    setBusy(key); setToast(null);
-    try {
-      const response = await fetch("/api/admin/users", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email, scope, enabled }) });
-      const data = await response.json() as { error?: string };
-      if (!response.ok) { notify(data.error ?? "Não foi possível atualizar a permissão.", "error"); return; }
-      const reconnect = enabled && !target.tokenScopes.includes(scope);
-      notify(enabled ? reconnect ? `Permissão ativada. ${target.email} precisa reconectar para recebê-la no token.` : "Permissão ativada." : "Permissão desativada imediatamente.", "success");
-      await loadUsers();
-    } catch {
-      notify("Não foi possível atualizar a permissão. Tente novamente.", "error");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function saveTokenLifetime(event: React.FormEvent) {
-    event.preventDefault(); setToast(null);
-    const accessTokenLifetimeMs = Number(tokenLifetimeDraft);
-    if (!Number.isSafeInteger(accessTokenLifetimeMs) || accessTokenLifetimeMs < MIN_ACCESS_TOKEN_LIFETIME_MS || accessTokenLifetimeMs > MAX_ACCESS_TOKEN_LIFETIME_MS) {
-      notify(`Informe um inteiro entre ${MIN_ACCESS_TOKEN_LIFETIME_MS} e ${MAX_ACCESS_TOKEN_LIFETIME_MS} ms.`, "error");
-      return;
-    }
-    setSavingTokenLifetime(true);
-    try {
-      const response = await fetch("/api/admin/token-lifetime", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accessTokenLifetimeMs }) });
-      const data = await response.json() as { accessTokenLifetimeMs?: number; error?: string };
-      if (!response.ok) { notify(data.error ?? "Não foi possível salvar a expiração.", "error"); return; }
-      setTokenLifetimeDraft(String(data.accessTokenLifetimeMs ?? accessTokenLifetimeMs));
-      notify("Validade salva. Será aplicada aos próximos access tokens emitidos.", "success");
-    } catch {
-      notify("Não foi possível salvar a configuração. Tente novamente.", "error");
-    } finally {
-      setSavingTokenLifetime(false);
-    }
-  }
-
-  const knowledge = overview?.knowledge.data;
-  const recentImports = knowledge?.recentImports.slice(0, MAX_RECENT_IMPORTS) ?? [];
-  const recentImportsPageCount = Math.ceil(recentImports.length / RECENT_IMPORTS_PAGE_SIZE);
-  const visibleRecentImports = recentImports.slice(recentImportsPage * RECENT_IMPORTS_PAGE_SIZE, (recentImportsPage + 1) * RECENT_IMPORTS_PAGE_SIZE);
-  const toolMetrics = toolMetricsResponse?.data;
-  const maxToolCalls = Math.max(1, ...(toolMetrics?.usageByTool.map((item) => item.calls) ?? []));
-  const maxDailyCalls = Math.max(1, ...(toolMetrics?.callsByDay.map((item) => item.calls) ?? []));
-  const maxHttpErrors = Math.max(1, ...(toolMetrics?.httpErrorsByStatus.map((item) => item.count) ?? []));
-  const maxLatencyP95 = Math.max(1, ...(toolMetrics?.latencyByTool.map((item) => item.p95Ms) ?? []));
-  const currentToolErrorRate = toolMetrics?.periodComparison.current.calls ? toolMetrics.periodComparison.current.errors / toolMetrics.periodComparison.current.calls * 100 : 0;
-  const previousToolErrorRate = toolMetrics?.periodComparison.previous.calls ? toolMetrics.periodComparison.previous.errors / toolMetrics.periodComparison.previous.calls * 100 : 0;
-  return <div className="admin-content">
-    {toast ? <div className={`toast toast-${toast.tone}`} role={toast.tone === "error" ? "alert" : "status"} aria-atomic="true">
-      <span className="toast-icon" aria-hidden="true">{toast.tone === "success" ? "✓" : "!"}</span>
-      <p className="toast-message">{toast.message}</p>
-      <button className="toast-dismiss" type="button" onClick={() => setToast(null)} aria-label="Fechar aviso">×</button>
-    </div> : null}
-    <section className={`admin-section admin-section-collapsible${openSections.team ? " is-open" : ""}`} aria-labelledby="team-title">
-      <div className="section-title"><div><span className="panel-heading">PERMISSÕES</span><h2 id="team-title">Equipe Beta</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.team} aria-controls="team-section-content" aria-label={`${openSections.team ? "Recolher" : "Expandir"} ${sectionTitles.team}`} onClick={() => toggleSection("team")}><span aria-hidden="true">{openSections.team ? "−" : "+"}</span></button></div>
-      {openSections.team ? <div id="team-section-content" className="admin-section-body" aria-busy={loadingSections.team}>
-      <p className="section-description">Gerencie separadamente as permissões de cada conta. Desativar um escopo bloqueia seu uso imediatamente; ativar um escopo ausente do token exige reconexão no ChatGPT.</p>
-      <form onSubmit={submit} className="user-form"><div className="input-wrap"><span>+</span><input aria-label="E-mail do suporte" type="email" placeholder="analista@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div><button type="submit" disabled={addingUser}>{addingUser && <LoadingSpinner label="Liberando acesso" compact />}{addingUser ? "Liberando…" : "Liberar acesso"}</button></form>
-      <div className="user-list"><div className="table-heading"><div><strong>Contas autorizadas</strong><span>{users.length} {users.length === 1 ? "pessoa" : "pessoas"}</span></div><span className="table-label">PAPEL / ESCOPOS / AÇÃO</span></div><div className="user-table">{loadingSections.team && users.length === 0 ? <div className="loading-message team-loading-message"><span className="team-loading-icon"><LoadingSpinner label="Carregando contas autorizadas" /></span><span>Carregando contas…</span></div> : sectionErrors.team ? <div className="empty-state" role="alert">{sectionErrors.team} <button type="button" onClick={() => void loadUsers()}>Tentar novamente</button></div> : users.map((item) => <div className="user-row" key={item.email}><span className="table-avatar">{item.email.slice(0, 1).toUpperCase()}</span><div className="user-info"><strong>{item.email}</strong><span>{item.activeTokenCount} token(s) ativo(s) · expira {dateTime(item.latestTokenExpiry)}</span><div className="user-scope-controls" aria-label={`Permissões de ${item.email}`}><strong>Permissões</strong>{editableScopes.map((scope) => { const enabled = item.enabledScopes.includes(scope); const busyKey = `scope:${item.email}:${scope}`; const saving = busy === busyKey; const description = scopeDescriptions[scope]; return <label className={`scope-toggle${saving ? " is-saving" : ""}`} key={scope} title={description} data-tooltip={description}><input type="checkbox" checked={enabled} disabled={Boolean(busy)} aria-label={`${enabled ? "Desativar" : "Ativar"} ${scope} para ${item.email}`} onChange={(event) => void setScope(item, scope, event.target.checked)} /><span className="scope-name">{scope}</span>{saving ? <LoadingSpinner label={`Salvando ${scope}`} compact /> : null}</label>; })}</div></div><span className={`role-badge ${item.role === "master" ? "role-master" : "role-support"}`}>{item.role === "master" ? "MASTER" : "ANALISTA"}</span><div className="user-actions"><button className="logout-button" type="button" onClick={() => void logout(item)} disabled={Boolean(busy)} aria-label={busy === `logout:${item.email}` ? `Deslogando ${item.email}` : `Deslogar ${item.email}`}>{busy === `logout:${item.email}` && <LoadingSpinner label={`Deslogando ${item.email}`} compact />}Deslogar</button><button className="remove-button" type="button" onClick={() => void remove(item)} disabled={Boolean(busy)} aria-label={busy === `remove:${item.email}` ? `Removendo ${item.email}` : `Remover ${item.email}`}>{busy === `remove:${item.email}` && <LoadingSpinner label={`Removendo ${item.email}`} compact />}Remover</button></div></div>)}{!loadingSections.team && !sectionErrors.team && users.length === 0 ? <div className="empty-state">Nenhuma pessoa autorizada.</div> : null}</div></div>
-      </div> : <div id="team-section-content" hidden />}
-    </section>
-    <section className={`admin-section admin-section-collapsible${openSections.supabase ? " is-open" : ""}`} aria-labelledby="connection-title">
-      <div className="section-title"><div><span className="panel-heading">CONEXÃO E CONHECIMENTO</span><h2 id="connection-title">Supabase</h2></div><div className="admin-section-actions">{openSections.supabase ? <button className="refresh-button" type="button" onClick={() => void loadOverview()} disabled={loadingSections.supabase}>{loadingSections.supabase && <LoadingSpinner label="Atualizando painel" compact />}{loadingSections.supabase ? "Atualizando…" : "Atualizar painel"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.supabase} aria-controls="supabase-section-content" aria-label={`${openSections.supabase ? "Recolher" : "Expandir"} ${sectionTitles.supabase}`} onClick={() => toggleSection("supabase")}><span aria-hidden="true">{openSections.supabase ? "−" : "+"}</span></button></div></div>
-      {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
-      {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexão e indicadores" />Consultando Supabase…</p> : overview ? <><div className="connection-card">
-        <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
-        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando Data API do schema Beta"}</span></div>
-        <span className="connection-latency">{overview?.connection.latencyMs === null || !overview ? "—" : `${overview.connection.latencyMs} ms`}</span>
-      </div>
-      {overview ? <div className="diagnostic-row"><span>Diagnóstico dos indicadores</span><strong className={overview.knowledge.status === "available" ? "diagnostic-ok" : "diagnostic-attention"}>{knowledgeDiagnostics[overview.knowledge.diagnostic]}</strong></div> : null}
-      {knowledge ? <>
-        <div className="metric-grid"><div className="metric-card"><span>FONTES ATIVAS</span><strong>{knowledge.sources.filter((source) => source.active).length}</strong></div><div className="metric-card"><span>REGISTROS INDEXADOS</span><strong>{knowledge.recordCount.toLocaleString("pt-BR")}</strong></div><div className="metric-card"><span>TRECHOS INDEXADOS</span><strong>{knowledge.chunkCount.toLocaleString("pt-BR")}</strong></div></div>
-        <div className="admin-data-grid">
-          <section className="data-card"><h3>Fontes cadastradas</h3>{knowledge.sources.length ? knowledge.sources.map((source) => <div className="source-row" key={source.id ?? source.code}><div><strong>{source.name ?? source.code ?? "Fonte"}</strong><span>{source.active ? "Ativa" : "Inativa"}</span></div><span>{source.recordCount} registros · {source.chunkCount} trechos</span></div>) : <p className="quiet-message">Nenhuma fonte cadastrada.</p>}</section>
-          <section className="data-card recent-imports-card"><h3>Importações recentes</h3>{recentImports.length ? <>
-            {visibleRecentImports.map((item, index) => <div className="source-row import-row" key={`${item.ticketId}-${item.createdAt}-${recentImportsPage}-${index}`}><div><strong>{item.title ?? `Chamado ${item.ticketId ?? ""}`}</strong><span>Movidesk {item.ticketId ? `· ${item.ticketId}` : ""} · {item.chunkCount} trechos · por {item.actorEmail ?? "analista"}</span></div><span>{dateTime(item.createdAt)}</span></div>)}
-            {recentImportsPageCount > 1 ? <nav className="recent-import-pagination" aria-label="Paginação das importações recentes"><span>Mostrando {recentImportsPage * RECENT_IMPORTS_PAGE_SIZE + 1}–{Math.min((recentImportsPage + 1) * RECENT_IMPORTS_PAGE_SIZE, recentImports.length)} de {recentImports.length} · página {recentImportsPage + 1} de {recentImportsPageCount}</span><div><button type="button" aria-label="Página anterior de importações" onClick={() => setRecentImportsPage((page) => Math.max(0, page - 1))} disabled={recentImportsPage === 0}>Anterior</button><button type="button" aria-label="Próxima página de importações" onClick={() => setRecentImportsPage((page) => Math.min(recentImportsPageCount - 1, page + 1))} disabled={recentImportsPage >= recentImportsPageCount - 1}>Próxima</button></div></nav> : <p className="recent-import-count">Últimas {recentImports.length} importações · máximo de 30</p>}
-          </> : <p className="quiet-message">Nenhuma importação registrada.</p>}</section>
-        </div>
-      </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda não estão disponíveis. Consulte o diagnóstico acima para identificar o próximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimento…</>}</p>}
-      </> : null}
-      </div> : <div id="supabase-section-content" hidden />}
-    </section>
-
-    <section className={`admin-section admin-section-collapsible${openSections.telemetry ? " is-open" : ""}`} aria-labelledby="telemetry-title">
-      <div className="section-title"><div><span className="panel-heading">ATIVIDADE DO MCP</span><h2 id="telemetry-title">Uso e erros</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.telemetry} aria-controls="telemetry-section-content" aria-label={`${openSections.telemetry ? "Recolher" : "Expandir"} ${sectionTitles.telemetry}`} onClick={() => toggleSection("telemetry")}><span aria-hidden="true">{openSections.telemetry ? "−" : "+"}</span></button></div>
-      {openSections.telemetry ? <div id="telemetry-section-content" className="admin-section-body" aria-busy={loadingSections.telemetry}>
-      <p className="section-description">Métricas das chamadas processadas pelo MCP neste Site.</p>
-      {loadingSections.telemetry && !toolMetrics ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando métricas do MCP" />Carregando métricas do MCP…</p> : toolMetricsResponse?.status === "unavailable" ? <p className="quiet-message" role="alert">{sectionErrors.telemetry ?? "As métricas do MCP estão indisponíveis no momento."} <button type="button" onClick={() => void loadToolMetrics()}>Tentar novamente</button></p> : !toolMetrics ? <p className="quiet-message">As métricas ainda não foram carregadas.</p> : <div className="admin-data-grid telemetry-grid">
+      if (!response.ok) { notify(data.error ?? "Não foi possível…4021 tokens truncated…? "As métricas do MCP estão indisponíveis no momento."} <button type="button" onClick={() => void loadToolMetrics()}>Tentar novamente</button></p> : !toolMetrics ? <p className="quiet-message">As métricas ainda não foram carregadas.</p> : <div className="admin-data-grid telemetry-grid">
         <div className="period-comparison-grid" aria-label="Comparação dos últimos 30 dias com os 30 dias anteriores">
           <div className="period-metric"><span>CHAMADAS · 30 DIAS</span><strong>{toolMetrics.periodComparison.current.calls.toLocaleString("pt-BR")}</strong><small className="comparison-neutral">{comparisonLabel(toolMetrics.periodComparison.current.calls, toolMetrics.periodComparison.previous.calls)}</small><small>{toolMetrics.periodComparison.previous.calls.toLocaleString("pt-BR")} no período anterior</small></div>
           <div className="period-metric"><span>ERROS · 30 DIAS</span><strong>{toolMetrics.periodComparison.current.errors.toLocaleString("pt-BR")}</strong><small className={`comparison-${comparisonTone(toolMetrics.periodComparison.current.errors, toolMetrics.periodComparison.previous.errors, true)}`}>{comparisonLabel(toolMetrics.periodComparison.current.errors, toolMetrics.periodComparison.previous.errors)}</small><small>{toolMetrics.periodComparison.previous.errors.toLocaleString("pt-BR")} no período anterior</small></div>
@@ -455,3 +346,4 @@ export default function UserAdminPanel() {
 
   </div>;
 }
+

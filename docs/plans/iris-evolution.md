@@ -251,6 +251,8 @@ Para a operação selecionada, especificar sequência aplicável: autenticar sol
 
 Avaliar validade temporal, uso único, replay, invalidação se payload mudar, concorrência e atomicidade. Não confiar em `approved: true` ou parâmetros equivalentes enviados pelo modelo como prova de autorização. Se atomicidade não existir, reduzir e documentar o risco.
 
+**Inventário confirmado do Worker MCP Movidesk:** as operações persistentes encontradas neste componente são `knowledge_import_movidesk_ticket`, que lê o ticket solicitado e grava uma representação sanitizada na base Supabase, e `beta_record_feedback`, que grava feedback/autodiagnóstico sanitizado na mesma infraestrutura. Ambas têm scopes OAuth próprios e não editam o chamado no Movidesk. As ferramentas Movidesk restantes são de leitura. As operações de checklist/QA do ClickUp pertencem ao conector/plataforma fora deste Worker; a política de acesso desses caminhos deve ser avaliada na respectiva superfície e não pode ser alegada como imposta pelo Worker. Escrita direta no Movidesk permanece vedada pelo contrato normativo atual. Para feedback, cobrir com regressões o scope, identidade OAuth, origem/confirmação do sinal, minimização/sanitização, idempotência e falha de persistência antes de considerar o caminho auditado.
+
 **Aceite:** desenho reutiliza identidade, escopos, políticas e serviços existentes e não amplia permissões.
 
 #### 4.2 Implementar operação por operação

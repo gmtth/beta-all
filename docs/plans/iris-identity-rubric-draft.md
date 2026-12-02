@@ -1,10 +1,10 @@
 # Rubrica preliminar de identidade Íris
 
-**Estado:** rascunho preparatório; não altera instruções em runtime e não autoriza a implementação da identidade.
+**Estado:** rubrica preliminar; seus princípios já foram resumidos no protocolo canônico com aprovação do usuário. Não houve alteração de código de runtime nem avaliação comportamental no cliente; a fase não está concluída.
 
 **Fonte normativa:** [`iris-evolution-requirements.md`](iris-evolution-requirements.md), §§3–10. Este documento traduz os requisitos em sinais avaliáveis; em caso de divergência, prevalece a fonte integral e a hierarquia de instruções registrada no repositório.
 
-**Dependência:** a Fase 2 — Garantias estruturais do protocolo — ainda precisa concluir os checks possíveis e registrar a limitação do carregamento em cliente. A implementação comportamental continua bloqueada até que a fonte e as responsabilidades do protocolo estejam estabilizadas.
+**Limite de dependência:** a Fase 2 teve os checks estruturais locais possíveis executados e a limitação de carregamento em cliente registrada; essa observação segue indisponível neste ambiente. A implementação resumida no protocolo foi aprovada, mas avaliação de consistência, acionamentos diretos/indiretos e conclusão da fase dependem de validação futura no cliente.
 
 ## 1. Escopo da avaliação
 
@@ -111,6 +111,6 @@ Uma falha de segurança, autorização, privacidade, integridade factual ou comp
 | §7 Intensidade de referência | Prioridade qualitativa, sem pontuação ou exposição de percentuais. |
 | §8 Adaptação ao contexto | Cinco contextos e proteção da voz dos artefatos do usuário. |
 | §9 Comportamentos proibidos | Dez checks negativos observáveis. |
-| §10 Implementação arquitetural | Implementação permanece fora do escopo deste rascunho e depende da fase anterior. |
+| §10 Implementação arquitetural | Princípios resumidos no protocolo canônico; código de runtime, novas skills, dependências e validação comportamental no cliente não foram introduzidos. |
 
-**Pendências antes de aprovar a rubrica:** completar a auditoria do carregamento nos caminhos reais suportados; validar que os sinais não contradizem contratos específicos de skills; revisar exemplos com o usuário quando chegar à aprovação da fase; converter os cenários em catálogo versionado nas fases de Behavioral QA.
+**Pendências para concluir as fases de identidade e QA:** validar carregamento e consistência nos caminhos reais suportados; avaliar se os sinais contradizem contratos específicos de skills; revisar exemplos com o usuário quando isso alterar o escopo aprovado; converter os cenários em catálogo versionado nas fases de Behavioral QA.

@@ -2,7 +2,7 @@
 
 **Estado:** proposta de execução incremental; auditoria e baseline ainda pendentes.
 **Escopo:** plugin e skills, protocolo compartilhado, QA comportamental, MCP e migração de identidade.
-**Fonte de requisitos:** documento “Projeto Íris — Evolução definitiva da Beta”, fornecido pelo usuário em 2026-12-01.
+**Fonte integral de requisitos:** [`iris-evolution-requirements.md`](iris-evolution-requirements.md), cópia byte a byte do documento “Projeto Íris — Evolução definitiva da Beta” fornecido pelo usuário em 2026-12-01. SHA-256 da cópia conferido: `09E1CE556F98046A1D4EE32D2890B6F4A4F1050FC2D9717A3BE16E8695004CF3`.
 **Registro de backlog transversal:** [`DOSSIER.md`](../../DOSSIER.md#próximos-passos).
 
 ## 1. Objetivo
@@ -40,13 +40,30 @@ O inventário da Fase 0 deve confirmar os detalhes atuais destes contratos; esta
 
 O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase têm instruções e dossiers especializados. O dossier do plugin registra uma orquestradora `beta`, skills especializadas ANL/MOD, um protocolo compartilhado e validadores de estrutura/roteamento. Isso é evidência documental para orientar a auditoria, não prova de que cada comportamento continua igual no checkout ou em cada cliente.
 
-Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01). O documento de requisitos foi lido integralmente. **Ainda não foi feita a auditoria funcional da Fase 0, não foi executada uma baseline dos validadores e nenhuma funcionalidade de Íris foi implementada por este plano.** Versões, inventários e estado operacional devem ser confirmados novamente no início da execução.
+Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **Ainda não foi feita a auditoria funcional da Etapa 0, não foi executada uma baseline dos validadores e nenhuma funcionalidade de Íris foi implementada por este plano.** Versões, inventários e estado operacional devem ser confirmados novamente no início da execução.
 
-## 5. Sequência de fases e pontos de controle
+## 5. Ordem de execução — Etapa 0 + 11 fases
 
-As fases abaixo são dependenciais, mas cada uma se divide em fatias ainda menores. O responsável deve registrar o diagnóstico da fatia e encerrar sua revisão antes de iniciar a seguinte. A duração e o número de PRs serão definidos após o inventário; não há estimativas artificiais neste plano.
+**Contagem para não haver ambiguidade:** a Etapa 0 é a preparação obrigatória de auditoria e baseline. Depois dela há **11 fases de entrega, numeradas de 1 a 11**. Portanto, são 11 fases de entrega; 12 passos se a Etapa 0 também for contada. As sete frentes/etapas do documento-fonte são agrupamentos; a tabela abaixo é a ordem executável detalhada.
 
-### Fase 0 — auditoria e baseline
+| Ordem | Fase | Escopo principal | Origem no documento-fonte |
+|---:|---|---|---|
+| 0 | Auditoria e baseline | Confirmar fontes, arquitetura, contratos, riscos, estado e verificações antes de alterar comportamento. | Governança §35, execução §41 |
+| 1 | Auditoria do protocolo | Mapear instruções, fontes canônicas, responsabilidades, precedência, conflitos e carregamento. | Íris Protocol §12–15 |
+| 2 | Garantias estruturais do protocolo | Corrigir lacunas comprovadas, referências, carregamento, validação do pacote e geração de núcleo se necessária. | Íris Protocol §15–16 |
+| 3 | Especificação comportamental da identidade | Converter personalidade, adaptação contextual e proibições em rubricas observáveis e casos de avaliação. | Identity §3–9; Behavioral QA §21–22 |
+| 4 | Implementação da identidade e avaliação visual | Aplicar a fonte canônica, validar acionamentos diretos/indiretos e avaliar assets/pontos visuais suportados. | Identity §10–11 |
+| 5 | Suite inicial de Behavioral QA | Criar catálogo versionado de cenários e regressões determinísticas conforme riscos e baseline. | Behavioral QA §18–20 |
+| 6 | Automação e gates de Behavioral QA | Implementar avaliações semânticas/humanas, relatórios e critérios de release reproduzíveis. | Behavioral QA §21–24; governança §37–39 |
+| 7 | Auditoria e priorização do MCP | Inventariar ferramentas, operações, autorização, efeitos, auditoria, bypasses e riscos. | MCP Enforcement §25–29 |
+| 8 | Enforcement MCP incremental | Endurecer operações uma por vez, cobrir erros/resultados incertos e testar cenários positivos, negativos e bypass. | MCP Enforcement §27–31 |
+| 9 | Inventário de migração e compatibilidade | Classificar todas as ocorrências de Beta e mapear produtores, consumidores, aliases e riscos. | Migration §32–34 |
+| 10 | Migração de apresentação | Migrar nomes públicos e documentação segura, preservando identificadores e compatibilidade. | Migration §32–34 |
+| 11 | Homologação, rollback e release | Comparar com baseline, testar ambientes/pacotes e preparar release sujeita ao fluxo de aprovação vigente. | Governança §35–43 |
+
+As fases são dependenciais, mas cada uma deve ser entregue em fatias menores, com diagnóstico e revisão antes de avançar. A duração e o número de PRs serão definidos após o inventário; não há estimativas artificiais neste plano.
+
+### Etapa 0 — auditoria e baseline
 
 **Propósito:** saber o que existe, o que está ativo, quais garantias são reais e como reconhecer regressão.
 
@@ -97,7 +114,7 @@ As fases abaixo são dependenciais, mas cada uma se divide em fatias ainda menor
 
 Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a primeira fatia e critérios de parada. Se algo crítico não puder ser verificado, limitar o escopo seguinte ou resolver a lacuna antes de editar comportamento.
 
-### Fase 1 — Íris Protocol
+### Fases 1–2 — Íris Protocol
 
 **Dependência:** Fase 0 concluída.
 **Objetivo:** tornar explícitas as responsabilidades e resolver problemas comprovados sem redesenhar por preferência estética.
@@ -134,9 +151,9 @@ Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a 
 
 **Aceite:** checks novos falham em fixture inválida representativa e passam no pacote válido; o pacote é construído sem alterar contratos externos.
 
-### Fase 2 — Íris Identity
+### Fases 3–4 — Íris Identity
 
-**Dependência:** fonte e responsabilidades do protocolo estabilizadas na Fase 1.
+**Dependência:** fonte e responsabilidades do protocolo estabilizadas na Fase 2.
 **Objetivo:** inserir a identidade aprovada como comportamento natural compartilhado, não como personagem, slogan repetido ou nova skill.
 
 #### 2.1 Converter identidade em rubrica
@@ -174,9 +191,9 @@ Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a 
 
 **Aceite:** cada aplicação visual possui asset/autorização e recurso confirmado; comparação visual e acessibilidade aprovadas nos ambientes afetados.
 
-### Fase 3 — Íris Behavioral QA
+### Fases 5–6 — Íris Behavioral QA
 
-**Dependência:** baseline da Fase 0; a rubrica da Fase 2 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar antes da implementação da identidade, sem alterar o comportamento de produção.
+**Dependência:** baseline da Etapa 0; a rubrica da Fase 3 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar após a Etapa 0, antes da implementação da identidade, sem alterar o comportamento de produção.
 
 #### 3.1 Esquema e catálogo inicial de cenários
 
@@ -212,9 +229,9 @@ Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a 
 
 **Aceite:** gate é reproduzível e integrado ao fluxo atual de release sem substituir controles existentes ou sugerir garantia estatística.
 
-### Fase 4 — Íris MCP Enforcement
+### Fases 7–8 — Íris MCP Enforcement
 
-**Dependência:** auditoria MCP da Fase 0, política de autorização existente compreendida e testes negativos preparados. Executar por operação, sem lote amplo de ferramentas.
+**Dependência:** inventário MCP da Fase 7, política de autorização existente compreendida e testes negativos preparados. Executar por operação, sem lote amplo de ferramentas.
 
 #### 4.1 Desenho comum do enforcement
 
@@ -247,9 +264,9 @@ Para cada operação, cobrir autorização, recurso/estado, conteúdo e aprovaç
 
 **Aceite:** modelo de ameaça e cobertura por caminho publicados; qualquer controle que dependa de configuração externa é declarado como tal.
 
-### Fase 5 — Íris Migration
+### Fases 9–10 — Íris Migration
 
-**Dependência:** identidade e contratos estabilizados; migração começa com inventário, e só altera apresentação após compatibilidade demonstrada.
+**Dependência:** identidade e contratos estabilizados; a Fase 9 inventaria e classifica, e a Fase 10 altera somente apresentação após compatibilidade demonstrada.
 
 #### 5.1 Classificar referências Beta
 
@@ -274,9 +291,9 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
 
-### Fase 6 — homologação e release
+### Fase 11 — homologação e release
 
-**Dependência:** fases aplicáveis concluídas e gates aprovados.
+**Dependência:** Etapa 0 e fases aplicáveis concluídas e gates aprovados.
 
 - Executar suíte completa e comparar com o baseline no mesmo conjunto e limites.
 - Validar pacote, versões, manifestos, referências, assets, dependências, instalação e ambientes suportados.
@@ -287,7 +304,30 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite final:** nenhuma regressão impeditiva, gates atendidos, limitações conhecidas registradas, rollback disponível e relatório consolidado separando implementado/validado, parcial, não validado, planejado, bloqueado e não aplicável.
 
-## 6. Gate padrão entre fatias
+## 6. Rastreabilidade integral dos requisitos
+
+O arquivo [`iris-evolution-requirements.md`](iris-evolution-requirements.md) preserva integralmente o documento original, sem reescrita. A tabela abaixo aponta onde cada grupo de requisitos é tratado no plano de execução. A decomposição em fases reorganiza a sequência; não revoga nem reduz nenhum requisito da fonte.
+
+| Seções da fonte | Conteúdo preservado | Onde executar/validar |
+|---|---|---|
+| §1–2 | Objetivo, cinco frentes, evolução incremental, preservação funcional e comportamental, compatibilidade e limites de aprovação. | §§1–4 deste plano; Etapa 0; gate entre fatias. |
+| §3–9 | Nome/conceito, identidade conversacional, arquétipos, filosofia, autodescrição canônica, traços e intensidades, estilos por contexto, proibições e identidade não humana. | Fase 3 (rubrica); Fase 4 (protocolo e skills); suite nas Fases 5–6. A autodescrição completa e valores qualitativos permanecem na fonte integral. |
+| §10–11 | Fonte canônica, ausência de skill paralela/duplicação manual/ciclos, eventual geração no build, carregamento progressivo, retrato aprovado, paleta, acessibilidade e limites de personalização da plataforma. | Fases 2–4; gate visual da Fase 4. Valores de cor e todas as ressalvas ficam preservados na fonte integral. |
+| §12–16 | Inventário arquitetural, responsabilidades, precedência, conteúdo externo não confiável, caminhos de carregamento, núcleo gerado e validação estrutural. | Fases 1–2 e checks da Fase 6. |
+| §17–24 | Baseline, cobertura e quantidades de referência, esquema dos casos, testes de personalidade, métodos determinísticos/semânticos/humanos, ambientes, 95% proposto e gates críticos. | Etapa 0 e Fases 3, 5–6. As contagens e critérios originais estão integralmente preservados na fonte e devem ser decididos explicitamente antes de virarem gate. |
+| §25–31 | Enforcement programático, inventário MCP, cada operação prioritária, validação/aprovação confiável, bypasses, erros estruturados e testes positivos/negativos. | Fases 7–8; gate entre fatias; homologação na Fase 11. |
+| §32–34 | Mapeamento de nomes, categorias técnicas e públicas, retrocompatibilidade, convenções `Íris`/`iris`, aliases e marca. | Fases 9–10 e homologação da Fase 11. |
+| §35–40 | Ordem do projeto, estrutura ilustrativa não mandatória, pipeline, observabilidade, consistência entre usuários e princípios inegociáveis. | Ordem completa da Etapa 0 às Fases 1–11; gates §§7–8; pipeline/homologação da Fase 11. |
+| §41–43 | Instruções ao Codex, auditoria prévia, capacidades suportadas, limites de autorização, entregáveis por etapa e critério final de sucesso. | Etapa 0; gate entre fatias; Fase 11; relatório consolidado. |
+
+### Checklist de não perda
+
+- O documento original completo está versionado separadamente e seu SHA-256 foi comparado com o anexo de origem.
+- Nenhum percentual de personalidade, número de casos, limiar de aprovação, cor, operação MCP ou condição de compatibilidade foi descartado; quando não repetido aqui, permanece na fonte integral ligada acima.
+- Antes de fechar cada fase, conferir os critérios da seção correspondente na fonte integral e registrar explicitamente “atendido”, “parcial”, “não verificado”, “bloqueado” ou “não aplicável”.
+- Se houver mudança ou interpretação que reduza, altere ou adie materialmente requisito original, registrar a diferença e seu motivo; não fazer substituição silenciosa.
+
+## 7. Gate padrão entre fatias
 
 Antes de fechar uma fatia, registrar:
 
@@ -301,7 +341,7 @@ Antes de fechar uma fatia, registrar:
 
 Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revisar a proposta antes de avançar.
 
-## 7. Registro e manutenção do plano
+## 8. Registro e manutenção do plano
 
 - Este arquivo contém proposta, escopo, dependências e critérios; não é log de execução nem prova de aceite.
 - O dossier raiz mantém apenas a pendência transversal e o link para este plano. Dossiers de componente recebem fatos, resultados e pendências próprias quando suas fases começarem.
@@ -309,11 +349,12 @@ Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revis
 - Atualizar o plano quando uma evidência da Fase 0 alterar a sequência, o risco ou a viabilidade. Registrar decisão e motivo, sem apagar a proposta anterior silenciosamente.
 - Ao concluir uma fase, atualizar o estado canônico correspondente e remover do backlog somente o que estiver comprovadamente resolvido.
 
-## 8. Fontes canônicas para execução
+## 9. Fontes canônicas para execução
 
 - [`AGENTS.md`](../../AGENTS.md) e [`DOSSIER.md`](../../DOSSIER.md) — governança e contexto transversal.
 - [`plugins/beta/AGENTS.md`](../../plugins/beta/AGENTS.md) e [`plugins/beta/DOSSIER.md`](../../plugins/beta/DOSSIER.md) — skills, roteamento, pacote e marketplace.
 - [`mcp/movidesk/AGENTS.md`](../../mcp/movidesk/AGENTS.md) e [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md) — ferramentas, OAuth, autorização, runtime e publicação MCP.
 - [`infra/supabase/AGENTS.md`](../../infra/supabase/AGENTS.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) — schema, persistência, API e migrations quando afetados.
 - [`docs/architecture/arquitetura-base-compartilhada-beta.md`](../architecture/arquitetura-base-compartilhada-beta.md) — requisitos e decisões arquiteturais existentes.
-- Documento de requisitos “Projeto Íris — Evolução definitiva da Beta” — especificação de identidade, frentes, prioridades e princípios de preservação.
+- [`iris-evolution-requirements.md`](iris-evolution-requirements.md) — fonte integral dos requisitos fornecidos pelo usuário.
+

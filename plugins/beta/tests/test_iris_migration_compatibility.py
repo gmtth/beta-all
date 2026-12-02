@@ -51,7 +51,9 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
         for section in range(1, 44):
             self.assertRegex(report, rf"(?m)^\| {section} \|.*\| `{allowed}` \|")
         self.assertIn("**Veredito:** `partial`", report)
-        self.assertIn("PR #75 permanece rascunho", report)
+        self.assertIn("snapshot do head `29d8c8784f8eaf7cb383809853adfef16e24cd83`", report)
+        self.assertIn("A PR #75 estava em rascunho naquele head", report)
+        self.assertIn("estado operacional atual", report)
 
 
 if __name__ == "__main__":

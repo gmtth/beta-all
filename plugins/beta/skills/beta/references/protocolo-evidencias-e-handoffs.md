@@ -314,4 +314,3 @@ Os cartões resumem somente resultados, evidências, validações, feedback, ski
 ## Carregamento progressivo
 
 A `beta` deve carregar este protocolo antes do roteamento. Uma subskill chamada diretamente deve carregá-lo antes de responder. Quando a `beta` já o tiver carregado, a subskill deve aplicar o contrato sem reler desnecessariamente o arquivo e complementar apenas com suas regras específicas.
-

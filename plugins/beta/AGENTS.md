@@ -26,7 +26,7 @@ As antigas orquestradoras `beta-anl-router` e `beta-mod` não fazem parte da pas
 
 ## Responsabilidades e fronteiras das skills
 
-- A matriz de responsabilidades e limites das 19 skills especializadas está em [`DOSSIER.md`](./DOSSIER.md#contratos-de-responsabilidade-das-skills). Consulte-a junto ao `SKILL.md` da skill afetada antes de propor mudanças.
+- A matriz de responsabilidades e limites das 20 skills especializadas está em [`DOSSIER.md`](./DOSSIER.md#contratos-de-responsabilidade-das-skills). Consulte-a junto ao `SKILL.md` da skill afetada antes de propor mudanças.
 - `beta` é a única responsável por selecionar o modo primário, rotear, coordenar handoffs, consolidar a resposta e aplicar o protocolo transversal. Uma especialidade não deve assumir autoridade ou comportamento de outra skill.
 - O `SKILL.md` de cada módulo é a fonte normativa de seu procedimento e limites detalhados. O mapa do dossier resume o contrato para navegação e prevenção de regressões; não substitui essas instruções.
 - **Gate obrigatório antes de alterar qualquer skill:** antes de editar `SKILL.md`, `agents/openai.yaml`, assets da skill ou comportamento de roteamento diretamente ligado a ela, apresente ao usuário um plano concreto que identifique as skills/arquivos/seções/metadados afetados, o comportamento pretendido, o impacto positivo esperado, os impactos negativos possíveis e os riscos de regressão, dependências e validações/versionamento necessários. Aguarde aprovação explícita desse plano antes de editar. Sem aprovação, limite-se a diagnóstico e proposta; não faça a alteração.
@@ -128,7 +128,7 @@ Também confira:
 - `brand_color`, `icon_small` e `icon_large` preenchidos, com assets existentes e corretos;
 - links relativos para referências válidos;
 - ausência de caminhos absolutos, tokens e referências a diretórios externos;
-- cobertura das 19 subskills especializadas na matriz de roteamento.
+- cobertura das 20 subskills especializadas na matriz de roteamento.
 
 ## Preservação de fontes
 

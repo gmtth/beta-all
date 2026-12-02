@@ -385,7 +385,8 @@ Antes de fechar uma fatia, registrar:
 4. Testes/verificações executados com comando, revisão e resultado observado.
 5. Comparação com baseline e evidência de preservação.
 6. Limitações de plataforma e resultados inconclusivos.
-7. Risco residual, rollback e dependências para a próxima fatia.
+7. Autotestes criados/ajustados, critérios cobertos, comandos e resultados, além das lacunas não automatizáveis e suas justificativas.
+8. Risco residual, rollback e dependências para a próxima fatia.
 
 Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revisar a proposta antes de avançar.
 

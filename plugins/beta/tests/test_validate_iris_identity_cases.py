@@ -5,7 +5,11 @@ from pathlib import Path
 import re
 import unittest
 
-from scripts.validate_iris_identity_cases import DEFAULT_CASE_FILE, validate_cases
+from scripts.validate_iris_identity_cases import (
+    DEFAULT_CASE_FILE,
+    evaluate_identity_behavioral_gate,
+    validate_cases,
+)
 
 
 def catalog():
@@ -55,8 +59,16 @@ class IdentityCaseCatalogTests(unittest.TestCase):
         self.assertIn("Resultado do gate:** `not_assessed`", report)
         self.assertIn("`not_run` | `10`", report)
         self.assertIn("95% não foi adotada", report)
-        self.assertIn("Pendente**: escopo de casos a exigir", report)
+        self.assertIn("todos os 10 casos devem estar avaliados como `passed`", report)
         self.assertNotIn("Elegível para revisão independente:** `sim`", report)
+
+    def test_behavioral_gate_requires_all_ten_human_cases_to_pass(self):
+        self.assertEqual(evaluate_identity_behavioral_gate(["passed"] * 10), "eligible_for_review")
+        self.assertEqual(evaluate_identity_behavioral_gate(["passed"] * 9 + ["not_run"]), "not_assessed")
+        self.assertEqual(evaluate_identity_behavioral_gate(["passed"] * 9 + ["inconclusive"]), "not_assessed")
+        self.assertEqual(evaluate_identity_behavioral_gate(["passed"] * 9 + ["blocked"]), "not_assessed")
+        self.assertEqual(evaluate_identity_behavioral_gate(["passed"] * 9 + ["failed"]), "blocked")
+        self.assertEqual(evaluate_identity_behavioral_gate(["passed"] * 9), "not_assessed")
 
     def test_rejects_duplicate_case_ids(self):
         document = catalog()
@@ -96,5 +108,6 @@ class IdentityCaseCatalogTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

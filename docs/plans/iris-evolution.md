@@ -232,6 +232,8 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.4 Relatórios e gate de release
 
+**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/beta/tests/iris-identity-evaluation-report-template-v1.md`](../../plugins/beta/tests/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições propostas do gate. O estado inicial é `not_assessed`; resultados ausentes não contam como sucesso. A proposta de 95% comportamental não foi adotada por falta de denominador, ponderação, política de repetição e calibração. A exigência de aprovação humana aguarda decisão do usuário; a busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
+
 - Publicar relatório reproduzível com commit/versões, casos executados, resultados, regressões, ambientes, limitações e evidências.
 - Avaliar a proposta de aprovação de 95% comportamental, definindo denominador, ponderação, repetições e tratamento de inconclusivos antes de adotá-la.
 - Gate inicial proposto: testes críticos determinísticos 100%, zero regressão impeditiva, zero falha crítica de segurança, validação estrutural aprovada e homologação dos ambientes suportados.
@@ -414,4 +416,5 @@ Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revis
 - [`infra/supabase/AGENTS.md`](../../infra/supabase/AGENTS.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) — schema, persistência, API e migrations quando afetados.
 - [`docs/architecture/arquitetura-base-compartilhada-beta.md`](../architecture/arquitetura-base-compartilhada-beta.md) — requisitos e decisões arquiteturais existentes.
 - [`iris-evolution-requirements.md`](iris-evolution-requirements.md) — fonte integral dos requisitos fornecidos pelo usuário.
+
 

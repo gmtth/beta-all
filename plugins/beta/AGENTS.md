@@ -26,7 +26,7 @@ As antigas orquestradoras `beta-anl-router` e `beta-mod` não fazem parte da pas
 
 ## Responsabilidades e fronteiras das skills
 
-- A matriz de responsabilidades e limites das 19 skills especializadas está em [`DOSSIER.md`](./DOSSIER.md#contratos-de-responsabilidade-das-skills). Consulte-a junto ao `SKILL.md` da skill afetada antes de propor mudanças.
+- A matriz de responsabilidades e limites das 20 skills especializadas está em [`DOSSIER.md`](./DOSSIER.md#contratos-de-responsabilidade-das-skills). Consulte-a junto ao `SKILL.md` da skill afetada antes de propor mudanças.
 - `beta` é a única responsável por selecionar o modo primário, rotear, coordenar handoffs, consolidar a resposta e aplicar o protocolo transversal. Uma especialidade não deve assumir autoridade ou comportamento de outra skill.
 - O `SKILL.md` de cada módulo é a fonte normativa de seu procedimento e limites detalhados. O mapa do dossier resume o contrato para navegação e prevenção de regressões; não substitui essas instruções.
 - **Gate obrigatório antes de alterar qualquer skill:** antes de editar `SKILL.md`, `agents/openai.yaml`, assets da skill ou comportamento de roteamento diretamente ligado a ela, apresente ao usuário um plano concreto que identifique as skills/arquivos/seções/metadados afetados, o comportamento pretendido, o impacto positivo esperado, os impactos negativos possíveis e os riscos de regressão, dependências e validações/versionamento necessários. Aguarde aprovação explícita desse plano antes de editar. Sem aprovação, limite-se a diagnóstico e proposta; não faça a alteração.
@@ -57,7 +57,7 @@ As antigas orquestradoras `beta-anl-router` e `beta-mod` não fazem parte da pas
 - Identificadores técnicos das skills especializadas seguem `beta-[anl|mod]-identificação`: use `anl` para análise e `mod` para modelagem. Quando a skill for ligada a uma ferramenta, escreva primeiro o nome da ferramenta dentro da identificação, por exemplo `beta-anl-movidesk`, `beta-anl-clickupchecklist`, `beta-anl-clickupgeradorcards`, `beta-mod-figma` e `beta-mod-sites`.
 - Mantenha os identificadores técnicos estáveis entre a pasta da skill e o `name` em `SKILL.md`. Se um identificador técnico mudar, atualize no mesmo conjunto o roteamento e os handoffs da orquestradora, referências textuais, `agents/openai.yaml`, testes/fixtures e documentação. Preserve o nome antigo apenas onde for necessário registrar compatibilidade ou histórico.
 - Em conteúdo interno do pacote, use sempre o identificador técnico (`beta-anl-*`, `beta-mod-*` ou `beta`) ao referenciar uma skill, inclusive em títulos de `SKILL.md`, roteamento, handoffs, exemplos de invocação, documentação e validações. Use `display_name`/nome exibido apenas em metadados de interface ou quando o texto for deliberadamente voltado ao usuário e a identidade visual for relevante. Não use o nome exibido como substituto do identificador em contratos internos.
-- O nome exibido da orquestradora é `Beta`. As demais skills não devem começar com `Beta`, `ANL` ou `MOD`, nem usar travessão no nome exibido. Se forem relacionadas a uma ferramenta, escreva o nome da ferramenta primeiro também no nome exibido, por exemplo `ClickUp Cards` e `ClickUp Checklist`. Prefira nomes curtos e explicativos de duas palavras; use até três quando necessário para clareza.
+- O nome exibido da orquestradora é `Íris`; seu identificador técnico e invocação permanecem `beta` e `$beta`. As demais skills não devem começar com `Íris`, `Beta`, `ANL` ou `MOD`, nem usar travessão no nome exibido. Se forem relacionadas a uma ferramenta, escreva o nome da ferramenta primeiro também no nome exibido, por exemplo `ClickUp Cards` e `ClickUp Checklist`. Prefira nomes curtos e explicativos de duas palavras; use até três quando necessário para clareza.
 - Mudar apenas o nome exibido em `agents/openai.yaml` não altera o identificador técnico nem exige renomear a pasta ou atualizar chamadas. Essa alteração ainda deve ser refletida no dossier e nos artefatos de publicação pertinentes.
 - Uma padronização de nomes existentes deve ser feita como migração coordenada: atualizar identificadores e referências juntos, rodar os validadores de skills e roteamento e revisar o pacote. Não renomear skills como efeito colateral de uma mudança apenas de nomes exibidos.
 
@@ -118,6 +118,7 @@ No diretório `plugins/beta/`, execute:
 ```text
 python scripts/validate_beta_anl_skills.py
 python scripts/validate_beta_routing_cases.py
+python scripts/validate_iris_identity_cases.py
 ```
 
 Também confira:
@@ -128,7 +129,7 @@ Também confira:
 - `brand_color`, `icon_small` e `icon_large` preenchidos, com assets existentes e corretos;
 - links relativos para referências válidos;
 - ausência de caminhos absolutos, tokens e referências a diretórios externos;
-- cobertura das 19 subskills especializadas na matriz de roteamento.
+- cobertura das 20 subskills especializadas na matriz de roteamento.
 
 ## Preservação de fontes
 

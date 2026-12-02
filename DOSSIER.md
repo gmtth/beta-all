@@ -85,6 +85,3 @@ O backlog transversal foi reconciliado com os dossiers especializados em 2026-10
 ## Governança de integração e Produção (2026-11-27)
 
 Decisão vigente do usuário: somente o agente Revisor pode executar merge de PRs do monorepo e publicar o Site MCP em Produção. O Revisor deve revisar antes de cada merge e, antes da publicação, confirmar o SHA integrado e o destino; pedido de push não autoriza nenhuma dessas ações. Implementadores podem preparar/pushar PRs e publicar alterações validadas em Homologação. Regras normativas em [`AGENTS.md`](AGENTS.md) e procedimento/cobertura em [`revisor/AGENTS.md`](revisor/AGENTS.md) e [`revisor/DOSSIER.md`](revisor/DOSSIER.md). Esta atualização altera documentação local; nenhum merge ou deploy foi realizado.
-
-
-

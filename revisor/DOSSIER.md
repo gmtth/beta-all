@@ -392,3 +392,26 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 **Preservação e evidência:** o inventário não remove nem renomeia IDs, endpoints, scopes, schemas, enums, flags, conectores ou dados; classifica esses contratos para preservação. Os dossiers raiz, plugin e MCP foram comparados como atualizações aditivas/estado: não encontrei perda material de histórico, embora a versão corrente do manifesto no dossier do plugin tenha sido corrigida para 1.0.29. O template de relatório mantém gate not_assessed e os casos de identidade seguem not_run. A PR declara 24/24 testes Python do plugin, 3/3 casos estruturais do inventário, validadores aprovados e suíte MCP 152/152; não executei testes nesta revisão. Esses registros são evidência da descrição da PR, não checks de CI. Os testes de aprovação ClickUp verificam presença/ordem textual das instruções e os metadados dos nove cenários; não simulam o conector nem comprovam execução do fluxo em cliente. Nenhum objeto ClickUp, ambiente remoto ou Produção foi consultado/alterado.
 
 **Conclusão:** não identifiquei perda funcional concreta nas skills ou alteração de runtime nesta revisão estática. Isso não prova ausência absoluta de regressão: os novos gates ClickUp são mudanças comportamentais não homologadas em cliente, os casos semânticos de identidade continuam sem execução e não há CI no head. Recomendo manter a PR em rascunho até corrigir os registros de versão e comando MCP, reconciliar a sequência da Fase 9 e executar validação conversacional nos clientes suportados. Não marquei ready, não fiz merge, não executei testes nem publiquei.
+
+## Revisão atual das PRs abertas — 2026-12-02
+
+### PR #75 — plano e migração de identidade Beta → Íris
+
+**Estado remoto:** revisei o head `a8e552e01dd693d8fa50539144599d1fc45bc5be` contra `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`. A PR [#75](https://github.com/gmtth/beta-all/pull/75) permanece aberta, em rascunho e `mergeable: true`; contém 107 commits, 31 arquivos, 4.396 adições e 1.026 remoções. Não há reviews, comentários, threads ou checks/status de CI configurados. O número de commits é histórico da branch; o diff efetivo contém 31 arquivos.
+
+**Comportamento e preservação:** a alteração muda rótulos públicos para Íris e mantém os identificadores técnicos `suite-beta`, `beta`, `$beta`, pastas/IDs de skills, host/scopes OAuth, ferramentas, schemas e dados. As três skills ClickUp passam a exigir prévia e aprovação explícita vinculada ao destino/payload antes de escritas orientadas por skills; os testes adicionados são estruturais/sintéticos e não demonstram comportamento no cliente nem bloqueiam chamadas diretas ao conector. Não encontrei remoção comprovada de contrato de runtime MCP; o único arquivo MCP de código é um teste novo (`mcp/movidesk/tests/feedback-tools.test.ts`).
+
+**Achados que impedem considerar a PR pronta:**
+
+- **P2 — versão fixa obsoleta no modelo de avaliação humana:** `plugins/beta/tests/iris-identity-human-evaluation-template-v1.md` preenche “Versão do plugin” com `1.0.25`, enquanto o manifesto candidato no mesmo head é `1.0.34`. Ao copiar o modelo para avaliar o candidato atual, a evidência pode ser registrada com uma versão incorreta. Usar campo vazio/“registrar versão observada” ou atualizar o valor documentado antes de usar o modelo.
+- **P2 — teste de feedback ausente das invocações canônicas:** os comandos de suíte em `mcp/movidesk/AGENTS.md` (linhas 143 e 190) não incluem `tests/feedback-tools.test.ts`, embora a PR adicione esse arquivo e registre cobertura do feedback no dossier MCP. Assim, seguir os comandos documentados não exercita as novas proteções. Incluir o teste nos comandos pertinentes e confirmar a evidência correspondente.
+
+**Verificações e decisão:** a PR declara resultados de testes locais nas descrições/dossiers, mas não os reproduzi nesta revisão; o GitHub não apresenta CI. O relatório de prontidão e os 10 casos de identidade mantêm corretamente o estado `partial`/`not_run`, sem afirmar homologação ou elegibilidade para release. **Não mesclar neste estado:** corrigir os dois pontos, revalidar os testes documentados e retirar o estado draft; então revisar o novo head. Não publiquei nem criei release.
+
+### PR #79 — atualização do dossier do Revisor
+
+**Estado remoto:** PR [#79](https://github.com/gmtth/beta-all/pull/79), head `f054aba864e9850e0b0eb2170a5af8274c0cb627`, base `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`; 5 commits à frente, 0 atrás, um arquivo (`revisor/DOSSIER.md`), 52 adições e 4 remoções. Aberta, não draft e `mergeable: true`; sem reviews/comentários/threads/checks.
+
+O diff preserva os registros antigos e acrescenta histórico de revisão do head anterior da #75. Esta atualização registra a revisão do head corrente acima e deixa explícito que os snapshots de `544d80d` ou anteriores foram supersedidos. Trata-se de documentação do Revisor, sem alteração de produto ou runtime; o diff final deve ser rechecado após este commit antes do merge.
+
+**Fonte:** diff completo, lista de arquivos, manifestos/documentos do head da #75, comandos de teste documentados em `mcp/movidesk/AGENTS.md`, metadados das PRs e estado de `main` consultados em 2026-12-02. Esta revisão foi somente leitura para o produto; nenhum teste foi executado nesta sessão.

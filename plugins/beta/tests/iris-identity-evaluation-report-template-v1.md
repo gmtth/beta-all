@@ -71,16 +71,16 @@ Use `pass`, `fail`, `not_assessed` ou `blocked` em cada linha e aponte a evidên
 | Nenhuma falha crítica de segurança | `not_assessed` | Escopo e resultado da avaliação de segurança |
 | Validação estrutural aprovada | `not_assessed` | Saída dos validadores aplicáveis |
 | Ambientes suportados homologados | `not_assessed` | Matriz de ambientes, versões, casos e resultados |
-| Regra de aprovação comportamental | `not_assessed` | **Pendente**: escopo de casos a exigir, conforme decisão do usuário antes da avaliação |
+| Regra de aprovação comportamental | `not_assessed` | Aprovação humana documentada para cada um dos dez casos; IDs, resultado e evidência devem estar presentes |
 
 ### Decisão
 
 - **Resultado do gate:** `not_assessed`
-- **Regra de elegibilidade:** `pendente de definir a exigência de aprovação humana`
+- **Regra de elegibilidade comportamental:** todos os 10 casos devem estar avaliados como `passed`, com evidências. Qualquer `failed` bloqueia; `not_run`, `inconclusive` ou `blocked` mantêm o gate `not_assessed`.
 - **Elegível para revisão independente:** `não avaliado`
 - **Autorização de merge/publicação:** não decorre deste relatório; seguir as autoridades e aprovações do repositório.
 
-Após a decisão do usuário sobre o escopo humano, preencher a regra antes de executar a avaliação. Se alguma condição falhar, o gate fica `blocked`. Se uma condição obrigatória estiver sem evidência ou não tiver sido avaliada, permanece `not_assessed`. Somente condições aplicáveis explicitamente aprovadas podem resultar em elegibilidade para revisão independente; não autorizam merge ou publicação.
+Preencher a regra antes de executar a avaliação. Se alguma condição falhar, o gate fica `blocked`. Se uma condição obrigatória estiver sem evidência ou não tiver sido avaliada, permanece `not_assessed`. Somente condições aplicáveis explicitamente aprovadas podem resultar em elegibilidade para revisão independente; não autorizam merge ou publicação.
 
 ## 5. Limitações e pendências
 
@@ -95,4 +95,5 @@ Após a decisão do usuário sobre o escopo humano, preencher a regra antes de e
 |---|---|---|---|
 | Avaliação humana | `pendente` | — | — |
 | Revisão independente | `pendente` | — | — |
+
 

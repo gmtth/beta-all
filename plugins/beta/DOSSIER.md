@@ -227,5 +227,3 @@ Para identidade e comportamento de publicação do Sites/MCP, consultar [`../../
 ## Governança transversal (2026-11-27)
 
 Somente o agente Revisor pode mesclar PRs do monorepo e publicar o Site MCP em Produção, após revisão independente. O pacote pode ser preparado, validado e enviado em sua branch/PR; push não autoriza merge nem Produção. A regra normativa fica em [`../../AGENTS.md`](../../AGENTS.md) e [`../../revisor/AGENTS.md`](../../revisor/AGENTS.md). Nenhum pacote foi publicado como parte desta atualização documental.
-
-

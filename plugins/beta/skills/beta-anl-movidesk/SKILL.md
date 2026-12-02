@@ -2,7 +2,7 @@
 name: beta-anl-movidesk
 description: Consultar e sintetizar dados reais do Movidesk ou importar explicitamente chamados selecionados para a base interna pelo MCP Beta MOV, com filtros, escopo, segurança e limites de evidência bem definidos.
 metadata:
-  version: "7"
+  version: "8"
 ---
 
 ## Protocolo transversal obrigatório

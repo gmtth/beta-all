@@ -1,8 +1,8 @@
 interface:
   display_name: "Movidesk Relatórios"
   short_description: "Gera relatórios executivos do Movidesk em HTML."
-  icon_small: "./assets/fundo.png"
-  icon_large: "./assets/fundo.png"
+  icon_small: "./assets/iris-wireframe-small.png"
+  icon_large: "./assets/iris-movidesk.png"
   brand_color: "#FF2A28"
   default_prompt: "Use $beta-anl-movidesk-relatorios para gerar o relatório executivo padrão do Movidesk."
 

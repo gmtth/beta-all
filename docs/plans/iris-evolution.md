@@ -188,10 +188,15 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 
 #### 2.4 Identidade visual suportada
 
-- Localizar o retrato original aprovado; se indisponível, registrar a lacuna e não o substituir por imagem genérica.
+- O usuário forneceu e aprovou um conjunto de ícones de Íris, ANL, MOD, ClickUp, Movidesk e Sites para o pacote; esses ícones não afirmam substituir um retrato original em outros materiais.
+- Aplicar `Wireframe Small` a `icon_small` de todas as 21 skills e ao `composerIcon`; aplicar `Filled` ao logo do plugin e ao ícone grande de `beta`; usar as variantes específicas de família/produto nas demais skills.
+- Usar `#69548E` como cor principal do plugin/Íris, `#7620D1` no ANL genérico, `#E3DB0B` no MOD, `#BE18F1` no ClickUp, `#FF2A28` no Movidesk e `#168DE4` no Sites. Preservar as cores de cartões, estados e componentes técnicos.
+- Localizar o retrato original aprovado se a identidade vier a ser aplicada em outros materiais; não o substituir por uma representação genérica sem autorização.
 - Inventariar pontos de aplicação suportados: ícone, metadados, docs, interfaces próprias e materiais institucionais.
 - Avaliar contraste, acessibilidade, temas claro/escuro e compatibilidade antes de mudar qualquer asset.
 - Preservar semântica e cores de cartões, estados e componentes técnicos; não afirmar possibilidade de trocar avatar nativo sem suporte confirmado.
+
+**Aplicação local (2026-12-02):** os assets foram copiados para o pacote; os metadados do plugin e das 21 skills apontam para as variantes aprovadas. Os testes locais cobrem caminhos, mapeamentos, cores e existência/dimensões PNG. A inspeção no cliente ainda é necessária, com atenção especial à variante branca transparente `Wireframe Small` sobre fundo claro.
 
 **Aceite:** cada aplicação visual possui asset/autorização e recurso confirmado; comparação visual e acessibilidade aprovadas nos ambientes afetados.
 

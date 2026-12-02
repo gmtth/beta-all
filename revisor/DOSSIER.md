@@ -16,7 +16,7 @@ Atualizado em 2026-12-02. Este dossier registra as regras de contexto, evidênci
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
 | `main` | `aaff401cbf7de133b7a3ebc671527b76c0407206` | SHA-base confirmado nas PRs #75 e #79 nesta atualização. |
-| PRs abertas | #75 (rascunho) e #79 (documental) | Estado consultado em 2026-12-02: #75 head 544d80dc72714de563c07997ef6e05b9b6cc0f0d, mergeable, 98 commits/24 arquivos; #79 head documental atualizado nesta revisão. |
+| PRs abertas | #75 (rascunho) | Após o merge da #79 em 2026-12-02, #75 permanece aberta em rascunho; head `a8e552e01dd693d8fa50539144599d1fc45bc5be`, base anterior `aaff401cbf7de133b7a3ebc671527b76c0407206`. A nova `main` é `c096087d59c6a10fd40d13f50a56b6b09841be47`; a #75 precisa atualizar/reconciliar a base após as correções apontadas antes de nova revisão. |
 | PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
 | PR #70 | Mesclada; branch reconciliada `e30100e031b32cbbbbd72cbe20fc87850904527a` | Merge por squash `f97dd83f3094a314ecd633725f174aaa9559a55a`; registro da #68 preservado no dossier atualizado. |
@@ -415,3 +415,9 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 O diff preserva os registros antigos e acrescenta histórico de revisão do head anterior da #75. Esta atualização registra a revisão do head corrente acima e deixa explícito que os snapshots de `544d80d` ou anteriores foram supersedidos. Trata-se de documentação do Revisor, sem alteração de produto ou runtime; o diff final deve ser rechecado após este commit antes do merge.
 
 **Fonte:** diff completo, lista de arquivos, manifestos/documentos do head da #75, comandos de teste documentados em `mcp/movidesk/AGENTS.md`, metadados das PRs e estado de `main` consultados em 2026-12-02. Esta revisão foi somente leitura para o produto; nenhum teste foi executado nesta sessão.
+
+## Resultado do merge da PR #79 — 2026-12-02
+
+A PR documental #79 foi integrada por squash após a revisão do seu head final `55a37588bdbb4334d6816409272ba942c9e7504f`. Merge confirmado no GitHub em `c096087d59c6a10fd40d13f50a56b6b09841be47`, agora head de `main`. A mudança contém somente `revisor/DOSSIER.md`; `git diff --check` passou antes da atualização, sem testes de produto ou publicação.
+
+A PR #75 não foi integrada: seus dois achados documentais continuam pendentes e, após o merge da #79, a base registrada na PR #75 ficou desatualizada. Revalidar mergeabilidade e o diff atualizado depois que a branch for corrigida.

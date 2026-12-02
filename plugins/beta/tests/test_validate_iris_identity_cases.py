@@ -47,6 +47,17 @@ class IdentityCaseCatalogTests(unittest.TestCase):
         self.assertEqual(len(matrix_statuses), len(document["cases"]))
         self.assertNotIn("| passed |", template)
 
+    def test_release_report_template_does_not_claim_evaluation_or_adopt_threshold(self):
+        report = (DEFAULT_CASE_FILE.parent / "iris-identity-evaluation-report-template-v1.md").read_text(encoding="utf-8")
+
+        for case in catalog()["cases"]:
+            self.assertIn(f"| `{case['id']}` | {case['criticality']} | `semantic_human` | `not_run` |", report)
+        self.assertIn("Resultado do gate:** `not_assessed`", report)
+        self.assertIn("`not_run` | `10`", report)
+        self.assertIn("95% não foi adotada", report)
+        self.assertIn("Pendente**: escopo de casos a exigir", report)
+        self.assertNotIn("Elegível para revisão independente:** `sim`", report)
+
     def test_rejects_duplicate_case_ids(self):
         document = catalog()
         document["cases"][1]["id"] = document["cases"][0]["id"]
@@ -85,4 +96,5 @@ class IdentityCaseCatalogTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 

@@ -290,7 +290,7 @@ As skills atuais acrescentam controles conversacionais distintos: `beta-anl-qare
 
 #### 5.1 Classificar referências Beta
 
-**Resultado local da Fase 9.1 (2026-12-02):** o inventário versionado [`iris-beta-reference-inventory-v1.md`](./iris-beta-reference-inventory-v1.md) classifica 15 famílias de referências, com produtores/consumidores, risco, ação e justificativa. Ele separa rótulos públicos de IDs de pacote/skills, servidor e host MCP, scopes/termos OAuth, tool names, schema/enum/flag persistidos, assets, conectores e material histórico. A decisão desta fatia é preservar contratos técnicos e dados; somente apresentação é candidata à Fase 9.2. A busca é estática e local, sem observar consumidores externos ou dados remotos. Nenhuma migração foi executada.
+**Resultado local da Fase 9 — subetapa 5.1 (2026-12-02):** o inventário versionado [`iris-beta-reference-inventory-v1.md`](./iris-beta-reference-inventory-v1.md) classifica 15 famílias de referências, com produtores/consumidores, risco, ação e justificativa. Ele separa rótulos públicos de IDs de pacote/skills, servidor e host MCP, scopes/termos OAuth, tool names, schema/enum/flag persistidos, assets, conectores e material histórico. A decisão desta fatia é preservar contratos técnicos e dados; somente apresentação é candidata à Fase 10, subetapa 5.2. A busca é estática e local, sem observar consumidores externos ou dados remotos. Nenhuma migração foi executada.
 
 Pesquisar e classificar ocorrências em: identidade pública, display name, descrição, documentação ativa, identificador técnico, skill/pasta, referência interna, identificador de plugin, MCP, endpoint, config/env, contrato externo, dado persistido e histórico/snapshot.
 
@@ -298,7 +298,7 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 #### 5.2 Migrar apresentação de forma compatível
 
-**Resultado local da Fase 9.2 (2026-12-02):** metadados exibidos do plugin e marketplace e apresentação da skill de entrada passaram a Íris; os textos públicos da descrição foram alinhados. IDs técnicos permanecem `suite-beta`, marketplace `beta` e `$beta`; os diretórios/IDs de skills, host, scopes, tools, schema/dados, flag, consentimento e assets não mudaram. Versões `beta` 12→13 e pacote 1.0.29→1.0.30. A alteração está somente nesta branch: nenhuma sincronização do marketplace ou renderização/instalação no cliente foi executada. A validação local verifica consistência estrutural e preservação dos identificadores.
+**Resultado local da Fase 10 — subetapa 5.2 (2026-12-02):** metadados exibidos do plugin e marketplace e apresentação da skill de entrada passaram a Íris; os textos públicos da descrição foram alinhados. IDs técnicos permanecem `suite-beta`, marketplace `beta` e `$beta`; os diretórios/IDs de skills, host, scopes, tools, schema/dados, flag, consentimento e assets não mudaram. A primeira revisão foi `beta` 12→13 e pacote 1.0.29→1.0.30. Revisões documentais/consistência posteriores avançaram o candidato local até `1.0.32`, sem sincronização, instalação ou renderização no cliente. A validação local verifica consistência estrutural e preservação dos identificadores.
 
 - Alterar primeiro somente nomes públicos e descrições seguros, em fatias pequenas.
 - Usar `Íris` para apresentação e `iris` apenas em novos identificadores técnicos compatíveis.
@@ -315,7 +315,7 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
 
-**Preparação local da Fase 9.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A regra do nome exibido no plugin e o cartão de skills acionadas foram alinhados a Íris, preservando `beta`/`$beta`; o pacote local chegou a `1.0.32` após revisões consecutivas da branch. Instalação/atualização, coexistência, invocação, renderização do cartão e reconexão permanecem `not_run`; o aceite da fase está parcial e depende dos clientes suportados.
+**Preparação local da Fase 10 — subetapa 5.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A regra do nome exibido no plugin/dossier e o cartão de skills acionadas foram alinhados a Íris, preservando `beta`/`$beta`; o pacote local chegou a `1.0.32` após revisões consecutivas da branch. Instalação/atualização, coexistência, invocação, renderização do cartão e reconexão permanecem `not_run`; o aceite desta subetapa está parcial e depende dos clientes suportados.
 
 ### Fase 11 — homologação, rollback e preparação de release
 

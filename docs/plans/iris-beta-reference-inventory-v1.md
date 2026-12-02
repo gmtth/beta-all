@@ -29,14 +29,14 @@ Este inventário agrupa ocorrências pelo contrato que as produz e consome, em v
 | EXT-01 — conectores ClickUp, Figma e outros | Ferramentas/conexões conectadas e instruções de skills; não há um novo MCP ClickUp no escopo. | Analistas e fluxos externos de tarefas, design e demais ferramentas. | Alto | **Manter disponíveis conforme decisão expressa do usuário.** Não renomear nem substituir conectores como parte de branding; chamadas diretas continuam fora da garantia do Worker MCP, conforme documentado no plano. |
 | HIST-01 — planos, snapshots e histórico | Documento integral de requisitos e snapshots em `docs/plans/`, histórico Git e materiais arquivados. | Auditoria, proveniência, avaliação de decisões e rollback. | Alto | **Preservar sem substituição global.** Alterar somente documentação ativa com registro de data e decisão; manter a fonte integral e snapshots como evidência histórica. |
 
-## Decisão da Fase 9.1
+## Decisão da Fase 9 — subetapa 5.1
 
 - Nome público alvo Íris está definido nos requisitos, mas a superfície de plugin ainda se apresenta como Beta. Tratar isso como migração de apresentação pendente, não como autorização para mudar contratos técnicos ou persistidos.
 - Nenhum identificador técnico, endpoint, scope, tool, schema, enum, flag, dado ou conexão foi alterado nesta fase.
 - Ações futuras de apresentação devem ser pequenas, aditivas quando possível, sincronizadas entre produtor e consumidores e testadas no cliente suportado. Mudanças persistidas/OAuth precisam de plano de compatibilidade e revisão próprios.
 - **Limite:** a busca foi estática e local. Não prova todos os consumidores externos, configurações de workspace, versões instaladas nem dados remotos.
 
-## Registro de migração local — Fase 9.2 (2026-12-02)
+## Registro de migração local — Fase 10, subetapa 5.2 (2026-12-02)
 
 - O nome exibido do pacote em [`plugin.json`](../../plugins/beta/.codex-plugin/plugin.json), o marketplace em [`marketplace.json`](../../.agents/plugins/marketplace.json) e `display_name` em [`openai.yaml`](../../plugins/beta/skills/beta/agents/openai.yaml) agora são Íris. Descrições públicas foram alinhadas; `iris` foi acrescentado às keywords e `beta` foi preservado.
 - Identificadores técnicos preservados: `suite-beta`, nome de marketplace `beta`, invocação `$beta`, pasta/`name` da skill `beta` e demais IDs ANL/MOD.

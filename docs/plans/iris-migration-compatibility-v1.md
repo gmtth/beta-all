@@ -1,7 +1,7 @@
 # Íris — matriz de compatibilidade e rollback v1
 
 **Data:** 2026-12-02
-**Estado:** análise local preparada para a Fase 9.3; clientes e marketplace não foram sincronizados nem testados.
+**Estado:** análise local preparada para a Fase 10, subetapa 5.3; clientes e marketplace não foram sincronizados nem testados.
 
 ## Escopo e baseline
 
@@ -9,8 +9,8 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 
 | Referência | Estado | Evidência / limite |
 |---|---|---|
-| Beta, pacote `1.0.29` | Baseline anterior à Fase 9.2 | Versão e rótulos registrados no histórico da branch; não se afirma que esse pacote esteja instalado em todos os clientes. |
-| Íris, pacote `1.0.30` | Iteração da Fase 9.2, supersedida na branch | Nunca sincronizada/publicada nesta execução. Fases 9.3 atualizam o manifesto para `1.0.32`, mantendo IDs técnicos e contratos. |
+| Beta, pacote `1.0.29` | Baseline anterior à Fase 10, subetapa 5.2 | Versão e rótulos registrados no histórico da branch; não se afirma que esse pacote esteja instalado em todos os clientes. |
+| Íris, pacote `1.0.30` | Iteração da Fase 10, subetapa 5.2, supersedida na branch | Nunca sincronizada/publicada nesta execução. Revisões da subetapa 5.3 atualizam o manifesto para `1.0.32`, mantendo IDs técnicos e contratos. |
 | Íris, pacote `1.0.31` | Iteração local supersedida | Alinhou a regra de nomenclatura em `AGENTS.md`; nunca integrada, sincronizada ou instalada. |
 | Íris, pacote `1.0.32` | Candidato local atual | Alinha a nomenclatura das instruções e a saída do protocolo que lista skills ativadas; manifesto JSON e testes estruturais locais passam. Não está integrado, sincronizado nem instalado em cliente. |
 
@@ -22,7 +22,7 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 | Identidade do marketplace | ID técnico `beta` preservado; `displayName` configurado como Íris | Renderização após sync não testada | `verified_static` |
 | Skill de entrada | Pasta e `name` continuam `beta`; prompt ainda usa `$beta` | Invocação direta no cliente não testada | `verified_static` |
 | Cartão “Skills acionadas” | Protocolo usa o nome exibido Íris para a orquestradora, mantendo `beta` como identificador técnico | Renderização do cartão no cliente não testada | `verified_static` |
-| MCP e OAuth | Diff da Fase 9.2 não mudou `.mcp.json`, host, scopes ou política | Reconexão, sessão/token existente e permissões após atualização não testadas | `verified_static` |
+| MCP e OAuth | Diff da Fase 10, subetapa 5.2 não mudou `.mcp.json`, host, scopes ou política | Reconexão, sessão/token existente e permissões após atualização não testadas | `verified_static` |
 | Atualização de Beta para Íris | Mesmo identificador técnico `suite-beta`; não há rename de pacote no manifesto | Atualizar instalação `1.0.29` para `1.0.32` sem perda de acesso | `not_run` |
 | Coexistência das duas versões | Mesmo ID `suite-beta`; não presumir instalação paralela como suportada | Comportamento do cliente não testado; tratar como atualização do mesmo pacote até evidência contrária | `not_run` |
 | Retorno após falha de UI ou autenticação | IDs, host, scopes e dados foram preservados no diff | Nenhum cenário de rollback ou reconexão foi executado em cliente | `not_run` |
@@ -50,4 +50,4 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 
 No primeiro cliente de homologação disponível, registrar versão anterior/nova, tipo de cliente, nome exibido, caminho de atualização, resultado da invocação `$beta`, servidor MCP e resultado de OAuth. Repetir com instalação nova se suportada. Executar coexistência somente se a plataforma documentar ou permitir essa configuração. Para cada tentativa, registrar `passed`, `failed`, `inconclusive`, `blocked` ou `not_run`, com evidência sanitizada.
 
-**Conclusão:** compatibilidade estrutural e caminho de rollback estão descritos; a aceitação da Fase 9.3 permanece parcial até a instalação/atualização, invocação e reconexão serem avaliadas nos clientes suportados. A branch desta execução não sincronizou o marketplace nem acionou cliente remoto.
+**Conclusão:** compatibilidade estrutural e caminho de rollback estão descritos; a aceitação da Fase 10, subetapa 5.3 permanece parcial até a instalação/atualização, invocação e reconexão serem avaliadas nos clientes suportados. A branch desta execução não sincronizou o marketplace nem acionou cliente remoto.

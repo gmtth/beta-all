@@ -22,7 +22,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         ):
             self.assertIn(f"| {reference_id} —", self.text)
         self.assertIn("## Escopo e método", self.text)
-        self.assertIn("## Decisão da Fase 9.1", self.text)
+        self.assertIn("## Decisão da Fase 9 — subetapa 5.1", self.text)
         self.assertIn("produtoras", self.text)
         self.assertIn("Consumidores", self.text)
         self.assertIn("Risco", self.text)

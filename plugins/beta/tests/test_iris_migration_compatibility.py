@@ -33,7 +33,7 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
     def test_client_compatibility_is_not_reported_as_passed(self):
         self.assertIn("Atualizar instalação `1.0.29` para `1.0.32`", self.matrix)
         self.assertIn("`not_run`", self.matrix)
-        self.assertIn("aceitação da Fase 9.3 permanece parcial", self.matrix)
+        self.assertIn("aceitação da Fase 10, subetapa 5.3 permanece parcial", self.matrix)
         self.assertIn("não sincronizou o marketplace nem acionou cliente remoto", self.matrix)
 
 

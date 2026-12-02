@@ -1,6 +1,9 @@
+Warning: truncated output (original token count: 10745)
+Total output lines: 408
+
 # Plano de evolução da Beta para Íris
 
-**Estado:** proposta de execução incremental; auditoria e baseline ainda pendentes.
+**Estado:** proposta de execução incremental; Etapa 0 iniciada em 2026-12-02, com inventário parcial e baseline incompleta. A situação corrente e as evidências estão no [`DOSSIER.md`](../../DOSSIER.md#auditoria-íris--etapa-0-2026-12-02).
 **Escopo:** plugin e skills, protocolo compartilhado, QA comportamental, MCP e migração de identidade.
 **Fonte integral de requisitos:** [`iris-evolution-requirements.md`](iris-evolution-requirements.md), cópia byte a byte do documento “Projeto Íris — Evolução definitiva da Beta” fornecido pelo usuário em 2026-12-01. SHA-256 da cópia conferido: `09E1CE556F98046A1D4EE32D2890B6F4A4F1050FC2D9717A3BE16E8695004CF3`.
 **Registro de backlog transversal:** [`DOSSIER.md`](../../DOSSIER.md#próximos-passos).
@@ -41,7 +44,7 @@ O inventário da Fase 0 deve confirmar os detalhes atuais destes contratos; esta
 
 O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase têm instruções e dossiers especializados. O dossier do plugin registra uma orquestradora `beta`, skills especializadas ANL/MOD, um protocolo compartilhado e validadores de estrutura/roteamento. Isso é evidência documental para orientar a auditoria, não prova de que cada comportamento continua igual no checkout ou em cada cliente.
 
-Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **Ainda não foi feita a auditoria funcional da Etapa 0, não foi executada uma baseline dos validadores e nenhuma funcionalidade de Íris foi implementada por este plano.** Versões, inventários e estado operacional devem ser confirmados novamente no início da execução.
+Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **A auditoria funcional da Etapa 0 foi iniciada, mas permanece parcial:** os validadores/testes disponíveis do plugin passaram; testes e build do MCP não foram executados porque as dependências locais não estão instaladas, e o teste Supabase não foi executado porque CLI e Docker não estão disponíveis. Não foi realizada validação remota/de cliente nem implementada funcionalidade de Íris. Versões, inventários e estado operacional devem ser confirmados novamente no início da execução. Veja o registro datado no dossier raiz.
 
 ## 5. Ordem de execução — Etapa 0 + 12 fases
 
@@ -201,45 +204,7 @@ Apresentar inventário, verificações, lacunas, riscos, escopo sugerido para a 
 
 - Definir um formato versionado compatível com ferramentas atuais contendo, conforme aplicável: ID, categoria, criticidade, objetivo, entrada, contexto, evidências, fixtures/mocks, ferramentas, estado inicial, esperado, proibido, critério, método de avaliação e evidência do resultado.
 - Priorizar riscos reais: identidade/memória, roteamento, handoffs, evidência, apresentação, QA, modelagem, autorização e segurança.
-- Usar a distribuição de 110 casos do documento como referência gradual; não preencher cotas com cenários duplicados.
-
-**Aceite:** cada caso tem resultado observável e limiar claro; dependências indisponíveis são marcadas, não simuladas como aprovadas.
-
-#### 3.2 Avaliações determinísticas
-
-- Cobrir estruturas, campos, formatos, referências, argumentos/chamadas, estados, operações proibidas, efeitos, contratos de retorno e dados sensíveis.
-- Executar mocks/fixtures em ambiente isolado para escritas e falhas.
-- Verificar que testes negativos são realmente bloqueantes nos caminhos controlados.
-
-**Aceite:** 100% dos casos críticos determinísticos passam; testes inválidos demonstrativos falham; nenhum efeito externo é produzido pela suíte.
-
-#### 3.3 Avaliações semânticas e humanas
-
-- Criar rubricas para personalidade, coerência, evidência, adequação contextual, incerteza, ausência de conclusões indevidas e preservação de formato.
-- Calibrar avaliadores de modelo com amostras revisadas por pessoas e registrar limites/variabilidade.
-- Repetir casos sensíveis à variabilidade; igualdade textual não é critério.
-- Homologar em ChatGPT/Codex e combinações realmente suportadas; manter procedimento humano quando não houver automação oficial.
-
-**Aceite:** relatório diferencia resultados determinísticos, semânticos e humanos; avaliador de modelo não é tratado como verdade absoluta.
-
-#### 3.4 Relatórios e gate de release
-
-- Publicar relatório reproduzível com commit/versões, casos executados, resultados, regressões, ambientes, limitações e evidências.
-- Avaliar a proposta de aprovação de 95% comportamental, definindo denominador, ponderação, repetições e tratamento de inconclusivos antes de adotá-la.
-- Gate inicial proposto: testes críticos determinísticos 100%, zero regressão impeditiva, zero falha crítica de segurança, validação estrutural aprovada e homologação dos ambientes suportados.
-- Bloquear release em falha impeditiva; não reduzir criticidade nem ajustar rubrica retrospectivamente para produzir aprovação.
-
-**Aceite:** gate é reproduzível e integrado ao fluxo atual de release sem substituir controles existentes ou sugerir garantia estatística.
-
-### Fases 7–8 — Íris MCP Enforcement
-
-**Dependência:** inventário MCP da Fase 7, política de autorização existente compreendida e testes negativos preparados. Executar por operação, sem lote amplo de ferramentas.
-
-#### 4.1 Desenho comum do enforcement
-
-Para a operação selecionada, especificar sequência aplicável: autenticar solicitante → validar autorização/escopo → identificar recurso → consultar estado → validar regra → validar aprovação confiável se exigida → vincular aprovação ao payload → executar → verificar resultado → auditar.
-
-Avaliar validade temporal, uso único, replay, invalidação se payload mudar, concorrência e atomicidade. Não confiar em `approved: true` ou parâmetros equivalentes enviados pelo modelo como prova de autorização. Se atomicidade não existir, reduzir e documentar o risco.
+- Usar a distribuição de 110 casos do documento como referência gradual; não preencher cotas com cenários duplicados.…745 tokens truncated…mentar o risco.
 
 **Aceite:** desenho reutiliza identidade, escopos, políticas e serviços existentes e não amplia permissões.
 

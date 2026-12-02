@@ -330,6 +330,8 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite da Fase 11:** suíte completa comparada com o baseline; gates aplicáveis atendidos; pacote e rollback verificados; limitações registradas; relatório de homologação concluído. A preparação não autoriza publicação ou distribuição.
 
+**Preparação local parcial da Fase 11 (2026-12-02):** [`iris-release-readiness-v1.md`](./iris-release-readiness-v1.md) registra comparação com a base da PR, suíte comum, novos testes, validadores, assets e itens sem cliente. O veredito é `partial`: parsing YAML oficial, artefato de pacote, instalação, UI/invocação, MCP/OAuth, sync do marketplace e rollback real permanecem `not_run`; o gate comportamental continua `not_assessed`. A preparação local não autoriza release.
+
 ### Fase 12 — revisão integral e autoavaliação
 
 **Dependência:** fases de entrega concluídas e evidências da Fase 11 disponíveis.

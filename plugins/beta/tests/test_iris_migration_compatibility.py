@@ -36,6 +36,15 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
         self.assertIn("aceitação da Fase 10, subetapa 5.3 permanece parcial", self.matrix)
         self.assertIn("não sincronizou o marketplace nem acionou cliente remoto", self.matrix)
 
+    def test_phase11_report_keeps_unverified_release_gates_open(self):
+        report = (REPO_ROOT / "docs" / "plans" / "iris-release-readiness-v1.md").read_text(encoding="utf-8")
+        self.assertIn("**Veredito:** `partial`", report)
+        self.assertIn("`29/29` passaram", report)
+        self.assertIn("`10/10` casos `not_run`", report)
+        self.assertIn("Parsing/schema oficial de YAML | `not_run`", report)
+        self.assertIn("Sincronização do marketplace e Produção | `not_run`", report)
+        self.assertIn("Não há base para declarar gates completos", report)
+
 
 if __name__ == "__main__":
     unittest.main()

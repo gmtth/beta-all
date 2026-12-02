@@ -1,0 +1,40 @@
+# Íris — relatório de prontidão para homologação e release v1
+
+**Data:** 2026-12-02
+**Fase:** 11 — preparação local parcial
+**Veredito:** `partial`; não elegível para release ou distribuição.
+
+## Baseline e comparação
+
+| Ponto | Revisão/escopo | Resultado |
+|---|---|---|
+| Base de comparação | `main` / base da PR #75: `aaff401cbf7de133b7a3ebc671527b76c0407206` | Revisão local limpa e testada em worktree temporária; removida após a execução. |
+| Testes comuns | `tests/test_movidesk_report.py` no baseline e no candidato | `3/3` passaram em ambos; não houve diferença observada nesse conjunto comum. |
+| Suíte completa do baseline | Descoberta em `plugins/beta/tests` na revisão-base | `3/3` passaram. A suíte aumentou durante as fases; os novos testes não existiam na base, portanto os totais não são comparáveis diretamente. |
+| Suíte completa do candidato | `python -m unittest discover -s tests` | `29/29` passaram, incluindo os testes de protocolo, ClickUp, identidade e compatibilidade adicionados durante o plano. |
+| Skills e roteamento | Validadores documentados em `plugins/beta/AGENTS.md` | Skills: `21/21`, links do protocolo `21/21`, marcadores de identidade `5`; roteamento: `26` cenários, `20` skills especializadas, `2` transições; sem erros. |
+| Catálogo comportamental | `validate_iris_identity_cases.py` | Catálogo estrutural válido, `10/10` casos `not_run`, gate `not_assessed`; nenhum comportamento foi homologado. |
+| Manifestos e assets | JSON dos manifestos e verificação estática dos caminhos | JSON válido; `21` skills e `42` caminhos de ícone sem erros; ícone/logo do manifesto existem e são relativos. Isto não valida o schema YAML nem o renderizador do cliente. |
+| Diff | Comparação contra a revisão anterior desta branch, reconhecendo CRLF | `git diff --check` passou. Worktree sincronizada e limpa após o commit. |
+
+## Itens não verificados
+
+| Critério | Estado | Motivo / evidência necessária |
+|---|---|---|
+| Parsing/schema oficial de YAML | `not_run` | PyYAML/validador YAML não está instalado. Não foi instalada dependência; os validadores locais verificam apenas estrutura textual selecionada. |
+| Geração de pacote de homologação | `not_run` | Não há comando de empacotamento documentado disponível nesta máquina. A fonte do pacote é o diretório `plugins/beta/`; não foi criado ZIP por ferramenta improvisada. |
+| Instalação nova e atualização de `1.0.29` para o candidato `1.0.33` | `not_run` | Requer cliente/workspace de homologação acessível. |
+| Coexistência de versões | `not_run` | Mesmo identificador técnico `suite-beta`; não presumir suporte a instalações paralelas sem teste/documentação do cliente. |
+| Nome exibido, cartão “Skills acionadas” e invocação `$beta` | `not_run` | Não houve renderização nem chamada no cliente. |
+| MCP, OAuth, permissões e reconexão | `not_run` | Nenhuma sessão/conexão remota foi acionada; configuração estática preserva host e scopes. |
+| Rollback real após atualização | `not_run` | Procedimento está descrito em [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md), mas depende da instalação de homologação. |
+| Sincronização do marketplace e Produção | `not_run` | PR #75 continua rascunho; sem merge, sync ou publicação. |
+
+## Riscos e decisão
+
+- Os resultados locais sustentam consistência estrutural do pacote e a preservação dos IDs `suite-beta`, `beta` e `$beta`; não provam instalação, ativação, renderização, conexão OAuth ou compatibilidade real.
+- O teste comportamental da identidade Íris segue bloqueado por disponibilidade do cliente; o gate continua `not_assessed`.
+- A auditoria anterior identificou 13 descrições de ativação acima de 300 caracteres. Elas permanecem backlog independente e precisam ser avaliadas quanto a efeitos de roteamento antes de uma release ampla.
+- Nenhum dado, permissão, conector, endpoint, segredo ou ambiente foi alterado nesta preparação.
+
+**Conclusão da Fase 11:** preparação local parcial. Não há base para declarar gates completos, criar release, sincronizar o marketplace ou distribuir o pacote. Para fechar a fase faltam, no mínimo, validação YAML/pacote por ferramenta suportada e homologação de instalação/atualização, invocação, apresentação, OAuth e rollback no cliente suportado. A autorização de release continua separada.

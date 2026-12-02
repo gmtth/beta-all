@@ -6,11 +6,11 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from scripts.validate_beta_anl_skills import REQUIRED_PROTOCOL_RULES, main
+from scripts.validate_beta_anl_skills import REQUIRED_IDENTITY_RULES, REQUIRED_PROTOCOL_RULES, main
 
 
 PROTOCOL_LINK = "[protocol](references/protocolo-evidencias-e-handoffs.md)"
-PROTOCOL_TEXT = " ".join(REQUIRED_PROTOCOL_RULES)
+PROTOCOL_TEXT = " ".join((*REQUIRED_PROTOCOL_RULES, *REQUIRED_IDENTITY_RULES))
 
 
 def create_package(root: Path, *, protocol_text: str = PROTOCOL_TEXT,
@@ -57,6 +57,16 @@ class CanonicalProtocolValidationTests(unittest.TestCase):
 
         self.assertEqual(result, 1)
         self.assertIn("canonical protocol missing required rule", output)
+
+    def test_rejects_missing_identity_rule(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            create_package(root, protocol_text=" ".join(REQUIRED_PROTOCOL_RULES))
+
+            result, output = self.run_validator(root)
+
+        self.assertEqual(result, 1)
+        self.assertIn("canonical protocol missing required identity rule", output)
 
     def test_rejects_link_that_does_not_resolve_to_canonical_protocol(self):
         with tempfile.TemporaryDirectory() as directory:

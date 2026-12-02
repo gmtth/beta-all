@@ -290,6 +290,8 @@ As skills atuais acrescentam controles conversacionais distintos: `beta-anl-qare
 
 #### 5.1 Classificar referências Beta
 
+**Resultado local da Fase 9.1 (2026-12-02):** o inventário versionado [`iris-beta-reference-inventory-v1.md`](./iris-beta-reference-inventory-v1.md) classifica 15 famílias de referências, com produtores/consumidores, risco, ação e justificativa. Ele separa rótulos públicos de IDs de pacote/skills, servidor e host MCP, scopes/termos OAuth, tool names, schema/enum/flag persistidos, assets, conectores e material histórico. A decisão desta fatia é preservar contratos técnicos e dados; somente apresentação é candidata à Fase 9.2. A busca é estática e local, sem observar consumidores externos ou dados remotos. Nenhuma migração foi executada.
+
 Pesquisar e classificar ocorrências em: identidade pública, display name, descrição, documentação ativa, identificador técnico, skill/pasta, referência interna, identificador de plugin, MCP, endpoint, config/env, contrato externo, dado persistido e histórico/snapshot.
 
 **Aceite:** inventário liga cada ocorrência ao produtor/consumidor e classifica risco, ação (migrar, manter, alias/adaptador, histórico) e justificativa.

@@ -1,6 +1,6 @@
 # Íris — matriz de compatibilidade e rollback v1
 
-**Data:** 2026-12-02  
+**Data:** 2026-12-02
 **Estado:** análise local preparada para a Fase 9.3; clientes e marketplace não foram sincronizados nem testados.
 
 ## Escopo e baseline

@@ -1,7 +1,7 @@
 # Arquitetura da base compartilhada da Beta
 
-**Status:** documento de trabalho — decisões em construção  
-**Última atualização:** 17/10/2026
+**Status:** arquitetura transversal inicial; decisões atuais da fonte `Processos de trabalho` estão detalhadas em [`processos-de-trabalho-iris.md`](./processos-de-trabalho-iris.md).
+**Última atualização:** 03/12/2026
 
 ## Objetivo
 
@@ -19,6 +19,10 @@ Criar uma base de conhecimento externa para a Beta, compartilhada pelos quatro a
 - O principal volume de histórico sobre problemas de máquinas está no Movidesk; o ClickUp contém poucos casos e deve ser tratado como fonte complementar, sobretudo para correções do programa.
 - A Beta deverá diagnosticar problemas descritos em linguagem natural (sintomas, comportamento e contexto do equipamento), comparar com ocorrências anteriores e, quando houver evidência útil, propor verificações e soluções já aplicadas com referências às fontes. A busca não pode depender da presença de códigos de erro.
 - Quando faltarem informações ou houver ambiguidade que possa alterar o diagnóstico, a Beta deverá perguntar automaticamente ao analista por esclarecimentos e usar as respostas para refinar a busca antes de recomendar uma solução.
+
+### Decisão atual: fonte conversacional Processos de trabalho (2026-12-03)
+
+A fonte `Processos de trabalho` é conhecimento operacional ensinado pelos analistas em conversa com a Íris, separado de `Documentos administrativos`, Movidesk e ClickUp. A Íris prepara propostas automaticamente, consulta e relaciona itens existentes e pergunta sobre ambiguidades antes de submeter. Propostas só viram conhecimento ativo após aprovação humana no painel; o autor pode autoaprovar se tiver acesso. Os quatro analistas compartilham leitura, e usuários com `knowledge:write` podem propor. Cada item recebe `internal` ou `shareable`; timestamps ordenam relevância, sem expiração ou exclusão automática. O MVP usa busca textual PostgreSQL e não inclui pgvector, arquivos binários, extração/OCR nem publicação automática pela Íris. O desenho funcional completo está em [`processos-de-trabalho-iris.md`](./processos-de-trabalho-iris.md); ele prevalece sobre propostas anteriores de schema/processos neste documento.
 
 ## Direção inicial de arquitetura
 

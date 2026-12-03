@@ -1,6 +1,6 @@
 # Processos de trabalho ensinados à Íris
 
-**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Ainda não implementado; permanece pendente apenas a forma de comunicar a proveniência de conhecimento aprovado.
+**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Ainda não implementado; decisões de produto registradas neste documento estão definidas.
 **Escopo:** fonte de conhecimento `Processos de trabalho` no Supabase e comportamento da Íris, das skills, do MCP e do painel de controle para construir e consultar essa fonte.
 
 Este documento formaliza as decisões mais recentes e prevalece sobre propostas anteriores de estrutura para processos que incluam arquivos, extração de documentos, pgvector no MVP ou publicação automática. A migration criada a partir daquela proposta foi retirada do escopo e nunca foi aplicada. A busca lexical é a escolha inicial para **toda a base compartilhada da Beta**; pgvector, embeddings e busca semântica/híbrida ficam para um futuro distante, quando houver recursos para isso.
@@ -75,9 +75,9 @@ A skill não acessa o banco diretamente nem recebe credenciais. Ela usa as ferra
 - O fluxo pode reutilizar o padrão de fila e revisão visual usado para feedback, mas os processos têm armazenamento, estados e APIs próprios. Uma proposta de processo não deve ser gravada como evento de feedback.
 - **Objetivo futuro definido, fora do MVP:** a própria Íris deverá aprovar ou recusar propostas. Essa etapa exigirá critérios, limites, possibilidade de auditoria e controles explícitos; até ser implementada, toda proposta depende de decisão humana.
 
-### Significado de aprovação — requer confirmação
+### Significado de aprovação e proveniência
 
-A aprovação pode significar que a equipe aceita o conteúdo como orientação interna atual, sem que isso constitua verificação independente por documento, sistema externo ou evidência técnica. Em outras palavras, o aprovador confirma que a equipe quer usar aquela orientação; não certifica que uma fonte externa a comprovou. A origem continuará sendo o que um analista ensinou à Íris, e o sistema deve preservar essa proveniência. Falta confirmar como isso aparece nas respostas: (a) a Íris usa normalmente o processo aprovado e só informa a origem quando ela for relevante para a decisão; ou (b) a Íris sempre avisa que se trata de conhecimento ensinado por analista e não verificado externamente. A opção (a) mantém a conversa mais natural, desde que a Íris nunca apresente a aprovação como validação externa.
+A aprovação significa que a equipe aceita o conteúdo como orientação interna atual; não significa verificação independente por documento, sistema externo ou evidência técnica. A origem analista-ensinada deve ser preservada nos metadados. A Íris usa o processo aprovado normalmente e só menciona que foi ensinado por um analista quando essa proveniência for relevante para a resposta ou para explicar limites/certeza. Ela nunca apresenta aprovação humana como comprovação externa.
 
 ## Modelo conceitual de dados
 

@@ -312,6 +312,7 @@ async function main() {
   try {
     input = await readInput();
     const validatedInput = parseWorkflowInput(input, selected.projectId, selected.helperPath);
+    input = validatedInput.inputText;
     if (validatedInput.checkoutPath) await prepareSiteDependencies(validatedInput.checkoutPath);
   } catch (error) {
     process.stderr.write(`${error.message}\n`);

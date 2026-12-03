@@ -15,7 +15,7 @@ Atualizado em 2026-12-03. Este dossier registra as regras de contexto, evidênci
 | Item | Estado observado | Evidência/limite |
 |---|---|---|
 | Repositório e branch padrão | `gmtth/beta-all`, `main` | Confirmado pelas consultas GitHub nesta revisão. |
-| `main` | `03bd77202494c75fb32000c11ad94f4d68b4edfb` | Head confirmado após o squash da PR #83 em 2026-12-03. |
+| `main` | `ff3ca44e8c3eb87031e1443d956f8daf2c797f46` | Head confirmado após o merge da PR #84 em 2026-12-03. |
 | PRs abertas | Nenhuma | Consulta à lista completa do GitHub em 2026-12-03. |
 | PR #72 | Head original `2a533d908591a5b43823a744ee9cff2e513f12c2`; head final `5f1ba18f8640af01a51fd0922e93eba9add56251`; merge `3b9485273b3468c5c299cf031234cb82eb81f645` | Achado P2 corrigido; build/testes/smokes passaram com limites registrados abaixo. Publicada em Produção v120. |
 | PR #69 | Mesclada; head revisado `d8e52b8bda727ca464fa3340802b134300a5c522` | Merge `d6ed24e…`; testes e build após `npm ci`, publicação Homolog v5 e Produção v119 registrados abaixo. |
@@ -252,7 +252,6 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | Alta | Restaurar visibilidade dos scopes efetivamente concedidos nos tokens. | #34 removeu sua apresentação, embora a API e o aviso de reconexão ainda dependam deles. | Painel distingue visualmente scopes do token dos scopes ativados pelo administrador e mantém acessibilidade. |
 | Alta | Validar reranking #36 em SQL e no corpus live. | Migração/teste SQL e repetição das 11 consultas continuam pendentes segundo os dossiers e a PR. | Teste SQL aprovado, migration remota comprovada e benchmark repetido com resultados comparáveis. |
 | Média | Repetir os smokes GET de Homologação em um cliente que consiga concluir o desafio Cloudflare ou identificar uma forma aprovada de bypass de teste. | Em 2026-12-01, raiz e discovery OAuth responderam `403 Cf-Mitigated: challenge`; a aplicação não foi alcançada por essas requisições. | `/` e os metadados OAuth retornam respostas da aplicação, e o protected-resource/challenge OAuth são verificados no host de Homologação. |
-| Alta | Corrigir o wrapper `scripts/run-sites-workflow.mjs`. | A publicação em 2026-12-03 revelou que a validação altera `validatedInput.inputText`, mas o wrapper envia o JSON original `input`; o primeiro empacotamento falhou com `Missing dist/server/index.js`. | Corrigir por PR e validar build/empacotamento Windows sem comando de build explícito adicional. |
 | Média | Homologar a identidade no cliente. | Os 10 casos continuam `not_run`/`not_assessed`; renderização/contraste no cliente e sincronização/publicação do pacote do plugin não foram verificadas. | Registrar evidência de renderização e versão instalada antes de marcar a etapa concluída. |
 | Média | Validar operações autenticadas MCP. | Os smokes desta publicação foram sem sessão; nenhuma ferramenta autenticada foi chamada. | Executar smoke autenticado quando sessão e segredos do ambiente de teste estiverem disponíveis. |
 
@@ -523,4 +522,12 @@ A PR [#83 — identidade visual da Íris](https://github.com/gmtth/beta-all/pull
 **Limites e pendências:** o primeiro empacotamento falhou porque o wrapper `scripts/run-sites-workflow.mjs` validou uma cópia normalizada da entrada, mas encaminhou a entrada JSON original; o build não chegou a ser executado e faltava `dist/server/index.js`. Reproduzi `npm run build` no checkout, depois passei `cmd.exe /d /s /c "npm.cmd run build"` explicitamente ao helper oficial; build, empacotamento e publicação concluíram. A sincronização do marketplace/plugin e a validação autenticada permanecem pendentes. A revisão é ampla, mas a conclusão de ausência de regressão fica limitada aos arquivos/contratos e testes indicados.
 
 **Fontes:** diff final e metadados da #83; testes/validadores/build executados nesta sessão; manifesto do Site e respostas de versão/deployment; smokes HTTP ao endpoint de Produção. Este registro atualiza somente `revisor/DOSSIER.md` conforme a exceção de commit direto.
+
+## Correção do workflow Sites e atualização dos dossiers — PR #84 — 2026-12-03
+
+A PR [#84 — corrigir o encaminhamento do workflow Sites](https://github.com/gmtth/beta-all/pull/84) foi revisada e integrada por squash em `main`, no commit `ff3ca44e8c3eb87031e1443d956f8daf2c797f46`; head final `d62d79968aa57ad241b1591daaa0baa69aeea19f`. O wrapper agora repassa `validatedInput.inputText` ao helper oficial, em vez da entrada original, preservando a inclusão do build validado. A PR também atualiza os dossiers raiz, MCP e Sites para registrar Produção v121 da PR #83; histórico anterior mantido.
+
+**Validação e limite:** `node --test scripts/tests/*.test.mjs` passou 6/6, cobrindo sincronização dos ambientes e configuração de PATH no Windows. `git diff --check` passou no diff revisado. Não há checks de CI configurados e não foi adicionado teste específico para o repasse de `inputText`; a correção é uma alteração de uma linha e o defeito original foi reproduzido durante o workflow da publicação #83. A PR #84 não altera runtime MCP e não gerou nova publicação.
+
+A lista completa de PRs abertas foi consultada após o merge; nenhuma estava aberta. O item de correção do wrapper foi removido de `## Próximos passos`; seguem pendentes a homologação visual/instalação do plugin e os smokes autenticados MCP. Nenhum teste autenticado ou cliente foi simulado nesta rodada.
 

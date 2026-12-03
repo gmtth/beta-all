@@ -91,14 +91,6 @@ Os pareceres são snapshots de revisão, não reviews formais submetidos ao GitH
 | Integração/publicação | [`../docs/components/sites.md`](../docs/components/sites.md), workflows e instruções do componente | SHA de fonte, build, pacote, deployment, endpoint, audience e smoke. |
 | Histórico de migração | [`../docs/migration/`](../docs/migration/) e histórico Git até `fd7c090bb25b7b9086de9ebea38a1680df6bddb4` quando necessário | Proveniência, origem, lacunas e diferenças históricas; não usar como regra vigente automaticamente. |
 
-## Próximos passos
-
-| Item | Estado e condição de conclusão |
-|---|---|
-| Corrigir o wrapper `scripts/run-sites-workflow.mjs` | A publicação de 2026-12-03 revelou que o wrapper valida uma cópia normalizada (`validatedInput.inputText`), mas envia ao helper o JSON original (`input`); por isso o build não executou e o primeiro empacotamento falhou com `Missing dist/server/index.js`. Nesta publicação o build foi passado explicitamente e concluiu. Abrir PR para preservar a normalização de comandos e provar build/empacotamento Windows sem workaround. |
-| Homologar a identidade no cliente | Os 10 casos de identidade permanecem `not_run`/`not_assessed`; renderização/contraste no cliente e sincronização/publicação do pacote do plugin não foram verificadas. Registrar evidência do cliente antes de afirmar a etapa concluída. |
-| Validar operações autenticadas MCP | Os smokes desta publicação foram sem sessão; não houve chamada autenticada de ferramenta. Validar em ambiente apropriado quando houver segredos e sessão de teste. |
-
 ## Histórico de revisões
 
 ## 2026-12-01 — Revisão, merge e publicação da PR #69
@@ -260,6 +252,9 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | Alta | Restaurar visibilidade dos scopes efetivamente concedidos nos tokens. | #34 removeu sua apresentação, embora a API e o aviso de reconexão ainda dependam deles. | Painel distingue visualmente scopes do token dos scopes ativados pelo administrador e mantém acessibilidade. |
 | Alta | Validar reranking #36 em SQL e no corpus live. | Migração/teste SQL e repetição das 11 consultas continuam pendentes segundo os dossiers e a PR. | Teste SQL aprovado, migration remota comprovada e benchmark repetido com resultados comparáveis. |
 | Média | Repetir os smokes GET de Homologação em um cliente que consiga concluir o desafio Cloudflare ou identificar uma forma aprovada de bypass de teste. | Em 2026-12-01, raiz e discovery OAuth responderam `403 Cf-Mitigated: challenge`; a aplicação não foi alcançada por essas requisições. | `/` e os metadados OAuth retornam respostas da aplicação, e o protected-resource/challenge OAuth são verificados no host de Homologação. |
+| Alta | Corrigir o wrapper `scripts/run-sites-workflow.mjs`. | A publicação em 2026-12-03 revelou que a validação altera `validatedInput.inputText`, mas o wrapper envia o JSON original `input`; o primeiro empacotamento falhou com `Missing dist/server/index.js`. | Corrigir por PR e validar build/empacotamento Windows sem comando de build explícito adicional. |
+| Média | Homologar a identidade no cliente. | Os 10 casos continuam `not_run`/`not_assessed`; renderização/contraste no cliente e sincronização/publicação do pacote do plugin não foram verificadas. | Registrar evidência de renderização e versão instalada antes de marcar a etapa concluída. |
+| Média | Validar operações autenticadas MCP. | Os smokes desta publicação foram sem sessão; nenhuma ferramenta autenticada foi chamada. | Executar smoke autenticado quando sessão e segredos do ambiente de teste estiverem disponíveis. |
 
 ## Fontes de verdade
 

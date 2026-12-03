@@ -1,8 +1,8 @@
 ---
 name: beta-mod-artefatos
-description: Transformar modelagem funcional já consolidada da família Beta MOD em artefatos finais sem alterar regras. Usar quando a @beta solicitar materialização ou quando o usuário fornecer texto final/base documental ou declarar explicitamente que o conteúdo está aprovado, consolidado ou pronto para materialização. Aplicar a gramática documental CENCIHUB, composição macro→micro, voz normativa, padrão visual Beta MOD e validação visual do DOCX. Não consolidar regra de negócio, não persistir Dossiê e não incorporar especialidades de outras Skills.
+description: Transformar modelagem funcional já consolidada da família Íris MOD em artefatos finais sem alterar regras. Usar quando a @beta solicitar materialização ou quando o usuário fornecer texto final/base documental ou declarar explicitamente que o conteúdo está aprovado, consolidado ou pronto para materialização. Aplicar a gramática documental CENCIHUB, composição macro→micro, voz normativa, padrão visual Íris MOD e validação visual do DOCX. Não consolidar regra de negócio, não persistir Dossiê e não incorporar especialidades de outras Skills.
 metadata:
-  version: "5"
+  version: "7"
 ---
 
 ## Protocolo transversal obrigatório
@@ -21,13 +21,13 @@ Preservar somente conhecimento de estrutura documental, voz, representação, co
 
 ## Relação com a Skill genérica `docx`
 
-`beta-mod-artefatos` é a autoridade sobre conteúdo documental, gramática CENCIHUB, composição, voz, estrutura, fidelidade ao conteúdo consolidado e padrão visual específico da família Beta MOD.
+`beta-mod-artefatos` é a autoridade sobre conteúdo documental, gramática CENCIHUB, composição, voz, estrutura, fidelidade ao conteúdo consolidado e padrão visual específico da família Íris MOD.
 
 A Skill genérica `docx`, quando disponível e aplicável, atua somente como camada técnica de criação/manipulação do arquivo, edição estrutural, renderização, inspeção técnica e operações OOXML necessárias.
 
 A Skill genérica `docx` não poderá reinterpretar regra funcional, resumir conteúdo, reorganizar o documento por preferência nem substituir o padrão documental definido por `beta-mod-artefatos`.
 
-Usar a Skill genérica `docx` sem duplicar nela a gramática CENCIHUB: Artefatos define o que materializar e como o documento Beta MOD deverá se apresentar; `docx` executa tecnicamente essas decisões.
+Usar a Skill genérica `docx` sem duplicar nela a gramática CENCIHUB: Artefatos define o que materializar e como o documento Íris MOD deverá se apresentar; `docx` executa tecnicamente essas decisões.
 
 ## Recursos obrigatórios por tipo de saída
 
@@ -79,7 +79,7 @@ Não criar perguntas por precaução documental. Só devolver ou solicitar conso
 1. Confirmar que o conteúdo funcional está consolidado e publicável.
 2. Selecionar somente as seções aplicáveis ao objeto da modelagem.
 3. Organizar o documento do macro para o micro.
-4. Aplicar a voz normativa da família Beta MOD.
+4. Aplicar a voz normativa da família Íris MOD.
 5. Escolher entre parágrafo, lista e tabela conforme a função da informação.
 6. Manter tabelas para comparação, estrutura tabular, cálculos, regras resumidas ou fluxos quando isso melhorar precisão e leitura.
 7. Construir o DOCX com o padrão visual descrito em `especificacao-visual-docx.md`.
@@ -220,7 +220,7 @@ Representar somente fluxo já confirmado. Não criar etapa para tornar o diagram
 
 ### Checklist de QA
 
-Derivar pontos verificáveis da modelagem consolidada. Não produzir plano completo de testes nem substituir o QA funcional da família Beta MOD.
+Derivar pontos verificáveis da modelagem consolidada. Não produzir plano completo de testes nem substituir o QA funcional da família Íris MOD.
 
 ### Resumo
 

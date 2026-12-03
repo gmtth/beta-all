@@ -1,7 +1,7 @@
 interface:
   display_name: "Íris"
   short_description: "Orquestre análise funcional e modelagem do CENCIHUB"
-  icon_small: "./assets/iris-wireframe-small.png"
+  icon_small: "./assets/iris-filled.png"
   icon_large: "./assets/iris-filled.png"
   brand_color: "#69548E"
   default_prompt: "Use $beta para analisar este pedido e acionar apenas as skills ANL ou MOD necessárias."

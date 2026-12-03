@@ -1,8 +1,8 @@
 ---
 name: beta-anl-movidesk
-description: Consultar e sintetizar dados reais do Movidesk ou importar explicitamente chamados selecionados para a base interna pelo MCP Beta MOV, com filtros, escopo, segurança e limites de evidência bem definidos.
+description: Consultar e sintetizar dados reais do Movidesk ou importar explicitamente chamados selecionados para a base interna pelo MCP Íris MOV, com filtros, escopo, segurança e limites de evidência bem definidos.
 metadata:
-  version: "8"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório
@@ -13,7 +13,7 @@ Antes de responder, aplique o [protocolo compartilhado](../beta/references/proto
 
 Relatórios executivos padronizados em HTML ou Word baseados no Movidesk pertencem à `beta-anl-movidesk-relatorios`. Esta skill continua responsável por consultas, análises e sínteses operacionais sem esse artefato.
 
-Esta skill reúne a consulta analítica e a operação direta do MCP Beta MOV. Use o modo analítico para recuperar, comparar e sintetizar dados; use o modo direto quando o pedido exigir uma Action específica do Movidesk. Consulte a fonte original em `references/origem-SKILL_CONSULTA_MOVIDESK-v003.md` quando houver dúvida de rastreabilidade.
+Esta skill reúne a consulta analítica e a operação direta do MCP Íris MOV. Use o modo analítico para recuperar, comparar e sintetizar dados; use o modo direto quando o pedido exigir uma Action específica do Movidesk. Consulte a fonte original em `references/origem-SKILL_CONSULTA_MOVIDESK-v003.md` quando houver dúvida de rastreabilidade.
 
 Além da consulta, esta skill pode copiar um chamado para a base compartilhada somente quando o analista pedir explicitamente para adicioná-lo/importá-lo à base. Essa operação grava uma cópia interna indexável e auditada no Supabase; não altera o chamado no Movidesk. Exige `movidesk:read` e `knowledge:write`; para listar fontes da base também é necessário `knowledge:read`. Não importe tickets como efeito colateral de uma consulta, análise, diagnóstico ou pedido para “guardar” sem confirmação inequívoca de que se trata da base compartilhada.
 

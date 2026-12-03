@@ -32,9 +32,9 @@ const MAX_RECENT_IMPORTS = 30;
 const connectionDiagnostics: Record<ConnectionDiagnostic, string> = {
   configuration_missing: "Configuração do servidor ausente",
   invalid_url: "URL do Supabase inválida",
-  available: "Data API do schema Beta acessível",
+  available: "Data API da base de conhecimento acessível",
   invalid_credentials: "Credencial do servidor recusada",
-  schema_unavailable: "Schema beta ou tabela sem acesso",
+  schema_unavailable: "Schema de conhecimento ou tabela sem acesso",
   rate_limited: "Supabase limitou as consultas",
   api_error: "Erro no serviço Supabase",
   request_rejected: "Consulta recusada pela Data API",
@@ -68,7 +68,7 @@ const toolTitles: Record<string, string> = {
   knowledge_list_sources: "Listar fontes de conhecimento",
   knowledge_search: "Pesquisar na base de conhecimento",
   knowledge_import_movidesk_ticket: "Importar chamado para a base",
-  beta_record_feedback: "Registrar feedback da Beta",
+  beta_record_feedback: "Registrar feedback da Íris",
 };
 const errorTitles: Record<string, string> = {
   tool_error: "A ferramenta retornou uma falha",
@@ -83,7 +83,7 @@ const scopeDescriptions: Record<string, string> = {
   "movidesk:read": "Permite consultar chamados, pessoas, serviços e históricos no Movidesk.",
   "knowledge:read": "Permite consultar as fontes e informações da base de conhecimento compartilhada.",
   "knowledge:write": "Permite importar chamados para a base compartilhada quando solicitado explicitamente.",
-  "feedback:write": "Permite registrar feedback explícito e limitações observadas da Beta, conforme os Termos de Uso e o Aviso de Privacidade.",
+  "feedback:write": "Permite registrar feedback explícito e limitações observadas da Íris, conforme os Termos de Uso e o Aviso de Privacidade.",
   offline_access: "Permite renovar a sessão sem pedir autorização novamente, enquanto a autorização continuar válida.",
 };
 const editableScopes = ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write", "offline_access"];
@@ -92,7 +92,7 @@ const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
 type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime" | "database" | "feedback";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Beta", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico" };
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Íris", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -331,7 +331,7 @@ export default function UserAdminPanel() {
       <button className="toast-dismiss" type="button" onClick={() => setToast(null)} aria-label="Fechar aviso">×</button>
     </div> : null}
     <section className={`admin-section admin-section-collapsible${openSections.team ? " is-open" : ""}`} aria-labelledby="team-title">
-      <div className="section-title"><div><span className="panel-heading">PERMISSÕES</span><h2 id="team-title">Equipe Beta</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.team} aria-controls="team-section-content" aria-label={`${openSections.team ? "Recolher" : "Expandir"} ${sectionTitles.team}`} onClick={() => toggleSection("team")}><span aria-hidden="true">{openSections.team ? "−" : "+"}</span></button></div>
+      <div className="section-title"><div><span className="panel-heading">PERMISSÕES</span><h2 id="team-title">Equipe Íris</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.team} aria-controls="team-section-content" aria-label={`${openSections.team ? "Recolher" : "Expandir"} ${sectionTitles.team}`} onClick={() => toggleSection("team")}><span aria-hidden="true">{openSections.team ? "−" : "+"}</span></button></div>
       {openSections.team ? <div id="team-section-content" className="admin-section-body" aria-busy={loadingSections.team}>
       <p className="section-description">Gerencie separadamente as permissões de cada conta. Desativar um escopo bloqueia seu uso imediatamente; ativar um escopo ausente do token exige reconexão no ChatGPT.</p>
       <form onSubmit={submit} className="user-form"><div className="input-wrap"><span>+</span><input aria-label="E-mail do suporte" type="email" placeholder="analista@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div><button type="submit" disabled={addingUser}>{addingUser && <LoadingSpinner label="Liberando acesso" compact />}{addingUser ? "Liberando…" : "Liberar acesso"}</button></form>
@@ -343,7 +343,7 @@ export default function UserAdminPanel() {
       {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
       {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexão e indicadores" />Consultando Supabase…</p> : overview ? <><div className="connection-card">
         <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
-        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando Data API do schema Beta"}</span></div>
+        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando a base de conhecimento (schema beta)"}</span></div>
         <span className="connection-latency">{overview?.connection.latencyMs === null || !overview ? "—" : `${overview.connection.latencyMs} ms`}</span>
       </div>
       {overview ? <div className="diagnostic-row"><span>Diagnóstico dos indicadores</span><strong className={overview.knowledge.status === "available" ? "diagnostic-ok" : "diagnostic-attention"}>{knowledgeDiagnostics[overview.knowledge.diagnostic]}</strong></div> : null}
@@ -408,7 +408,7 @@ export default function UserAdminPanel() {
         </div>
         <section className="data-card telemetry-card usage-telemetry-card" aria-labelledby="tool-usage-title">
           <div className="telemetry-heading"><div><h3 id="tool-usage-title">Uso por ferramenta</h3><span>Últimos 30 dias · latência média das medições disponíveis</span></div><strong>{toolMetrics.totalCalls.toLocaleString("pt-BR")}</strong></div>
-          {toolMetrics.usageByTool.length ? <div className="usage-chart" role="img" aria-label="Chamadas às ferramentas da Beta nos últimos 30 dias">
+          {toolMetrics.usageByTool.length ? <div className="usage-chart" role="img" aria-label="Chamadas às ferramentas da Íris nos últimos 30 dias">
             {toolMetrics.usageByTool.map((item) => <div className="usage-bar-row" key={item.toolName} title={`${toolTitle(item.toolName)} (${item.toolName}): ${item.calls} calls, ${item.errors} erros`}>
               <div className="usage-tool-header"><span className="tool-name-line"><span className="tool-name-friendly">{toolTitle(item.toolName)}</span><code className="tool-name-technical">{item.toolName}</code></span><strong>{item.calls.toLocaleString("pt-BR")} calls</strong></div>
               <div className="usage-metrics"><span>{item.successRatePercent.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% sucesso</span><span>{item.averageLatencyMs === null ? "latência indisponível" : `${item.averageLatencyMs.toLocaleString("pt-BR")} ms méd.`}</span></div>

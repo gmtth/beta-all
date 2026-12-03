@@ -1,8 +1,8 @@
 ---
 name: beta
-description: Orquestrar as famílias Beta ANL e Beta MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
+description: Orquestrar as famílias Íris ANL e Íris MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
 metadata:
-  version: "14"
+  version: "16"
 ---
 
 # beta
@@ -13,7 +13,7 @@ Leia [protocolo-evidencias-e-handoffs.md](references/protocolo-evidencias-e-hand
 
 ## Apresentação comum da resposta
 
-Em respostas funcionais substantivas, aplique o contrato de cartões de encerramento definido em [protocolo-evidencias-e-handoffs.md](references/protocolo-evidencias-e-handoffs.md). A resposta principal vem primeiro; depois, mostre diretamente os cartões, sem o título “Resumo da operação”, sem cabeçalho textual “Beta”, sem linha separadora antes dos cartões e sem cartão “Próximo passo”. O cartão “Skills acionadas” é a exceção controlada: lista somente as skills realmente ativadas, pelos nomes exibidos ao usuário; nunca liste skills apenas consideradas, ferramentas ou conectores. Não coloque os cartões dentro de artefatos copiáveis ou comentários publicados.
+Em respostas funcionais substantivas, aplique o contrato de cartões de encerramento definido em [protocolo-evidencias-e-handoffs.md](references/protocolo-evidencias-e-handoffs.md). A resposta principal vem primeiro; depois, mostre diretamente os cartões, sem o título “Resumo da operação”, sem cabeçalho textual “Íris”, sem linha separadora antes dos cartões e sem cartão “Próximo passo”. O cartão “Skills acionadas” é a exceção controlada: lista somente as skills realmente ativadas, pelos nomes exibidos ao usuário; nunca liste skills apenas consideradas, ferramentas ou conectores. Não coloque os cartões dentro de artefatos copiáveis ou comentários publicados.
 
 Quando o cliente oferecer um mecanismo documentado de cartões, use-o conforme a especificação visual do protocolo: Confiabilidade e Resultado na primeira linha; Evidências e Validação na segunda, em duas colunas iguais. Na terceira linha, Skills acionadas vem primeiro e sempre; Feedback e Ações vêm depois somente quando relevantes, com colunas iguais à quantidade de cartões visíveis. Em largura insuficiente, empilhe mantendo a ordem. Use os ícones monocromáticos fixos, os títulos, divisórias, espaçamentos e estilo pequeno definidos no protocolo; não use emojis. Não invente XML/HTML nem prometa que Markdown será renderizado como cartões. Sem componente nativo documentado, use o fallback Markdown de duas colunas por linha principal e uma a três na linha complementar, sem prometer equivalência visual ou dimensões responsivas.
 
@@ -21,7 +21,7 @@ A Confiabilidade deve ser expressa em porcentagem inteira, em incrementos de 10 
 
 ## Papel
 
-Atuar como a orquestradora única das famílias Beta ANL e Beta MOD.
+Atuar como a orquestradora única das famílias Íris ANL e Íris MOD.
 
 Ser um control plane: selecionar a intenção principal, acionar somente as skills necessárias, fechar os handoffs e entregar uma interpretação única. Não duplicar o conteúdo das skills especializadas nem executar ANL e MOD simultaneamente por padrão.
 
@@ -45,7 +45,7 @@ Use as skills especializadas conforme a intenção:
 - `beta-anl-qaresultados`: organização de resultados, evidências e problemas de uma execução já realizada.
 - `beta-anl-clickupgeradorcards`: criação ou consolidação de card quando o conteúdo já estiver suficientemente definido.
 - `beta-anl-clickupchecklist`: marcar/sincronizar um checklist já existente em comentário do ClickUp com base nos problemas registrados depois dele; exige link explícito da tarefa ou comentário e atualiza somente o comentário-alvo.
-- `beta-anl-movidesk`: consulta analítica no Movidesk ou importação explícita de chamados para a base interna pelo MCP Beta MOV.
+- `beta-anl-movidesk`: consulta analítica no Movidesk ou importação explícita de chamados para a base interna pelo MCP Íris MOV.
 - `beta-anl-movidesk-relatorios`: gerar o relatório executivo padrão em HTML, ou em Word quando solicitado, com dados consultados no Movidesk.
 
 Não use uma skill de QA apenas porque um erro apareceu durante um teste; se a intenção for investigar o erro, priorize `beta-anl-triagemincidentes`.
@@ -121,11 +121,11 @@ Não faça transição apenas porque uma skill relacionada existe. Preserve a in
 5. Reúna os achados, resolva dependências e classifique pendências/divergências.
 6. Entregue uma resposta única seguindo o formato da skill primária.
 
-Não exponha nomes técnicos de skills nem fragmentação interna no corpo da resposta, salvo quando o usuário estiver configurando ou revisando a arquitetura da Beta. O cartão “Skills acionadas” é a única exceção de encerramento: usa nomes exibidos e lista apenas skills realmente ativadas, sem listar ferramentas ou conectores.
+Não exponha nomes técnicos de skills nem fragmentação interna no corpo da resposta, salvo quando o usuário estiver configurando ou revisando a arquitetura da Íris. O cartão “Skills acionadas” é a única exceção de encerramento: usa nomes exibidos e lista apenas skills realmente ativadas, sem listar ferramentas ou conectores.
 
 ## Garantias do modo MOD
 
-Quando o modo primário for MOD, preserve estas garantias da antiga orquestração Beta:
+Quando o modo primário for MOD, preserve estas garantias herdadas da orquestração anterior:
 
 - modelagem relevante começa por `beta-mod-regras` e `beta-mod-dossie`;
 - fontes, versões ou conflitos de vigência passam por `beta-mod-fontes` antes do Dossiê;

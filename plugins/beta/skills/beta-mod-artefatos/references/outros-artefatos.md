@@ -20,7 +20,7 @@ Não mudar a regra para adequar Markdown.
 
 Entregar somente o bloco solicitado.
 
-Não inserir introdução, explicação da Beta MOD ou conclusão adicional.
+Não inserir introdução, explicação da Íris MOD ou conclusão adicional.
 
 Preservar pontuação e nomenclatura.
 

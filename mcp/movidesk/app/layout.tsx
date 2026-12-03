@@ -13,11 +13,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Beta MCP | Acesso seguro",
-  description: "Acesso seguro às integrações do MCP da Beta.",
+  title: "Íris MCP | Acesso seguro",
+  description: "Acesso seguro às integrações do MCP da Íris.",
   icons: {
-    icon: "/beta-logo.svg",
-    shortcut: "/beta-logo.svg",
+    icon: "/iris-wireframe.svg",
+    shortcut: "/iris-wireframe.svg",
   },
 };
 

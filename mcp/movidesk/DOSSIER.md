@@ -34,6 +34,8 @@ Use este bloco quando for necessário entender o projeto antes de uma ação cur
 
 ## Resumo canônico atual
 
+**Apresentação local Íris (2026-12-02):** textos da página principal, painel de conexão, guias/políticas, consentimento OAuth, rótulos administrativos e ferramenta de feedback foram alinhados à marca Íris. O nome público em instruções e descrições também foi ajustado. Host/domínio, nomes de ferramentas, OAuth/scopes, schema Supabase e dados continuam com seus identificadores existentes. A suíte do MCP não chegou à renderização: `npm test` parou no build porque `vinext` não está instalado; testes TypeScript isolados também não iniciaram porque `tsx` não está instalado. Dependências não foram instaladas. Alteração somente local no pacote/código desta branch; nenhum Site externo foi renomeado, sincronizado ou publicado.
+
 ### Remediação de advisories de dependências de produção — 2026-12-01
 
 Na branch `codex/security-dependency-advisories-20261201`, atualizados `@modelcontextprotocol/sdk` para 1.32.2, `js-yaml` para 4.3.2 e `zod` para 4.6.7, além dos transitivos vulneráveis (`@hono/node-server`, `body-parser`, `cross-spawn`, `fast-uri`, `hono`, `ip-address`, `proxy-addr` e `qs`) pelo lockfile. A auditoria inicial `npm audit --omit=dev` reportava 11 grupos vulneráveis; após a atualização, a mesma auditoria reportou zero. A migração major para Zod 4 também removeu do teste de contrato uma checagem de campo interno da versão 3, mantendo verificações de formato dos schemas e XOR dos parâmetros.
@@ -2255,3 +2257,8 @@ Foi feita somente inspeção do catálogo de ferramentas do conector ClickUp con
 A revisão da PR #75 identificou que `tests/feedback-tools.test.ts` não aparecia nos comandos canônicos, embora já houvesse regressões diretas para `beta_record_feedback`. O arquivo foi incluído na verificação mínima, no comando de caracterização/combinado de `mcp/movidesk/AGENTS.md` e na lista do README raiz.
 
 **Revalidação local:** a suíte documentada no README (incluindo `feedback-tools.test.ts`) passou com 117/117 testes; `vinext build` e `validate-semantic-catalog.mjs` passaram. Os testes usam doubles/fixtures; não houve chamadas a cliente remoto, banco real ou Produção. A PR não reporta checks de CI configurados.
+
+
+## Identidade visual do portal MCP (2026-12-02)
+
+O favicon do portal usa `public/iris-wireframe.svg`, wrapper quadrado 156×156 com o PNG Wireframe original embutido sem edição (156×144), centralizado por 6 px transparentes acima e abaixo. O PNG-fonte também fica em `public/iris-wireframe.png`; o manifesto de metadata aponta para o SVG. Os testes estruturais verificam a referência, o wrapper SVG quadrado, o conteúdo PNG Wireframe embutido sem alteração e a igualdade dos wrappers do plugin e MCP. O teste Node do portal não iniciou por ausência de `js-yaml`; `vinext` também não está instalado para o build completo, e nenhuma dependência foi instalada. A renderização real em navegador/cliente e o contraste em tema claro/escuro não foram homologados; nenhuma publicação ou atualização de Site foi executada.

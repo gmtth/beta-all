@@ -1,4 +1,4 @@
-# Beta — monorepositório
+# Íris — monorepositório
 
 Este repositório reúne o plugin e suas skills, o servidor MCP/OAuth Movidesk, o runtime publicado pelo Sites, a integração Supabase e a documentação. Este README é a entrada operacional principal; os `AGENTS.md` definem regras de trabalho e os `DOSSIER.md` registram estado, decisões, evidências e pendências.
 
@@ -57,7 +57,7 @@ O cliente MCP usa Client ID `movidesk-mcp-app` e PKCE `S256` obrigatório. Scope
 - `knowledge_list_sources`: lista até dez fontes do schema `beta` do Supabase; não lê o conteúdo dos documentos.
 - `knowledge_search`: pesquisa lexical na cópia indexada de chamados e documentos, com trechos e referências rastreáveis. Não consulta Movidesk/ClickUp ao vivo e não usa embeddings nesta versão.
 - `knowledge_import_movidesk_ticket`: importa ou atualiza somente o chamado explicitamente indicado, preservando ID e proveniência, removendo padrões detectáveis de dados pessoais e gravando trechos lexicais por RPC transacional auditada, sem DML direto nas tabelas.
-- `beta_record_feedback`: registra feedback explícito ou lacuna que a Beta realmente observou, com identidade derivada do OAuth e scope `feedback:write`. Só grava quando `FEEDBACK_CAPTURE_ENABLED=true`; não deve receber transcripts, raciocínio privado, credenciais, dados pessoais ou o conteúdo integral de chamados.
+- `beta_record_feedback`: registra feedback explícito ou lacuna que a Íris realmente observou, com identidade derivada do OAuth e scope `feedback:write`. Só grava quando `FEEDBACK_CAPTURE_ENABLED=true`; não deve receber transcripts, raciocínio privado, credenciais, dados pessoais ou o conteúdo integral de chamados.
 
 **Análise de tickets:**
 

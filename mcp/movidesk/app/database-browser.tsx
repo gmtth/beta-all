@@ -18,7 +18,7 @@ const diagnosticLabels: Record<string, string> = {
   permission_denied: "O servidor não tem permissão para executar esta RPC. Confira os grants de service_role.",
   rate_limited: "O Supabase limitou a consulta. Tente novamente em instantes.",
   service_error: "O Supabase encontrou um erro temporário.",
-  request_rejected: "O Supabase recusou a consulta. Confira a configuração do schema beta.",
+  request_rejected: "O Supabase recusou a consulta. Confira a configuração da base de conhecimento.",
   timeout: "A consulta excedeu o tempo limite.",
   network_error: "Não foi possível alcançar o Supabase.",
   invalid_response: "O Supabase retornou uma resposta incompatível com o contrato do navegador.",
@@ -114,13 +114,13 @@ export default function DatabaseBrowser() {
     </section>
 
     <section className="admin-section" aria-labelledby="database-tables-title">
-      <div className="section-title"><div><span className="panel-heading">CATÁLOGO</span><h2 id="database-tables-title">Tabelas do schema beta</h2></div></div>
+      <div className="section-title"><div><span className="panel-heading">CATÁLOGO</span><h2 id="database-tables-title">Tabelas da base de conhecimento</h2></div></div>
       {loadingSchema && <p className="quiet-message loading-message"><LoadingSpinner label="Carregando estrutura" />Carregando estrutura…</p>}
       {schemaResult.diagnostic && <div className="database-alert" role="alert"><strong>Não foi possível consultar o catálogo</strong><span>{diagnosticLabels[schemaResult.diagnostic] ?? diagnosticLabels.request_rejected}</span><button className="refresh-button" onClick={() => void loadSchema()} type="button">Tentar novamente</button></div>}
       {schemaResult.data && <>
         {schemaResult.data.missingTables.length > 0 && <p className="database-alert" role="status">Tabelas ausentes no catálogo: {schemaResult.data.missingTables.join(", ")}.</p>}
         <div className="database-layout">
-          <nav className="database-table-nav" aria-label="Tabelas do schema beta">
+          <nav className="database-table-nav" aria-label="Tabelas da base de conhecimento">
             {DATABASE_BROWSER_TABLES.map(({ key, previewAllowed }) => {
               const present = schemaResult.data?.tables.some((table) => table.key === key);
               return <button key={key} type="button" className={"database-table-button" + (activeTable === key ? " is-active" : "")} onClick={() => changeTable(key)} disabled={!present} aria-current={activeTable === key ? "page" : undefined}>

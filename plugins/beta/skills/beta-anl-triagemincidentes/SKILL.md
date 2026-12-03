@@ -2,7 +2,7 @@
 name: beta-anl-triagemincidentes
 description: Triar erros, falhas e divergências isolando sintomas, escopo, evidências e hipóteses sem fechar diagnóstico prematuramente.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório
@@ -94,4 +94,4 @@ Se a tela apresenta uma mensagem diferente do esperado, registre primeiro a mens
 ## Referências
 
 - Para comparação com a fonte original, leia [origem-SKILL_TRIAGEM_INCIDENTES-v004.md](references/origem-SKILL_TRIAGEM_INCIDENTES-v004.md).
-- Consulte o Knowledge Master compartilhado da Beta ANL quando ele estiver disponível no plugin.
+- Consulte o Knowledge Master compartilhado da Íris ANL quando ele estiver disponível no plugin.

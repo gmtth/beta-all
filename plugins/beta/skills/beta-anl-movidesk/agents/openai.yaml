@@ -1,7 +1,7 @@
 interface:
   display_name: "Movidesk"
-  short_description: "Consulta tickets e importa casos autorizados para a base Beta."
-  icon_small: "./assets/iris-wireframe-small.png"
+  short_description: "Consulta tickets e importa casos autorizados para a base de conhecimento da Íris."
+  icon_small: "./assets/iris-movidesk.png"
   icon_large: "./assets/iris-movidesk.png"
   brand_color: "#FF2A28"
   default_prompt: "Use $beta-anl-movidesk para consultar um ticket do Movidesk e resumir o resultado."
@@ -10,7 +10,7 @@ dependencies:
   tools:
     - type: "mcp"
       value: "movidesk"
-      description: "MCP Movidesk para consultas e importação explícita na base Beta"
+      description: "MCP Movidesk para consultas e importação explícita na base de conhecimento da Íris"
       transport: "streamable_http"
       url: "https://beta-mcp.thngrns.chatgpt.site/mcp/"
 

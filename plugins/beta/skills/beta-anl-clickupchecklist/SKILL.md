@@ -2,12 +2,12 @@
 name: beta-anl-clickupchecklist
 description: Após o usuário confirmar que uma rodada de QA terminou, atualizar somente o comentário mais recente intitulado exatamente “Checklist de testes” no ClickUp, usando o identificador Execução QA e o estado informado de cada item. Manter pendentes itens com problema, não executados, bloqueados ou incertos e concluir somente itens confirmados como sucesso na rodada atual. Exigir tarefa, rodada e estados claros; nunca criar checklist nem alterar outro conteúdo.
 metadata:
-  version: "6"
+  version: "8"
 ---
 
 # beta-anl-clickupchecklist
 
-Antes de executar ou responder quando invocada diretamente, aplique o [protocolo transversal da Beta](../beta/references/protocolo-evidencias-e-handoffs.md). Ele centraliza evidências, linguagem, confiabilidade, cabeçalho e resumo final. Se chamada pela `beta`, considere-o já carregado e complemente com este contrato específico.
+Antes de executar ou responder quando invocada diretamente, aplique o [protocolo transversal da Íris](../beta/references/protocolo-evidencias-e-handoffs.md). Ele centraliza evidências, linguagem, confiabilidade, cabeçalho e resumo final. Se chamada pela `beta`, considere-o já carregado e complemente com este contrato específico.
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ Atualizar somente um comentário de checklist no ClickUp com base nos problemas 
 ## Regra de autorização
 
 - Exigir link/ID da tarefa, confirmação explícita do usuário de que a execução terminou, identificador da rodada `Execução QA` e estado suficiente de cada item para preparar uma única edição candidata.
-- A chamada `@beta-anl-clickupchecklist` com link, isoladamente, não autoriza edição. A confirmação de término e o contexto completo encaminhado pela Beta autorizam somente preparar a atualização candidata. A escrita ainda exige aprovação explícita do destino e do payload integral apresentados ao usuário, seguida da revalidação do comentário-alvo.
+- A chamada `@beta-anl-clickupchecklist` com link, isoladamente, não autoriza edição. A confirmação de término e o contexto completo encaminhado pela Íris autorizam somente preparar a atualização candidata. A escrita ainda exige aprovação explícita do destino e do payload integral apresentados ao usuário, seguida da revalidação do comentário-alvo.
 - Se faltar link, confirmação de término, identificador da rodada ou estado dos itens, não escrever no ClickUp; peça apenas a informação ausente.
 - Não aceitar como autorização implícita nenhuma outra mutação no card.
 
@@ -56,7 +56,7 @@ Nunca editar um comentário diferente do comentário-alvo determinado acima.
 - Considerar somente comentários posteriores ao comentário-alvo que tenham o mesmo identificador `Execução QA` recebido no handoff.
 - Ignorar comentários anteriores ao checklist.
 - Ignorar o próprio checklist como fonte de erro.
-- Ignorar comentários de rodadas anteriores. Comentários sem identificador são legados e só podem ser tratados como parte da rodada atual se a Beta os identificar expressamente no handoff; caso contrário, não os usar para alterar estados.
+- Ignorar comentários de rodadas anteriores. Comentários sem identificador são legados e só podem ser tratados como parte da rodada atual se a Íris os identificar expressamente no handoff; caso contrário, não os usar para alterar estados.
 - Comentários automáticos, mudanças de status, lembretes e mensagens administrativas não desmarcam itens, a menos que citem explicitamente um item do checklist como problema funcional.
 - Paginar os comentários até cobrir todos os comentários posteriores ao checklist; não assumir que a primeira página é completa.
 
@@ -101,7 +101,7 @@ Ao atualizar um comentário de checklist, mantenha o formato fixo: primeira linh
 Para cada item existente no comentário de checklist, considere somente o estado confirmado da rodada atual:
 
 - usar `- [ ]` para item com problema, não executado, bloqueado, não validado ou incerto;
-- usar `- [x]` somente se o usuário/Beta confirmar que o item foi executado com sucesso na rodada atual e a execução completa terminou com todos os problemas relatados;
+- usar `- [x]` somente se o usuário/Íris confirmar que o item foi executado com sucesso na rodada atual e a execução completa terminou com todos os problemas relatados;
 
 Um problema registrado em rodada anterior não impede marcar como concluído um item que foi reexecutado com sucesso na rodada atual. Se os estados ou a confirmação de execução completa não forem suficientes, não presumir sucesso: peça esclarecimento antes da edição. Se nenhum problema ocorreu, só marcar os itens como concluídos quando houver confirmação explícita de sucesso integral no contexto de `beta`.
 

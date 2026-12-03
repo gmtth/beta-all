@@ -531,3 +531,11 @@ A PR [#84 — corrigir o encaminhamento do workflow Sites](https://github.com/gm
 
 A lista completa de PRs abertas foi consultada após o merge; nenhuma estava aberta. O item de correção do wrapper foi removido de `## Próximos passos`; seguem pendentes a homologação visual/instalação do plugin e os smokes autenticados MCP. Nenhum teste autenticado ou cliente foi simulado nesta rodada.
 
+
+
+## PR #86 — Wireframe transparente e publicação — 2026-12-03
+
+- A PR #86 foi revisada e integrada por squash no commit `04115ca3f3c8bb30048d42f22afd150d8fa3e4f5`. Os arquivos do plugin/MCP usam o PNG anexado (170×159) em wrappers transparentes de 170×170; `interface.brandColor` é branco e os ícones coloridos das skills foram preservados. A suíte do plugin (35 testes), validadores (21 skills, 26 casos de roteamento e 10 casos de identidade estrutural) passaram na branch de implementação; os 10 casos de identidade continuam marcados como não executados/`not_assessed`.
+- O runtime MCP foi sincronizado e publicado no Sites de Produção como versão 122, deployment `appgdep_6b11caf0760c8191bcdf0147fea305c8` (`succeeded`), fonte Sites `973ecb1b9518e2f4fdffd36f658db6cabd1f2922`; audiência pública e revisão de ambiente 15 foram preservadas. Build Vinext e empacotamento oficial concluídos.
+- Smoke em produção: `/iris-wireframe.svg` e três metadados OAuth/OpenID/protected-resource 200; `POST /mcp/` sem bearer 401 com challenge para o protected-resource canônico. Não houve chamada autenticada a ferramenta nem inspeção visual autenticada do portal. A sincronização/publicação do marketplace do plugin não foi feita; instalação e renderização do ícone dentro do cliente permanecem sem verificação.
+- A PR documental #87 atualizou os dossiers raiz, Sites, plugin e MCP para refletir a integração/publicação, sem substituir registros históricos; foi integrada por squash em `2bf31b45161d042dbc59aa1da6702108cc74f5c6`.

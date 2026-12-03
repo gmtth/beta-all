@@ -1,0 +1,18 @@
+interface:
+  display_name: "Processos de trabalho"
+  short_description: "Ensina e consulta processos"
+  icon_small: "./assets/iris-anl.png"
+  icon_large: "./assets/iris-anl.png"
+  brand_color: "#C01E27"
+  default_prompt: "Use $iris-anl-processostrabalho para consultar ou ensinar um processo de trabalho."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "movidesk"
+      description: "Base compartilhada de processos de trabalho da Íris"
+      transport: "streamable_http"
+      url: "https://beta-mcp.thngrns.chatgpt.site/mcp/"
+
+policy:
+  allow_implicit_invocation: false

@@ -85,6 +85,7 @@ def main(root: Path) -> int:
         "beta-anl-clickupchecklist",
         "beta-anl-movidesk",
         "beta-anl-movidesk-relatorios",
+        "iris-anl-processostrabalho",
         "beta-mod-regras",
         "beta-mod-dossie",
         "beta-mod-fontes",

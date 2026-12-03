@@ -132,15 +132,85 @@ Usar busca textual do PostgreSQL/Supabase sobre itens atômicos e metadados, com
 - Sem exclusão automática ou expiração de processo.
 - Sem alterar a fonte `Documentos administrativos` ou seus arquivos dentro da implementação dessa fonte.
 
-## Plano de implementação após aprovação deste desenho
+## Plano de desenvolvimento do MVP
 
-1. Substituir a proposta anterior de schema por uma migration mínima de processos, revisões, itens e relações/auditoria necessárias, com RLS/grants e RPCs restritas ao backend.
-2. Implementar ferramentas MCP para buscar processos aprovados, criar propostas e listar/decidir propostas no fluxo administrativo, todas com scopes, identidade validada e limites explícitos.
-3. Criar a skill especializada de processos e atualizar a orquestradora para rotear ensino, revisão, esclarecimento e consulta.
-4. Adaptar o painel de controle para a fila de propostas, reaproveitando o padrão de revisão de feedback sem misturar tabelas/eventos.
-5. Aplicar migration após revisão, publicar os componentes conforme o fluxo oficial e validar ponta a ponta: quatro analistas, `knowledge:write`, consulta, perguntas conversacionais baseadas no contexto novo e existente, envio automático sem pedido de autorização via MCP ou formulário, proposta pendente, autoaprovação humana, recusa, revisão versionada por delta, classificação e escopo por cliente, relações, busca e preservação histórica.
-6. Manter como próximo passo separado, fora do MVP, a classificação `internal`/`shareable` em Documentos administrativos.
-7. Em uma iniciativa futura independente, aprimorar a skill de análise do fluxo de desenvolvimento no ClickUp para combinar os dados da tarefa, comentários e processos aprovados, identificar desvios e orientar a próxima ação. O exemplo da exportação mensal da Librelato é contexto de origem, não regra específica.
+As fases abaixo ordenam o trabalho por dependência. Não se aplica migration nem se publica runtime até que a fase correspondente passe por revisão. A implementação deve ocorrer na worktree e PR próprias deste projeto, seguindo o `AGENTS.md` raiz e os dossiers de Supabase, MCP, plugin e Sites.
+
+### Fase 0 — Fechar contratos e inventariar integrações
+
+- Conferir o estado real das migrations remotas e o padrão existente de autenticação, scopes OAuth, painel e fila de revisão de feedback; reutilizar os mecanismos atuais onde couber.
+- Desenhar o contrato mínimo entre skill, ferramentas MCP, backend, Supabase e painel: busca, envio de proposta, listagem e decisão.
+- Definir como representar o escopo de cliente usando identificadores estáveis disponíveis. Não inventar integração com cadastro de clientes; se não existir identificador confiável, registrar a decisão antes da migration.
+- Confirmar acesso de leitura dos quatro analistas, escrita condicionada a `knowledge:write` e permissão já existente para decidir propostas no painel.
+
+**Saída da fase:** contrato revisado, inventário do banco remoto atualizado e nenhum requisito em aberto que altere o modelo de autorização ou escopo de cliente.
+
+### Fase 1 — Modelar e migrar a base
+
+- Criar o menor modelo relacional que represente processos, itens atômicos vigentes, propostas de mudança, revisões/deltas, relações, escopo/classificação e auditoria. A arquitetura define entidades lógicas; não exige um número fixo de tabelas.
+- Manter versões apenas dos itens adicionados, alterados ou retirados. Preservar propostas aprovadas e recusadas, autoria, decisão e timestamps; não armazenar transcrições integrais nem apagar histórico automaticamente.
+- Impor as regras de classificação: `shareable` é aplicável a todos os clientes; informação específica de um cliente é `internal` e só pode ser recuperada nesse escopo.
+- Habilitar RLS e negar acesso direto por padrão. Conceder operações somente por RPC/backend privilegiado, com validação dos scopes e da identidade autenticada.
+- Criar migration e teste SQL; revisar e comparar com o ledger remoto antes de aplicar. O caminho de correção/rollback não pode apagar conhecimento já gravado.
+
+**Critério de saída:** migration reproduzível e revisada; testes cobrem RLS, scopes, versionamento/delta, estados e isolamento de cliente; nenhum arquivo ou embedding é criado.
+
+### Fase 2 — Implementar acesso de aplicação e ferramentas MCP
+
+- Implementar busca lexical de processos aprovados, filtrando estado, classificação e escopo do cliente antes de devolver contexto.
+- Implementar envio autenticado de proposta pendente, listagem paginada de propostas e decisão de aprovar/recusar no fluxo administrativo.
+- Derivar identidade do token validado no backend. Exigir `knowledge:write` para propor; não aceitar identidade, papel ou cliente privilegiado declarados apenas no argumento do modelo.
+- Permitir ao backend registrar a classificação/escopo sugeridos pela Íris e a alteração feita pelo aprovador antes da decisão.
+- Retornar erros úteis e sanitizados, limites explícitos, IDs estáveis e proveniência suficiente; propostas pendentes não podem aparecer na busca de conhecimento ativo.
+
+**Critério de saída:** testes positivos e negativos para scopes, identidade, paginação, isolamento de cliente, itens pendentes e busca vazia/indisponível.
+
+### Fase 3 — Integrar o painel de aprovação
+
+- Criar uma fila própria de propostas de processo, reaproveitando componentes visuais do feedback onde possível, sem gravar processos em tabelas/eventos de feedback.
+- Mostrar resumo da proposta, itens afetados, relações, classificação, escopo de cliente, autor e diferenças em relação à versão atual.
+- Permitir a pessoas autorizadas no painel aprovar ou recusar; permitir corrigir a classificação/escopo propostos antes da aprovação. Registrar decisor, decisão e data.
+- Tratar falhas, atualização concorrente e reenvio sem duplicar a mesma proposta.
+
+**Critério de saída:** ciclo pendente → aprovado/recusado validado com a autorização real do painel e trilha de auditoria persistida.
+
+### Fase 4 — Criar a skill e conectar a orquestradora
+
+- Criar a skill de Processos de trabalho e roteá-la pela orquestradora Beta para ensinar, complementar, revisar e consultar processos.
+- Antes de propor, buscar o conhecimento relacionado e comparar com o ensinamento novo. Fazer perguntas conversacionais curtas quando houver lacuna material, usando contexto novo e existente; depois da resposta, atualizar a proposta.
+- Não pedir permissão de escrita via MCP e não exigir formulário. Com `knowledge:write`, enviar automaticamente a proposta ao painel. Sem o scope, não chamar a escrita; explicar a limitação sem tentar contorná-la.
+- Não promover dúvidas pontuais, hipóteses ou fatos transitórios a processo duradouro. Não inventar conteúdo para preencher ambiguidades.
+- Na consulta, usar apenas versões aprovadas e responder como analista funcional. Usar o processo normalmente; mencionar a origem analista-ensinada quando relevante, sem afirmar verificação externa.
+
+**Critério de saída:** instruções da skill e da orquestradora cobrem claramente consulta, ensino, pergunta de esclarecimento, chamada de escrita, falha de autorização e abstenção.
+
+### Fase 5 — Validar segurança, qualidade e comportamento integrado
+
+- Testar os quatro perfis de analista, `knowledge:read`, `knowledge:write`, ausência/expiração de scope e permissão do painel.
+- Cobrir criação, complemento, revisão, conflito, duplicata, aprovação própria, decisão por outro aprovador, recusa, histórico, alteração de classificação e exceção de cliente.
+- Confirmar que exceções de um cliente nunca aparecem como orientação para outro, inclusive quando o cliente da pergunta não foi identificado.
+- Avaliar uma coleção de exemplos de ensino claro, ambíguo, contraditório e já conhecido; verificar perguntas úteis, propostas fiéis, relações corretas, ausência de perguntas de consentimento MCP e recuperação somente após aprovação.
+- Verificar logs e métricas sem transcript integral, raciocínio privado ou dados desnecessários.
+
+**Critério de saída:** testes automatizados e revisão dos analistas aprovam autorização, isolamento por cliente, qualidade das perguntas/propostas, histórico e busca lexical.
+
+### Fase 6 — Aplicar, publicar e pilotar em etapas
+
+1. Revisar migration, diff, testes e impacto no plano Supabase; aplicar no remoto somente após a revisão da PR.
+2. Publicar primeiro em Homologação os componentes do backend/Sites e as versões correspondentes de plugin/skills, respeitando os fluxos de cada componente.
+3. Fazer smoke tests autenticados com contas autorizadas e percorrer um ciclo completo: ensinar → esclarecer → propor automaticamente → aprovar/editar classificação ou recusar → consultar depois.
+4. Corrigir falhas e registrar resultados nos dossiers. Só então solicitar revisão e seguir o fluxo autorizado para merge e Produção.
+5. Iniciar piloto com os quatro analistas, monitorar erros, latência, duplicidade de propostas e casos em que faltou conhecimento; manter decisões humanas de aprovação.
+
+**Critério de conclusão do MVP:** os quatro analistas conseguem ensinar e consultar processos compartilhados, propostas passam pelo painel com autorização correta, informações de cliente ficam isoladas, histórico permanece íntegro e a operação foi validada em ambiente publicado.
+
+### Fora do MVP e trilhas futuras independentes
+
+- Classificação `internal`/`shareable` para Documentos administrativos: próximo passo separado, sem alteração nessa fonte durante este MVP.
+- Skill futura de análise do fluxo de desenvolvimento no ClickUp: combinar tarefa/comentários com processos aprendidos para identificar desvios e recomendar próximas ações; não converte cards em processos.
+- Aprovação ou recusa autônoma pela Íris: objetivo futuro definido, dependente de recursos e controles próprios.
+- pgvector, embeddings e busca semântica/híbrida para toda a Beta: futuro distante, condicionado a recursos e necessidade demonstrada.
+- Sincronização incremental de Movidesk/ClickUp/documentos, histórico de conversas, backup/restore e monitoramento: trilhas transversais separadas; não ampliar o escopo da fonte de processos sem planejamento próprio.
 
 ## Diretriz de evolução
 

@@ -1,20 +1,36 @@
 # Dossier do Supabase da Beta
 
-Atualizado em 2026-11-18. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
+Atualizado em 2026-12-03. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
 
 - Finalidade: base compartilhada de conhecimento para quatro analistas, consultada pelo MCP da Beta.
 - Tecnologia escolhida: Supabase PostgreSQL com `pgvector`; Workers acessa a Data API/PostgREST por HTTPS.
 - Projeto confirmado: `https://ywqoanfqcbcdecmkguze.supabase.co`.
-- Schema criado: `beta`; tabelas observadas: `source_system`, `source_record` e `record_chunk`.
+- Schema `beta`; a inspeção remota de 2026-12-03 confirmou dez tabelas existentes (quatro de conhecimento e seis de feedback/autodiagnóstico), detalhadas em “Inspeção somente leitura e proposta Processos de trabalho”.
 - Fontes iniciais observadas na tabela: Movidesk, ClickUp e Documentos administrativos.
 - Inspeção SQL do catálogo recebida em 2026-10-20: RLS estava habilitado em `source_system`, `source_record` e `record_chunk`, sem políticas. Naquele momento havia ACLs DML amplas; a migration `20261020130000` as revogou, e a lista de fontes continuou funcional segundo teste informado pelo usuário. A Data API continua exposta como configuração separada.
-- A extensão `vector` está instalada, mas não há coluna vetorial, índice vetorial, função/RPC ou trigger no catálogo observado. A busca atual é lexical: `record_chunk.search_vector` é `tsvector` gerado e usa índice GIN. Há quatro índices no total, incluindo o índice de relacionamento de chunks e índices de classificação/tipo-status.
+- A extensão `vector` está instalada, mas não há coluna vetorial, índice vetorial nem pipeline de embeddings confirmado no catálogo de 2026-12-03. A busca atual usa `record_chunk.search_vector` (`tsvector`) e índice GIN.
 - MCP: existe a ferramenta `knowledge_list_sources`, protegida por `knowledge:read`, que lista no máximo dez fontes. Em 2026-11-18, Sites informou versão 113 e revisão de ambiente 14; a chamada autenticada retornou as três fontes cadastradas. A chave Supabase continua marcada como segredo e seu valor não foi lido. A evidência confirma a consulta de catálogo, não a busca de conteúdo ou escrita.
 - Inspeção do Sites em 2026-10-20: projeto `Beta MCP`, versão 73, deployment `appgdep_6ad73a9f28388191bb62480b2b452ec5`, revisão de variáveis 13. `SUPABASE_URL` e `SUPABASE_SECRET_KEY` aparecem no inventário. O usuário confirmou a rotação da chave e atualização da variável; valor mascarado. A listagem MCP funcionou após o hardening.
 - O usuário registrou o baseline `20261020120000` e aplicou o hardening `20261020130000`; screenshot da lista de migrações mostra ambos em Local e Remote. Prévia informou apenas o hardening pendente e a consulta MCP posterior retornou as três fontes.
 - Migration `20261020140000_enable_movidesk_knowledge_ingestion.sql` e rollback restrito foram preparados e, conforme screenshot compartilhado pelo usuário em 2026-10-20, a migration foi aplicada remotamente com sucesso. Runtime foi publicado no Sites como versão 74; reautorização dos analistas e registro de chamado continuam pendentes.
+
+## Inspeção somente leitura e proposta “Processos de trabalho” — 2026-12-03
+
+Consulta de catálogo executada em transação somente leitura com Supabase CLI, projeto `ywqoanfqcbcdecmkguze`, ambiente identificado pelo CLI como Produção. Nenhuma migration, linha operacional ou conteúdo de chamado foi lido ou alterado durante a inspeção.
+
+- Confirmados no schema `beta`: dez tabelas (`source_system`, `source_record`, `record_chunk`, `knowledge_ingest_audit` e seis tabelas de feedback/autodiagnóstico); RLS habilitado em todas, sem policies, e nenhuma concessão direta de tabela retornada para os papéis de API na consulta de grants.
+- `source_system` contém, por chave estável: `movidesk`/Movidesk, `clickup`/ClickUp e `documents`/Documentos administrativos. A chave `code` tem constraint unique. IDs numéricos foram observados, mas não devem ser codificados como constantes.
+- `extensions.vector` existe. A busca de conhecimento permanece lexical por `tsvector`/GIN; não há coluna/indexação de embeddings no catálogo consultado.
+- As RPCs `beta.search_knowledge` e as demais funções beta consultadas têm `SECURITY DEFINER`; os ACLs observados concedem execução a `service_role` e `postgres`, sem execução a `PUBLIC`, `anon` ou `authenticated`. O runtime continua responsável por validar OAuth/scope/estado do usuário antes da RPC.
+- Não existe bucket em `storage.buckets`, nem policy encontrada para `storage.objects`. A inspeção de métricas retornou estimativas — não contagens exatas — de aproximadamente 1.477 registros-fonte, 11.638 trechos e 2.432 eventos de ingestão.
+- O ledger remoto lista migrations aplicadas até `20261022170000`. A versão local da branch deve ser sincronizada/reconciliada com essa evidência antes de aplicar qualquer migration nova.
+- Foi preparada para revisão, sem execução remota, a proposta [`20261203120000_add_work_process_knowledge.sql`](./migrations/20261203120000_add_work_process_knowledge.sql), com rollback e testes correspondentes. Ela adiciona identidade estável de processo, revisões com snapshot e estado, itens atômicos lexicais, proveniência, metadados/trechos de arquivo, auditoria, RPCs restritas e bucket privado. Não altera `search_knowledge` nem as fontes existentes.
+- A proposta usa `knowledge:read` para busca e o scope já existente `knowledge:write` para gravação; o Worker/MCP ainda precisa validar a identidade OAuth e injetá-la nas RPCs. Não há ferramenta MCP de processos disponível por esta proposta, não há extração/OCR por SQL e não há busca vetorial.
+- A policy do navegador `/admin/database` continua negando prévia de linhas de tabelas novas por padrão. Nenhuma nova tabela foi liberada para prévia administrativa.
+
+Limites da evidência: os ACLs de funções/tabelas e o catálogo foram consultados diretamente no banco; nenhuma execução end-to-end do futuro Worker/MCP ocorreu. A decisão de quem pode aprovar/ativar versões, o limite máximo de arquivo e a allowlist de MIME ainda precisam de revisão humana antes de aplicar a migration.
 
 ## Registro retroativo e qualidade da evidência
 
@@ -56,6 +72,7 @@ Não foram incluídos tokens ou chaves. Uma chave Supabase secreta foi colada an
 
 | Prioridade | Item | Estado / condição para conclusão |
 |---|---|---|
+| Alta | Revisar a proposta “Processos de trabalho” antes de aplicar qualquer migration. | Proposta local em `migrations/20261203120000_add_work_process_knowledge.sql`, com rollback e teste SQL. Confirmar política de aprovação/ativação, limite de tamanho e MIME de arquivos; depois validar SQL e somente então solicitar aplicação explícita no projeto `ywqoanfqcbcdecmkguze`. A migration ainda não foi aplicada. |
 
 | Alta | Confirmar adjudicação qualitativa e avaliar respostas/abstenção; depois comparar uma candidata híbrida com a baseline lexical. | Duas rodadas lexicais permanecem separadas: a de 2026-10-22 e a repetição de 2026-10-24 em [`evaluations/knowledge-search-live-2026-10-24.md`](./evaluations/knowledge-search-live-2026-10-24.md). A revisão de 24/10 ampliou os alvos diretos nas perguntas #1, #2 e #10 e criou rubrica de evidência, separação do caso atual, esclarecimento, calibração e confidencialidade. Exemplos compartilhados pelo usuário apontam questões de certeza numérica e exposição de nomes internos; falta revalidar as mudanças de plugin/skills, obter revisão de analistas para rótulos parciais e avaliar respostas/abstenções sob protocolo controlado. Não há busca híbrida implementada para comparação. |
 | Alta | Definir provedor/modelo de embeddings e projetar a busca semântica/híbrida. | Decisão de provedor impacta dados operacionais enviados, segredo server-side, custo, dimensões, latência e reindexação; implementar somente depois de decisão documentada e revisão de classificação. |

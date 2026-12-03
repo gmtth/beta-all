@@ -1,6 +1,6 @@
 {
   "name": "suite-beta",
-  "version": "1.0.38",
+  "version": "1.0.39",
   "description": "Íris reúne as famílias ANL e MOD para análise funcional, modelagem, QA e integrações do CENCIHUB.",
   "author": {
     "name": "thngrns",
@@ -33,7 +33,7 @@
       "Modele este comportamento funcional.",
       "Crie um checklist ou card no ClickUp."
     ],
-    "brandColor": "#69548E",
+    "brandColor": "#FFFFFF",
     "composerIcon": "./assets/iris-brand/iris-wireframe.svg",
     "logo": "./assets/iris-brand/iris-wireframe.svg"
   }

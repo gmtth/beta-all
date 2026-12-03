@@ -42,13 +42,18 @@ def png_dimensions(path: Path) -> tuple[int, int]:
     return struct.unpack(">II", data[16:24])
 
 
+def png_has_alpha_channel(path: Path) -> bool:
+    data = path.read_bytes()
+    return data[25] in (4, 6)
+
+
 class IrisVisualIdentityTests(unittest.TestCase):
     def test_plugin_manifest_uses_approved_identity_assets_and_color(self):
         manifest = json.loads((PLUGIN_ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
         interface = manifest["interface"]
 
         self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
-        self.assertEqual(interface["brandColor"], "#69548E")
+        self.assertEqual(interface["brandColor"], "#FFFFFF")
         self.assertEqual(interface["composerIcon"], "./assets/iris-brand/iris-wireframe.svg")
         self.assertEqual(interface["logo"], "./assets/iris-brand/iris-wireframe.svg")
         for field in ("composerIcon", "logo"):
@@ -57,7 +62,7 @@ class IrisVisualIdentityTests(unittest.TestCase):
             self.assertTrue(icon_path.is_file())
             self.assertEqual(icon_path.suffix, ".svg")
             svg_root = ET.parse(icon_path).getroot()
-            self.assertEqual((svg_root.get("width"), svg_root.get("height")), ("156", "156"))
+            self.assertEqual((svg_root.get("width"), svg_root.get("height")), ("170", "170"))
 
     def test_all_skills_use_their_own_icon_for_small_and_large_sizes(self):
         skill_dirs = sorted(path for path in SKILLS_ROOT.iterdir() if path.is_dir())
@@ -109,21 +114,18 @@ class IrisVisualIdentityTests(unittest.TestCase):
             self.assertGreaterEqual(width, 48)
             self.assertGreaterEqual(height, 48)
             if asset.name == "iris-wireframe.png":
-                self.assertEqual((width, height), (156, 144))
+                self.assertEqual((width, height), (170, 159))
+                self.assertTrue(png_has_alpha_channel(asset))
                 self.assertNotEqual(asset.read_bytes(), (CANONICAL_ASSETS / "iris-wireframe-small.png").read_bytes())
             else:
                 self.assertEqual(width, height)
 
         wrapper = ET.parse(CANONICAL_ASSETS / "iris-wireframe.svg").getroot()
         background = wrapper.find("{http://www.w3.org/2000/svg}rect")
-        self.assertIsNotNone(background)
-        self.assertEqual(
-            (background.get("x"), background.get("y"), background.get("width"), background.get("height"), background.get("fill")),
-            ("0", "6", "156", "144", "#69548E"),
-        )
+        self.assertIsNone(background)
         image = wrapper.find("{http://www.w3.org/2000/svg}image")
         self.assertIsNotNone(image)
-        self.assertEqual((image.get("x"), image.get("y"), image.get("width"), image.get("height")), ("0", "6", "156", "144"))
+        self.assertEqual((image.get("x"), image.get("y"), image.get("width"), image.get("height")), ("0", "5", "170", "159"))
         data_uri = image.get("href")
         self.assertTrue(data_uri and data_uri.startswith("data:image/png;base64,"))
         embedded_png = base64.b64decode(data_uri.split(",", 1)[1])

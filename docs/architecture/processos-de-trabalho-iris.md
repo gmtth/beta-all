@@ -1,6 +1,6 @@
 # Processos de trabalho ensinados à Íris
 
-**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Ainda não implementado; permanecem pendentes a política de perguntas de esclarecimento e a forma de comunicar a proveniência de conhecimento aprovado.
+**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Ainda não implementado; permanece pendente apenas a forma de comunicar a proveniência de conhecimento aprovado.
 **Escopo:** fonte de conhecimento `Processos de trabalho` no Supabase e comportamento da Íris, das skills, do MCP e do painel de controle para construir e consultar essa fonte.
 
 Este documento formaliza as decisões mais recentes e prevalece sobre propostas anteriores de estrutura para processos que incluam arquivos, extração de documentos, pgvector no MVP ou publicação automática. A migration criada a partir daquela proposta foi retirada do escopo e nunca foi aplicada. A busca lexical é a escolha inicial para **toda a base compartilhada da Beta**; pgvector, embeddings e busca semântica/híbrida ficam para um futuro distante, quando houver recursos para isso.
@@ -39,7 +39,7 @@ Antes de propor:
 4. Preparar a proposta fiel ao que foi ensinado, sem acrescentar regras inferidas como se fossem fatos. Se existir ambiguidade que mude materialmente o conteúdo, a proposta não deve inventar uma resposta.
 5. Enviar automaticamente ao painel a proposta pendente quando o conteúdo estiver suficientemente claro.
 
-**Decisão pendente:** em conversa anterior, o usuário pediu que a skill fizesse perguntas para esclarecer ambiguidades; agora informou que “não usaremos qualquer forma de elicitação”. Está definido que a Íris não pede autorização para enviar a proposta nem usa formulário. Ainda é necessário esclarecer se perguntas curtas de esclarecimento continuam permitidas quando sem elas a proposta ficaria ambígua.
+**Esclarecimento confirmado:** a Íris deve fazer perguntas conversacionais para esclarecer processos, considerando tanto as novas informações quanto o conhecimento já guardado. Essas perguntas servem para compreender o conteúdo, não para pedir permissão de escrita. Se o analista tiver `knowledge:write`, a Íris envia a proposta automaticamente ao painel, sem confirmação via MCP e sem formulário. Sem esse scope, não tenta escrever e informa a limitação de acesso de forma funcional.
 
 Uma proposta automaticamente criada é sempre **pendente**. A Íris não a ativa por conta própria no MVP.
 
@@ -58,7 +58,7 @@ Exemplo que motivou essa direção, sem virar regra fixa: uma correção de rela
 | Componente | Responsabilidade |
 |---|---|
 | Skill orquestradora (`beta`) | Reconhecer a intenção e encaminhar aprendizado/consulta à skill especializada; preservar o fluxo normal da conversa |
-| Nova skill especializada de processos | Detectar ensinamentos duradouros, consultar itens existentes, relacionar informações, estruturar e enviar propostas pendentes automaticamente, tratar ambiguidades segundo a decisão ainda pendente, consultar processos aprovados e explicar respostas ao analista |
+| Nova skill especializada de processos | Detectar ensinamentos duradouros, consultar itens existentes, relacionar informações, fazer perguntas conversacionais para esclarecer ambiguidades, estruturar e enviar propostas pendentes automaticamente quando houver `knowledge:write`, consultar processos aprovados e explicar respostas ao analista |
 | MCP/backend | Expor ferramentas estreitas de busca, proposta e revisão; autenticar o usuário; validar scopes e papel do painel; validar entradas, executar operações no Supabase e auditar ações |
 | Supabase | Armazenar processos, propostas/revisões, itens de conhecimento, relações, classificações, timestamps e eventos de auditoria; executar a busca textual |
 | Painel de controle | Exibir propostas pendentes e permitir aprovação ou recusa por usuários autorizados no painel, seguindo o padrão de interação do fluxo de feedback |
@@ -138,7 +138,7 @@ Usar busca textual do PostgreSQL/Supabase sobre itens atômicos e metadados, com
 2. Implementar ferramentas MCP para buscar processos aprovados, criar propostas e listar/decidir propostas no fluxo administrativo, todas com scopes, identidade validada e limites explícitos.
 3. Criar a skill especializada de processos e atualizar a orquestradora para rotear ensino, revisão, esclarecimento e consulta.
 4. Adaptar o painel de controle para a fila de propostas, reaproveitando o padrão de revisão de feedback sem misturar tabelas/eventos.
-5. Aplicar migration após revisão, publicar os componentes conforme o fluxo oficial e validar ponta a ponta: quatro analistas, `knowledge:write`, consulta, envio automático sem pedido de autorização/formulário, proposta pendente, autoaprovação humana, recusa, revisão versionada por delta, classificação e escopo por cliente, relações, busca e preservação histórica. Incluir perguntas de esclarecimento no teste somente se a decisão pendente confirmar que são permitidas.
+5. Aplicar migration após revisão, publicar os componentes conforme o fluxo oficial e validar ponta a ponta: quatro analistas, `knowledge:write`, consulta, perguntas conversacionais baseadas no contexto novo e existente, envio automático sem pedido de autorização via MCP ou formulário, proposta pendente, autoaprovação humana, recusa, revisão versionada por delta, classificação e escopo por cliente, relações, busca e preservação histórica.
 6. Manter como próximo passo separado, fora do MVP, a classificação `internal`/`shareable` em Documentos administrativos.
 7. Em uma iniciativa futura independente, aprimorar a skill de análise do fluxo de desenvolvimento no ClickUp para combinar os dados da tarefa, comentários e processos aprovados, identificar desvios e orientar a próxima ação. O exemplo da exportação mensal da Librelato é contexto de origem, não regra específica.
 

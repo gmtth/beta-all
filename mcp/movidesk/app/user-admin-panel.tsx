@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 12252)
+Total output lines: 469
+
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -5,6 +8,7 @@ import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, MAX_ACCESS_TOKEN_LIFETIME_MS, MIN_ACC
 import LoadingSpinner from "./loading-spinner";
 import DatabaseBrowser from "./database-browser";
 import FeedbackAdminPanel from "./feedback-admin-panel";
+import WorkProcessAdminPanel from "./work-process-admin-panel";
 
 type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
 type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
@@ -68,6 +72,8 @@ const toolTitles: Record<string, string> = {
   knowledge_list_sources: "Listar fontes de conhecimento",
   knowledge_search: "Pesquisar na base de conhecimento",
   knowledge_import_movidesk_ticket: "Importar chamado para a base",
+  work_process_search: "Pesquisar processos de trabalho",
+  work_process_submit_proposal: "Enviar proposta de processo",
   beta_record_feedback: "Registrar feedback da Íris",
 };
 const errorTitles: Record<string, string> = {
@@ -82,7 +88,7 @@ const errorTitles: Record<string, string> = {
 const scopeDescriptions: Record<string, string> = {
   "movidesk:read": "Permite consultar chamados, pessoas, serviços e históricos no Movidesk.",
   "knowledge:read": "Permite consultar as fontes e informações da base de conhecimento compartilhada.",
-  "knowledge:write": "Permite importar chamados para a base compartilhada quando solicitado explicitamente.",
+  "knowledge:write": "Permite importar chamados solicitados e enviar propostas de processos de trabalho para revisão humana.",
   "feedback:write": "Permite registrar feedback explícito e limitações observadas da Íris, conforme os Termos de Uso e o Aviso de Privacidade.",
   offline_access: "Permite renovar a sessão sem pedir autorização novamente, enquanto a autorização continuar válida.",
 };
@@ -91,8 +97,8 @@ const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime" | "database" | "feedback";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Íris", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico" };
+type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime" | "database" | "feedback" | "workProcesses";
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Íris", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -103,9 +109,9 @@ export default function UserAdminPanel() {
   const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false });
+  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
   const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false });
+  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
   const requests = useRef<Partial<Record<AdminSectionKey, AbortController>>>({});
   const [addingUser, setAddingUser] = useState(false);
@@ -156,9 +162,10 @@ export default function UserAdminPanel() {
 
   useEffect(() => {
     const section = window.location.hash.slice(1);
-    if (section !== "database" && section !== "feedback") return;
+    if (section !== "database" && section !== "feedback" && section !== "work-processes") return;
     setOpenSections((current) => {
-      const next = { ...current, [section]: true };
+      const key = section === "work-processes" ? "workProcesses" : section;
+      const next = { ...current, [key]: true };
       openSectionsRef.current = next;
       return next;
     });
@@ -335,7 +342,7 @@ export default function UserAdminPanel() {
       {openSections.team ? <div id="team-section-content" className="admin-section-body" aria-busy={loadingSections.team}>
       <p className="section-description">Gerencie separadamente as permissões de cada conta. Desativar um escopo bloqueia seu uso imediatamente; ativar um escopo ausente do token exige reconexão no ChatGPT.</p>
       <form onSubmit={submit} className="user-form"><div className="input-wrap"><span>+</span><input aria-label="E-mail do suporte" type="email" placeholder="analista@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div><button type="submit" disabled={addingUser}>{addingUser && <LoadingSpinner label="Liberando acesso" compact />}{addingUser ? "Liberando…" : "Liberar acesso"}</button></form>
-      <div className="user-list"><div className="table-heading"><div><strong>Contas autorizadas</strong><span>{users.length} {users.length === 1 ? "pessoa" : "pessoas"}</span></div><span className="table-label">PAPEL / ESCOPOS / AÇÃO</span></div><div className="user-table">{loadingSections.team && users.length === 0 ? <div className="loading-message team-loading-message"><span className="team-loading-icon"><LoadingSpinner label="Carregando contas autorizadas" /></span><span>Carregando contas…</span></div> : sectionErrors.team ? <div className="empty-state" role="alert">{sectionErrors.team} <button type="button" onClick={() => void loadUsers()}>Tentar novamente</button></div> : users.map((item) => <div className="user-row" key={item.email}><span className="table-avatar">{item.email.slice(0, 1).toUpperCase()}</span><div className="user-info"><strong>{item.email}</strong><span>{item.activeTokenCount} token(s) ativo(s) · expira {dateTime(item.latestTokenExpiry)}</span><div className="user-scope-controls" aria-label={`Permissões de ${item.email}`}><strong>Permissões</strong>{editableScopes.map((scope) => { const enabled = item.enabledScopes.includes(scope); const busyKey = `scope:${item.email}:${scope}`; const saving = busy === busyKey; const description = scopeDescriptions[scope]; return <label className={`scope-toggle${saving ? " is-saving" : ""}`} key={scope} title={description} data-tooltip={description}><input type="checkbox" checked={enabled} disabled={Boolean(busy)} aria-label={`${enabled ? "Desativar" : "Ativar"} ${scope} para ${item.email}`} onChange={(event) => void setScope(item, scope, event.target.checked)} /><span className="scope-name">{scope}</span>{saving ? <LoadingSpinner label={`Salvando ${scope}`} compact /> : null}</label>; })}</div></div><span className={`role-badge ${item.role === "master" ? "role-master" : "role-support"}`}>{item.role === "master" ? "MASTER" : "ANALISTA"}</span><div className="user-actions"><button className="logout-button" type="button" onClick={() => void logout(item)} disabled={Boolean(busy)} aria-label={busy === `logout:${item.email}` ? `Deslogando ${item.email}` : `Deslogar ${item.email}`}>{busy === `logout:${item.email}` && <LoadingSpinner label={`Deslogando ${item.email}`} compact />}Deslogar</button><button className="remove-button" type="button" onClick={() => void remove(item)} disabled={Boolean(busy)} aria-label={busy === `remove:${item.email}` ? `Removendo ${item.email}` : `Remover ${item.email}`}>{busy === `remove:${item.email}` && <LoadingSpinner label={`Removendo ${item.email}`} compact />}Remover</button></div></div>)}{!loadingSections.team && !sectionErrors.team && users.length === 0 ? <div className="empty-state">Nenhuma pessoa autorizada.</div> : null}</div></div>
+      <div className="user-list"><div className="table-heading"><div><strong>Contas autorizadas</strong><span>{users.length} {users.length === 1 ? "pessoa" : "pessoas"}</span></div><span className="table-label">PAPEL / ESCOPOS / AÇÃO</span></div><div className="user-table">{loadingSections.team && users.length === 0 ? <div className="loading-message team-loading-message"><span className="team-loading-icon"><LoadingSpinner label="Carregando contas autorizadas" /></span><span>Carregando contas…</span></div> : sectionErrors.team ? <div className="empty-state" role="alert">{sectionErrors.team} <button type="button" onClick={() => void loadUsers()}>Tentar novamente</button></div> : users.map((item) => <div className="user-row" key={item.email}><span className="table-avatar">{item.email.slice(0, 1).toUpperCase()}</span><div className="user-info"><strong>{item.email}</strong><span>{item.activeTokenCount} token(s) ativo(s) · expira {dateTime(item.latestTokenExpiry)}</span><div className="user-scope-controls" aria-label={`Permissões de ${item.email}`}><strong>Permissões</strong>{editableScopes.map((scope) => { const enabled = item.enabledScopes.includes(scope); const busyKey = `scope:${item.email}:${scope}`; const saving = busy === busyKey; const description = scopeDescriptions[scope]; return <label className={`scope-toggle${saving ? " is-saving" : ""}`} key={scope} ti…252 tokens truncated… aria-label={busy === `remove:${item.email}` ? `Removendo ${item.email}` : `Remover ${item.email}`}>{busy === `remove:${item.email}` && <LoadingSpinner label={`Removendo ${item.email}`} compact />}Remover</button></div></div>)}{!loadingSections.team && !sectionErrors.team && users.length === 0 ? <div className="empty-state">Nenhuma pessoa autorizada.</div> : null}</div></div>
       </div> : <div id="team-section-content" hidden />}
     </section>
     <section className={`admin-section admin-section-collapsible${openSections.supabase ? " is-open" : ""}`} aria-labelledby="connection-title">
@@ -454,6 +461,11 @@ export default function UserAdminPanel() {
     <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
       <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div>
       {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel /></div> : <div id="feedback-section-content" hidden />}
+    </section>
+
+    <section id="work-processes" className={`admin-section admin-section-collapsible${openSections.workProcesses ? " is-open" : ""}`} aria-labelledby="work-processes-title">
+      <div className="section-title"><div><span className="panel-heading">PROCESSOS ENSINADOS À ÍRIS</span><h2 id="work-processes-title">Processos de trabalho</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.workProcesses} aria-controls="work-processes-section-content" aria-label={`${openSections.workProcesses ? "Recolher" : "Expandir"} ${sectionTitles.workProcesses}`} onClick={() => toggleSection("workProcesses")}><span aria-hidden="true">{openSections.workProcesses ? "−" : "+"}</span></button></div>
+      {openSections.workProcesses ? <div id="work-processes-section-content" className="admin-section-body"><WorkProcessAdminPanel /></div> : <div id="work-processes-section-content" hidden />}
     </section>
 
   </div>;

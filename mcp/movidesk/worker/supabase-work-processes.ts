@@ -1,0 +1,225 @@
+export type WorkProcessSearchResult = {
+  processId: string;
+  processTitle: string;
+  itemId: string;
+  itemKind: string;
+  revisionNumber: number;
+  content: string;
+  classification: "internal" | "shareable";
+  clientSpecific: boolean;
+  approvedAt: string;
+};
+
+export type WorkProcessProposalChange = {
+  operation: "add_item" | "update_item" | "retire_item" | "confirm_item" | "retire_process" | "link_process" | "unlink_process";
+  target_item_id?: string;
+  base_revision_number?: number;
+  item_kind?: string;
+  content?: string;
+  classification?: "internal" | "shareable";
+  client_scope_key?: string | null;
+  related_process_id?: string;
+  relation_type?: "related_to" | "depends_on" | "exception_to" | "supersedes" | "supports";
+};
+
+export type WorkProcessProposalInput = {
+  target_process_id?: string;
+  proposed_process_title?: string;
+  proposed_process_summary?: string;
+  change_summary: string;
+  idempotency_key: string;
+  changes: WorkProcessProposalChange[];
+};
+
+export type WorkProcessProposalAdminRow = {
+  proposalId: string;
+  targetProcessId: string | null;
+  processTitle: string;
+  processSummary: string;
+  changeSummary: string;
+  status: "pending" | "approved" | "rejected";
+  createdByEmail: string;
+  createdAt: string;
+  decidedByEmail: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  changes: Array<WorkProcessProposalChange & { id: string; ordinal: number }>;
+};
+
+export class WorkProcessStoreError extends Error {
+  constructor(readonly diagnostic: "configuration_missing" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error") {
+    super("Work-process knowledge is unavailable.");
+  }
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const validUuid = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+const workProcessOperations = new Set(["add_item", "update_item", "retire_item", "confirm_item", "retire_process", "link_process", "unlink_process"]);
+
+export function normalizeClientScopeKey(value: string): string {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120).replace(/-+$/g, "");
+}
+
+export class SupabaseWorkProcessStore {
+  private configuration() {
+    const projectUrl = process.env.SUPABASE_URL?.trim();
+    const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+    if (!projectUrl || !secretKey) throw new WorkProcessStoreError("configuration_missing");
+    try {
+      const base = new URL(projectUrl);
+      if (base.protocol !== "https:" || !base.hostname.endsWith(".supabase.co")) throw new Error();
+      return { base, secretKey };
+    } catch {
+      throw new WorkProcessStoreError("configuration_missing");
+    }
+  }
+
+  private async rpc(name: string, body: Record<string, unknown>): Promise<unknown> {
+    const { base, secretKey } = this.configuration();
+    const endpoint = new URL(`/rest/v1/rpc/${name}`, base);
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          apikey: secretKey,
+          Authorization: `Bearer ${secretKey}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "Content-Profile": "beta",
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch (error) {
+      throw new WorkProcessStoreError(error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network_error");
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new WorkProcessStoreError("rpc_unavailable");
+    }
+    try { return await response.json(); }
+    catch { throw new WorkProcessStoreError("invalid_response"); }
+  }
+
+  async search(query: string, clientScopeKey: string | null, limit: number): Promise<WorkProcessSearchResult[]> {
+    const payload = await this.rpc("search_work_processes", {
+      p_query: query,
+      p_client_scope_key: clientScopeKey,
+      p_limit: limit,
+    });
+    if (!Array.isArray(payload) || payload.length > limit) throw new WorkProcessStoreError("invalid_response");
+    const results: WorkProcessSearchResult[] = [];
+    for (const row of payload) {
+      if (!isObject(row) || !validUuid(row.process_id) || !validUuid(row.item_id)
+        || typeof row.process_title !== "string" || row.process_title.length > 180
+        || typeof row.item_kind !== "string" || !Number.isInteger(row.revision_number)
+        || typeof row.content !== "string" || row.content.length > 4000
+        || (row.classification !== "internal" && row.classification !== "shareable")
+        || typeof row.client_specific !== "boolean"
+        || typeof row.approved_at !== "string" || !Number.isFinite(Date.parse(row.approved_at))) {
+        throw new WorkProcessStoreError("invalid_response");
+      }
+      results.push({
+        processId: row.process_id, processTitle: row.process_title, itemId: row.item_id,
+        itemKind: row.item_kind, revisionNumber: row.revision_number as number,
+        content: row.content, classification: row.classification,
+        clientSpecific: row.client_specific, approvedAt: new Date(row.approved_at).toISOString(),
+      });
+    }
+    return results;
+  }
+
+  async submit(input: WorkProcessProposalInput, actorUserId: string, actorEmail: string): Promise<string> {
+    const payload = await this.rpc("submit_work_process_proposal", {
+      p_proposal: input,
+      p_actor_user_id: actorUserId,
+      p_actor_email: actorEmail,
+    });
+    if (!validUuid(payload)) throw new WorkProcessStoreError("invalid_response");
+    return payload;
+  }
+
+  async listProposals(status: "pending" | "approved" | "rejected", limit: number, offset: number): Promise<WorkProcessProposalAdminRow[]> {
+    const payload = await this.rpc("list_work_process_proposals", {
+      p_status: status,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (!Array.isArray(payload) || payload.length > limit) throw new WorkProcessStoreError("invalid_response");
+    return payload.map((value) => {
+      if (!isObject(value) || !validUuid(value.proposal_id)
+        || !(value.target_process_id === null || validUuid(value.target_process_id))
+        || typeof value.process_title !== "string" || value.process_title.length > 180
+        || typeof value.process_summary !== "string" || value.process_summary.length > 1200
+        || typeof value.change_summary !== "string" || value.change_summary.length > 1200
+        || (value.status !== "pending" && value.status !== "approved" && value.status !== "rejected")
+        || typeof value.created_by_email !== "string" || value.created_by_email.length > 320
+        || typeof value.created_at !== "string" || !Number.isFinite(Date.parse(value.created_at))
+        || !(value.decided_by_email === null || typeof value.decided_by_email === "string")
+        || !(value.decided_at === null || (typeof value.decided_at === "string" && Number.isFinite(Date.parse(value.decided_at))))
+        || !(value.decision_note === null || typeof value.decision_note === "string")
+        || !Array.isArray(value.changes) || value.changes.length > 30) {
+        throw new WorkProcessStoreError("invalid_response");
+      }
+      const changes: WorkProcessProposalAdminRow["changes"] = value.changes.map((entry) => {
+        if (!isObject(entry) || !validUuid(entry.id) || !Number.isInteger(entry.ordinal)
+          || typeof entry.operation !== "string" || !workProcessOperations.has(entry.operation)
+          || !(entry.target_item_id === null || entry.target_item_id === undefined || validUuid(entry.target_item_id))
+          || !(entry.related_process_id === null || entry.related_process_id === undefined || validUuid(entry.related_process_id))
+          || !(entry.content === null || entry.content === undefined || (typeof entry.content === "string" && entry.content.length <= 4000))
+          || !(entry.classification === null || entry.classification === undefined || entry.classification === "internal" || entry.classification === "shareable")
+          || !(entry.client_scope_key === null || entry.client_scope_key === undefined || typeof entry.client_scope_key === "string")) {
+          throw new WorkProcessStoreError("invalid_response");
+        }
+        return {
+          id: entry.id,
+          ordinal: entry.ordinal as number,
+          operation: entry.operation as WorkProcessProposalChange["operation"],
+          target_item_id: typeof entry.target_item_id === "string" ? entry.target_item_id : undefined,
+          base_revision_number: Number.isInteger(entry.base_revision_number) ? entry.base_revision_number as number : undefined,
+          item_kind: typeof entry.item_kind === "string" ? entry.item_kind : undefined,
+          content: typeof entry.content === "string" ? entry.content : undefined,
+          classification: entry.classification === "internal" || entry.classification === "shareable" ? entry.classification : undefined,
+          client_scope_key: typeof entry.client_scope_key === "string" ? entry.client_scope_key : null,
+          related_process_id: typeof entry.related_process_id === "string" ? entry.related_process_id : undefined,
+          relation_type: typeof entry.relation_type === "string" ? entry.relation_type as WorkProcessProposalChange["relation_type"] : undefined,
+        };
+      });
+      return {
+        proposalId: value.proposal_id,
+        targetProcessId: typeof value.target_process_id === "string" ? value.target_process_id : null,
+        processTitle: value.process_title,
+        processSummary: value.process_summary,
+        changeSummary: value.change_summary,
+        status: value.status,
+        createdByEmail: value.created_by_email,
+        createdAt: new Date(value.created_at).toISOString(),
+        decidedByEmail: typeof value.decided_by_email === "string" ? value.decided_by_email : null,
+        decidedAt: typeof value.decided_at === "string" ? new Date(value.decided_at).toISOString() : null,
+        decisionNote: typeof value.decision_note === "string" ? value.decision_note : null,
+        changes,
+      };
+    });
+  }
+
+  async reviewProposal(
+    proposalId: string,
+    decision: "approved" | "rejected",
+    actorUserId: string,
+    actorEmail: string,
+    decisionNote: string | null,
+    classificationEdits: Array<{ id: string; classification: "internal" | "shareable"; client_scope_key: string | null }>,
+  ): Promise<void> {
+    const payload = await this.rpc("review_work_process_proposal", {
+      p_proposal_id: proposalId,
+      p_decision: decision,
+      p_actor_user_id: actorUserId,
+      p_actor_email: actorEmail,
+      p_decision_note: decisionNote,
+      p_classification_edits: classificationEdits,
+    });
+    if (payload !== decision) throw new WorkProcessStoreError("invalid_response");
+  }
+}

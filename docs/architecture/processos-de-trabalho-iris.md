@@ -1,6 +1,6 @@
 # Processos de trabalho ensinados à Íris
 
-**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Ainda não implementado; decisões de produto registradas neste documento estão definidas.
+**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Fase 0 concluída; migrations da Fase 1 aplicadas em Produção Supabase e conferidas no catálogo/grants; validação funcional e integração Worker/painel continuam abertas.
 **Escopo:** fonte de conhecimento `Processos de trabalho` no Supabase e comportamento da Íris, das skills, do MCP e do painel de controle para construir e consultar essa fonte.
 
 Este documento formaliza as decisões mais recentes e prevalece sobre propostas anteriores de estrutura para processos que incluam arquivos, extração de documentos, pgvector no MVP ou publicação automática. A migration criada a partir daquela proposta foi retirada do escopo e nunca foi aplicada. A busca lexical é a escolha inicial para **toda a base compartilhada da Beta**; pgvector, embeddings e busca semântica/híbrida ficam para um futuro distante, quando houver recursos para isso.
@@ -89,7 +89,7 @@ O modelo físico deve ser mínimo e migrável; não se exige uma tabela para cad
 4. **Relações/proveniência:** ligações entre processos e itens. Referências externas ficam fora do MVP de processos; se futuramente forem associadas, representam contexto/proveniência e não transformam o chamado/card em fonte do processo ensinado.
 5. **Auditoria:** ator, ação, alvo, decisão e data, sem transcrição completa da conversa nem chain-of-thought.
 
-Cada aprovação guarda apenas o delta dos itens afetados e os metadados da mudança; a consulta atual usa a versão vigente de cada item e o histórico permite reconstruir versões anteriores. Essa abordagem reduz a repetição de texto comparada a snapshots integrais, mantendo a trilha permanente. Há mais lógica para montar o estado vigente, mas não requer armazenar cópias completas de processos sem alteração. A escolha entre tabelas normalizadas e payload estruturado será feita no desenho da migration; não criar entidades de armazenamento de arquivo, extração ou OCR para esta fonte.
+Cada aprovação guarda apenas o delta dos itens afetados e os metadados da mudança; a consulta atual usa a versão vigente de cada item e o histórico permite reconstruir versões anteriores. Essa abordagem reduz a repetição de texto comparada a snapshots integrais, mantendo a trilha permanente. Há mais lógica para montar o estado vigente, mas não requer armazenar cópias completas de processos sem alteração. O desenho inicial escolhido é relacional e normalizado, com sete tabelas: processo, item, revisão do item, proposta, mudanças da proposta, relação entre processos e auditoria. Não criar entidades de armazenamento de arquivo, extração ou OCR para esta fonte.
 
 ### Classificação por item
 
@@ -145,6 +145,8 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 
 **Saída da fase:** contrato revisado, inventário do banco remoto atualizado e nenhum requisito em aberto que altere o modelo de autorização ou escopo de cliente.
 
+**Estado (2026-12-03): concluída.** A inspeção de catálogo e a lista do CLI confirmaram o estado remoto; leitura/escrita já usam `knowledge:read`/`knowledge:write`; a decisão no painel segue o controle administrativo existente (master); o escopo de cliente será uma chave canônica de texto, normalizada pelo backend, com recuperação exata e comportamento fail-closed quando o cliente não estiver identificado. O ledger local e remoto está alinhado até `20261022170000`.
+
 ### Fase 1 — Modelar e migrar a base
 
 - Criar o menor modelo relacional que represente processos, itens atômicos vigentes, propostas de mudança, revisões/deltas, relações, escopo/classificação e auditoria. A arquitetura define entidades lógicas; não exige um número fixo de tabelas.
@@ -154,6 +156,8 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 - Criar migration e teste SQL; revisar e comparar com o ledger remoto antes de aplicar. O caminho de correção/rollback não pode apagar conhecimento já gravado.
 
 **Critério de saída:** migration reproduzível e revisada; testes cobrem RLS, scopes, versionamento/delta, estados e isolamento de cliente; nenhum arquivo ou embedding é criado.
+
+**Estado (2026-12-03): schema aplicado; validação funcional ainda aberta.** As migrations `20261203130000_process_work_knowledge.sql` e `20261203140000_process_work_rpcs.sql` foram aplicadas à Produção Supabase por solicitação explícita. A consulta remota confirmou as sete tabelas com RLS, sem policies, e grants restritos das RPCs. O rollback operacional é não destrutivo. A busca lexical escopada, submissão idempotente, fila administrativa, ajustes de classificação/escopo e decisão humana estão definidos. Itens podem ser confirmados ou aposentados sem apagar versões; mudanças usam revisão-base. Ainda faltam testes funcionais/autorizados do schema e validação integrada Worker→RPC; a execução da migration não encerra esses critérios.
 
 ### Fase 2 — Implementar acesso de aplicação e ferramentas MCP
 
@@ -165,6 +169,8 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 
 **Critério de saída:** testes positivos e negativos para scopes, identidade, paginação, isolamento de cliente, itens pendentes e busca vazia/indisponível.
 
+**Estado (2026-12-03): implementação local iniciada.** `work_process_search` exige `knowledge:read`; `work_process_submit_proposal` exige `knowledge:write` e usa a identidade do principal OAuth. A classe de acesso Supabase valida as respostas das RPCs e o MCP usa mensagens de erro sanitizadas. `npm run build` passou; migrations estão aplicadas, mas as ferramentas ainda não foram chamadas com OAuth contra o banco.
+
 ### Fase 3 — Integrar o painel de aprovação
 
 - Criar uma fila própria de propostas de processo, reaproveitando componentes visuais do feedback onde possível, sem gravar processos em tabelas/eventos de feedback.
@@ -173,6 +179,8 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 - Tratar falhas, atualização concorrente e reenvio sem duplicar a mesma proposta.
 
 **Critério de saída:** ciclo pendente → aprovado/recusado validado com a autorização real do painel e trilha de auditoria persistida.
+
+**Estado (2026-12-03): implementação local iniciada.** A rota `/api/admin/work-processes` exige papel master, e a fila no painel permite revisar classificação/escopo antes de aprovar ou recusar. O schema RPC está publicado, mas a tela e a API ainda não foram validadas com sessão autenticada nem runtime publicado.
 
 ### Fase 4 — Criar a skill e conectar a orquestradora
 
@@ -196,7 +204,7 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 
 ### Fase 6 — Aplicar, publicar e pilotar em etapas
 
-1. Revisar migration, diff, testes e impacto no plano Supabase; aplicar no remoto somente após a revisão da PR.
+1. Revisar migration, diff, testes e impacto no plano Supabase. **A migration já foi aplicada em Produção em 2026-12-03, por pedido explícito do usuário;** não repetir. Registrar correções posteriores como novas migrations e preservar a trilha aplicada.
 2. Publicar primeiro em Homologação os componentes do backend/Sites e as versões correspondentes de plugin/skills, respeitando os fluxos de cada componente.
 3. Fazer smoke tests autenticados com contas autorizadas e percorrer um ciclo completo: ensinar → esclarecer → propor automaticamente → aprovar/editar classificação ou recusar → consultar depois.
 4. Corrigir falhas e registrar resultados nos dossiers. Só então solicitar revisão e seguir o fluxo autorizado para merge e Produção.

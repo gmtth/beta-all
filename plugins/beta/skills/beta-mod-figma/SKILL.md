@@ -1,8 +1,8 @@
 ---
 name: beta-mod-figma
-description: Inspecionar e revisar consistência visual no Figma para a família Beta MOD. Usar em criação ou alteração de telas, comparação entre modelagem e interface, componentes, tabelas, filtros, modais, toasts, tooltips, tags, estados e referências de views. Preservar padrões visuais reais sem inventar regra funcional.
+description: Inspecionar e revisar consistência visual no Figma para a família Íris MOD. Usar em criação ou alteração de telas, comparação entre modelagem e interface, componentes, tabelas, filtros, modais, toasts, tooltips, tags, estados e referências de views. Preservar padrões visuais reais sem inventar regra funcional.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório

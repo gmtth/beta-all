@@ -2,7 +2,7 @@ interface:
   display_name: "Dossiê"
   short_description: "Mantém o contexto vigente, estados, destinos e persistência do Dossiê."
   brand_color: "#E3DB0B"
-  icon_small: "./assets/iris-wireframe-small.png"
+  icon_small: "./assets/iris-mod.png"
   icon_large: "./assets/iris-mod.png"
   default_prompt: "Use $beta-mod-dossie para atualizar o Dossiê de Contexto desta modelagem."
 

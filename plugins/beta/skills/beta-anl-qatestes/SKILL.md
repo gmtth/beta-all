@@ -2,7 +2,7 @@
 name: beta-anl-qatestes
 description: Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco e ao escopo informado.
 metadata:
-  version: "6"
+  version: "8"
 ---
 
 ## Protocolo transversal obrigatório
@@ -109,7 +109,7 @@ Use incidentes para identificar:
 - cenários equivalentes relevantes;
 - efeitos colaterais já observados.
 
-Use também a base de conhecimento da Beta e exemplos de QA do usuário para sugerir cenários que possam estar faltando. Trate cada sugestão como candidata e só a inclua quando houver relação direta com o comportamento alterado, o escopo confirmado ou uma regressão conhecida. A tarefa atual continua delimitando o checklist: conhecimento histórico não cria requisito nem substitui uma regra vigente.
+Use também a base de conhecimento da Íris e exemplos de QA do usuário para sugerir cenários que possam estar faltando. Trate cada sugestão como candidata e só a inclua quando houver relação direta com o comportamento alterado, o escopo confirmado ou uma regressão conhecida. A tarefa atual continua delimitando o checklist: conhecimento histórico não cria requisito nem substitui uma regra vigente.
 
 ### Evidência operacional complementar
 Consulte o Movidesk quando casos reais puderem revelar:

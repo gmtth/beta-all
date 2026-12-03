@@ -18,7 +18,7 @@ export default async function DocsPage() {
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className="back-link" href="/">← Voltar ao acesso</a>
       </header>
-      <div className="docs-heading"><div className="section-kicker">GUIAS E POLÍTICAS</div><h1 id="docs-title">Documentação da Beta</h1><p>Configuração das integrações, termos de uso e aviso de privacidade em um só lugar.</p></div>
+      <div className="docs-heading"><div className="section-kicker">GUIAS E POLÍTICAS</div><h1 id="docs-title">Documentação da Íris</h1><p>Configuração das integrações, termos de uso e aviso de privacidade em um só lugar.</p></div>
       <nav className="docs-nav" aria-label="Seções da documentação">
         <a href="#action">GPT Action</a><a href="#mcp">Conector MCP</a><a href="#terms">Termos de Uso</a><a href="#privacy">Privacidade</a>
       </nav>
@@ -29,7 +29,7 @@ export default async function DocsPage() {
         <section id="mcp" className="docs-section" aria-label="Configuração do conector MCP">
           {user ? <McpInstructionsPanel /> : <div className="docs-auth-required"><h2>Configuração do conector MCP</h2><p>Entre pelo ChatGPT para consultar os dados de configuração da integração.</p><a className="admin-link" href={chatGPTSignInPath("/docs")}>Entrar pelo ChatGPT ↗</a></div>}
         </section>
-        <section id="terms" className="docs-section docs-legal-section" aria-label="Termos de Uso da Beta">
+        <section id="terms" className="docs-section docs-legal-section" aria-label="Termos de Uso da Íris">
           <TermsDocument />
         </section>
         <section id="privacy" className="docs-section docs-legal-section" aria-label="Aviso de Privacidade">

@@ -41,6 +41,39 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("não consultou workspace, cliente, OAuth remoto, ClickUp, Supabase remoto ou Produção", self.text)
         self.assertIn("Nenhum identificador técnico, endpoint, scope, tool, schema, enum, flag, dado ou conexão foi alterado", self.text)
 
+    def test_user_facing_copy_uses_iris_and_technical_ids_remain_stable(self):
+        public_paths = [
+            REPO_ROOT / "README.md",
+            REPO_ROOT / "plugins/beta/skills/beta/SKILL.md",
+            REPO_ROOT / "plugins/beta/skills/beta/references/protocolo-evidencias-e-handoffs.md",
+            REPO_ROOT / "plugins/beta/skills/beta-anl-movidesk/agents/openai.yaml",
+            REPO_ROOT / "plugins/beta/skills/beta-mod-artefatos/scripts/build_modelagem_docx.py",
+            REPO_ROOT / "mcp/movidesk/app/layout.tsx",
+            REPO_ROOT / "mcp/movidesk/app/page.tsx",
+            REPO_ROOT / "mcp/movidesk/app/docs/page.tsx",
+            REPO_ROOT / "mcp/movidesk/app/docs/legal-documents.tsx",
+            REPO_ROOT / "mcp/movidesk/app/mcp-instructions-panel.tsx",
+            REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx",
+            REPO_ROOT / "mcp/movidesk/app/feedback-admin-panel.tsx",
+            REPO_ROOT / "mcp/movidesk/app/oauth/authorize/route.ts",
+            REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts",
+        ]
+        for path in public_paths:
+            with self.subTest(path=path.relative_to(REPO_ROOT)):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"\bBeta\b")
+                self.assertIn("Íris", text)
+
+        manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "suite-beta")
+        self.assertIn("iris", manifest["keywords"])
+        self.assertNotIn("beta", manifest["keywords"])
+        self.assertEqual(len(manifest["keywords"]), len(set(manifest["keywords"])))
+        self.assertIn("beta_record_feedback", (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
+        self.assertIn("https://beta-mcp.thngrns.chatgpt.site/mcp/", (REPO_ROOT / "plugins/beta/.mcp.json").read_text(encoding="utf-8"))
+        self.assertIn("Consultando a base de conhecimento (schema beta)", (REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx").read_text(encoding="utf-8"))
+        self.assertIn('"Accept-Profile": "beta"', (REPO_ROOT / "mcp/movidesk/app/integration-status.ts").read_text(encoding="utf-8"))
+
     def test_public_name_is_iris_while_package_and_skill_ids_stay_compatible(self):
         manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
@@ -51,7 +84,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
         self.assertEqual(manifest["interface"]["displayName"], "Íris")
         self.assertIn("iris", manifest["keywords"])
-        self.assertIn("beta", manifest["keywords"])
+        self.assertNotIn("beta", manifest["keywords"])
         self.assertEqual(marketplace["name"], "beta")
         self.assertEqual(marketplace["plugins"][0]["name"], "suite-beta")
         self.assertEqual(marketplace["interface"]["displayName"], "Íris")
@@ -72,6 +105,33 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertNotIn("Inclua `Beta` quando a orquestradora", protocol)
         self.assertIn("Não inclua logotipo/nome “Íris”", protocol)
         self.assertNotIn("Não inclua logotipo/nome “Beta”", protocol)
+
+    def test_plugin_and_mcp_use_wireframe_while_skills_use_their_own_icon(self):
+        manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        wireframe = REPO_ROOT / "plugins/beta/assets/iris-brand/iris-wireframe.png"
+        plugin_icon = REPO_ROOT / "plugins/beta/assets/iris-brand/iris-wireframe.svg"
+        self.assertEqual(manifest["interface"]["composerIcon"], "./assets/iris-brand/iris-wireframe.svg")
+        self.assertEqual(manifest["interface"]["logo"], "./assets/iris-brand/iris-wireframe.svg")
+        self.assertTrue(wireframe.is_file())
+        self.assertTrue(plugin_icon.is_file())
+        for skill_dir in (REPO_ROOT / "plugins/beta/skills").iterdir():
+            config = (skill_dir / "agents/openai.yaml").read_text(encoding="utf-8")
+            small = re.search(r'(?m)^\s*icon_small:\s*["\']([^"\']+)["\']', config)
+            large = re.search(r'(?m)^\s*icon_large:\s*["\']([^"\']+)["\']', config)
+            self.assertIsNotNone(small, skill_dir.name)
+            self.assertIsNotNone(large, skill_dir.name)
+            self.assertEqual(small.group(1), large.group(1), skill_dir.name)
+            icon = (skill_dir / small.group(1)).resolve()
+            self.assertTrue(icon.is_file(), skill_dir.name)
+        mcp_layout = (REPO_ROOT / "mcp/movidesk/app/layout.tsx").read_text(encoding="utf-8")
+        self.assertIn('"/iris-wireframe.svg"', mcp_layout)
+        mcp_icon = REPO_ROOT / "mcp/movidesk/public/iris-wireframe.svg"
+        self.assertTrue(mcp_icon.is_file())
+        self.assertEqual(mcp_icon.read_bytes(), plugin_icon.read_bytes())
+        mcp_png = REPO_ROOT / "mcp/movidesk/public/iris-wireframe.png"
+        self.assertEqual(mcp_png.read_bytes(), wireframe.read_bytes())
+        small_wireframe = REPO_ROOT / "plugins/beta/assets/iris-brand/iris-wireframe-small.png"
+        self.assertNotEqual(wireframe.read_bytes(), small_wireframe.read_bytes())
 
 
 if __name__ == "__main__":

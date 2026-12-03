@@ -2,7 +2,7 @@
 name: beta-anl-regrasnegocio
 description: Explicar regras funcionais confirmadas, suas condições, dependências, exceções e efeitos, sem inventar comportamento.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório
@@ -69,4 +69,4 @@ Se perguntarem “o bloqueio ocorre quando falta configuração?”, responda so
 ## Referências
 
 - Para comparação com a fonte original, leia [origem-SKILL_REGRAS_NEGOCIO-v003.md](references/origem-SKILL_REGRAS_NEGOCIO-v003.md).
-- Consulte o Knowledge Master compartilhado da Beta ANL quando ele estiver disponível no plugin.
+- Consulte o Knowledge Master compartilhado da Íris ANL quando ele estiver disponível no plugin.

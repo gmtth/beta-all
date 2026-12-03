@@ -2,7 +2,7 @@
 name: beta-anl-qaresultados
 description: No ciclo integrado iniciado após `beta-anl-qatestes` e aceite do usuário, organizar resultados por item, preparar um comentário independente por problema no ClickUp e publicá-lo somente após aprovação explícita do lote exato; encaminhar estados da rodada para atualização do comentário Checklist de testes quando o usuário confirmar o término.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório

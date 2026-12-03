@@ -1,8 +1,8 @@
 ---
 name: beta-mod-qa
-description: Revisar criticamente modelagens funcionais consolidadas na família Beta MOD. Usar antes da finalização de qualquer modelagem relevante para identificar bloqueios, contradições, ambiguidades relevantes, riscos e melhorias recomendadas que possam causar implementação divergente, falha funcional, risco de dados ou dificuldade real de homologação. Não criar regra, não reescrever o documento e não produzir plano completo de testes.
+description: Revisar criticamente modelagens funcionais consolidadas na família Íris MOD. Usar antes da finalização de qualquer modelagem relevante para identificar bloqueios, contradições, ambiguidades relevantes, riscos e melhorias recomendadas que possam causar implementação divergente, falha funcional, risco de dados ou dificuldade real de homologação. Não criar regra, não reescrever o documento e não produzir plano completo de testes.
 metadata:
-  version: "3"
+  version: "5"
 ---
 
 ## Protocolo transversal obrigatório
@@ -15,7 +15,7 @@ Antes de responder, aplique o [protocolo compartilhado](../beta/references/proto
 
 Revisar a modelagem funcional já consolidada e identificar somente problemas relevantes para implementação, segurança funcional, integridade de dados ou homologação.
 
-Atuar como gate final de qualidade funcional da família Beta MOD.
+Atuar como gate final de qualidade funcional da família Íris MOD.
 
 Não atuar como fonte independente de regra de negócio, não resolver divergência sem decisão e não produzir a Modelagem Funcional completa isoladamente.
 

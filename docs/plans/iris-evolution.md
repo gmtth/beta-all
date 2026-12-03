@@ -189,14 +189,15 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 #### 2.4 Identidade visual suportada
 
 - O usuário forneceu e aprovou um conjunto de ícones de Íris, ANL, MOD, ClickUp, Movidesk e Sites para o pacote; esses ícones não afirmam substituir um retrato original em outros materiais.
-- Aplicar `Wireframe Small` a `icon_small` de todas as 21 skills e ao `composerIcon`; aplicar `Filled` ao logo do plugin e ao ícone grande de `beta`; usar as variantes específicas de família/produto nas demais skills.
-- Usar `#69548E` como cor principal do plugin/Íris, `#7620D1` no ANL genérico, `#E3DB0B` no MOD, `#BE18F1` no ClickUp, `#FF2A28` no Movidesk e `#168DE4` no Sites. Preservar as cores de cartões, estados e componentes técnicos.
+- Decisão inicial: aplicar `Wireframe Small` a `icon_small` de todas as 21 skills e ao `composerIcon`; aplicar `Filled` ao logo do plugin e ao ícone grande de `beta`; usar variantes de família/produto nas demais skills.
+- Decisão atualizada pelo usuário em 2026-12-02: `Wireframe.png` é o ícone do plugin e do MCP (distinto de `Wireframe Small.png`); `icon_small` e `icon_large` de cada skill usam o mesmo arquivo colorido específico daquela skill, incluindo Orquestrator para a entrada Íris.
+- Usar `#69548E` como cor principal do plugin/Íris, `#C01E27` no ANL genérico (atualizado pelo usuário para acompanhar o `Analyst.png`; vermelho sólido predominante amostrado do asset), `#E3DB0B` no MOD, `#BE18F1` no ClickUp, `#FF2A28` no Movidesk e `#168DE4` no Sites. Preservar as cores de cartões, estados e componentes técnicos.
 - Localizar o retrato original aprovado se a identidade vier a ser aplicada em outros materiais; não o substituir por uma representação genérica sem autorização.
 - Inventariar pontos de aplicação suportados: ícone, metadados, docs, interfaces próprias e materiais institucionais.
 - Avaliar contraste, acessibilidade, temas claro/escuro e compatibilidade antes de mudar qualquer asset.
 - Preservar semântica e cores de cartões, estados e componentes técnicos; não afirmar possibilidade de trocar avatar nativo sem suporte confirmado.
 
-**Aplicação local (2026-12-02):** os assets foram copiados para o pacote; os metadados do plugin e das 21 skills apontam para as variantes aprovadas. Os testes locais cobrem caminhos, mapeamentos, cores e existência/dimensões PNG. A inspeção no cliente ainda é necessária, com atenção especial à variante branca transparente `Wireframe Small` sobre fundo claro.
+**Aplicação local (2026-12-02):** os novos PNGs fornecidos foram copiados sem edição de pixels. Plugin e favicon MCP apontam para `iris-wireframe.svg`, wrapper quadrado 156×156 que incorpora sem edição o PNG original Wireframe 156×144 com 6 px transparentes no topo e na base (distinto de Wireframe Small); os metadados das 21 skills apontam, em `icon_small` e `icon_large`, para o mesmo ícone colorido correspondente. A suíte do plugin passou com 35/35 testes; os validadores de skills (21), roteamento (26 casos) e catálogo de identidade (10 casos pendentes) passaram. O teste Node do MCP não iniciou porque `js-yaml` está ausente; o build completo depende de `vinext`, também ausente. Nenhuma dependência foi instalada. A inspeção no cliente ainda é necessária, com atenção ao contraste do Wireframe branco em temas claros e à renderização de todos os ícones.
 
 **Aceite:** cada aplicação visual possui asset/autorização e recurso confirmado; comparação visual e acessibilidade aprovadas nos ambientes afetados.
 
@@ -319,6 +320,8 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 - Tratar disponibilidade/registrabilidade comercial da marca separadamente da adoção interna já aprovada no documento de requisitos.
 
 **Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
+
+**Complemento local da Fase 10 — nomes apresentados (2026-12-02):** textos atuais do portal MCP, dos termos/políticas exibidos e das instruções de identidade das skills usam Íris; keywords públicas antigas foram atualizadas. Slugs e chamadas `$beta`/`@beta-*`, nome técnico `suite-beta`, marketplace `beta`, caminhos, endpoints/domínios, ferramentas, OAuth, schema e dados foram preservados. Snapshots e provas históricas não foram reescritos. O pacote candidato avançou a `1.0.37`; `unittest` local passou 34/34 e os validadores de skills/roteamento/identidade passaram. `npm test` MCP parou antes da suíte de renderização porque `vinext` não está instalado; os testes TypeScript isolados não iniciaram porque `tsx` não está instalado. A revisão cliente ainda está pendente e nenhuma publicação externa ocorreu.
 
 **Preparação local da Fase 10 — subetapa 5.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A regra do nome exibido no plugin/dossier e o cartão de skills acionadas foram alinhados a Íris, preservando `beta`/`$beta`; o pacote local chegou a `1.0.32` após revisões consecutivas da branch. Instalação/atualização, coexistência, invocação, renderização do cartão e reconexão permanecem `not_run`; o aceite desta subetapa está parcial e depende dos clientes suportados.
 

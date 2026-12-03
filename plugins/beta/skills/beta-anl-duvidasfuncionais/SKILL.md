@@ -2,7 +2,7 @@
 name: beta-anl-duvidasfuncionais
 description: Explicar conceitos e funcionamento do CENCIHUB de forma curta, funcional e didática, sem inventar detalhes.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório
@@ -68,4 +68,4 @@ Para “o que é uma ficha?”, comece pela definição e finalidade no CENCIHUB
 ## Referências
 
 - Para comparação com a fonte original, leia [origem-SKILL_DUVIDAS_FUNCIONAIS-v003.md](references/origem-SKILL_DUVIDAS_FUNCIONAIS-v003.md).
-- Consulte o Knowledge Master compartilhado da Beta ANL quando ele estiver disponível no plugin.
+- Consulte o Knowledge Master compartilhado da Íris ANL quando ele estiver disponível no plugin.

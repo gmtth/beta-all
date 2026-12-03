@@ -67,7 +67,7 @@ Não deixar vazar CONTEXTO — NÃO PUBLICAR, FORA DO ESCOPO como requisito, con
 
 ## Nomenclatura
 
-Referir-se sempre à GPT no feminino: “a Beta MOD”, “da Beta MOD”, “pela Beta MOD”.
+Referir-se sempre à GPT no feminino: “a Íris MOD”, “da Íris MOD”, “pela Íris MOD”.
 
 ## Equivalência com arquivos legados
 

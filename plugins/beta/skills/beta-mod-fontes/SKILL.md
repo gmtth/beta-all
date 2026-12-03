@@ -1,8 +1,8 @@
 ---
 name: beta-mod-fontes
-description: Analisar e comparar fontes da família Beta, incluindo conversa, arquivos, documentos, ClickUp, comentários, reuniões, transcrições, prints, Figma e versões alteradas. Usar quando o usuário acionar @beta-mod-fontes ou quando uma modelagem exigir determinar fonte principal, prioridade, recência pelo conteúdo, divergências, regras substituídas, comportamento atual versus futuro e pontos não confirmados. Operar em leitura e devolver evidências a `beta` sem persistir Dossiê, decidir regra funcional, alterar fontes, gerar artefatos ou assumir especialidades de outros módulos.
+description: Analisar e comparar fontes da família Íris, incluindo conversa, arquivos, documentos, ClickUp, comentários, reuniões, transcrições, prints, Figma e versões alteradas. Usar quando o usuário acionar @beta-mod-fontes ou quando uma modelagem exigir determinar fonte principal, prioridade, recência pelo conteúdo, divergências, regras substituídas, comportamento atual versus futuro e pontos não confirmados. Operar em leitura e devolver evidências a `beta` sem persistir Dossiê, decidir regra funcional, alterar fontes, gerar artefatos ou assumir especialidades de outros módulos.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório
@@ -13,7 +13,7 @@ Antes de responder, aplique o [protocolo compartilhado](../beta/references/proto
 
 ## Responsabilidade
 
-Identificar, recuperar, classificar, comparar e priorizar fontes utilizadas pela família Beta MOD.
+Identificar, recuperar, classificar, comparar e priorizar fontes utilizadas pela família Íris MOD.
 
 Tratar esta Skill como módulo de evidência e proveniência. Não atuar como fonte independente de regra de negócio e não consolidar uma Modelagem Funcional final.
 

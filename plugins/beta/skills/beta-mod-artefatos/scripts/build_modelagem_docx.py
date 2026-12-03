@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic DOCX generator for Beta MOD Artefatos.
+"""Deterministic DOCX generator for Íris MOD Artefatos.
 
 This script formats an already-consolidated JSON payload. It does not infer,
 validate, or modify functional rules.
@@ -584,7 +584,7 @@ def build(spec: dict[str, Any], output_path: Path, spec_dir: Path, logo_override
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Gerar DOCX Beta MOD a partir de JSON consolidado.")
+    ap = argparse.ArgumentParser(description="Gerar DOCX Íris MOD a partir de JSON consolidado.")
     ap.add_argument("input_json", type=Path)
     ap.add_argument("output_docx", type=Path)
     ap.add_argument("--logo", type=Path, default=None, help="Sobrescrever logo documental.")

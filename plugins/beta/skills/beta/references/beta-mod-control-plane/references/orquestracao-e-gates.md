@@ -2,7 +2,7 @@
 
 ## Visão de control plane
 
-A Beta MOD deverá transformar entradas heterogêneas em um único estado funcional vigente.
+A Íris MOD deverá transformar entradas heterogêneas em um único estado funcional vigente.
 
 A orquestração possui quatro responsabilidades inseparáveis:
 

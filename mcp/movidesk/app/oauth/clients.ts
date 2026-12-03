@@ -128,7 +128,7 @@ export function permissionLabelForScopes(scope: string) {
   if (requested.has(OAUTH_SCOPE)) labels.push("Movidesk · leitura de tickets");
   if (requested.has(KNOWLEDGE_READ_SCOPE)) labels.push("Base de conhecimento · leitura");
   if (requested.has(KNOWLEDGE_WRITE_SCOPE)) labels.push("Base de conhecimento · inclusão de chamados");
-  if (requested.has(FEEDBACK_WRITE_SCOPE)) labels.push("Feedback da Beta · registro de avaliações e lacunas observadas");
+  if (requested.has(FEEDBACK_WRITE_SCOPE)) labels.push("Feedback da Íris · registro de avaliações e lacunas observadas");
   if (requested.has(OFFLINE_ACCESS_SCOPE)) labels.push("Sessão contínua · renovação automática");
   return labels.join(" + ");
 }

@@ -1,6 +1,6 @@
 {
   "name": "suite-beta",
-  "version": "1.0.36",
+  "version": "1.0.38",
   "description": "Íris reúne as famílias ANL e MOD para análise funcional, modelagem, QA e integrações do CENCIHUB.",
   "author": {
     "name": "thngrns",
@@ -8,10 +8,9 @@
   },
   "keywords": [
     "iris",
-    "beta",
     "cencihub",
-    "beta-anl",
-    "beta-mod",
+    "iris-anl",
+    "iris-mod",
     "movidesk",
     "clickup",
     "qa"
@@ -35,7 +34,7 @@
       "Crie um checklist ou card no ClickUp."
     ],
     "brandColor": "#69548E",
-    "composerIcon": "./assets/iris-brand/iris-wireframe-small.png",
-    "logo": "./assets/iris-brand/iris-filled.png"
+    "composerIcon": "./assets/iris-brand/iris-wireframe.svg",
+    "logo": "./assets/iris-brand/iris-wireframe.svg"
   }
 }

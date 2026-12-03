@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
 import yaml from "js-yaml";
 
@@ -10,9 +10,10 @@ test("the proxy renders its branded access page", async () => {
   const page = await read("app/page.tsx");
   const layout = await read("app/layout.tsx");
   assert.match(page, /Movidesk/);
-  assert.match(page, /A Beta ajuda a equipe a analisar chamados e diagnosticar ocorrências/i);
+  assert.match(page, /A Íris ajuda a equipe a analisar chamados e diagnosticar ocorrências/i);
   assert.match(layout, /Movidesk \\| Acesso seguro/);
-  assert.match(layout, /beta-logo\.svg/);
+  assert.match(layout, /iris-wireframe\.svg/);
+  assert.ok((await stat(new URL("../public/iris-wireframe.svg", import.meta.url))).size > 0);
   assert.doesNotMatch(page, /codex-preview/);
 });
 
@@ -69,7 +70,7 @@ test("legal documents preserve the consent version and link within docs", async 
 
 test("feedback group disclosures use the admin plus/minus toggle pattern", async () => {
   const panel = await read("app/feedback-admin-panel.tsx");
-  assert.doesNotMatch(panel, /feedback-page-heading|Feedback da Beta/);
+  assert.doesNotMatch(panel, /feedback-page-heading|Feedback da Íris/);
   assert.match(panel, /className="panel-heading">PANORAMA/);
   assert.match(panel, /className="panel-heading">INVESTIGAÇÃO/);
   assert.match(panel, /className="panel-heading">REVISÃO/);

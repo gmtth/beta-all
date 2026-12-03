@@ -28,7 +28,7 @@ const categoryLabels: Record<string, string> = {
   tool_capability: "Capacidade da ferramenta", tool_execution_follow_through: "Execução da ferramenta", latency_experience: "Lentidão",
   connection_experience: "Conexão", result_relevance: "Relevância do resultado", other_review_required: "Outros (revisar)",
 };
-const sourceLabels: Record<string, string> = { explicit_user: "Feedback explícito", user_confirmed_inference: "Inferência confirmada pelo usuário", agent_self_report: "Autodiagnóstico da Beta", observed_task_outcome: "Resultado observado" };
+const sourceLabels: Record<string, string> = { explicit_user: "Feedback explícito", user_confirmed_inference: "Inferência confirmada pelo usuário", agent_self_report: "Autodiagnóstico da Íris", observed_task_outcome: "Resultado observado" };
 const statusLabels: Record<string, string> = { new: "Pendente", suggested: "Sugerido pela IA", reviewed: "Em revisão", resolved: "Resolvido", dismissed: "Descartado", confirmed: "Confirmado", merged: "Agrupado" };
 const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 
@@ -182,7 +182,7 @@ function FeedbackEventCard({ event, busy, onReview, onCorrect, onDelete }: {
       <label>Lacuna identificada<textarea maxLength={500} value={gap} onChange={(e) => setGap(e.target.value)} /></label>
       <label>Motivo declarado<textarea maxLength={600} value={reason} onChange={(e) => setReason(e.target.value)} /></label>
       <div className="feedback-actions"><button disabled={busy === `correct:${event.event_id}`} onClick={async () => { if (await onCorrect({ goal_summary: goal, observed_outcome: outcome, identified_gap: gap, declared_reason: reason })) setEditing(false); }}>{busy === `correct:${event.event_id}` && <LoadingSpinner label="Salvando correção" compact />}{busy === `correct:${event.event_id}` ? "Salvando…" : "Salvar correção"}</button><button onClick={() => setEditing(false)}>Cancelar</button></div>
-    </div> : <dl className="feedback-context">{[["Objetivo", event.context?.goal_summary], ["Resultado observado", event.context?.observed_outcome], ["Lacuna identificada", event.context?.identified_gap], ["Evidência de frustração", event.frustration_evidence], ["Motivo declarado", event.declared_reason], ["Hipótese da Beta", event.reason_inference]].filter((item) => item[1]).map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+    </div> : <dl className="feedback-context">{[["Objetivo", event.context?.goal_summary], ["Resultado observado", event.context?.observed_outcome], ["Lacuna identificada", event.context?.identified_gap], ["Evidência de frustração", event.frustration_evidence], ["Motivo declarado", event.declared_reason], ["Hipótese da Íris", event.reason_inference]].filter((item) => item[1]).map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
     {event.profanity.length > 0 && <p className="feedback-terms"><strong>Termo(s) identificado(s):</strong> {event.profanity.map((term) => `“${term.exact_term}” (${term.target})`).join(" · ")}</p>}
     {event.context?.evidence_refs?.length ? <p className="feedback-refs">Referências: {event.context.evidence_refs.join(" · ")}</p> : null}
     {event.reason_confidence !== null && <p className="feedback-refs">Confiança da hipótese: {Math.round(event.reason_confidence * 100)}%</p>}

@@ -1,8 +1,8 @@
 ---
 name: beta-mod-fluxos
-description: Analisar fluxos de telas e comportamentos de interface na família Beta MOD. Usar em modelagens de portal, totem, máquina, balcão, formulários, carrinho, modais, telas sequenciais, navegação, retorno, validações e estados da interface. Estruturar o fluxo de forma sequencial e verificável sem inventar telas ou regras de negócio.
+description: Analisar fluxos de telas e comportamentos de interface na família Íris MOD. Usar em modelagens de portal, totem, máquina, balcão, formulários, carrinho, modais, telas sequenciais, navegação, retorno, validações e estados da interface. Estruturar o fluxo de forma sequencial e verificável sem inventar telas ou regras de negócio.
 metadata:
-  version: "4"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório

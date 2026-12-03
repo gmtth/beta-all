@@ -1,6 +1,6 @@
 # Observabilidade e métricas
 
-> A apresentação comum da Beta segue o [protocolo transversal](../../protocolo-evidencias-e-handoffs.md). Este documento trata apenas de telemetria técnica autorizada.
+> A apresentação comum da Íris segue o [protocolo transversal](../../protocolo-evidencias-e-handoffs.md). Este documento trata apenas de telemetria técnica autorizada.
 
 ## Objetivo
 

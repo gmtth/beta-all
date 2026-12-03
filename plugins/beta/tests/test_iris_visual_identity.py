@@ -115,6 +115,12 @@ class IrisVisualIdentityTests(unittest.TestCase):
                 self.assertEqual(width, height)
 
         wrapper = ET.parse(CANONICAL_ASSETS / "iris-wireframe.svg").getroot()
+        background = wrapper.find("{http://www.w3.org/2000/svg}rect")
+        self.assertIsNotNone(background)
+        self.assertEqual(
+            (background.get("x"), background.get("y"), background.get("width"), background.get("height"), background.get("fill")),
+            ("0", "6", "156", "144", "#69548E"),
+        )
         image = wrapper.find("{http://www.w3.org/2000/svg}image")
         self.assertIsNotNone(image)
         self.assertEqual((image.get("x"), image.get("y"), image.get("width"), image.get("height")), ("0", "6", "156", "144"))
@@ -132,3 +138,4 @@ class IrisVisualIdentityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

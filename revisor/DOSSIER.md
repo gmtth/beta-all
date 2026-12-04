@@ -539,3 +539,8 @@ A lista completa de PRs abertas foi consultada após o merge; nenhuma estava abe
 - O runtime MCP foi sincronizado e publicado no Sites de Produção como versão 122, deployment `appgdep_6b11caf0760c8191bcdf0147fea305c8` (`succeeded`), fonte Sites `973ecb1b9518e2f4fdffd36f658db6cabd1f2922`; audiência pública e revisão de ambiente 15 foram preservadas. Build Vinext e empacotamento oficial concluídos.
 - Smoke em produção: `/iris-wireframe.svg` e três metadados OAuth/OpenID/protected-resource 200; `POST /mcp/` sem bearer 401 com challenge para o protected-resource canônico. Não houve chamada autenticada a ferramenta nem inspeção visual autenticada do portal. A sincronização/publicação do marketplace do plugin não foi feita; instalação e renderização do ícone dentro do cliente permanecem sem verificação.
 - A PR documental #87 atualizou os dossiers raiz, Sites, plugin e MCP para refletir a integração/publicação, sem substituir registros históricos; foi integrada por squash em `2bf31b45161d042dbc59aa1da6702108cc74f5c6`.
+
+
+## Atualização do pacote webver — 2026-12-04
+
+`Beta-Web.zip` foi reconstruído a partir de `plugins/beta/` v1.0.39 no commit fonte `8821cbc5049bd126c5f457e6eb133f67c7d7116a`; os 194 arquivos foram comparados e os arquivos não-manifesto correspondem byte a byte à fonte. O pacote tem SHA-256 `60622FBDF11040C9AE0F9776FFD32932D8483E9C5FB9BA8EA21ECB1415013B18`. A PR [#88](https://github.com/gmtth/beta-all/pull/88) está aberta e mergeável; não foi integrada nesta solicitação. `Beta-MCP.zip` permaneceu inalterado. A instalação e o funcionamento de Beta Web no cliente ChatGPT Web não foram verificados.

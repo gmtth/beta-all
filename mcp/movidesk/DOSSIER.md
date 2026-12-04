@@ -94,7 +94,7 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 
 ## Próximos passos
 
-**Migração técnica da identidade Íris:** proposta transversal em [`docs/plans/iris-technical-identity-migration-v1.md`](../../docs/plans/iris-technical-identity-migration-v1.md). O URL MCP, resource OAuth e scopes ficam preservados; aliases de ferramentas e constantes só serão removidos após testes de compatibilidade. Nenhuma mudança de runtime ou publicação foi feita por esse plano.
+**Migração técnica da identidade Íris:** plano aprovado; Fase 0 de inventário local concluída em [`docs/plans/iris-technical-identity-migration-v1.md`](../../docs/plans/iris-technical-identity-migration-v1.md). O URL MCP, resource OAuth e scopes ficam preservados; aliases de ferramentas e constantes só serão removidos após testes de compatibilidade. Nenhuma mudança de runtime ou publicação foi feita.
 
 ### Escrita no Movidesk — planejamento técnico (2026-11-26)
 

@@ -31,6 +31,16 @@ Este inventário agrupa ocorrências pelo contrato que as produz e consome, em v
 
 ## Decisão da Fase 9 — subetapa 5.1
 
+### Retificação de decisão — 2026-12-04
+
+As recomendações de **manter** os IDs técnicos Beta nas linhas `ID-01`, `ID-02`, `TOOL-01`, `DATA-01` e `DATA-02` registram a decisão e a evidência existentes em 2026-12-02; foram supersedidas pela decisão posterior do usuário. Para o estado-alvo ativo, migrar o identificador do pacote para `iris` (sem `suite-`), o diretório para `plugins/iris/`, as skills para `iris`/`iris-anl-*`/`iris-mod-*`, o nome da ferramenta de feedback e o schema/valor de dados Supabase em lotes separados com compatibilidade, testes e rollback. O [detalhamento técnico](./iris-technical-identity-migration-v1.md) define a execução e os limites.
+
+Permanecem invariantes o servidor MCP `movidesk`, host/rota explicitamente preservados, scopes OAuth e conectores existentes. O feedback e a importação de tickets continuam sem elicitação por operação; nenhum conector/API/MCP novo para ClickUp será criado. A afirmação de que o marketplace contém somente Íris é informação fornecida pelo usuário, não verificada nesta auditoria local.
+
+- Nenhum dos registros históricos abaixo comprova que a migração técnica já ocorreu.
+- Os testes e snapshots anteriores continuam descrevendo fielmente o estado examinado em 2026-12-02; a conclusão atual é que suas recomendações ativas de preservação de IDs foram substituídas.
+- A Fase 12 do plano mestre [`iris-evolution.md`](./iris-evolution.md) deve ser repetida para o escopo técnico novo após a homologação da Fase 11.
+
 - Nome público alvo Íris está definido nos requisitos, mas a superfície de plugin ainda se apresenta como Beta. Tratar isso como migração de apresentação pendente, não como autorização para mudar contratos técnicos ou persistidos.
 - Nenhum identificador técnico, endpoint, scope, tool, schema, enum, flag, dado ou conexão foi alterado nesta fase.
 - Ações futuras de apresentação devem ser pequenas, aditivas quando possível, sincronizadas entre produtor e consumidores e testadas no cliente suportado. Mudanças persistidas/OAuth precisam de plano de compatibilidade e revisão próprios.

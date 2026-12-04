@@ -340,6 +340,16 @@ O detalhamento, inventário local, riscos e gates dessa alteração estão em [`
 
 **Proveniência:** resultados e decisões anteriores de 2026-12-02 permanecem registros do que foi inspecionado naquela data. A decisão de 2026-12-04 substitui suas recomendações ativas de manter os IDs Beta; não altera retroativamente os fatos observados nem os resultados de testes então registrados. A fonte integral e seus 43 requisitos continuam sendo a referência para a Fase 12.
 
+#### 5.4–5.9 Migração técnica autorizada posteriormente (2026-12-04)
+
+**Decisão posterior do usuário:** as recomendações de preservar a identidade técnica Beta no inventário de 2026-12-02 foram supersedidas para o estado ativo. O produto e pacote ativos devem usar somente `iris` (sem `suite-`); o caminho canônico deve ser `plugins/iris/`; a orquestradora e as skills especializadas devem usar `iris`, `iris-anl-*` e `iris-mod-*`; novas skills devem seguir esse padrão. O schema Supabase e os identificadores ativos de ferramenta/dados relacionados à marca também serão migrados em etapas compatíveis.
+
+O detalhamento, inventário local, riscos e gates dessa alteração estão em [`iris-technical-identity-migration-v1.md`](./iris-technical-identity-migration-v1.md). Os lotes desse documento são subordinados à Fase 10 e **não alteram a contagem das 12 fases do plano mestre**. A ordem é: validar os formatos suportados e o catálogo; migrar caminho/identidade do pacote; migrar os 21 IDs e os validadores; migrar o nome da ferramenta de feedback com compatibilidade temporária e implementação única; preparar e testar migration aditiva do schema/valor persistido em ambiente isolado; atualizar runtime, documentação ativa e referências; então reabrir as Fases 11 e 12 para homologação e revisão integral.
+
+**Invariantes confirmados:** preservar literalmente host/rota MCP e scopes OAuth; manter gravação automática de tickets e feedback sem elicitação por operação; manter ClickUp, Figma e demais conectores existentes, sem criar integração/API/MCP ClickUp; não afirmar estado remoto com base no checkout ou em informação não verificada. Cada lote deve incluir autotestes proporcionais; ações remotas, sync, merge ou publicação continuam nos gates e autoridades próprios.
+
+**Proveniência:** resultados e decisões anteriores de 2026-12-02 permanecem registros do que foi inspecionado naquela data. A decisão de 2026-12-04 substitui suas recomendações ativas de manter os IDs Beta; não altera retroativamente os fatos observados nem os resultados de testes então registrados. A fonte integral e seus 43 requisitos continuam sendo a referência para a Fase 12.
+
 ### Fase 11 — homologação, rollback e preparação de release
 
 **Dependência:** Etapa 0 e fases aplicáveis concluídas e gates aprovados.

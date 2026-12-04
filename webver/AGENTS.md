@@ -4,19 +4,19 @@ Merge de PRs do monorepo e publicação do Site MCP em Produção são exclusivo
 
 ## Execução dentro do monorepositório
 
-Este diretório contém os pacotes da Beta destinados ao ChatGPT na web. Leia primeiro o [`AGENTS.md`](../AGENTS.md) e [`DOSSIER.md`](../DOSSIER.md) da raiz, depois este arquivo e o [`DOSSIER.md`](./DOSSIER.md). As skills têm fonte canônica em [`plugins/beta/`](../plugins/beta/); os pacotes web são distribuições separadas e suas alterações devem ficar dentro de `webver/`.
+Este diretório contém os pacotes da Beta destinados ao ChatGPT na web. Leia primeiro o [`AGENTS.md`](../AGENTS.md) e [`DOSSIER.md`](../DOSSIER.md) da raiz, depois este arquivo e o [`DOSSIER.md`](./DOSSIER.md). As skills têm fonte canônica em [`plugins/iris/`](../plugins/iris/); os pacotes web são distribuições separadas e suas alterações devem ficar dentro de `webver/`.
 
 ## Escopo e limites
 
 - `Beta-Web.zip` distribui as skills Beta para ChatGPT na web.
 - `Beta-MCP.zip` contém a integração/app MCP da Beta, identificada pelo app registrado no `.app.json`.
 - A instalação web é separada da instalação do plugin de Codex; instalar um pacote não comprova conexão, autorização ou funcionamento.
-- Mudanças solicitadas para esses pacotes devem alterar somente arquivos dentro de `webver/`. Não modificar a fonte `plugins/beta/`, o runtime `mcp/movidesk/`, o Site publicado ou permissões.
+- Mudanças solicitadas para esses pacotes devem alterar somente arquivos dentro de `webver/`. Não modificar a fonte `plugins/iris/`, o runtime `mcp/movidesk/`, o Site publicado ou permissões.
 - O formato de pacote atual não oferece um campo para impedir que uma pessoa invoque diretamente o plugin/app MCP. Metadados podem descrever o uso pretendido, mas não impõem que somente a skill `beta` consiga acioná-lo. Não declarar essa restrição como tecnicamente garantida.
 
 ## Atualização de `Beta-Web.zip`
 
-Reconstrua a partir da versão mais recente de `plugins/beta/`, mantenha o nome `Beta-Web.zip` e faça uma cópia temporária isolada:
+Reconstrua a partir da versão mais recente de `plugins/iris/`, mantenha o nome `Beta-Web.zip` e faça uma cópia temporária isolada:
 
 1. Remova da cópia `.mcp.json`.
 2. Em `.codex-plugin/plugin.json`, remova `mcpServers`.
@@ -28,7 +28,7 @@ Reconstrua a partir da versão mais recente de `plugins/beta/`, mantenha o nome 
 ## Distribuição e publicação
 
 - `Beta-Web.zip` é um artefato versionado no repositório; reconstruí-lo ou mesclar a atualização em `main` não instala o pacote nas contas ChatGPT nem comprova que ele está disponível no cliente web.
-- O marketplace GitHub configurado no monorepo aponta para `plugins/beta/`, não para `webver/`. Siga [`../docs/components/plugin-marketplace.md`](../docs/components/plugin-marketplace.md) somente para sincronizar aquele plugin; não declare que essa sincronização publicou `Beta-Web.zip`.
+- O marketplace GitHub configurado no monorepo aponta para `plugins/iris/`, não para `webver/`. Siga [`../docs/components/plugin-marketplace.md`](../docs/components/plugin-marketplace.md) somente para sincronizar aquele plugin; não declare que essa sincronização publicou `Beta-Web.zip`.
 - Não há neste componente um mecanismo automatizado de upload/publicação do ZIP para o ChatGPT Web. Se o usuário pedir publicação, atualize e valide o artefato e sua distribuição no GitHub conforme o fluxo de PR do monorepo; relate separadamente qualquer instalação/sincronização que dependa de ação administrativa ou de um canal ainda não configurado.
 
 ## Atualização de `Beta-MCP.zip`
@@ -42,5 +42,5 @@ Reconstrua a partir da versão mais recente de `plugins/beta/`, mantenha o nome 
 
 - Use os dois nomes de arquivo e nomes exibidos definidos neste documento.
 - Atualize este AGENT e [`DOSSIER.md`](./DOSSIER.md) junto com cada mudança dos pacotes.
-- Em cada atualização de `Beta-Web.zip`, registre também o SHA completo do commit fonte `plugins/beta/` para tornar a origem reproduzível.
+- Em cada atualização de `Beta-Web.zip`, registre também o SHA completo do commit fonte `plugins/iris/` para tornar a origem reproduzível.
 - Não alterar ou remover itens de `webver/` fora do escopo pedido; para renomear pacotes, atualize os links e registros deste diretório.

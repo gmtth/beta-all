@@ -4,7 +4,7 @@ Este repositório reúne o plugin e suas skills, o servidor MCP/OAuth Movidesk, 
 
 ## Estrutura e fontes de verdade
 
-- `plugins/beta/`: plugin, manifesto, skills, referências, assets e validações.
+- `plugins/iris/`: plugin, manifesto, skills, referências, assets e validações.
 - `mcp/movidesk/`: servidor MCP/OAuth, ferramentas, runtime e testes.
 - `mcp/movidesk-environments/homolog/`: manifesto do Site de Homologação.
 - `infra/supabase/`: schema, migrations, avaliações e instruções da base compartilhada.

@@ -42,7 +42,7 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 
 1. Suspender expansão/novas instalações e registrar a versão, cliente e falha observada sem coletar tokens ou transcrições.
 2. Preparar uma nova revisão do pacote que restaure os rótulos anteriores, mantendo todos os identificadores técnicos e permissões.
-3. Incrementar a versão do pacote conforme `plugins/beta/AGENTS.md`; não diminuir, reutilizar ou substituir uma versão já distribuída.
+3. Incrementar a versão do pacote conforme `plugins/iris/AGENTS.md`; não diminuir, reutilizar ou substituir uma versão já distribuída.
 4. Submeter a revisão ao fluxo normal, sincronizar somente após autorização e verificar o relatório de sync e a reconexão no cliente suportado.
 5. Não revogar tokens, alterar scopes ou migrar dados como resposta a um problema apenas de nome exibido.
 

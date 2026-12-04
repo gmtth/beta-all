@@ -44,10 +44,10 @@ class IrisReferenceInventoryTests(unittest.TestCase):
     def test_user_facing_copy_uses_iris_and_technical_ids_remain_stable(self):
         public_paths = [
             REPO_ROOT / "README.md",
-            REPO_ROOT / "plugins/beta/skills/beta/SKILL.md",
-            REPO_ROOT / "plugins/beta/skills/beta/references/protocolo-evidencias-e-handoffs.md",
-            REPO_ROOT / "plugins/beta/skills/beta-anl-movidesk/agents/openai.yaml",
-            REPO_ROOT / "plugins/beta/skills/beta-mod-artefatos/scripts/build_modelagem_docx.py",
+            REPO_ROOT / "plugins/iris/skills/beta/SKILL.md",
+            REPO_ROOT / "plugins/iris/skills/beta/references/protocolo-evidencias-e-handoffs.md",
+            REPO_ROOT / "plugins/iris/skills/beta-anl-movidesk/agents/openai.yaml",
+            REPO_ROOT / "plugins/iris/skills/beta-mod-artefatos/scripts/build_modelagem_docx.py",
             REPO_ROOT / "mcp/movidesk/app/layout.tsx",
             REPO_ROOT / "mcp/movidesk/app/page.tsx",
             REPO_ROOT / "mcp/movidesk/app/docs/page.tsx",
@@ -64,29 +64,32 @@ class IrisReferenceInventoryTests(unittest.TestCase):
                 self.assertNotRegex(text, r"\bBeta\b")
                 self.assertIn("Íris", text)
 
-        manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["name"], "suite-beta")
+        manifest = json.loads((REPO_ROOT / "plugins/iris/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["name"], "iris")
         self.assertIn("iris", manifest["keywords"])
         self.assertNotIn("beta", manifest["keywords"])
         self.assertEqual(len(manifest["keywords"]), len(set(manifest["keywords"])))
         self.assertIn("beta_record_feedback", (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
-        self.assertIn("https://beta-mcp.thngrns.chatgpt.site/mcp/", (REPO_ROOT / "plugins/beta/.mcp.json").read_text(encoding="utf-8"))
+        self.assertIn("https://beta-mcp.thngrns.chatgpt.site/mcp/", (REPO_ROOT / "plugins/iris/.mcp.json").read_text(encoding="utf-8"))
         self.assertIn("Consultando a base de conhecimento (schema beta)", (REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx").read_text(encoding="utf-8"))
         self.assertIn('"Accept-Profile": "beta"', (REPO_ROOT / "mcp/movidesk/app/integration-status.ts").read_text(encoding="utf-8"))
 
-    def test_public_name_is_iris_while_package_and_skill_ids_stay_compatible(self):
-        manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+    def test_package_identity_is_iris_and_skill_ids_wait_for_the_next_lot(self):
+        manifest = json.loads((REPO_ROOT / "plugins/iris/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
         marketplace = json.loads((REPO_ROOT / ".agents/plugins/marketplace.json").read_text(encoding="utf-8"))
-        beta_yaml = (REPO_ROOT / "plugins/beta/skills/beta/agents/openai.yaml").read_text(encoding="utf-8")
-        beta_skill = (REPO_ROOT / "plugins/beta/skills/beta/SKILL.md").read_text(encoding="utf-8")
+        beta_yaml = (REPO_ROOT / "plugins/iris/skills/beta/agents/openai.yaml").read_text(encoding="utf-8")
+        beta_skill = (REPO_ROOT / "plugins/iris/skills/beta/SKILL.md").read_text(encoding="utf-8")
 
-        self.assertEqual(manifest["name"], "suite-beta")
+        self.assertEqual(manifest["name"], "iris")
         self.assertRegex(manifest["version"], r"^\d+\.\d+\.\d+$")
         self.assertEqual(manifest["interface"]["displayName"], "Íris")
         self.assertIn("iris", manifest["keywords"])
         self.assertNotIn("beta", manifest["keywords"])
-        self.assertEqual(marketplace["name"], "beta")
-        self.assertEqual(marketplace["plugins"][0]["name"], "suite-beta")
+        self.assertEqual(marketplace["name"], "iris")
+        self.assertEqual(len(marketplace["plugins"]), 1)
+        self.assertEqual(marketplace["plugins"][0]["name"], "iris")
+        self.assertEqual(marketplace["plugins"][0]["source"]["path"], "./plugins/iris")
+        self.assertTrue((REPO_ROOT / marketplace["plugins"][0]["source"]["path"]).is_dir())
         self.assertEqual(marketplace["interface"]["displayName"], "Íris")
         self.assertIn('display_name: "Íris"', beta_yaml)
         self.assertIn("Use $beta", beta_yaml)
@@ -94,27 +97,27 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         beta_version = re.search(r'(?m)^  version: "(\d+)"$', beta_skill)
         self.assertIsNotNone(beta_version)
         self.assertGreaterEqual(int(beta_version.group(1)), 1)
-        plugin_agents = (REPO_ROOT / "plugins/beta/AGENTS.md").read_text(encoding="utf-8")
+        plugin_agents = (REPO_ROOT / "plugins/iris/AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("O nome exibido da orquestradora é `Íris`", plugin_agents)
         self.assertIn("identificador técnico e invocação permanecem `beta` e `$beta`", plugin_agents)
         self.assertIn("As demais skills não devem começar com `Íris`", plugin_agents)
-        plugin_dossier = (REPO_ROOT / "plugins/beta/DOSSIER.md").read_text(encoding="utf-8")
+        plugin_dossier = (REPO_ROOT / "plugins/iris/DOSSIER.md").read_text(encoding="utf-8")
         self.assertIn("identificador técnico `beta` e nome exibido `Íris`", plugin_dossier)
-        protocol = (REPO_ROOT / "plugins/beta/skills/beta/references/protocolo-evidencias-e-handoffs.md").read_text(encoding="utf-8")
+        protocol = (REPO_ROOT / "plugins/iris/skills/beta/references/protocolo-evidencias-e-handoffs.md").read_text(encoding="utf-8")
         self.assertIn("Inclua `Íris` quando a orquestradora (identificador técnico `beta`)", protocol)
         self.assertNotIn("Inclua `Beta` quando a orquestradora", protocol)
         self.assertIn("Não inclua logotipo/nome “Íris”", protocol)
         self.assertNotIn("Não inclua logotipo/nome “Beta”", protocol)
 
     def test_plugin_and_mcp_use_wireframe_while_skills_use_their_own_icon(self):
-        manifest = json.loads((REPO_ROOT / "plugins/beta/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
-        wireframe = REPO_ROOT / "plugins/beta/assets/iris-brand/iris-wireframe.png"
-        plugin_icon = REPO_ROOT / "plugins/beta/assets/iris-brand/iris-wireframe.svg"
+        manifest = json.loads((REPO_ROOT / "plugins/iris/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
+        wireframe = REPO_ROOT / "plugins/iris/assets/iris-brand/iris-wireframe.png"
+        plugin_icon = REPO_ROOT / "plugins/iris/assets/iris-brand/iris-wireframe.svg"
         self.assertEqual(manifest["interface"]["composerIcon"], "./assets/iris-brand/iris-wireframe.svg")
         self.assertEqual(manifest["interface"]["logo"], "./assets/iris-brand/iris-wireframe.svg")
         self.assertTrue(wireframe.is_file())
         self.assertTrue(plugin_icon.is_file())
-        for skill_dir in (REPO_ROOT / "plugins/beta/skills").iterdir():
+        for skill_dir in (REPO_ROOT / "plugins/iris/skills").iterdir():
             config = (skill_dir / "agents/openai.yaml").read_text(encoding="utf-8")
             small = re.search(r'(?m)^\s*icon_small:\s*["\']([^"\']+)["\']', config)
             large = re.search(r'(?m)^\s*icon_large:\s*["\']([^"\']+)["\']', config)
@@ -130,7 +133,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertEqual(mcp_icon.read_bytes(), plugin_icon.read_bytes())
         mcp_png = REPO_ROOT / "mcp/movidesk/public/iris-wireframe.png"
         self.assertEqual(mcp_png.read_bytes(), wireframe.read_bytes())
-        small_wireframe = REPO_ROOT / "plugins/beta/assets/iris-brand/iris-wireframe-small.png"
+        small_wireframe = REPO_ROOT / "plugins/iris/assets/iris-brand/iris-wireframe-small.png"
         self.assertNotEqual(wireframe.read_bytes(), small_wireframe.read_bytes())
 
 

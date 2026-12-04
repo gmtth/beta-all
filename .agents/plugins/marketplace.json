@@ -1,14 +1,14 @@
 {
-  "name": "beta",
+  "name": "iris",
   "interface": {
     "displayName": "Íris"
   },
   "plugins": [
     {
-      "name": "suite-beta",
+      "name": "iris",
       "source": {
         "source": "local",
-        "path": "./plugins/beta"
+        "path": "./plugins/iris"
       }
     }
   ]

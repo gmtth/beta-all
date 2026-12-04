@@ -92,7 +92,7 @@ Quando houver defeito, corrigir o gerador ou a especificação correspondente e 
 
 ## Regressão por arquétipo
 
-Antes de alterar o gerador de forma estrutural, consultar a fixture neutra `plugins/beta/tests/beta-mod-artefatos-regression-cases.json` e gerar uma amostra para cada um dos três arquétipos. Para uma alteração isolada a um arquétipo, validar esse arquétipo e qualquer outro afetado pelo mesmo comportamento. A fixture é material de teste do repositório, não instrução normativa da skill.
+Antes de alterar o gerador de forma estrutural, consultar a fixture neutra `plugins/iris/tests/beta-mod-artefatos-regression-cases.json` e gerar uma amostra para cada um dos três arquétipos. Para uma alteração isolada a um arquétipo, validar esse arquétipo e qualquer outro afetado pelo mesmo comportamento. A fixture é material de teste do repositório, não instrução normativa da skill.
 
 Comparar:
 

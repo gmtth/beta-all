@@ -72,7 +72,7 @@ As fases são dependenciais, mas cada uma deve ser entregue em fatias menores, c
 #### 0.1 Confirmar checkout e fontes normativas
 
 - Confirmar raiz Git, branch/worktree da conversa, revisão-base e working tree.
-- Ler `AGENTS.md`, dossier raiz e instruções/dossiers dos componentes envolvidos: `plugins/beta/`, `mcp/movidesk/` e, se mudanças afetarem seu schema, runtime ou persistência, `infra/supabase/`.
+- Ler `AGENTS.md`, dossier raiz e instruções/dossiers dos componentes envolvidos: `plugins/iris/`, `mcp/movidesk/` e, se mudanças afetarem seu schema, runtime ou persistência, `infra/supabase/`.
 - Consultar arquitetura compartilhada e documentos de integração cuja evidência possa alterar o plano.
 - Separar arquivos canônicos ativos de snapshots, exports e documentos históricos.
 
@@ -208,7 +208,7 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 
 **Dependência:** baseline da Etapa 0; a rubrica da Fase 3 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar após a Etapa 0, antes da implementação da identidade, sem alterar o comportamento de produção.
 
-A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.json`](../../plugins/beta/tests/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
+A primeira entrega da Fase 5.1 é [`plugins/iris/tests/iris-identity-cases-v1.json`](../../plugins/iris/tests/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
 
 #### 3.1 Esquema e catálogo inicial de cenários
 
@@ -230,7 +230,7 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.3 Avaliações semânticas e humanas
 
-**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/beta/tests/iris-identity-human-evaluation-template-v1.md`](../../plugins/beta/tests/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
+**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/iris/tests/iris-identity-human-evaluation-template-v1.md`](../../plugins/iris/tests/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
 
 - Criar rubricas para personalidade, coerência, evidência, adequação contextual, incerteza, ausência de conclusões indevidas e preservação de formato.
 - Calibrar avaliadores de modelo com amostras revisadas por pessoas e registrar limites/variabilidade.
@@ -241,7 +241,7 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.4 Relatórios e gate de release
 
-**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/beta/tests/iris-identity-evaluation-report-template-v1.md`](../../plugins/beta/tests/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições do gate. Por decisão do usuário, os dez casos humanos devem ser aprovados; falha bloqueia e qualquer caso `not_run`, `inconclusive` ou `blocked` mantém o gate comportamental `not_assessed`. A proposta de 95% não foi adotada por falta de calibração. A busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
+**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/iris/tests/iris-identity-evaluation-report-template-v1.md`](../../plugins/iris/tests/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições do gate. Por decisão do usuário, os dez casos humanos devem ser aprovados; falha bloqueia e qualquer caso `not_run`, `inconclusive` ou `blocked` mantém o gate comportamental `not_assessed`. A proposta de 95% não foi adotada por falta de calibração. A busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
 
 - Publicar relatório reproduzível com commit/versões, casos executados, resultados, regressões, ambientes, limitações e evidências.
 - Avaliar a proposta de aprovação de 95% comportamental, definindo denominador, ponderação, repetições e tratamento de inconclusivos antes de adotá-la.
@@ -333,6 +333,8 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 **Decisão posterior do usuário:** as recomendações de preservar a identidade técnica Beta no inventário de 2026-12-02 foram supersedidas para o estado ativo. O produto e pacote ativos devem usar somente `iris` (sem `suite-`); o caminho canônico deve ser `plugins/iris/`; a orquestradora e as skills especializadas devem usar `iris`, `iris-anl-*` e `iris-mod-*`; novas skills devem seguir esse padrão. O schema Supabase e os identificadores ativos de ferramenta/dados relacionados à marca também serão migrados em etapas compatíveis.
 
 O detalhamento, inventário local, riscos e gates dessa alteração estão em [`iris-technical-identity-migration-v1.md`](./iris-technical-identity-migration-v1.md). Os lotes desse documento são subordinados à Fase 10 e **não alteram a contagem das 12 fases do plano mestre**. A ordem é: validar os formatos suportados e o catálogo; migrar caminho/identidade do pacote; migrar os 21 IDs e os validadores; migrar o nome da ferramenta de feedback com compatibilidade temporária e implementação única; preparar e testar migration aditiva do schema/valor persistido em ambiente isolado; atualizar runtime, documentação ativa e referências; então reabrir as Fases 11 e 12 para homologação e revisão integral.
+
+**Progresso local — Lote técnico 1 (2026-12-04):** o diretório e identidade do pacote/catálogo foram alterados para `plugins/iris/`/`iris`, com o endpoint MCP byte a byte preservado. A suíte do plugin passou 35/35; validadores de skills e roteamento passaram; os dez casos comportamentais continuam `not_run`. A validação de importação/instalação em cliente não foi feita e permanece aberta para os gates posteriores. Próximo: IDs das 21 skills e padrão de criação `iris-*`.
 
 **Invariantes confirmados:** preservar literalmente host/rota MCP e scopes OAuth; manter gravação automática de tickets e feedback sem elicitação por operação; manter ClickUp, Figma e demais conectores existentes, sem criar integração/API/MCP ClickUp; não afirmar estado remoto com base no checkout ou em informação não verificada. Cada lote deve incluir autotestes proporcionais; ações remotas, sync, merge ou publicação continuam nos gates e autoridades próprios.
 
@@ -450,7 +452,7 @@ Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revis
 ## 9. Fontes canônicas para execução
 
 - [`AGENTS.md`](../../AGENTS.md) e [`DOSSIER.md`](../../DOSSIER.md) — governança e contexto transversal.
-- [`plugins/beta/AGENTS.md`](../../plugins/beta/AGENTS.md) e [`plugins/beta/DOSSIER.md`](../../plugins/beta/DOSSIER.md) — skills, roteamento, pacote e marketplace.
+- [`plugins/iris/AGENTS.md`](../../plugins/iris/AGENTS.md) e [`plugins/iris/DOSSIER.md`](../../plugins/iris/DOSSIER.md) — skills, roteamento, pacote e marketplace.
 - [`mcp/movidesk/AGENTS.md`](../../mcp/movidesk/AGENTS.md) e [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md) — ferramentas, OAuth, autorização, runtime e publicação MCP.
 - [`infra/supabase/AGENTS.md`](../../infra/supabase/AGENTS.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) — schema, persistência, API e migrations quando afetados.
 - [`docs/architecture/arquitetura-base-compartilhada-beta.md`](../architecture/arquitetura-base-compartilhada-beta.md) — requisitos e decisões arquiteturais existentes.

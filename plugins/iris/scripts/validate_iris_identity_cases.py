@@ -32,6 +32,7 @@ CASE_FIELDS = (
     "evaluation",
 )
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 IDENTITY_GATE_CASE_COUNT = 10
 
 
@@ -105,7 +106,7 @@ def validate_cases(document: Any) -> list[str]:
             if not isinstance(skill_id, str) or not SKILL_ID_PATTERN.fullmatch(skill_id):
                 errors.append(f"{label}: context.skill_id must be a technical skill identifier")
             else:
-                skill_file = REPOSITORY_ROOT / "plugins" / "beta" / "skills" / skill_id / "SKILL.md"
+                skill_file = PLUGIN_ROOT / "skills" / skill_id / "SKILL.md"
                 if not skill_file.is_file():
                     errors.append(f"{label}: context.skill_id does not resolve to an active SKILL.md")
             if activation_path == "beta_orchestrator" and skill_id != "beta":

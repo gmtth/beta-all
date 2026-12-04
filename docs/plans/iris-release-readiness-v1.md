@@ -10,9 +10,9 @@
 |---|---|---|
 | Base de comparação | `main` / base da PR #75: `aaff401cbf7de133b7a3ebc671527b76c0407206` | Revisão local limpa e testada em worktree temporária; removida após a execução. |
 | Testes comuns | `tests/test_movidesk_report.py` no baseline e no candidato | `3/3` passaram em ambos; não houve diferença observada nesse conjunto comum. |
-| Suíte completa do baseline | Descoberta em `plugins/beta/tests` na revisão-base | `3/3` passaram. A suíte aumentou durante as fases; os novos testes não existiam na base, portanto os totais não são comparáveis diretamente. |
+| Suíte completa do baseline | Descoberta em `plugins/iris/tests` na revisão-base | `3/3` passaram. A suíte aumentou durante as fases; os novos testes não existiam na base, portanto os totais não são comparáveis diretamente. |
 | Suíte completa do candidato | `python -m unittest discover -s tests` | `29/29` passaram, incluindo os testes de protocolo, ClickUp, identidade e compatibilidade adicionados durante o plano. |
-| Skills e roteamento | Validadores documentados em `plugins/beta/AGENTS.md` | Skills: `21/21`, links do protocolo `21/21`, marcadores de identidade `5`; roteamento: `26` cenários, `20` skills especializadas, `2` transições; sem erros. |
+| Skills e roteamento | Validadores documentados em `plugins/iris/AGENTS.md` | Skills: `21/21`, links do protocolo `21/21`, marcadores de identidade `5`; roteamento: `26` cenários, `20` skills especializadas, `2` transições; sem erros. |
 | Catálogo comportamental | `validate_iris_identity_cases.py` | Catálogo estrutural válido, `10/10` casos `not_run`, gate `not_assessed`; nenhum comportamento foi homologado. |
 | Manifestos e assets | JSON dos manifestos e verificação estática dos caminhos | JSON válido; `21` skills e `42` caminhos de ícone sem erros; ícone/logo do manifesto existem e são relativos. Isto não valida o schema YAML nem o renderizador do cliente. |
 | Diff | Comparação contra a revisão anterior desta branch, reconhecendo CRLF | `git diff --check` passou. Worktree sincronizada e limpa após o commit. |
@@ -22,7 +22,7 @@
 | Critério | Estado | Motivo / evidência necessária |
 |---|---|---|
 | Parsing/schema oficial de YAML | `not_run` | PyYAML/validador YAML não está instalado. Não foi instalada dependência; os validadores locais verificam apenas estrutura textual selecionada. |
-| Geração de pacote de homologação | `not_run` | Não há comando de empacotamento documentado disponível nesta máquina. A fonte do pacote é o diretório `plugins/beta/`; não foi criado ZIP por ferramenta improvisada. |
+| Geração de pacote de homologação | `not_run` | Não há comando de empacotamento documentado disponível nesta máquina. A fonte do pacote é o diretório `plugins/iris/`; não foi criado ZIP por ferramenta improvisada. |
 | Instalação nova e atualização de `1.0.29` para o candidato `1.0.33` | `not_run` | Requer cliente/workspace de homologação acessível. |
 | Coexistência de versões | `not_run` | Mesmo identificador técnico `suite-beta`; não presumir suporte a instalações paralelas sem teste/documentação do cliente. |
 | Nome exibido, cartão “Skills acionadas” e invocação `$beta` | `not_run` | Não houve renderização nem chamada no cliente. |

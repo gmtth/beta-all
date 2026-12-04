@@ -8,7 +8,7 @@ Atualização de 2026-10-22: o diretório `legacy/` foi removido da árvore ativ
 
 | Origem | Commit importado | Destino |
 |---|---|---|
-| `gmtth/plugin-beta` (`main`) | `f63afd20d346cd666c2f2b7908683be76eb16ea5` | `plugins/beta/` |
+| `gmtth/plugin-beta` (`main`) | `f63afd20d346cd666c2f2b7908683be76eb16ea5` | `plugins/iris/` |
 | `gmtth/movidesk-mcp-oauth` (`main`) | `271dbdd8e0995a19b8e4debb88b5ec5db16372a9` | `mcp/movidesk/` |
 | `gmtth/suite-beta` (`main`) | `ad32de455c9de06901f9bf6711a5a66f53ea9971` | `legacy/suite-beta/` |
 

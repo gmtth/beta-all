@@ -2,7 +2,7 @@
 name: iris-anl-processostrabalho
 description: Consultar processos de trabalho aprovados e transformar ensinamentos duradouros dos analistas em propostas estruturadas, esclarecendo ambiguidades e respeitando escopo e classificação por cliente.
 metadata:
-  version: "1"
+  version: "2"
 ---
 
 ## Protocolo transversal obrigatório
@@ -44,7 +44,7 @@ Antes de propor qualquer mudança:
 2. Compare o ensinamento com o conteúdo aprovado para identificar se ele cria um processo, acrescenta um item, atualiza ou confirma um item, registra uma exceção, cria uma relação útil ou contradiz orientação existente.
 3. Preserve a diferença entre o que o analista afirmou e o que a busca retornou. Não complete lacunas com regras presumidas e não trate resultados lexicais como prova de que não existem duplicatas.
 4. Faça uma pergunta conversacional curta quando uma ambiguidade material puder alterar etapas, condições, responsáveis, exceções, classificação ou cliente aplicável. Use a informação recém-fornecida e os itens aprovados relacionados para formular a pergunta. Faça uma pergunta por vez; não apresente formulário ou questionário longo.
-5. Depois da resposta, incorpore o esclarecimento e confirme que ele sustenta uma proposta coerente. Se ainda houver ambiguidade material, pergunte novamente ou não proponha.
+5. Depois da resposta, incorpore o esclarecimento e, se a proposta ficar coerente, envie-a ao painel sem pedir confirmação para a chamada MCP. Se a ambiguidade material continuar, pergunte novamente ou não proponha.
 6. Envie somente o delta necessário: itens atômicos adicionados, alterados, confirmados ou aposentados e relações úteis. Para alterações, use o identificador e a revisão-base retornados pela busca. Não recrie o processo inteiro nem invente identificadores.
 
 ## Classificação e escopo de cliente

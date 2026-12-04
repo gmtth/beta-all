@@ -6,7 +6,7 @@ import LoadingSpinner from "./loading-spinner";
 type Change = {
   id: string; ordinal: number; operation: string; target_item_id?: string; base_revision_number?: number;
   item_kind?: string; content?: string; classification?: "internal" | "shareable"; client_scope_key?: string | null;
-  related_process_id?: string; relation_type?: string;
+  base_revision_content: string | null; related_process_id?: string; related_process_title: string | null; relation_type?: string;
 };
 type Proposal = {
   proposalId: string; targetProcessId: string | null; processTitle: string; processSummary: string;
@@ -92,9 +92,10 @@ export default function WorkProcessAdminPanel() {
           <p><strong>Resumo:</strong> {proposal.changeSummary}</p>
           <div className="work-process-changes">{proposal.changes.map((change) => <section className="work-process-change" key={change.id}>
             <h4>{operationLabels[change.operation] ?? "Alteração"}{change.item_kind ? ` · ${change.item_kind}` : ""}</h4>
-            {change.content && <p className="work-process-content">{change.content}</p>}
             {change.target_item_id && <small>Item {change.target_item_id} · revisão-base {change.base_revision_number ?? "—"}</small>}
-            {change.related_process_id && <small>Processo relacionado: {change.related_process_id} · {change.relation_type}</small>}
+            {change.target_item_id && change.base_revision_number !== undefined && <p><strong>Conteúdo anterior (revisão {change.base_revision_number}):</strong><br />{change.base_revision_content ?? "O conteúdo da revisão-base não está disponível."}</p>}
+            {change.content && <p><strong>Conteúdo proposto:</strong><br /><span className="work-process-content">{change.content}</span></p>}
+            {change.related_process_id && <small>Processo relacionado: {change.related_process_title ?? "título indisponível"} · ID {change.related_process_id} · {change.relation_type}</small>}
             {editable(change) && <div className="work-process-classification">
               <label>Classificação<select value={drafts[change.id]?.classification ?? change.classification ?? "internal"} onChange={(event) => {
                 const classification = event.target.value as Draft["classification"];

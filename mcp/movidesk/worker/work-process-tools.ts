@@ -82,7 +82,7 @@ export function registerWorkProcessTools(server: any, store: SupabaseWorkProcess
     "work_process_search",
     {
       title: "Pesquisar processos de trabalho",
-      description: "Busca lexicalmente processos aprovados, sem consultar documentos ou sistemas de origem. Se a pergunta indicar um cliente, informe o nome exato para restringir o resultado a esse cliente e itens gerais. Sem cliente identificado, retorna somente itens sem escopo de cliente. Propostas pendentes não são resultados. Requer knowledge:read.",
+      description: "Busca lexicalmente o conteúdo de itens aprovados, sem consultar documentos ou sistemas de origem. Títulos de processos não são pesquisados nem retornados para evitar exposição de metadados entre clientes. Se a pergunta indicar um cliente, informe o nome exato para restringir o resultado a esse cliente e itens gerais. Sem cliente identificado, retorna somente itens sem escopo de cliente. Propostas pendentes não são resultados. Requer knowledge:read.",
       inputSchema: { query: searchSchema.shape.query, client: searchSchema.shape.client, limit: searchSchema.shape.limit },
       outputSchema: {
         results: z.array(z.object({
@@ -158,7 +158,10 @@ export function registerWorkProcessTools(server: any, store: SupabaseWorkProcess
           content: [{ type: "text" as const, text: "A proposta foi enviada ao painel e aguarda decisão humana." }],
           structuredContent: { submitted: true, proposal_id: id, status: "pending" as const },
         };
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && "diagnostic" in error && error.diagnostic === "payload_too_large") {
+          return { isError: true, content: [{ type: "text" as const, text: "A proposta excede o limite seguro de tamanho e não foi enviada. Reduza o texto ou o número de alterações, mantendo apenas mudanças coerentes que possam ser revisadas juntas." }] };
+        }
         return { isError: true, content: [{ type: "text" as const, text: "Não foi possível registrar a proposta na base compartilhada." }] };
       }
     },

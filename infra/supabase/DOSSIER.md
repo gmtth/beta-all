@@ -1,6 +1,6 @@
 # Dossier do Supabase da Beta
 
-Atualizado em 2026-12-03. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
+Atualizado em 2026-12-04. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
 
@@ -55,6 +55,10 @@ Revisão estática do diff local após a aplicação das migrations; `npm run bu
 
 Esses achados foram identificados por inspeção estática e build; não houve teste de comportamento que os reproduzisse. O scan oficial não foi criado porque o diretório de saída foi rejeitado pelo host. As migrations permanecem aplicadas; o Worker e a skill continuam sem publicação, e nenhuma proposta real foi enviada por esta implementação.
 
+## Remediação dos achados — 2026-12-04
+
+As correções estão implementadas na branch da PR #85, ainda sem aplicação remota ou validação funcional. A migration aditiva `20261204100000_harden_work_process_proposals.sql` corrige a ordem de validação da RPC, faz a busca retornar somente um rótulo genérico e pesquisar conteúdo de itens (sem usar títulos potencialmente específicos de cliente), e amplia os dados da fila master com conteúdo da revisão-base e título da relação. Seu rollback `rollback/20261204100000_restore_work_process_proposal_rpcs.sql` restaura as funções anteriores e, com elas, os achados revisados; deve ser coordenado com o rollback do runtime. O Worker limita o JSON da proposta a 16.000 bytes antes da chamada e retorna diagnóstico explícito sem enviar payload excedente. O runtime atualizado depende desta migration para ler os campos administrativos adicionais; aplique a migration antes de publicar o runtime. Os checks comportamentais e o ciclo autenticado continuam pendentes.
+
 ## Registro retroativo e qualidade da evidência
 
 Este dossier foi reconstruído em 2026-10-20 a partir do contexto registrado nos documentos ativos da consolidação, do código em `mcp/movidesk/` e do estado de infraestrutura relatado pelo usuário durante a configuração. O resultado SQL do catálogo e a listagem end-to-end via MCP foram fornecidos pelo usuário; o primeiro informa DDL/grants sem dados operacionais e a segunda valida somente a listagem de fontes, não a busca de conteúdo.
@@ -96,7 +100,7 @@ Não foram incluídos tokens ou chaves. Uma chave Supabase secreta foi colada an
 
 | Prioridade | Item | Estado / condição para conclusão |
 |---|---|---|
-| Alta | Continuar o plano faseado do MVP da fonte `Processos de trabalho`. | Fase 0 concluída. As migrations das sete tabelas e RPCs foram aplicadas em Produção e verificadas no catálogo/grants; rollback operacional é não destrutivo. Worker com busca/submissão, rota/fila master e skill/orquestração estão na PR draft #85, sincronizada com `main`; nada desta feature foi publicado no runtime nem sincronizado ao marketplace. Permanecem quatro bloqueios estáticos documentados no dossier MCP, validação integrada com OAuth e testes funcionais. A tentativa de diff scan do Codex Security não inicializou; não há resultado formal de scan e a revisão manual foi limitada. Seguir [`../../docs/architecture/processos-de-trabalho-iris.md`](../../docs/architecture/processos-de-trabalho-iris.md#plano-de-desenvolvimento-do-mvp). |
+| Alta | Continuar o plano faseado do MVP da fonte `Processos de trabalho`. | Fase 0 concluída. As migrations das sete tabelas e RPCs foram aplicadas em Produção e verificadas no catálogo/grants; rollback operacional é não destrutivo. Correções para os quatro achados de revisão estão preparadas na PR draft #85, incluindo a migration nova `20261204100000`; ela ainda não foi aplicada. Worker/skill continuam sem publicação ou sincronização ao marketplace. Faltam validação técnica após executar os checks, aplicar a migration antes do runtime e validar o fluxo autenticado. A tentativa de diff scan do Codex Security não inicializou; não há resultado formal de scan. Seguir [`../../docs/architecture/processos-de-trabalho-iris.md`](../../docs/architecture/processos-de-trabalho-iris.md#plano-de-desenvolvimento-do-mvp). |
 
 | Alta | Confirmar adjudicação qualitativa e avaliar respostas/abstenção da busca lexical atual. | Duas rodadas lexicais permanecem separadas: a de 2026-10-22 e a repetição de 2026-10-24 em [`evaluations/knowledge-search-live-2026-10-24.md`](./evaluations/knowledge-search-live-2026-10-24.md). A revisão de 24/10 ampliou os alvos diretos nas perguntas #1, #2 e #10 e criou rubrica de evidência, separação do caso atual, esclarecimento, calibração e confidencialidade. Exemplos compartilhados pelo usuário apontam questões de certeza numérica e exposição de nomes internos; falta revalidar as mudanças de plugin/skills, obter revisão de analistas para rótulos parciais e avaliar respostas/abstenções sob protocolo controlado. |
 | Média | Definir sincronização em lote de ClickUp e Documentos administrativos quando esse trabalho for retomado. | Especificar atualização incremental, idempotência, remoções, retries, quarentena e auditoria antes de importar em massa. A futura skill de análise do fluxo ClickUp também é separada do MVP de Processos de trabalho. |

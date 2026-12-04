@@ -43,11 +43,16 @@ export type WorkProcessProposalAdminRow = {
   decidedByEmail: string | null;
   decidedAt: string | null;
   decisionNote: string | null;
-  changes: Array<WorkProcessProposalChange & { id: string; ordinal: number }>;
+  changes: Array<WorkProcessProposalChange & {
+    id: string;
+    ordinal: number;
+    base_revision_content: string | null;
+    related_process_title: string | null;
+  }>;
 };
 
 export class WorkProcessStoreError extends Error {
-  constructor(readonly diagnostic: "configuration_missing" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error") {
+  constructor(readonly diagnostic: "configuration_missing" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large") {
     super("Work-process knowledge is unavailable.");
   }
 }
@@ -132,6 +137,9 @@ export class SupabaseWorkProcessStore {
   }
 
   async submit(input: WorkProcessProposalInput, actorUserId: string, actorEmail: string): Promise<string> {
+    if (new TextEncoder().encode(JSON.stringify(input)).byteLength > 16_000) {
+      throw new WorkProcessStoreError("payload_too_large");
+    }
     const payload = await this.rpc("submit_work_process_proposal", {
       p_proposal: input,
       p_actor_user_id: actorUserId,
@@ -170,7 +178,9 @@ export class SupabaseWorkProcessStore {
           || !(entry.related_process_id === null || entry.related_process_id === undefined || validUuid(entry.related_process_id))
           || !(entry.content === null || entry.content === undefined || (typeof entry.content === "string" && entry.content.length <= 4000))
           || !(entry.classification === null || entry.classification === undefined || entry.classification === "internal" || entry.classification === "shareable")
-          || !(entry.client_scope_key === null || entry.client_scope_key === undefined || typeof entry.client_scope_key === "string")) {
+          || !(entry.client_scope_key === null || entry.client_scope_key === undefined || typeof entry.client_scope_key === "string")
+          || !(entry.base_revision_content === null || (typeof entry.base_revision_content === "string" && entry.base_revision_content.length <= 4000))
+          || !(entry.related_process_title === null || (typeof entry.related_process_title === "string" && entry.related_process_title.length <= 180))) {
           throw new WorkProcessStoreError("invalid_response");
         }
         return {
@@ -184,6 +194,8 @@ export class SupabaseWorkProcessStore {
           classification: entry.classification === "internal" || entry.classification === "shareable" ? entry.classification : undefined,
           client_scope_key: typeof entry.client_scope_key === "string" ? entry.client_scope_key : null,
           related_process_id: typeof entry.related_process_id === "string" ? entry.related_process_id : undefined,
+          base_revision_content: typeof entry.base_revision_content === "string" ? entry.base_revision_content : null,
+          related_process_title: typeof entry.related_process_title === "string" ? entry.related_process_title : null,
           relation_type: typeof entry.relation_type === "string" ? entry.relation_type as WorkProcessProposalChange["relation_type"] : undefined,
         };
       });

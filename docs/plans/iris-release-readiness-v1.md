@@ -24,15 +24,15 @@
 | Parsing/schema oficial de YAML | `not_run` | PyYAML/validador YAML não está instalado. Não foi instalada dependência; os validadores locais verificam apenas estrutura textual selecionada. |
 | Geração de pacote de homologação | `not_run` | Não há comando de empacotamento documentado disponível nesta máquina. A fonte do pacote é o diretório `plugins/iris/`; não foi criado ZIP por ferramenta improvisada. |
 | Instalação nova e atualização de `1.0.29` para o candidato `1.0.33` | `not_run` | Requer cliente/workspace de homologação acessível. |
-| Coexistência de versões | `not_run` | Mesmo identificador técnico `suite-beta`; não presumir suporte a instalações paralelas sem teste/documentação do cliente. |
-| Nome exibido, cartão “Skills acionadas” e invocação `$beta` | `not_run` | Não houve renderização nem chamada no cliente. |
+| Coexistência de versões | `not_run` | Mesmo identificador técnico `iris`; não presumir suporte a instalações paralelas sem teste/documentação do cliente. |
+| Nome exibido, cartão “Skills acionadas” e invocação `$iris` | `not_run` | Não houve renderização nem chamada no cliente. |
 | MCP, OAuth, permissões e reconexão | `not_run` | Nenhuma sessão/conexão remota foi acionada; configuração estática preserva host e scopes. |
 | Rollback real após atualização | `not_run` | Procedimento está descrito em [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md), mas depende da instalação de homologação. |
 | Sincronização do marketplace e Produção | `not_run` | PR #75 continua rascunho; sem merge, sync ou publicação. |
 
 ## Riscos e decisão
 
-- Os resultados locais sustentam consistência estrutural do pacote e a preservação dos IDs `suite-beta`, `beta` e `$beta`; não provam instalação, ativação, renderização, conexão OAuth ou compatibilidade real.
+- Os resultados locais sustentam consistência estrutural do pacote e a preservação dos IDs `iris`, `iris` e `$iris`; não provam instalação, ativação, renderização, conexão OAuth ou compatibilidade real.
 - O teste comportamental da identidade Íris segue bloqueado por disponibilidade do cliente; o gate continua `not_assessed`.
 - A auditoria anterior identificou 13 descrições de ativação acima de 300 caracteres. Elas permanecem backlog independente e precisam ser avaliadas quanto a efeitos de roteamento antes de uma release ampla.
 - Nenhum dado, permissão, conector, endpoint, segredo ou ambiente foi alterado nesta preparação.

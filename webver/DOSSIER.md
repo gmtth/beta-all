@@ -12,11 +12,11 @@ Este componente mantém duas distribuições para o ChatGPT na web: `Beta-Web.zi
 
 Inspeção dos pacotes em 2026-11-27, no checkout de preparação baseado na `main` `6cf44098e9516c4ad2801a88038ff1b0d2028639`:
 
-- `Beta-Web.zip`: nome técnico `suite-beta-web`, nome exibido `Beta Web`, versão `1.0.18` (copiada da fonte canônica). Contém 132 arquivos; não contém `.mcp.json` nem `mcpServers`. SHA-256: `1A3A2ECF5B080C16CB411D2507A062FD7C9412DF4B75DAFA78A43092D70416D0`.
+- `Beta-Web.zip`: nome técnico `iris-web`, nome exibido `Beta Web`, versão `1.0.18` (copiada da fonte canônica). Contém 132 arquivos; não contém `.mcp.json` nem `mcpServers`. SHA-256: `1A3A2ECF5B080C16CB411D2507A062FD7C9412DF4B75DAFA78A43092D70416D0`.
 - `Beta-MCP.zip`: nome exibido `Beta MCP`, versão `1.0.1`; preserva o identificador técnico e o app ID já registrados no `.app.json`. SHA-256: `1E4C9E1ACD816D2FF23A8039187647C507A367C9E785B913FC463B8C4FF29072`.
 - O host canônico de Produção da skill Beta Web agora é `https://beta-mcp.thngrns.chatgpt.site/mcp/`. `Beta-MCP.zip` não contém a URL do endpoint; não precisou ser alterado.
 - Os pacotes foram inspecionados e os manifestos conferidos. Isso não comprova instalação, conexão OAuth nem funcionamento no ChatGPT na web.
-- O plugin/app `Beta MCP` não pode ser tecnicamente tornado “chamável somente pela Beta” por um campo nesses manifestos. Plugins instalados podem ser usados automaticamente quando relevantes e chamados diretamente por menção. OAuth e políticas do app controlam acesso e ações, mas não identificam se a chamada foi originada pela skill `beta`. Portanto, o pacote não declara nem garante esse bloqueio.
+- O plugin/app `Beta MCP` não pode ser tecnicamente tornado “chamável somente pela Beta” por um campo nesses manifestos. Plugins instalados podem ser usados automaticamente quando relevantes e chamados diretamente por menção. OAuth e políticas do app controlam acesso e ações, mas não identificam se a chamada foi originada pela skill `iris`. Portanto, o pacote não declara nem garante esse bloqueio.
 
 ## Decisões vigentes
 

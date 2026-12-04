@@ -1,0 +1,11 @@
+interface:
+  display_name: "ClickUp Checklist"
+  short_description: "Sincroniza o checklist comentado do ClickUp com os erros posteriores."
+  icon_small: "./assets/iris-clickup.png"
+  icon_large: "./assets/iris-clickup.png"
+  brand_color: "#BE18F1"
+  default_prompt: "Use $iris-anl-clickupchecklist para atualizar apenas o comentário mais recente “Checklist de testes”, com link, rodada QA e estados confirmados."
+
+policy:
+  allow_implicit_invocation: false
+

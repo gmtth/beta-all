@@ -13,17 +13,17 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[1]
 SKILLS_ROOT = PLUGIN_ROOT / "skills"
 CANONICAL_ASSETS = PLUGIN_ROOT / "assets" / "iris-brand"
 def expected_visual(skill_name: str) -> tuple[str, str]:
-    if skill_name == "beta":
+    if skill_name == "iris":
         return "iris-filled.png", "#69548E"
-    if skill_name.startswith("beta-anl-clickup"):
+    if skill_name.startswith("iris-anl-clickup"):
         return "iris-clickup.png", "#BE18F1"
-    if skill_name.startswith("beta-anl-movidesk"):
+    if skill_name.startswith("iris-anl-movidesk"):
         return "iris-movidesk.png", "#FF2A28"
-    if skill_name.startswith("beta-anl-"):
+    if skill_name.startswith("iris-anl-"):
         return "iris-anl.png", "#C01E27"
-    if skill_name == "beta-mod-sites":
+    if skill_name == "iris-mod-sites":
         return "iris-sites.png", "#168DE4"
-    if skill_name.startswith("beta-mod-"):
+    if skill_name.startswith("iris-mod-"):
         return "iris-mod.png", "#E3DB0B"
     raise AssertionError(f"Unexpected skill in visual contract: {skill_name}")
 

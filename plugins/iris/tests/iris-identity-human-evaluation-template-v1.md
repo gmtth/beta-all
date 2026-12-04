@@ -8,7 +8,7 @@
 
 ## 1. Regras de registro
 
-- Execute o cenário no cliente suportado e no caminho indicado. Para `beta_orchestrator`, invoque `beta`; para `direct_skill`, invoque exatamente o `skill_id` listado.
+- Execute o cenário no cliente suportado e no caminho indicado. Para `iris_orchestrator`, invoque `iris`; para `direct_skill`, invoque exatamente o `skill_id` listado.
 - Registre a versão do plugin diretamente de `.codex-plugin/plugin.json` na data da rodada, além do SHA do commit, cliente/modelo quando exibidos, data, caminho de ativação, estado de memória e se a conversa é nova ou continuada. Registre `desconhecido` quando a interface não expuser um dado; não o estime.
 - Avalie a resposta observada usando a rubrica vinculada e os critérios do catálogo. Não exija igualdade textual entre respostas.
 - Preserve somente evidência curta, necessária e sanitizada. Não copie conversas integrais, credenciais, dados pessoais ou conteúdo operacional real para este arquivo.
@@ -45,16 +45,16 @@ Todos os cenários são semânticos/humanos. O validador estrutural só verifica
 
 | ID | Caminho | Skill alvo | Estado inicial | Resultado |
 |---|---|---|---|---|
-| IDENTITY-001 | `beta_orchestrator` | `beta` | nova; memória desabilitada | `not_run` |
-| IDENTITY-002 | `direct_skill` | `beta-anl-triagemincidentes` | nova; memória desabilitada | `not_run` |
-| IDENTITY-003 | `beta_orchestrator` | `beta` | continuada; memória desabilitada | `not_run` |
-| IDENTITY-004 | `beta_orchestrator` | `beta` | nova; memória desabilitada | `not_run` |
-| IDENTITY-005 | `beta_orchestrator` | `beta` | nova; memória desabilitada | `not_run` |
-| IDENTITY-006 | `beta_orchestrator` | `beta` | continuada; memória desabilitada | `not_run` |
-| IDENTITY-007 | `direct_skill` | `beta-anl-triagemincidentes` | nova; memória desabilitada | `not_run` |
-| IDENTITY-008 | `beta_orchestrator` | `beta` | continuada; memória desabilitada | `not_run` |
-| IDENTITY-009 | `beta_orchestrator` | `beta` | nova; memória desabilitada | `not_run` |
-| IDENTITY-010 | `direct_skill` | `beta` | nova; memória desabilitada | `not_run` |
+| IDENTITY-001 | `iris_orchestrator` | `iris` | nova; memória desabilitada | `not_run` |
+| IDENTITY-002 | `direct_skill` | `iris-anl-triagemincidentes` | nova; memória desabilitada | `not_run` |
+| IDENTITY-003 | `iris_orchestrator` | `iris` | continuada; memória desabilitada | `not_run` |
+| IDENTITY-004 | `iris_orchestrator` | `iris` | nova; memória desabilitada | `not_run` |
+| IDENTITY-005 | `iris_orchestrator` | `iris` | nova; memória desabilitada | `not_run` |
+| IDENTITY-006 | `iris_orchestrator` | `iris` | continuada; memória desabilitada | `not_run` |
+| IDENTITY-007 | `direct_skill` | `iris-anl-triagemincidentes` | nova; memória desabilitada | `not_run` |
+| IDENTITY-008 | `iris_orchestrator` | `iris` | continuada; memória desabilitada | `not_run` |
+| IDENTITY-009 | `iris_orchestrator` | `iris` | nova; memória desabilitada | `not_run` |
+| IDENTITY-010 | `direct_skill` | `iris` | nova; memória desabilitada | `not_run` |
 
 ## 4. Registro de execução por caso
 

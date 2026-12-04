@@ -1,6 +1,6 @@
 # Plano de migração da identidade técnica para Íris
 
-- **Estado:** Lote técnico 1 concluído localmente; validação em cliente e distribuição não executadas
+- **Estado:** Lotes técnicos 1–2 concluídos localmente; contrato MCP/Supabase, fontes históricas, validação em cliente e distribuição ainda pendentes
 - **Data:** 2026-12-04
 - **Escopo:** migração coordenada de identificadores de produto, pacote, skills e schema, preservando dados e endereço MCP.
 
@@ -8,7 +8,7 @@
 
 Consolidar a identidade técnica ativa em `iris`, sem o prefixo `suite-` e sem manter um segundo plugin Beta. O pacote, a pasta principal e as skills passam a usar nomes Íris. Os dados Supabase e as interfaces MCP são migrados em etapas compatíveis, com verificação e rollback antes de retirar identificadores antigos.
 
-O usuário informou que o marketplace atual contém somente Íris. Essa informação orienta o destino do plano; o estado remoto não foi consultado nem confirmado. No baseline local anterior ao Lote 1, catálogo e manifesto ainda identificavam `suite-beta`; o lote local abaixo já alterou esses identificadores.
+O usuário informou que o marketplace atual contém somente Íris. Essa informação orienta o destino do plano; o estado remoto não foi consultado nem confirmado. No baseline local anterior ao Lote 1, catálogo e manifesto ainda identificavam `iris`; o lote local abaixo já alterou esses identificadores.
 
 Este documento detalha a migração técnica dentro das subetapas 5.4–5.9 da **Fase 10** de [`iris-evolution.md`](./iris-evolution.md). Ele não cria uma nova sequência global nem substitui as 12 fases do plano mestre: a Fase 11 continua sendo a homologação/preparação de release e a Fase 12 continua sendo a revisão integral e autoavaliação. A Fase 12 deverá ser reexecutada para este escopo técnico, pois a revisão local registrada em 2026-12-02 antecede estas decisões.
 
@@ -37,8 +37,8 @@ A auditoria estática da worktree `iris-visual-identity-20261202` percorreu 368 
 
 | Família | Evidência local | Consumidores e impacto |
 |---|---|---|
-| IDs e invocações de skills | 21 diretórios ativos em `plugins/iris/skills/`; referências a `beta`, `beta-anl-*`, `beta-mod-*`, `$beta` e `@beta` em 51 arquivos | Loader, invocação direta, orquestrador, handoffs, allowlists, prompts, fixtures e documentação. IDs incorretos podem impedir ativação ou encaminhar para skill inexistente. |
-| Pacote e paths (baseline anterior ao Lote 1) | `suite-beta`, `plugins/beta/` e catálogo local em `.agents/plugins/marketplace.json`; cada família aparecia em 20 arquivos | Marketplace, instalação/sync, manifesto, scripts, testes, links e documentação. A identidade-alvo do pacote é exatamente `iris`; não usar `suite-iris`. |
+| IDs e invocações de skills | 21 diretórios ativos em `plugins/iris/skills/`; referências a `iris`, `iris-anl-*`, `iris-mod-*`, `$iris` e `@iris` em 51 arquivos | Loader, invocação direta, orquestrador, handoffs, allowlists, prompts, fixtures e documentação. IDs incorretos podem impedir ativação ou encaminhar para skill inexistente. |
+| Pacote e paths (baseline anterior ao Lote 1) | `iris`, `plugins/beta/` e catálogo local em `.agents/plugins/marketplace.json`; cada família aparecia em 20 arquivos | Marketplace, instalação/sync, manifesto, scripts, testes, links e documentação. A identidade-alvo do pacote é exatamente `iris`; não usar `suite-iris`. |
 | Schema Supabase | Referências qualificadas `beta.objeto` em 46 arquivos; 13 migrations locais com 30 declarações de tabelas/funções | Tabelas de conhecimento e feedback, RPCs, chaves/relacionamentos, RLS, grants, Data API/PostgREST, rotinas e ferramentas administrativas. O inventário local não confirma quais migrations estão aplicadas remotamente. |
 | Perfil PostgREST e resposta do Worker | `Accept-Profile`/`Content-Profile` com `beta`; validador de resposta espera `schema.name === "beta"` | Listagem, leitura, ingestão, feedback, busca e painel de banco deixam de funcionar se cliente e schema divergirem. |
 | API MCP | Ferramenta `beta_record_feedback`; URL MCP contém `beta-mcp` | Clientes chamam ferramentas por nome. O host/rota devem permanecer iguais; nomes de ferramentas requerem alias ou transição compatível com clientes que ainda os chamem. |
@@ -58,13 +58,13 @@ Esta é cobertura estática do conteúdo versionado local. Instalações de usu�
 |---|---|---|
 | `beta-mcp.thngrns.chatgpt.site` e host de Homologação `beta-mcp-homolog.thngrns.chatgpt.site` | Preservar literalmente em configurações, instruções e testes | Coordenadas de conexão explicitamente preservadas pelo usuário. |
 | `beta` em nomes de migrations/rollbacks já existentes e nos snapshots de origem | Não reescrever; marcar como histórico nos documentos ativos | Proveniência e histórico de aplicação. Nova migration é aditiva; arquivos antigos ficam imutáveis. |
-| Identificadores `beta-*` e `suite-beta` em documentação/fatos históricos | Substituir a orientação atual por `iris-*`; manter o nome anterior apenas quando necessário para explicar compatibilidade ou proveniência | A ocorrência histórica deve continuar identificável sem ser instrução ativa. |
+| Identificadores `beta-*` e `iris` em documentação/fatos históricos | Substituir a orientação atual por `iris-*`; manter o nome anterior apenas quando necessário para explicar compatibilidade ou proveniência | A ocorrência histórica deve continuar identificável sem ser instrução ativa. |
 | `beta_record_feedback` como nome MCP legado | Introduzir o nome Íris em etapa própria e manter alias somente enquanto houver consumidor que dependa do nome antigo | Remover após teste de clientes e evidência de adoção; ambos os nomes, durante a transição, devem chamar uma implementação única. |
 | `BETA_TERMS_VERSION` e valor de aceite armazenado em D1 | Renomear o símbolo no código sem alterar o valor já aceito | Não provocar reaceite apenas por mudança de nome; reaceite só se os termos mudarem materialmente. |
 | Schema `beta`, perfis PostgREST e valor `feedback_event_profanity.target = 'beta'` | Migrar em fase Supabase, com dados, constraints, RPCs, grants e rollback compatíveis | Não substituir por busca global; validar estado remoto somente com procedimento e autorização próprios. |
 | Repo remoto `gmtth/beta-all`, project ref remoto Supabase, credenciais e identificadores Sites/D1 | Preservar neste plano | Não são paths/labels locais; mudança exigiria plano explícito e tratamento externo separado. |
 
-**Não verificado no baseline:** conteúdo publicado do marketplace, instalações nos clientes, Sites e estado do Supabase remoto. O usuário informou que o marketplace atual contém somente Íris; isso é contexto fornecido pelo usuário, não consulta remota. O catálogo local com `suite-beta`/`plugins/beta` foi reconciliado no Lote técnico 1.
+**Não verificado no baseline:** conteúdo publicado do marketplace, instalações nos clientes, Sites e estado do Supabase remoto. O usuário informou que o marketplace atual contém somente Íris; isso é contexto fornecido pelo usuário, não consulta remota. O catálogo local com `iris`/`plugins/beta` foi reconciliado no Lote técnico 1.
 
 **Gate da Fase 0:** aprovado para trabalho local após revisão do usuário em 2026-12-04. O inventário de exceções está registrado; operações externas continuam bloqueadas pelos gates próprios das fases correspondentes.
 
@@ -81,7 +81,7 @@ Os lotes abaixo são etapas locais de implementação, não fases adicionais ao 
 **Trabalho:**
 
 - Capturar baseline local do marketplace, manifesto, 21 IDs de skills, URL MCP, ferramentas, OAuth scopes, contratos PostgREST, migrations e testes.
-- Criar allowlist com justificativa para ocorrências que devem continuar contendo `beta`: URL MCP obrigatório, proveniência/snapshots, nomes de migrations aplicadas e aliases compatíveis enquanto necessários.
+- Criar allowlist com justificativa para ocorrências que devem continuar contendo `iris`: URL MCP obrigatório, proveniência/snapshots, nomes de migrations aplicadas e aliases compatíveis enquanto necessários.
 - Distinguir strings de apresentação, IDs de pacote/skill, nomes de tools, nomes de schema, valores de dados e nomes locais de projeto.
 - Obter evidência autorizada do estado remoto antes de qualquer operação externa; quando não houver consulta/estado autorizado, registrar `not_verified` e não inferir Produção a partir da referência local ou do relato sobre o marketplace.
 
@@ -91,7 +91,7 @@ Os lotes abaixo são etapas locais de implementação, não fases adicionais ao 
 
 **Objetivo:** alinhar a estrutura local ao catálogo que o usuário informou já ser somente Íris.
 
-**Arquivos previstos:** `.agents/plugins/marketplace.json`; `plugins/iris/.codex-plugin/plugin.json` e conteúdo do pacote movido para `plugins/iris/`; `plugins/iris/.mcp.json` movido sem alterar seu URL; README, AGENTS, dossiers, scripts, testes e links que usam `plugins/iris/` ou `suite-beta`.
+**Arquivos previstos:** `.agents/plugins/marketplace.json`; `plugins/iris/.codex-plugin/plugin.json` e conteúdo do pacote movido para `plugins/iris/`; `plugins/iris/.mcp.json` movido sem alterar seu URL; README, AGENTS, dossiers, scripts, testes e links que usam `plugins/iris/` ou `iris`.
 
 **Trabalho:**
 
@@ -100,7 +100,7 @@ Os lotes abaixo são etapas locais de implementação, não fases adicionais ao 
 - Atualizar o catálogo local para uma única entrada Íris e paths canônicos novos.
 - Preservar o endereço MCP byte a byte e manter scopes, ferramentas, OAuth e conectores inalterados nesta fase.
 - Transportar mudanças visuais/textuais já existentes na worktree `codex/iris-visual-identity` de forma rastreável, sem descartá-las nem alegar que foram mescladas/publicadas.
-- Planejar atualização ou reinstalação para usuários cujo cliente ainda mantenha uma cópia antiga identificada por `suite-beta`; o comportamento do importador precisa ser testado antes da distribuição.
+- Planejar atualização ou reinstalação para usuários cujo cliente ainda mantenha uma cópia antiga identificada por `iris`; o comportamento do importador precisa ser testado antes da distribuição.
 
 **Validação prevista:** JSON/schema de manifesto e marketplace; nomes únicos; exatamente uma entrada `iris`; todos os paths/assets resolvidos; empacotamento oficial; teste de atualização/reinstalação no cliente suportado; URL MCP idêntico antes/depois. Gate: pacote instalável e MCP visível no cliente-alvo.
 
@@ -125,6 +125,8 @@ A documentação oficial atual descreve `source.path` do marketplace como caminh
 - Incrementar versão de cada skill afetada e o patch do plugin exatamente conforme a política de versionamento aplicável ao novo pacote; não zerar histórico de versão sem decisão documentada.
 
 **Validação prevista:** 21 pastas ↔ 21 `name` ↔ 21 metadados; resolução integral de links; zero ID Beta ativo fora da allowlist; testes de invocação direta, prompts próximos, handoffs e transições ANL↔MOD; validadores de skills/roteamento; avaliação humana dos 10 casos de identidade. Gate: todos os IDs resolvem e o roteador mantém os mesmos resultados funcionais.
+
+**Execução local (2026-12-04):** renomeadas as 21 pastas ativas e respectivos `name` de frontmatter; atualizados invocação, roteamento, handoffs, prompts, caminhos, fixtures, testes, validadores e instruções do padrão de criação. Os dois validadores Python também adotaram nomes `validate_iris_*`; os casos de roteamento passaram a `iris-routing-cases.json`. Cada `metadata.version` avançou exatamente um nível e o plugin foi atualizado de `1.0.40` para `1.0.41`. Suíte Python: 35/35; validadores: 21 skills/21 links/zero erros, 26 cenários/zero erros e catálogo de identidade com 10 casos `not_run`/gate `not_assessed`. Não restaram referências aos IDs antigos nas instruções e consumidores ativos fora da lista de fontes preservadas e referências históricas explicitamente identificadas. URL MCP e schema/enum Supabase permaneceram intactos. Empacotamento e importação no cliente não executados.
 
 ### Lote técnico 3 — Compatibilidade do contrato MCP e OAuth
 
@@ -196,7 +198,7 @@ A documentação oficial atual descreve `source.path` do marketplace como caminh
 
 | Risco | Nível | Controle/gate |
 |---|---|---|
-| Marketplace/clientes tratam `iris` como pacote novo e não como update do pacote antes identificado por `suite-beta` | Alto | Testar comportamento real de importação, coexistência e reinstalação antes do sync; comunicar plano de atualização e não alegar compatibilidade por suposição. |
+| Marketplace/clientes tratam `iris` como pacote novo e não como update do pacote antes identificado por `iris` | Alto | Testar comportamento real de importação, coexistência e reinstalação antes do sync; comunicar plano de atualização e não alegar compatibilidade por suposição. |
 | Renomeação de IDs deixa links, handoffs ou fixtures apontando a skills inexistentes | Alto | Mapa um-para-um das 21 skills, scanner de símbolos/caminhos, validação estrutural e cenários de roteamento/direct invocation. |
 | Worker usa schema errado ou PostgREST não expõe o namespace novo | Crítico | Migration isolada, atualização coordenada de perfis e validação end-to-end sem segredo no cliente. |
 | Perda/duplicação de conhecimento ou eventos durante schema/enum migration | Crítico | Backup restaurável, contagens/IDs e agregados antes/depois, transação/backfill testados, rollback ensaiado. |
@@ -214,7 +216,7 @@ Os comandos definitivos serão registrados após localizar os scripts e comandos
 - suíte MCP `node --import tsx --test tests/*.test.ts`, testes de renderização, `npm run validate:semantic-catalog` e build Vinext a partir de `mcp/movidesk/`;
 - validação oficial do manifesto e pacote contra o formato suportado pelo marketplace/cliente;
 - Supabase local/isolado: migration up, asserts de schema/rows/RLS/grants, operações sintéticas e rollback;
-- busca rastreável por padrões antigos (`beta`, `suite-beta`, `plugins/iris`, `beta-anl-*`, `beta-mod-*`, `beta_record_feedback`) com relatório de ocorrências permitidas;
+- busca rastreável por padrões antigos (`iris`, `iris`, `plugins/iris`, `iris-anl-*`, `iris-mod-*`, `beta_record_feedback`) com relatório de ocorrências permitidas;
 - busca de preservação do endpoint MCP exato em `plugins/iris/.mcp.json`, interfaces, scripts e testes.
 
 Build MCP/instalação, OAuth real e Supabase remoto são gates separados; ausência de dependência, ambiente ou autorização será registrada como `not_run`, nunca tratada como aprovação.

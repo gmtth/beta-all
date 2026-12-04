@@ -22,8 +22,8 @@ Uma quarta capacidade também existe: **Sites que usam apps conectados pelos vis
 
 | Área | O que o projeto já tem | O que isso comprova | O que ainda não comprova |
 |---|---|---|---|
-| Plugin Beta | Manifesto `suite-beta` versão `1.0.4`, interface Beta, capacidades declaradas Read/Search/Analyze e caminhos para skills e `.mcp.json`. | Existe um pacote de plugin do Codex com identidade e recursos locais declarados. | Que o pacote possa ser importado ou convertido diretamente em plugin hospedado por Sites. |
-| Skills | 20 diretórios ativos: `beta` como orquestradora e módulos `beta-anl-*`/`beta-mod-*`; as skills têm instruções e metadados próprios. | A experiência Beta tem uma camada de orientação e especialização modular. | Que Sites execute essas skills, respeite chamadas de subskill ou compartilhe seu roteamento. Isso depende do runtime do plugin destino. |
+| Plugin Beta | Manifesto `iris` versão `1.0.4`, interface Beta, capacidades declaradas Read/Search/Analyze e caminhos para skills e `.mcp.json`. | Existe um pacote de plugin do Codex com identidade e recursos locais declarados. | Que o pacote possa ser importado ou convertido diretamente em plugin hospedado por Sites. |
+| Skills | 20 diretórios ativos: `iris` como orquestradora e módulos `iris-anl-*`/`iris-mod-*`; as skills têm instruções e metadados próprios. | A experiência Beta tem uma camada de orientação e especialização modular. | Que Sites execute essas skills, respeite chamadas de subskill ou compartilhe seu roteamento. Isso depende do runtime do plugin destino. |
 | Conexão MCP no pacote | `plugins/iris/.mcp.json` aponta para `https://beta-mcp.thngrns.chatgpt.site/mcp/`. | O plugin do Codex declara um servidor MCP remoto. | Que Sites associe esse endpoint ao plugin nativo gerado, ou que todos os clientes suportem essa configuração. |
 | Servidor MCP | `mcp/movidesk/worker/mcp.ts` registra as ferramentas Movidesk e conhecimento; há esquemas OAuth e verificações de autorização no servidor. | O backend tem uma implementação MCP/OAuth própria e regras server-side. | Que o MCP publicado seja reconhecido como o servidor nativo do projeto Site. O dossier registra que o deployment do Sites informou `has_mcp: false`; a implementação personalizada `/mcp/` continuou separada. |
 | Autenticação | OAuth individual por conta, papéis e escopos como `movidesk:read`, `knowledge:read` e escrita explicitamente limitada. | A autorização pode ser verificada no backend por usuário e escopo. | Que o fluxo de conexão do plugin de Sites reutilize a conexão atual sem uma segunda autorização ou sem diferenças de cliente/metadata. |
@@ -67,7 +67,7 @@ Uma quarta capacidade também existe: **Sites que usam apps conectados pelos vis
 
 - Quais metadados de ferramenta (nome, descrição, parâmetros, saída, segurança, indicação somente leitura) são publicados ao cliente?
 - O runtime do plugin hospedado suporta skills reutilizáveis, ou apenas ferramentas MCP? Se suportar apenas MCP, as regras necessárias devem virar descrições de ferramenta/contratos do servidor, enquanto as skills permanecem no pacote Codex.
-- O plugin precisa invocar `beta`/skills especializadas? Se não houver mecanismo suportado para isso, não simular dependências de skill no Site.
+- O plugin precisa invocar `iris`/skills especializadas? Se não houver mecanismo suportado para isso, não simular dependências de skill no Site.
 - Como o cliente escolhe entre ferramentas com nomes/descrições semelhantes vindas do plugin atual e do plugin hospedado? Como evitar duplicidade e chamadas ao endpoint errado?
 - Quais ações são de leitura e quais escrevem conhecimento? A importação de conhecimento é explícita, com escopo e auditoria; nenhuma criação/alteração do Movidesk deve ser exposta por acidente.
 - O plugin gerado permite ferramentas externas sem replicar páginas/dados no Site? Como se mantém o princípio de não expor chaves Supabase, tokens ou credenciais ao navegador, Site ou modelo?

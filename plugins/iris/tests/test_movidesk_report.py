@@ -5,7 +5,7 @@ from pathlib import Path
 import runpy
 import unittest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/beta-anl-movidesk-relatorios/scripts/render_report.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "skills/iris-anl-movidesk-relatorios/scripts/render_report.py"
 render = runpy.run_path(str(SCRIPT))["render"]
 
 

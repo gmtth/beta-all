@@ -1,6 +1,6 @@
 # Aceite visual dos cartões de encerramento Beta
 
-Este arquivo registra os cenários e limites de validação do contrato visual definido em [`../skills/beta/references/protocolo-evidencias-e-handoffs.md`](../skills/beta/references/protocolo-evidencias-e-handoffs.md). As referências oficiais aprovadas estão em [`referencias-visuais/cartoes-principais-e-skills.png`](referencias-visuais/cartoes-principais-e-skills.png) e [`referencias-visuais/cartoes-com-feedback-e-acoes.png`](referencias-visuais/cartoes-com-feedback-e-acoes.png). As imagens foram copiadas sem edição.
+Este arquivo registra os cenários e limites de validação do contrato visual definido em [`../skills/iris/references/protocolo-evidencias-e-handoffs.md`](../skills/iris/references/protocolo-evidencias-e-handoffs.md). As referências oficiais aprovadas estão em [`referencias-visuais/cartoes-principais-e-skills.png`](referencias-visuais/cartoes-principais-e-skills.png) e [`referencias-visuais/cartoes-com-feedback-e-acoes.png`](referencias-visuais/cartoes-com-feedback-e-acoes.png). As imagens foram copiadas sem edição.
 
 ## Cenários de distribuição
 

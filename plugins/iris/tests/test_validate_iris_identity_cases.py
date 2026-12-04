@@ -101,7 +101,7 @@ class IdentityCaseCatalogTests(unittest.TestCase):
 
     def test_rejects_unknown_direct_skill_target(self):
         document = catalog()
-        document["cases"][1]["context"]["skill_id"] = "beta-anl-skill-inexistente"
+        document["cases"][1]["context"]["skill_id"] = "iris-anl-skill-inexistente"
 
         errors = validate_cases(document)
 

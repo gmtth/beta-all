@@ -12,7 +12,7 @@ Este diretório contém os pacotes da Beta destinados ao ChatGPT na web. Leia pr
 - `Beta-MCP.zip` contém a integração/app MCP da Beta, identificada pelo app registrado no `.app.json`.
 - A instalação web é separada da instalação do plugin de Codex; instalar um pacote não comprova conexão, autorização ou funcionamento.
 - Mudanças solicitadas para esses pacotes devem alterar somente arquivos dentro de `webver/`. Não modificar a fonte `plugins/iris/`, o runtime `mcp/movidesk/`, o Site publicado ou permissões.
-- O formato de pacote atual não oferece um campo para impedir que uma pessoa invoque diretamente o plugin/app MCP. Metadados podem descrever o uso pretendido, mas não impõem que somente a skill `beta` consiga acioná-lo. Não declarar essa restrição como tecnicamente garantida.
+- O formato de pacote atual não oferece um campo para impedir que uma pessoa invoque diretamente o plugin/app MCP. Metadados podem descrever o uso pretendido, mas não impõem que somente a skill `iris` consiga acioná-lo. Não declarar essa restrição como tecnicamente garantida.
 
 ## Atualização de `Beta-Web.zip`
 
@@ -20,7 +20,7 @@ Reconstrua a partir da versão mais recente de `plugins/iris/`, mantenha o nome 
 
 1. Remova da cópia `.mcp.json`.
 2. Em `.codex-plugin/plugin.json`, remova `mcpServers`.
-3. Altere `name` de `suite-beta` para `suite-beta-web` e `interface.displayName` de `Beta` para `Beta Web`.
+3. Altere `name` de `iris` para `iris-web` e `interface.displayName` de `Beta` para `Beta Web`.
 4. Copie `version` da fonte sem incrementá-la. Não altere nenhum outro arquivo ou campo.
 5. Confira a lista de arquivos e compare os bytes com a fonte; as diferenças permitidas são somente a remoção de `.mcp.json`, a remoção de `mcpServers` e as duas mudanças de identidade.
 6. Registre a versão da fonte, SHA-256 e resultado da validação neste dossier.

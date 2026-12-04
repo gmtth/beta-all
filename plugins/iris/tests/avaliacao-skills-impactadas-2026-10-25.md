@@ -2,7 +2,7 @@
 
 **Data da avaliação:** 2026-10-25
 **Revisão de privacidade:** 2026-11-26
-**Escopo:** `beta` (orientação de observabilidade) e `beta-mod-artefatos` (fixture de regressão).
+**Escopo:** `iris` (orientação de observabilidade) e `iris-mod-artefatos` (fixture de regressão).
 **Limite:** avaliação manual anterior ao merge; não é comparação A/B do runtime.
 
 ## Resumo
@@ -40,7 +40,7 @@ A remoção do formato obsoleto da referência reduz conflito documental e direc
 
 ### Método
 
-A fixture `beta-mod-artefatos-regression-cases.json` foi consultada manualmente. Seus três arquétipos foram mapeados para o contrato do builder (`general-processing`, `frontend` e `report`). Conteúdo sintético foi usado; os DOCX gerados eram temporários e não são entregáveis aprovados.
+A fixture `iris-mod-artefatos-regression-cases.json` foi consultada manualmente. Seus três arquétipos foram mapeados para o contrato do builder (`general-processing`, `frontend` e `report`). Conteúdo sintético foi usado; os DOCX gerados eram temporários e não são entregáveis aprovados.
 
 ### Resultado estrutural registrado
 

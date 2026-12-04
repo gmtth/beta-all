@@ -24,8 +24,8 @@ class IrisMigrationCompatibilityTests(unittest.TestCase):
         self.assertIn("Nunca sincronizada/publicada nesta execução", self.matrix)
 
     def test_rollback_preserves_technical_identity_and_avoids_version_reuse(self):
-        self.assertIn("`suite-beta`", self.matrix)
-        self.assertIn("`$beta`", self.matrix)
+        self.assertIn("`iris`", self.matrix)
+        self.assertIn("`$iris`", self.matrix)
         self.assertIn("host, scopes e dados", self.matrix)
         self.assertIn("não diminuir, reutilizar ou substituir uma versão já distribuída", self.matrix)
         self.assertIn("Não revogar tokens, alterar scopes ou migrar dados", self.matrix)

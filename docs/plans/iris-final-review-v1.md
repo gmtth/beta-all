@@ -49,7 +49,7 @@ Base comparativa da PR #75: `aaff401cbf7de133b7a3ebc671527b76c0407206`. Na base,
 | 31 | Testes do enforcement | `partial` | Testes locais MCP e ClickUp foram registrados (incluindo 115/115 no conjunto MCP); não cobrem efeitos no cliente nem bypass externo. |
 | 32 | Transição definitiva da marca | `partial` | Plugin/marketplace/skill de entrada apresentam Íris localmente; rótulo de consentimento OAuth e pacotes Beta Web/MCP permanecem separados/legados até avaliação própria. |
 | 33 | Retrocompatibilidade | `partial` | IDs técnicos preservados e matriz/rollback escritos; instalação, coexistência, reconexão e retorno reais `not_run`. |
-| 34 | Convenções técnicas | `partial` | Íris é apresentação; `suite-beta`, marketplace `beta`, skill/invocação `beta`/`$beta` são preservados. Novos IDs não foram introduzidos. |
+| 34 | Convenções técnicas | `partial` | Íris é apresentação; `iris`, marketplace `iris`, skill/invocação `iris`/`$iris` são preservados. Novos IDs não foram introduzidos. |
 | 35 | Ordem de execução | `partial` | Numeração reconciliada para 12 fases; Fase 11 parcial e Fase 12 não pode autorizar publicação. |
 | 36 | Organização do repositório | `partial` | Mudanças permaneceram em caminhos canônicos e snapshots não foram reescritos; auditoria integral da árvore final ainda depende de revisão independente. |
 | 37 | Pipeline de release | `not_verified` | Não foi identificado workflow de CI/release do plugin; parser YAML e comando de pacote indisponíveis; nenhuma distribuição. |
@@ -64,8 +64,8 @@ Base comparativa da PR #75: `aaff401cbf7de133b7a3ebc671527b76c0407206`. Na base,
 
 - Candidato: `python -m unittest discover -s tests` — `30/30` passaram. A suíte contém testes para protocolo não confiável, aprovação conversacional ClickUp, catálogo/gate de identidade, inventário/IDs, compatibilidade/rollback, prontidão parcial e relatório Movidesk.
 - Baseline `aaff401…`: `3/3` testes passaram; o mesmo conjunto comum passou no candidato. O total não é comparação idêntica porque foram adicionados 27 testes durante o plano.
-- `validate_beta_anl_skills.py`: 21 skills, 21 links canônicos e cinco marcadores de identidade; sem erros.
-- `validate_beta_routing_cases.py`: 26 cenários, 20 skills especializadas, duas transições; sem erros.
+- `validate_iris_anl_skills.py`: 21 skills, 21 links canônicos e cinco marcadores de identidade; sem erros.
+- `validate_iris_routing_cases.py`: 26 cenários, 20 skills especializadas, duas transições; sem erros.
 - `validate_iris_identity_cases.py`: catálogo válido; `10/10` casos `not_run`, gate `not_assessed`.
 - Manifestos JSON, versão `1.0.34`, nomes públicos e 42 caminhos de ícone passaram em verificações locais. `git diff --check` passou com CRLF reconhecido.
 - PyYAML/validador oficial e empacotador não estavam disponíveis; nenhuma dependência foi instalada. Sem cliente, workspace, marketplace, OAuth, banco remoto ou Produção testados.

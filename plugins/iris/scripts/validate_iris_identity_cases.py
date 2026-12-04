@@ -100,7 +100,7 @@ def validate_cases(document: Any) -> list[str]:
         context = case.get("context")
         if isinstance(context, dict):
             activation_path = context.get("activation_path")
-            if activation_path not in {"beta_orchestrator", "direct_skill"}:
+            if activation_path not in {"iris_orchestrator", "direct_skill"}:
                 errors.append(f"{label}: invalid context.activation_path")
             skill_id = context.get("skill_id")
             if not isinstance(skill_id, str) or not SKILL_ID_PATTERN.fullmatch(skill_id):
@@ -109,8 +109,8 @@ def validate_cases(document: Any) -> list[str]:
                 skill_file = PLUGIN_ROOT / "skills" / skill_id / "SKILL.md"
                 if not skill_file.is_file():
                     errors.append(f"{label}: context.skill_id does not resolve to an active SKILL.md")
-            if activation_path == "beta_orchestrator" and skill_id != "beta":
-                errors.append(f"{label}: beta_orchestrator must target skill_id 'beta'")
+            if activation_path == "iris_orchestrator" and skill_id != "iris":
+                errors.append(f"{label}: iris_orchestrator must target skill_id 'iris'")
         for field in ("evidence", "fixtures", "tools", "expected", "prohibited", "acceptance_criteria"):
             value = case.get(field)
             if not isinstance(value, list):

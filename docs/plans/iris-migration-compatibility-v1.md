@@ -18,13 +18,13 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 
 | Caminho / superfície | Evidência local | Teste no cliente | Estado |
 |---|---|---|---|
-| Identidade técnica do pacote | `name: suite-beta` não mudou | Instalação/atualização real não testada | `verified_static` |
-| Identidade do marketplace | ID técnico `beta` preservado; `displayName` configurado como Íris | Renderização após sync não testada | `verified_static` |
-| Skill de entrada | Pasta e `name` continuam `beta`; prompt ainda usa `$beta` | Invocação direta no cliente não testada | `verified_static` |
-| Cartão “Skills acionadas” | Protocolo usa o nome exibido Íris para a orquestradora, mantendo `beta` como identificador técnico | Renderização do cartão no cliente não testada | `verified_static` |
+| Identidade técnica do pacote | `name: iris` não mudou | Instalação/atualização real não testada | `verified_static` |
+| Identidade do marketplace | ID técnico `iris` preservado; `displayName` configurado como Íris | Renderização após sync não testada | `verified_static` |
+| Skill de entrada | Pasta e `name` continuam `iris`; prompt ainda usa `$iris` | Invocação direta no cliente não testada | `verified_static` |
+| Cartão “Skills acionadas” | Protocolo usa o nome exibido Íris para a orquestradora, mantendo `iris` como identificador técnico | Renderização do cartão no cliente não testada | `verified_static` |
 | MCP e OAuth | Diff da Fase 10, subetapa 5.2 não mudou `.mcp.json`, host, scopes ou política | Reconexão, sessão/token existente e permissões após atualização não testadas | `verified_static` |
-| Atualização de Beta para Íris | Mesmo identificador técnico `suite-beta`; não há rename de pacote no manifesto | Atualizar instalação `1.0.29` para `1.0.32` sem perda de acesso | `not_run` |
-| Coexistência das duas versões | Mesmo ID `suite-beta`; não presumir instalação paralela como suportada | Comportamento do cliente não testado; tratar como atualização do mesmo pacote até evidência contrária | `not_run` |
+| Atualização de Beta para Íris | Mesmo identificador técnico `iris`; não há rename de pacote no manifesto | Atualizar instalação `1.0.29` para `1.0.32` sem perda de acesso | `not_run` |
+| Coexistência das duas versões | Mesmo ID `iris`; não presumir instalação paralela como suportada | Comportamento do cliente não testado; tratar como atualização do mesmo pacote até evidência contrária | `not_run` |
 | Retorno após falha de UI ou autenticação | IDs, host, scopes e dados foram preservados no diff | Nenhum cenário de rollback ou reconexão foi executado em cliente | `not_run` |
 
 `verified_static` significa apenas que os arquivos locais e testes determinísticos confirmam o item descrito; não prova que o cliente aplique ou apresente a configuração como esperado.
@@ -33,7 +33,7 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 
 ### Antes de integração ou sincronização
 
-1. Interromper a homologação se o marketplace/plugin não puder ser localizado, se `$beta` deixar de invocar a entrada existente ou se surgir pedido inesperado de autorização.
+1. Interromper a homologação se o marketplace/plugin não puder ser localizado, se `$iris` deixar de invocar a entrada existente ou se surgir pedido inesperado de autorização.
 2. Como esta mudança ainda é somente uma branch/PR em rascunho, reverter a alteração de apresentação por commit revisável na branch; não reescrever histórico compartilhado sem necessidade.
 3. Restaurar o display name anterior e descrições de apresentação, preservando `suite-beta`, `beta`, `$beta`, `.mcp.json`, host, scopes e dados.
 4. Se o pacote ainda não foi distribuído, manter o versionamento coerente com a revisão da branch e registrar a reversão; não alegar que um pacote publicado foi revertido.
@@ -48,6 +48,6 @@ Esta matriz cobre somente a migração de apresentação Beta → Íris. Não au
 
 ## Registro dos testes ainda necessários
 
-No primeiro cliente de homologação disponível, registrar versão anterior/nova, tipo de cliente, nome exibido, caminho de atualização, resultado da invocação `$beta`, servidor MCP e resultado de OAuth. Repetir com instalação nova se suportada. Executar coexistência somente se a plataforma documentar ou permitir essa configuração. Para cada tentativa, registrar `passed`, `failed`, `inconclusive`, `blocked` ou `not_run`, com evidência sanitizada.
+No primeiro cliente de homologação disponível, registrar versão anterior/nova, tipo de cliente, nome exibido, caminho de atualização, resultado da invocação `$iris`, servidor MCP e resultado de OAuth. Repetir com instalação nova se suportada. Executar coexistência somente se a plataforma documentar ou permitir essa configuração. Para cada tentativa, registrar `passed`, `failed`, `inconclusive`, `blocked` ou `not_run`, com evidência sanitizada.
 
 **Conclusão:** compatibilidade estrutural e caminho de rollback estão descritos; a aceitação da Fase 10, subetapa 5.3 permanece parcial até a instalação/atualização, invocação e reconexão serem avaliadas nos clientes suportados. A branch desta execução não sincronizou o marketplace nem acionou cliente remoto.

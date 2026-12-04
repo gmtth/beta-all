@@ -94,6 +94,8 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 
 ## Próximos passos
 
+**Migração técnica da identidade Íris:** proposta transversal em [`docs/plans/iris-technical-identity-migration-v1.md`](../../docs/plans/iris-technical-identity-migration-v1.md). O URL MCP, resource OAuth e scopes ficam preservados; aliases de ferramentas e constantes só serão removidos após testes de compatibilidade. Nenhuma mudança de runtime ou publicação foi feita por esse plano.
+
 ### Escrita no Movidesk — planejamento técnico (2026-11-26)
 
 **Origem e limite:** a análise foi solicitada no texto colado pelo usuário e revisada contra `main` de `gmtth/beta-all` e a documentação oficial atual da API de Tickets. Este registro é planejamento e não muda a regra normativa de somente leitura em [`AGENTS.md`](./AGENTS.md), não autoriza escrita em tickets reais e não substitui aprovação do plano antes de alterações estruturais. A API oficial documenta `POST` e `PATCH` em `/tickets` e `POST` em `/ticketFileUpload`; também documenta dependências entre status/justificativa, responsável/equipe, ações públicas/internas, sobrescrita de arrays, rate limiting e replicação potencialmente atrasada ([API de Tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), [referência em inglês](https://support.movidesk.com/kb/pt-br/article/161485/tickets-api)).

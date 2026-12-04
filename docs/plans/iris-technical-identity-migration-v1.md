@@ -1,6 +1,6 @@
 # Plano de migração da identidade técnica para Íris
 
-- **Estado:** proposta para aprovação antes da implementação
+- **Estado:** detalhamento aprovado para a Fase 10 do plano mestre; baseline técnico local documentado; implementação ainda não iniciada
 - **Data:** 2026-12-04
 - **Escopo:** migração coordenada de identificadores de produto, pacote, skills e schema, preservando dados e endereço MCP.
 
@@ -9,6 +9,8 @@
 Consolidar a identidade técnica ativa em `iris`, sem o prefixo `suite-` e sem manter um segundo plugin Beta. O pacote, a pasta principal e as skills passam a usar nomes Íris. Os dados Supabase e as interfaces MCP são migrados em etapas compatíveis, com verificação e rollback antes de retirar identificadores antigos.
 
 O usuário informou que o marketplace atual contém somente Íris. Essa informação orienta o destino do plano; o estado remoto não foi consultado nem confirmado nesta auditoria. A referência local analisada ainda contém `suite-beta` em `.agents/plugins/marketplace.json` e no manifesto em `plugins/beta/.codex-plugin/plugin.json`, portanto a reconciliação local permanece necessária.
+
+Este documento detalha a migração técnica dentro das subetapas 5.4–5.9 da **Fase 10** de [`iris-evolution.md`](./iris-evolution.md). Ele não cria uma nova sequência global nem substitui as 12 fases do plano mestre: a Fase 11 continua sendo a homologação/preparação de release e a Fase 12 continua sendo a revisão integral e autoavaliação. A Fase 12 deverá ser reexecutada para este escopo técnico, pois a revisão local registrada em 2026-12-02 antecede estas decisões.
 
 ## Decisões já confirmadas pelo usuário
 
@@ -46,9 +48,29 @@ A auditoria estática da worktree `iris-visual-identity-20261202` percorreu 368 
 
 Esta é cobertura estática do conteúdo versionado local. Instalações de usuários, estado do marketplace, PRs, Sites e catálogo/linhas do Supabase remoto não foram consultados; qualquer afirmação sobre eles é não verificada aqui.
 
-## Plano por fases
+## Execução da Fase 0 — baseline local e allowlist (2026-12-04)
 
-Cada fase termina com diff revisado, testes proporcionais, estado atualizado no dossier correspondente e decisão explícita de avançar ou corrigir. Não combinar a migration Supabase com uma troca ampla de IDs no mesmo passo.
+**Resultado local:** concluído. A auditoria percorreu 368 arquivos de texto rastreados na worktree `iris-visual-identity-20261202`; os padrões da tabela acima foram contados por arquivo e as ocorrências de código, metadados, instruções, fixtures e documentação foram classificadas. O baseline técnico local usado para abrir esta worktree é o commit `8821cbc5049bd126c5f457e6eb133f67c7d7116a` (referência local `origin/main` no momento da criação); isto não afirma estado remoto atual nem integração.
+
+**Decisões e exceções iniciais para a varredura de referências antigas:**
+
+| Ocorrência | Tratamento planejado | Razão / condição para remover |
+|---|---|---|
+| `beta-mcp.thngrns.chatgpt.site` e host de Homologação `beta-mcp-homolog.thngrns.chatgpt.site` | Preservar literalmente em configurações, instruções e testes | Coordenadas de conexão explicitamente preservadas pelo usuário. |
+| `beta` em nomes de migrations/rollbacks já existentes e nos snapshots de origem | Não reescrever; marcar como histórico nos documentos ativos | Proveniência e histórico de aplicação. Nova migration é aditiva; arquivos antigos ficam imutáveis. |
+| Identificadores `beta-*` e `suite-beta` em documentação/fatos históricos | Substituir a orientação atual por `iris-*`; manter o nome anterior apenas quando necessário para explicar compatibilidade ou proveniência | A ocorrência histórica deve continuar identificável sem ser instrução ativa. |
+| `beta_record_feedback` como nome MCP legado | Introduzir o nome Íris em etapa própria e manter alias somente enquanto houver consumidor que dependa do nome antigo | Remover após teste de clientes e evidência de adoção; ambos os nomes, durante a transição, devem chamar uma implementação única. |
+| `BETA_TERMS_VERSION` e valor de aceite armazenado em D1 | Renomear o símbolo no código sem alterar o valor já aceito | Não provocar reaceite apenas por mudança de nome; reaceite só se os termos mudarem materialmente. |
+| Schema `beta`, perfis PostgREST e valor `feedback_event_profanity.target = 'beta'` | Migrar em fase Supabase, com dados, constraints, RPCs, grants e rollback compatíveis | Não substituir por busca global; validar estado remoto somente com procedimento e autorização próprios. |
+| Repo remoto `gmtth/beta-all`, project ref remoto Supabase, credenciais e identificadores Sites/D1 | Preservar neste plano | Não são paths/labels locais; mudança exigiria plano explícito e tratamento externo separado. |
+
+**Não verificado nesta fase:** conteúdo publicado do marketplace, instalações nos clientes, PRs e estado do Supabase/Sites remotos. O usuário informou que o marketplace atual contém apenas Íris; registramos isso como contexto fornecido pelo usuário, sem consulta remota. A worktree inicial do plano ainda tem catálogo local com `suite-beta`/`plugins/beta`, então a Fase 1 precisa reconciliar o checkout com essa decisão.
+
+**Gate da Fase 0:** aprovado para trabalho local após revisão do usuário em 2026-12-04. O inventário de exceções está registrado; operações externas continuam bloqueadas pelos gates próprios das fases correspondentes.
+
+## Lotes técnicos subordinados à Fase 10
+
+Os lotes abaixo são etapas locais de implementação, não fases adicionais ao plano mestre. Cada lote termina com diff revisado, autotestes proporcionais, estado atualizado no dossier correspondente e decisão explícita de avançar ou corrigir. Não combinar a migration Supabase com uma troca ampla de IDs no mesmo passo. Alterações remotas ou distribuição permanecem sujeitas aos gates das Fases 11–12 e às autoridades de revisão/publicação do repositório.
 
 ### Fase 0 — Baseline, mapa e política de exceções
 
@@ -61,7 +83,7 @@ Cada fase termina com diff revisado, testes proporcionais, estado atualizado no 
 - Capturar baseline local do marketplace, manifesto, 21 IDs de skills, URL MCP, ferramentas, OAuth scopes, contratos PostgREST, migrations e testes.
 - Criar allowlist com justificativa para ocorrências que devem continuar contendo `beta`: URL MCP obrigatório, proveniência/snapshots, nomes de migrations aplicadas e aliases compatíveis enquanto necessários.
 - Distinguir strings de apresentação, IDs de pacote/skill, nomes de tools, nomes de schema, valores de dados e nomes locais de projeto.
-- Obter evidência autorizada do estado remoto antes de executar fases que dependam dele; este plano não presume que a referência local representa Produção.
+- Obter evidência autorizada do estado remoto antes de qualquer operação externa; quando não houver consulta/estado autorizado, registrar `not_verified` e não inferir Produção a partir da referência local ou do relato sobre o marketplace.
 
 **Validação prevista:** scanner de referências sobre arquivos rastreados e não rastreados; revisão manual de consumidores dinâmicos, caminhos calculados, CI/scripts e configurações; inventário fechado com exceções enumeradas. Gate: nenhuma alteração funcional até o mapa ser revisado.
 
@@ -195,4 +217,4 @@ Build MCP/instalação, OAuth real e Supabase remoto são gates separados; ausê
 
 ## Estado e próximo passo
 
-Este documento é um plano, não evidência de implementação ou publicação. Nenhum ID, migration, dado ou endpoint foi alterado nesta fase. A implementação das skills aguarda aprovação explícita deste plano conforme o gate atual em `plugins/beta/AGENTS.md`; primeiro passo técnico, após aprovação, é concluir a Fase 0 e registrar baseline/exceções antes da primeira renomeação.
+Este documento é um plano, não evidência de implementação ou publicação. Nenhum ID, migration, dado ou endpoint foi alterado nesta etapa documental. O baseline estático local e sua allowlist inicial foram registrados; marketplace, cliente, Sites e Supabase remotos continuam não verificados. Próximo lote: validar os formatos de manifesto/catálogo suportados e preparar a mudança local de caminho e identidade do pacote, preservando o URL MCP byte a byte. A Fase 12 do plano mestre deverá revisar novamente todos os requisitos, testes e lacunas após a migração técnica.

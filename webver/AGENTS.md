@@ -20,7 +20,7 @@ Reconstrua a partir da versão mais recente de `plugins/iris/`, mantenha o nome 
 
 1. Remova da cópia `.mcp.json`.
 2. Em `.codex-plugin/plugin.json`, remova `mcpServers`.
-3. Altere `name` de `iris` para `iris-web` e `interface.displayName` de `Beta` para `Beta Web`.
+3. Altere `name` para `suite-beta-web` e mantenha `interface.displayName` como `Beta Web`, identidade estável desta distribuição web.
 4. Copie `version` da fonte sem incrementá-la. Não altere nenhum outro arquivo ou campo.
 5. Confira a lista de arquivos e compare os bytes com a fonte; as diferenças permitidas são somente a remoção de `.mcp.json`, a remoção de `mcpServers` e as duas mudanças de identidade.
 6. Registre a versão da fonte, SHA-256 e resultado da validação neste dossier.
@@ -41,6 +41,6 @@ Reconstrua a partir da versão mais recente de `plugins/iris/`, mantenha o nome 
 ## Versionamento e manutenção documental
 
 - Use os dois nomes de arquivo e nomes exibidos definidos neste documento.
-- Atualize este AGENT e [`DOSSIER.md`](./DOSSIER.md) junto com cada mudança dos pacotes.
+- Atualize este AGENT quando as regras do pacote mudarem; atualize [`DOSSIER.md`](./DOSSIER.md) a cada nova versão, mantendo identidade, evidências, histórico e limitações.
 - Em cada atualização de `Beta-Web.zip`, registre também o SHA completo do commit fonte `plugins/iris/` para tornar a origem reproduzível.
 - Não alterar ou remover itens de `webver/` fora do escopo pedido; para renomear pacotes, atualize os links e registros deste diretório.

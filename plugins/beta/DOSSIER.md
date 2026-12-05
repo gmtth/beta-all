@@ -268,3 +268,7 @@ O usuário forneceu um `Wireframe.png` atualizado, com sombra e alfa transparent
 ## Ajuste da skill de Processos de trabalho — 2026-12-04
 
 A frase sobre esclarecer ambiguidades agora instrui a Íris a enviar a proposta coerente ao painel sem pedir confirmação da chamada MCP. Dúvidas materiais continuam sendo esclarecidas em conversa; conhecimento só fica ativo após aprovação humana. Revisão da skill `1`→`2`; versão candidata do pacote `1.0.39`→`1.0.40`. A descrição de ativação foi revisada e mantida sem alteração. A mudança está na PR draft #85; não houve sincronização do marketplace nem avaliação conversacional no cliente.
+
+## Estado da PR #85 — 2026-12-05
+
+A branch foi sincronizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; o head `339156f89d805bd8f7dd419b0d5650f6da3b39a7` inclui a remediação e preserva as mudanças recentes sem conflito. A PR está aberta para revisão oficial, sem merge; o plugin ainda não foi sincronizado ao marketplace nem avaliado conversacionalmente no cliente.

@@ -14,7 +14,7 @@ Use este bloco quando for necessário entender o projeto antes de uma ação cur
 | Qual é a fonte semântica? | YAML legível + snapshot JSON validado; grupos semânticos têm papéis separados. |
 | O que está estabilizado? | Fases 0–2, 3A, 3B e implementação de 3C, conforme o estado/evidência de cada seção. |
 | O que ainda precisa ser confirmado? | Publicação da nova versão, variáveis/permissões Supabase no Sites, solicitação de `knowledge:read` pelo cliente e smoke test; eventual uso/deployment independente do servidor legado em `source-bundle`. |
-| Qual o próximo caminho? | Fase 4 (hardening/publicação), depois calibração, observabilidade e encerramento da beta. |
+| Qual o próximo caminho? | Fase 4 (hardening/publicação), depois calibração, observabilidade e encerramento da Íris. |
 | O que nunca inferir? | Commit ≠ merge; merge ≠ deploy; deploy ≠ manifesto ativo; teste local ≠ produção. |
 
 ### Arquivo histórico opcional
@@ -458,7 +458,7 @@ As fases seguintes são planejamento, não funcionalidades já implementadas. Ca
 
 **Critério de saída:** cada falha observável aponta para uma camada e não exige transcript ou token para diagnóstico.
 
-### Fase 7 — encerramento da beta e manutenção
+### Fase 7 — encerramento da Íris e manutenção
 
 **Objetivo:** transformar o sistema em uma base estável para novas funcionalidades sem reabrir decisões encerradas.
 
@@ -479,7 +479,7 @@ As fases seguintes são planejamento, não funcionalidades já implementadas. Ca
 Fase 4: reconciliar e publicar com evidência
   -> Fase 5: calibrar qualidade em amostra real
   -> Fase 6: robustez/observabilidade
-  -> Fase 7: congelar beta e manutenção
+  -> Fase 7: congelar Íris e manutenção
 ```
 
 Se uma falha aparecer em uma fase anterior, abrir hotfix isolado na fase responsável, atualizar testes e dossiê, e somente então retomar a sequência. Não iniciar uma fase posterior para contornar uma publicação ou contrato não verificado.
@@ -656,7 +656,7 @@ Registro cronológico reconstruído a partir dos prompts e avaliações fornecid
 95. **Verificação de pendências de commit:** foi perguntado se ainda havia algo a commitar; o estado do Git passou a ser parte obrigatória da entrega.
 96. **Limpeza dos arquivos do GitHub:** foi levantada a necessidade de retirar sujeira e artefatos gerados; o dossiê registra preservar mudanças do usuário e não limpar destrutivamente.
 97. **PR, merge, commit na main e Sites:** foi solicitado concluir o fluxo completo de limpeza/publicação.
-98. **Nova beta:** foi perguntado se era possível iniciar a próxima fase beta.
+98. **Nova Íris:** foi perguntado se era possível iniciar a próxima fase de testes.
 99. **Estratégia da fase:** foi solicitado explicar como a fase seria atacada, incluindo divisão de trabalho e critérios.
 100. **Execução do fluxo:** foi autorizado iniciar o fluxo de implementação, testes, PR e publicação.
 101. **Primeiro teste de `find_similar_tickets`:** foi reportado HTTP 414 no modo `ticket_id`; o diagnóstico apontou query string longa e necessidade de referência textual interna.
@@ -1538,7 +1538,7 @@ A conversão do `source-bundle` não integra esse servidor ao runtime do Site: o
 
 ### Conclusão
 
-O `source-bundle` contém um servidor MCP independente e mais antigo. O Site Beta MCP consolidado implementa a rota MCP em seu próprio Worker e não importa o pacote `source-bundle`. Portanto, o pacote não é a implementação usada pelo código do Site consolidado. A evidência sustenta classificá-lo como legado/duplicado para esse Site, mas não prova que nenhum serviço externo ainda execute uma cópia dele.
+O `source-bundle` contém um servidor MCP independente e mais antigo. O Site Íris MCP consolidado implementa a rota MCP em seu próprio Worker e não importa o pacote `source-bundle`. Portanto, o pacote não é a implementação usada pelo código do Site consolidado. A evidência sustenta classificá-lo como legado/duplicado para esse Site, mas não prova que nenhum serviço externo ainda execute uma cópia dele.
 
 ### Evidências
 

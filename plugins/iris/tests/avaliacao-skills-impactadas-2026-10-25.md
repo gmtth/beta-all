@@ -7,20 +7,20 @@
 
 ## Resumo
 
-- **Beta:** a amostra manual usou busca real na base compartilhada. Cinco trechos foram retornados e dois precedentes foram usados para compor uma resposta parcial. Os critérios registrados para rastreabilidade, distinção entre histórico e diagnóstico atual, solicitação de dados discriminantes e formato dos cartões passaram.
-- **Beta MOD Artefatos:** três DOCX sintéticos foram gerados a partir dos arquétipos de processamento, frontend e relatório. Os nove checks estruturais registrados passaram para cada arquivo.
+- **Íris:** a amostra manual usou busca real na base compartilhada. Cinco trechos foram retornados e dois precedentes foram usados para compor uma resposta parcial. Os critérios registrados para rastreabilidade, distinção entre histórico e diagnóstico atual, solicitação de dados discriminantes e formato dos cartões passaram.
+- **Íris MOD Artefatos:** três DOCX sintéticos foram gerados a partir dos arquétipos de processamento, frontend e relatório. Os nove checks estruturais registrados passaram para cada arquivo.
 - **Validação visual:** permanece não verificada. O renderizador não encontrou `soffice.exe`; não houve PNGs nem inspeção das páginas.
-- **Efeito da mudança:** a amostra da Beta seguiu o protocolo transversal, que já prevalecia antes da edição. Não foi demonstrada mudança comportamental, melhoria estatística ou melhoria visual.
+- **Efeito da mudança:** a amostra da Íris seguiu o protocolo transversal, que já prevalecia antes da edição. Não foi demonstrada mudança comportamental, melhoria estatística ou melhoria visual.
 
 Identificadores de chamados e trechos operacionais da consulta foram omitidos deste registro para minimizar dados persistidos no repositório. A avaliação original usou esses dados para revisão manual; este documento preserva resultados e limites, não conteúdo de chamados.
 
-## 1. Beta
+## 1. Íris
 
 ### Método e resultado
 
 A pergunta de avaliação descrevia, em termos genéricos, um equipamento com status offline e pedia precedentes e verificações. Foi executada uma busca lexical com limite de cinco resultados. A resposta usou dois registros históricos que continham sinais e verificações úteis, sem tratar essas informações como causa confirmada para o equipamento atual. Três outros resultados foram descartados por não oferecerem confirmação suficiente; entre as limitações estavam hipótese sem confirmação, relatos divergentes e inconsistência temporal.
 
-A resposta de amostra foi classificada como **parcial**: apresentou os precedentes como histórico, registrou que o diagnóstico atual não estava confirmado e pediu informações atuais capazes de diferenciar hipóteses. A amostra registrou **60% de confiabilidade heurística**, não probabilidade calibrada nem métrica de qualidade da busca, e listou as skills exibidas Beta, Triagem de incidentes e Movidesk.
+A resposta de amostra foi classificada como **parcial**: apresentou os precedentes como histórico, registrou que o diagnóstico atual não estava confirmado e pediu informações atuais capazes de diferenciar hipóteses. A amostra registrou **60% de confiabilidade heurística**, não probabilidade calibrada nem métrica de qualidade da busca, e listou as skills exibidas Íris, Triagem de incidentes e Movidesk.
 
 ### Critérios avaliados
 
@@ -34,9 +34,9 @@ A resposta de amostra foi classificada como **parcial**: apresentou os precedent
 
 ### Interpretação
 
-A remoção do formato obsoleto da referência reduz conflito documental e direciona a apresentação ao protocolo transversal. Como o documento anterior já dizia que o protocolo prevalecia, esta amostra não prova melhoria ou mudança do comportamento da Beta.
+A remoção do formato obsoleto da referência reduz conflito documental e direciona a apresentação ao protocolo transversal. Como o documento anterior já dizia que o protocolo prevalecia, esta amostra não prova melhoria ou mudança do comportamento da Íris.
 
-## 2. Beta MOD Artefatos
+## 2. Íris MOD Artefatos
 
 ### Método
 
@@ -64,7 +64,7 @@ A fixture não é consumida por runner automático. Os rótulos são descritivos
 
 ## Conclusão pré-merge
 
-1. A alteração na referência da Beta remove uma orientação desatualizada e remete ao protocolo comum; a avaliação não demonstra mudança de comportamento.
+1. A alteração na referência da Íris remove uma orientação desatualizada e remete ao protocolo comum; a avaliação não demonstra mudança de comportamento.
 2. Os três arquétipos foram gerados e passaram nos checks estruturais registrados.
 3. A inspeção visual continua pendente e nenhum ganho de qualidade dos DOCX foi demonstrado.
 4. A avaliação pós-integração deve repetir o cenário genérico com versão, modelo e fontes registrados; diferenças na base de dados precisam ser separadas de diferenças nas instruções.

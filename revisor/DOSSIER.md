@@ -1,10 +1,10 @@
-# Dossier do Revisor Oficial — Beta All
+# Dossier do Revisor Oficial — Íris
 
 Atualizado em 2026-12-03. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
 ## Resumo e escopo
 
-- **Componente:** revisão de pull requests, branches e mudanças do monorepo Beta All.
+- **Componente:** revisão de pull requests, branches e mudanças do monorepo Íris.
 - **Responsabilidade:** detectar perda de comportamento esperado, incompatibilidade com contratos/dossiers, defeitos, riscos e validações faltantes; entregar parecer técnico acionável ao usuário.
 - **Escopo GitHub:** somente [`gmtth/beta-all`](https://github.com/gmtth/beta-all).
 - **Modo:** somente leitura no produto, dados, serviços e revisão de PRs alheias. Por decisão explícita de 2026-11-27, este agente é o único autorizado a mesclar PRs e publicar o Site MCP em Produção, sempre depois de revisar a mudança antes do merge e revalidar o SHA aprovado antes do deploy. O usuário também autorizou manter este dossier, suas instruções e a referência no `AGENTS.md` mestre; essa manutenção documental não autoriza deploy automático.
@@ -27,7 +27,7 @@ Atualizado em 2026-12-03. Este dossier registra as regras de contexto, evidênci
 
 **Escopo e estado remoto:** PR [#72](https://github.com/gmtth/beta-all/pull/72), head `2a533d908591a5b43823a744ee9cff2e513f12c2`, base capturada na abertura `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef`. A `main` consultada estava em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`; comparação anteriormente consultada indicava a branch divergente, com 19 commits exclusivos e 4 commits de `main` ausentes. GitHub reportava `mergeable: true`, mas sem checks/status de CI configurados. A PR seguia aberta no momento da revisão.
 
-**Comportamento e achado:** a mudança consolida Banco de dados e Feedback em acordeões sob `/admin/users`, mantém redirects dos caminhos antigos, conserva as APIs e a proteção master na página destino, abre Equipe Beta inicialmente e adiciona cancelamento de leituras ao desmontar componentes. O dossier MCP descreve carregamento lazy das seções e os caminhos administrativos protegidos; a PR preserva o acesso por links antigos através de redirects, e o diff mantém a guarda de sessão/role no destino. Não identifiquei remoção de API nem bypass de autorização no diff consultado.
+**Comportamento e achado:** a mudança consolida Banco de dados e Feedback em acordeões sob `/admin/users`, mantém redirects dos caminhos antigos, conserva as APIs e a proteção master na página destino, abre Equipe Íris inicialmente e adiciona cancelamento de leituras ao desmontar componentes. O dossier MCP descreve carregamento lazy das seções e os caminhos administrativos protegidos; a PR preserva o acesso por links antigos através de redirects, e o diff mantém a guarda de sessão/role no destino. Não identifiquei remoção de API nem bypass de autorização no diff consultado.
 
 - **P2 — estado de carregamento não cobre as novas seções:** `AdminSectionKey` passa a incluir `database` e `feedback`, e `loadingSections` está tipado como `Record<AdminSectionKey, boolean>`, mas o valor inicial contém somente `team`, `supabase`, `telemetry` e `tokenLifetime`. Um typecheck TypeScript estrito acusa propriedades ausentes. O build Vinext reportado pela PR e a inspeção visual em Homologação não demonstram que essa verificação de tipos foi executada. Correção mínima sugerida: inicializar também `database: false` e `feedback: false` (ou alterar conscientemente o tipo para estado parcial); depois executar typecheck. Evidência: [inicialização em `user-admin-panel.tsx`](https://github.com/gmtth/beta-all/blob/2a533d908591a5b43823a744ee9cff2e513f12c2/mcp/movidesk/app/user-admin-panel.tsx#L108).
 
@@ -68,7 +68,7 @@ Os pareceres são snapshots de revisão, não reviews formais submetidos ao GitH
 
 ## Decisões vigentes
 
-- Revisar apenas `gmtth/beta-all`; não estender a outros repositórios Beta.
+- Revisar apenas `gmtth/beta-all`; não estender a demais repositórios fora do escopo.
 - Revisar cada PR merged ao menos uma vez e manter cobertura cumulativa. Pedidos genéricos incluem PRs abertas e branches sem PR relevantes além da cobertura merged nova.
 - Recuperar expectativas nos dossiers/contratos atuais dos componentes. Não avaliar comportamento apenas pelo diff ou supor que o `main` atual representa todo comportamento esperado.
 - O revisor atua em modo somente leitura no produto por padrão. Alterações de código exigem pedido explícito e seguem o fluxo de branch/PR; merge exige solicitação explícita e revisão satisfatória. Publicação MCP em Produção exige autorização explícita, SHA aprovado integrado, manifesto/projeto/audiência verificados, build, pacote e smoke.
@@ -103,7 +103,7 @@ A PR [#69 — corrigir advisories de dependências de produção](https://github
 
 **Homologação:** o Site `appgprj_6b0979d5f1e081918325fab3e8b962c6` recebeu a versão 5 (`appgprj_6b0979d5f1e081918325fab3e8b962c6~appgver_5531aba09ad08191b8ad2f83a981e8ea`) a partir da fonte Sites `ce8bf1b8328ee27ae3e549dbfe88946dd88a59b0`; deployment `appgdep_6b0f56951e4c8191a1263c63f6c15b94` terminou `succeeded`. O build e o empacotamento foram concluídos. Requisições HTTP automatizadas para a raiz e discovery OAuth receberam HTTP 403 com `Cf-Mitigated: challenge`, página de desafio Cloudflare; portanto os smokes GET de Homologação não confirmaram a resposta da aplicação. O POST protegido `/mcp/` retornou 401.
 
-**Produção:** antes do deploy, foi reconfirmado que `main` continuava exatamente em `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef`. A sincronização validada pelo workflow selecionou o manifesto do projeto de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6`, preservou a origem de Produção e atualizou o runtime para a versão integrada. Build concluído; fonte Sites `575d7990f6b4de8b77a1ba005e9e6168eb6f4bc7`; Site Beta MCP público em [https://beta-mcp.thngrns.chatgpt.site](https://beta-mcp.thngrns.chatgpt.site), versão 119 (`appgprj_6a7e4b46e0488191bf0e58066ab738d6~appgver_894efbd7d26081919eeabc3d4d6d351e`), deployment `appgdep_6b0f575f35dc8191ac3370e61f21fb31`, status `succeeded`.
+**Produção:** antes do deploy, foi reconfirmado que `main` continuava exatamente em `d6ed24ede2d6bf17ac1f8e3b4881429f6ff411ef`. A sincronização validada pelo workflow selecionou o manifesto do projeto de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6`, preservou a origem de Produção e atualizou o runtime para a versão integrada. Build concluído; fonte Sites `575d7990f6b4de8b77a1ba005e9e6168eb6f4bc7`; Site MCP da Íris público em [https://beta-mcp.thngrns.chatgpt.site](https://beta-mcp.thngrns.chatgpt.site), versão 119 (`appgprj_6a7e4b46e0488191bf0e58066ab738d6~appgver_894efbd7d26081919eeabc3d4d6d351e`), deployment `appgdep_6b0f575f35dc8191ac3370e61f21fb31`, status `succeeded`.
 
 **Smokes de Produção:** `/`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration` e `/.well-known/oauth-protected-resource` retornaram HTTP 200. `POST /mcp/` sem bearer retornou 401. Isso confirma entrega HTTP e desafio de autenticação; não foi executada chamada autenticada a ferramenta. O acesso automatizado aos endpoints Homologação continua limitado pelo desafio Cloudflare.
 
@@ -348,7 +348,7 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 **Verificações e limites:** ambas as PRs não tinham reviews, comentários ou threads pendentes; nenhum check-run/status check estava configurado. Os diffs finais ficaram em documentação, sem alteração de código que justificasse suíte de runtime ou publicação Sites. A busca atual encontrou apenas a PR #72 aberta, fora deste escopo. Nenhum deploy foi necessário ou executado para as #70/#71.
 
 
-## Revisão da PR #75 — Plano de evolução da Beta para Íris (2026-12-02)
+## Revisão da PR #75 — Plano de evolução da Íris (2026-12-02)
 
 **Escopo e estado remoto:** revisei o head b645b58279f640f0abcb4df6922173ba7d4e9c8d contra a main aaff401cbf7de133b7a3ebc671527b76c0407206. PR [#75](https://github.com/gmtth/beta-all/pull/75) permanece aberta e em rascunho; GitHub reporta mergeable: true, 53 commits à frente, nenhum atrás, 10 arquivos alterados (1.991 adições e 8 remoções). Nenhuma review, comentário ou thread pendente; não há checks/status de CI configurados.
 
@@ -379,11 +379,11 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 
 **Conclusão:** não identifiquei perda funcional concreta no código ou contrato MCP nesta revisão estática. Ainda não é possível declarar a PR sem regressões: protocolo novo altera comportamento esperado do plugin sem avaliação em cliente, e há inconsistências documentais e uma lacuna no comando de regressão. A recomendação permanece manter em rascunho até reconciliar esses pontos e completar as validações previstas. Esta revisão não alterou a PR #75, não executou testes e não publicou nada.
 
-## Re-revisão da PR #75 — inventário Beta–Íris e estado atual (2026-12-02)
+## Re-revisão da PR #75 — inventário de referências de identidade e estado atual (2026-12-02)
 
 **Head e estado remoto:** revi a PR [#75](https://github.com/gmtth/beta-all/pull/75) no head 544d80dc72714de563c07997ef6e05b9b6cc0f0d, contra a main aaff401cbf7de133b7a3ebc671527b76c0407206. Segue aberta, em rascunho e marcada mergeable: true; GitHub informa 98 commits, 24 arquivos, 4.095 adições e 1.016 remoções. Não há reviews, comentários de issue, threads ou checks/status no head atual.
 
-**Escopo e comportamento:** a atualização mais recente acrescenta o inventário estático versionado de 15 famílias Beta–Íris e três verificações estruturais. As três skills de ClickUp (beta, iris-anl-clickupchecklist, iris-anl-qatestes) exigem agora prévia integral, aceite explícito vinculado ao destino/payload e revalidação antes da escrita. Essas alterações são instrucionais e mudam o comportamento esperado do plugin; não há alteração em runtime MCP, autorização OAuth, ferramentas, banco, produção ou chamadas ClickUp. A inspeção do diff normalizado entre a base e as skills não revelou remoções semânticas fora da substituição necessária do fluxo antigo de autorização pelos novos gates; contratos de escopo, seleção do checklist, limite de escrita, leitura, paginação, estados e handoffs permanecem.
+**Escopo e comportamento:** a atualização mais recente acrescenta o inventário estático versionado de 15 famílias de referências e três verificações estruturais. As skills de ClickUp exigem agora prévia integral, aceite explícito vinculado ao destino/payload e revalidação antes da escrita. Essas alterações são instrucionais e mudam o comportamento esperado do plugin; não há alteração em runtime MCP, autorização OAuth, ferramentas, banco, produção ou chamadas ClickUp. A inspeção do diff normalizado entre a base e as skills não revelou remoções semânticas fora da substituição necessária do fluxo antigo de autorização pelos novos gates; contratos de escopo, seleção do checklist, limite de escrita, leitura, paginação, estados e handoffs permanecem.
 
 **Achados e lacunas acionáveis:**
 
@@ -397,7 +397,7 @@ A PR estava 15 commits à frente e zero atrás da base; GitHub reportou `mergeab
 
 ## Revisão atual das PRs abertas — 2026-12-02
 
-### PR #75 — plano e migração de identidade Beta → Íris
+### PR #75 — plano e migração de identidade normalização de identidade
 
 **Estado remoto:** revisei o head `a8e552e01dd693d8fa50539144599d1fc45bc5be` contra `main` `aaff401cbf7de133b7a3ebc671527b76c0407206`. A PR [#75](https://github.com/gmtth/beta-all/pull/75) permanece aberta, em rascunho e `mergeable: true`; contém 107 commits, 31 arquivos, 4.396 adições e 1.026 remoções. Não há reviews, comentários, threads ou checks/status de CI configurados. O número de commits é histórico da branch; o diff efetivo contém 31 arquivos.
 
@@ -517,7 +517,7 @@ A PR [#83 — identidade visual da Íris](https://github.com/gmtth/beta-all/pull
 
 **Verificações executadas no checkout isolado da PR:** 35/35 testes Python do plugin; validador de skills (21, zero erros); validador de roteamento (26, zero erros); suíte MCP selecionada (77/77); catálogo semântico válido em 13 categorias; build Vinext concluído. O validador dos 10 casos de identidade continua reportando `not_run` e gate `not_assessed`; isso não foi tratado como aprovação visual. GitHub não apresentou CI/check-runs no SHA final.
 
-**Produção:** Sites confirmou o projeto Beta MCP ativo e público. A versão **121** foi salva a partir da fonte Sites `682cd7a783296b3dbed9968ad915d8cb6b1d9f63` e implantada com sucesso no deployment `appgdep_6b113e6acbec81918df541443a04b284`, URL [beta-mcp.thngrns.chatgpt.site](https://beta-mcp.thngrns.chatgpt.site), revisão de ambiente 15; a audiência pública foi preservada. O pacote continha `dist/server/index.js` e `dist/.openai/hosting.json`. Smokes sem sessão: discovery OAuth, OpenID e protected-resource 200; `/iris-wireframe.svg` 200 (`image/svg+xml`, com fundo esperado); `/` e `/admin/users` redirecionaram (307); `POST /mcp/` retornou 401 com challenge para o protected-resource canônico. `/favicon.ico` retorna 404, mas o asset registrado pela aplicação em `/iris-wireframe.svg` está acessível. Não fiz chamada autenticada a ferramenta nem validação visual em cliente. O conector Sites marcou `has_mcp: false`, como já documentado no estado anterior; as rotas customizadas do Worker passaram seus smokes HTTP.
+**Produção:** Sites confirmou o projeto MCP da Íris ativo e público. A versão **121** foi salva a partir da fonte Sites `682cd7a783296b3dbed9968ad915d8cb6b1d9f63` e implantada com sucesso no deployment `appgdep_6b113e6acbec81918df541443a04b284`, URL [beta-mcp.thngrns.chatgpt.site](https://beta-mcp.thngrns.chatgpt.site), revisão de ambiente 15; a audiência pública foi preservada. O pacote continha `dist/server/index.js` e `dist/.openai/hosting.json`. Smokes sem sessão: discovery OAuth, OpenID e protected-resource 200; `/iris-wireframe.svg` 200 (`image/svg+xml`, com fundo esperado); `/` e `/admin/users` redirecionaram (307); `POST /mcp/` retornou 401 com challenge para o protected-resource canônico. `/favicon.ico` retorna 404, mas o asset registrado pela aplicação em `/iris-wireframe.svg` está acessível. Não fiz chamada autenticada a ferramenta nem validação visual em cliente. O conector Sites marcou `has_mcp: false`, como já documentado no estado anterior; as rotas customizadas do Worker passaram seus smokes HTTP.
 
 **Limites e pendências:** o primeiro empacotamento falhou porque o wrapper `scripts/run-sites-workflow.mjs` validou uma cópia normalizada da entrada, mas encaminhou a entrada JSON original; o build não chegou a ser executado e faltava `dist/server/index.js`. Reproduzi `npm run build` no checkout, depois passei `cmd.exe /d /s /c "npm.cmd run build"` explicitamente ao helper oficial; build, empacotamento e publicação concluíram. A sincronização do marketplace/plugin e a validação autenticada permanecem pendentes. A revisão é ampla, mas a conclusão de ausência de regressão fica limitada aos arquivos/contratos e testes indicados.
 
@@ -543,4 +543,4 @@ A lista completa de PRs abertas foi consultada após o merge; nenhuma estava abe
 
 ## Atualização do pacote webver — 2026-12-04
 
-`Beta-Web.zip` foi reconstruído a partir de `plugins/beta/` v1.0.39 no commit fonte `8821cbc5049bd126c5f457e6eb133f67c7d7116a`; os 194 arquivos foram comparados e os arquivos não-manifesto correspondem byte a byte à fonte. O pacote tem SHA-256 `60622FBDF11040C9AE0F9776FFD32932D8483E9C5FB9BA8EA21ECB1415013B18`. A PR [#88](https://github.com/gmtth/beta-all/pull/88) foi integrada por squash em `main` no commit `25e403bd834799fd66ebe6a52907b1676f72e0bb`; o blob do ZIP em `main` corresponde ao artefato validado. `Beta-MCP.zip` permaneceu inalterado. A instalação e o funcionamento de Beta Web no cliente ChatGPT Web não foram verificados.
+pacote web legado foi reconstruído a partir de diretório legado do plugin v1.0.39 no commit fonte `8821cbc5049bd126c5f457e6eb133f67c7d7116a`; os 194 arquivos foram comparados e os arquivos não-manifesto correspondem byte a byte à fonte. O pacote tem SHA-256 `60622FBDF11040C9AE0F9776FFD32932D8483E9C5FB9BA8EA21ECB1415013B18`. A PR [#88](https://github.com/gmtth/beta-all/pull/88) foi integrada por squash em `main` no commit `25e403bd834799fd66ebe6a52907b1676f72e0bb`; o blob do ZIP em `main` corresponde ao artefato validado. pacote MCP separado permaneceu inalterado. A instalação e o funcionamento de Íris Web no cliente ChatGPT Web não foram verificados.

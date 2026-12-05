@@ -29,8 +29,10 @@ function setup(
   const server = {
     registerTool(name: string, config: RegisteredTool["config"], handler: RegisteredTool["handler"]) { tools.set(name, { config, handler }); },
   } as unknown as Parameters<typeof registerFeedbackTools>[0];
-  registerFeedbackTools(server, { record } as SupabaseFeedbackStore, { resource: "https://beta.example/mcp/", authorizeWrite });
-  return tools.get("beta_record_feedback")!;
+  registerFeedbackTools(server, { record } as SupabaseFeedbackStore, { resource: "https://iris.example/mcp/", authorizeWrite });
+  assert.equal(tools.has("iris_record_feedback"), true);
+  assert.equal(tools.has("beta_record_feedback"), false);
+  return tools.get("iris_record_feedback")!;
 }
 
 function validEvent(overrides: Record<string, unknown> = {}) {
@@ -51,7 +53,7 @@ function validEvent(overrides: Record<string, unknown> = {}) {
   };
 }
 
-test("beta_record_feedback requires feedback:write and records sanitized context as the OAuth actor", async () => {
+test("iris_record_feedback requires feedback:write and records sanitized context as the OAuth actor", async () => {
   const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
   process.env.FEEDBACK_CAPTURE_ENABLED = "true";
   let stored: unknown;
@@ -77,7 +79,7 @@ test("beta_record_feedback requires feedback:write and records sanitized context
   }
 });
 
-test("beta_record_feedback rejects unconfirmed or non-user feedback before authorization and storage", async () => {
+test("iris_record_feedback rejects unconfirmed or non-user feedback before authorization and storage", async () => {
   let authorizationCalls = 0;
   let writes = 0;
   const tool = setup(async () => { writes += 1; return { eventId: "event-1", inserted: true }; }, async () => {
@@ -92,7 +94,7 @@ test("beta_record_feedback rejects unconfirmed or non-user feedback before autho
   assert.equal(writes, 0);
 });
 
-test("beta_record_feedback challenges a caller without feedback:write and does not write", async () => {
+test("iris_record_feedback challenges a caller without feedback:write and does not write", async () => {
   let writes = 0;
   const tool = setup(async () => { writes += 1; return { eventId: "event-1", inserted: true }; }, async () => invalidScope);
   const result = await tool.handler(validEvent());
@@ -102,7 +104,7 @@ test("beta_record_feedback challenges a caller without feedback:write and does n
   assert.equal(writes, 0);
 });
 
-test("beta_record_feedback remains disabled without its server-side feature flag", async () => {
+test("iris_record_feedback remains disabled without its server-side feature flag", async () => {
   const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
   delete process.env.FEEDBACK_CAPTURE_ENABLED;
   let writes = 0;
@@ -118,7 +120,7 @@ test("beta_record_feedback remains disabled without its server-side feature flag
   }
 });
 
-test("beta_record_feedback reports duplicate writes and fails safely on storage errors", async () => {
+test("iris_record_feedback reports duplicate writes and fails safely on storage errors", async () => {
   const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
   process.env.FEEDBACK_CAPTURE_ENABLED = "true";
   try {

@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, BETA_TERMS_VERSION, clientSecretFor, FEEDBACK_WRITE_SCOPE, GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, oauthClient, permissionLabelForScopes, OAUTH_SCOPE, OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, SUPPORTED_RESOURCE_SCOPES, validRedirectForClient, validateAuthorizationRequest, oauthTokenFailure, type OAuthTokenFailure } from "./clients";
+import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, IRIS_TERMS_VERSION, clientSecretFor, FEEDBACK_WRITE_SCOPE, GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, oauthClient, permissionLabelForScopes, OAUTH_SCOPE, OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, SUPPORTED_RESOURCE_SCOPES, validRedirectForClient, validateAuthorizationRequest, oauthTokenFailure, type OAuthTokenFailure } from "./clients";
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS } from "./token-lifetime";
 import { validToolDuration, validToolHttpStatus } from "../tool-telemetry-math";
 import { areUserScopesEnabled } from "./user-scopes";
@@ -69,7 +69,7 @@ export async function ensureSchema() {
 export async function getUserRole(email: string) { return (await db().prepare("SELECT role FROM oauth_users WHERE email = ? AND active = 1").bind(email.trim().toLowerCase()).first<{ role: string }>())?.role ?? null; }
 export async function hasCurrentTermsAcceptance(userId: string, email: string) {
   return Boolean(await db().prepare("SELECT 1 AS accepted FROM oauth_terms_acceptances WHERE user_id = ? AND user_email = ? AND terms_version = ? LIMIT 1")
-    .bind(userId.trim(), email.trim().toLowerCase(), BETA_TERMS_VERSION)
+    .bind(userId.trim(), email.trim().toLowerCase(), IRIS_TERMS_VERSION)
     .first<{ accepted: number }>());
 }
 export type OAuthPrincipal = { email: string; role: string; userId?: string };
@@ -96,7 +96,7 @@ export async function getAuthorizedOAuthPrincipal(accessToken: string, requiredS
   return result.authorized ? result.principal : null;
 }
 export async function authorizeOAuthScope(accessToken: string, requiredScope: string, expectedResource: string) { return Boolean(await getAuthorizedOAuthPrincipal(accessToken, [requiredScope], expectedResource)); }
-export { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, BETA_TERMS_VERSION, clientSecretFor, FEEDBACK_WRITE_SCOPE, GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, oauthClient, OAUTH_SCOPE, OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, SUPPORTED_RESOURCE_SCOPES, permissionLabelForScopes, validRedirectForClient, validateAuthorizationRequest, oauthTokenFailure };
+export { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, IRIS_TERMS_VERSION, clientSecretFor, FEEDBACK_WRITE_SCOPE, GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, oauthClient, OAUTH_SCOPE, OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, SUPPORTED_RESOURCE_SCOPES, permissionLabelForScopes, validRedirectForClient, validateAuthorizationRequest, oauthTokenFailure };
 export function allowedScopes() { return [...SUPPORTED_OAUTH_SCOPES]; }
 export function canonicalResource(origin: string) { return `${origin}/mcp/`; }
 export function isMaster(role: string | null) { return role === "master"; }

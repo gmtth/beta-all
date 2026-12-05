@@ -1,4 +1,4 @@
-# Aceite visual dos cartões de encerramento Beta
+# Aceite visual dos cartões de encerramento da Íris
 
 Este arquivo registra os cenários e limites de validação do contrato visual definido em [`../skills/iris/references/protocolo-evidencias-e-handoffs.md`](../skills/iris/references/protocolo-evidencias-e-handoffs.md). As referências oficiais aprovadas estão em [`referencias-visuais/cartoes-principais-e-skills.png`](referencias-visuais/cartoes-principais-e-skills.png) e [`referencias-visuais/cartoes-com-feedback-e-acoes.png`](referencias-visuais/cartoes-com-feedback-e-acoes.png). As imagens foram copiadas sem edição.
 
@@ -17,7 +17,7 @@ As quatro configurações abaixo mantêm sempre a grade principal `2 × 2`. A li
 
 | ID | Verificação | Estado | Evidência/limite |
 |---|---|---|---|
-| 01 | Quatro cartões principais em duas linhas e duas colunas, na ordem aprovada. | Contrato revisado | Protocolo e Beta alinhados; renderização visual não executada. |
+| 01 | Quatro cartões principais em duas linhas e duas colunas, na ordem aprovada. | Contrato revisado | Protocolo e Íris alinhados; renderização visual não executada. |
 | 02 | Cenário A: Skills acionadas sozinha na linha complementar. | Contrato revisado | Grade e condição preservadas; renderização não executada. |
 | 03 | Cenário B: Skills acionadas e Feedback, nessa ordem e com larguras iguais. | Contrato revisado | Condição de Feedback não foi alterada; renderização não executada. |
 | 04 | Cenário C: Skills acionadas e Ações, nessa ordem e com larguras iguais. | Contrato revisado | Definição e condição de Ações não foram alteradas; renderização não executada. |
@@ -29,7 +29,7 @@ As quatro configurações abaixo mantêm sempre a grade principal `2 × 2`. A li
 | 10 | Adaptação a tema claro e escuro. | Especificado | Tema adaptativo declarado; inspeção nos dois temas não executada. |
 | 11 | Mesmo contrato em conversa sem memória/contexto anterior. | Regra independente de memória | Teste em nova conversa não executado. |
 | 12 | Invocação direta das subskills usa o protocolo compartilhado sem criar um layout concorrente. | Revisão documental | Auditados os `SKILL.md` ativos das 21 skills; não foi encontrada instrução de layout local incompatível. Teste de runtime por skill não executado. |
-| 13 | Omissões existentes permanecem vigentes para respostas sociais/editoriais e formatos rígidos. | Regra preservada | Protocolo e texto da Beta mantêm as exceções; não houve teste de runtime. |
+| 13 | Omissões existentes permanecem vigentes para respostas sociais/editoriais e formatos rígidos. | Regra preservada | Protocolo e texto da Íris mantêm as exceções; não houve teste de runtime. |
 | 14 | Fallback Markdown representa a grade principal 2×2 e linha complementar de 1–3 colunas, sem simular componentes nativos. | Especificado | Contrato textual revisado; renderização Markdown não executada em cliente. |
 | 15 | Cartões permanecem fora de entregáveis copiáveis, comentários e conteúdo publicado. | Regra preservada | Instrução existente permanece no protocolo; não houve operação de publicação nesta mudança. |
 

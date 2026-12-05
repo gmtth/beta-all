@@ -68,7 +68,7 @@ const toolTitles: Record<string, string> = {
   knowledge_list_sources: "Listar fontes de conhecimento",
   knowledge_search: "Pesquisar na base de conhecimento",
   knowledge_import_movidesk_ticket: "Importar chamado para a base",
-  beta_record_feedback: "Registrar feedback da Íris",
+  iris_record_feedback: "Registrar feedback da Íris",
 };
 const errorTitles: Record<string, string> = {
   tool_error: "A ferramenta retornou uma falha",
@@ -343,7 +343,7 @@ export default function UserAdminPanel() {
       {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
       {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexão e indicadores" />Consultando Supabase…</p> : overview ? <><div className="connection-card">
         <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
-        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando a base de conhecimento (schema beta)"}</span></div>
+        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando a base de conhecimento da Íris"}</span></div>
         <span className="connection-latency">{overview?.connection.latencyMs === null || !overview ? "—" : `${overview.connection.latencyMs} ms`}</span>
       </div>
       {overview ? <div className="diagnostic-row"><span>Diagnóstico dos indicadores</span><strong className={overview.knowledge.status === "available" ? "diagnostic-ok" : "diagnostic-attention"}>{knowledgeDiagnostics[overview.knowledge.diagnostic]}</strong></div> : null}

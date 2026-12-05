@@ -1,4 +1,4 @@
--- Removes only Beta's retention job; shared pg_cron extension and other jobs remain.
+-- Removes only the feedback-retention job; shared pg_cron extension and other jobs remain.
 
 BEGIN;
 

@@ -57,7 +57,7 @@ O cliente MCP usa Client ID `movidesk-mcp-app` e PKCE `S256` obrigatório. Scope
 - `knowledge_list_sources`: lista até dez fontes do schema `beta` do Supabase; não lê o conteúdo dos documentos.
 - `knowledge_search`: pesquisa lexical na cópia indexada de chamados e documentos, com trechos e referências rastreáveis. Não consulta Movidesk/ClickUp ao vivo e não usa embeddings nesta versão.
 - `knowledge_import_movidesk_ticket`: importa ou atualiza somente o chamado explicitamente indicado, preservando ID e proveniência, removendo padrões detectáveis de dados pessoais e gravando trechos lexicais por RPC transacional auditada, sem DML direto nas tabelas.
-- `beta_record_feedback`: registra feedback explícito ou lacuna que a Íris realmente observou, com identidade derivada do OAuth e scope `feedback:write`. Só grava quando `FEEDBACK_CAPTURE_ENABLED=true`; não deve receber transcripts, raciocínio privado, credenciais, dados pessoais ou o conteúdo integral de chamados.
+- `iris_record_feedback`: registra feedback explícito ou lacuna que a Íris realmente observou, com identidade derivada do OAuth e scope `feedback:write`. Só grava quando `FEEDBACK_CAPTURE_ENABLED=true`; não deve receber transcripts, raciocínio privado, credenciais, dados pessoais ou o conteúdo integral de chamados.
 
 **Análise de tickets:**
 
@@ -116,7 +116,7 @@ npm ci
 npm run dev
 npm run build
 npm run validate:semantic-catalog
-node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/rendered-html.test.mjs tests/oauth-clients.test.ts tests/knowledge-tools.test.ts tests/supabase-knowledge.test.ts
+node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/tool-security-schemes.test.ts tests/rendered-html.test.mjs tests/oauth-clients.test.ts tests/knowledge-tools.test.ts tests/supabase-knowledge.test.ts
 ```
 
 Para mudanças nas ferramentas MCP, siga também a verificação mínima indicada em [`mcp/movidesk/AGENTS.md`](mcp/movidesk/AGENTS.md). Mudanças no catálogo semântico devem atualizar YAML e snapshot JSON, manter `schema_version` e `ruleset_version` e incluir casos positivos e negativos pertinentes. Não afirme validação de produção com base apenas em testes locais.

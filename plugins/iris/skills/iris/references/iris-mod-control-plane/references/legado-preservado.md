@@ -6,7 +6,7 @@ Preservar garantias funcionais relevantes do GPT Mestre legado sem copiar integr
 
 ## Garantias preservadas
 
-1. Autoridade única da Beta MOD sobre a consolidação final.
+1. Autoridade única da Íris MOD sobre a consolidação final.
 2. Dossiê como estado operacional, não como fonte autônoma.
 3. `@iris-mod-regras` e `@iris-mod-dossie` como transversais.
 4. Roteamento por assunto para especialidades.

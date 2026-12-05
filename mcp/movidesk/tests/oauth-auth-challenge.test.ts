@@ -5,16 +5,16 @@ import { OFFLINE_ACCESS_SCOPE, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/cl
 import { authorizationServerMetadata, protectedResourceMetadata } from "../app/oauth/metadata";
 
 test("invalid token challenge advertises safe reconnection metadata", () => {
-  const result = mcpAuthorizationError("invalid_token", "https://beta.example/mcp/", []);
+  const result = mcpAuthorizationError("invalid_token", "https://iris.example/mcp/", []);
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /Reconecte sua conta/);
   assert.deepEqual(result._meta["mcp/www_authenticate"], [
-    'Bearer error="invalid_token", error_description="A conexao expirou ou foi revogada. Reconecte sua conta para continuar.", resource_metadata="https://beta.example/.well-known/oauth-protected-resource"',
+    'Bearer error="invalid_token", error_description="A conexao expirou ou foi revogada. Reconecte sua conta para continuar.", resource_metadata="https://iris.example/.well-known/oauth-protected-resource"',
   ]);
 });
 
 test("insufficient scope challenge identifies the missing scopes", () => {
-  const result = mcpAuthorizationError("insufficient_scope", "https://beta.example/mcp/", ["knowledge:read"]);
+  const result = mcpAuthorizationError("insufficient_scope", "https://iris.example/mcp/", ["knowledge:read"]);
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:read"'));
@@ -24,14 +24,14 @@ test("insufficient scope challenge identifies the missing scopes", () => {
 
 test("all bearer challenge descriptions use ASCII-safe header characters", () => {
   for (const error of ["invalid_token", "insufficient_scope", "terms_not_accepted"] as const) {
-    const challenge = bearerAuthenticateChallenge(error, "https://beta.example/mcp/", ["knowledge:read"]);
+    const challenge = bearerAuthenticateChallenge(error, "https://iris.example/mcp/", ["knowledge:read"]);
     assert.match(challenge, /^[\x20-\x7E]+$/);
     assert.ok(!challenge.includes("\r") && !challenge.includes("\n"));
   }
 });
 
 test("HTTP 401 uses the same invalid-token challenge and canonical metadata URL", async () => {
-  const resource = "https://beta.example/mcp/";
+  const resource = "https://iris.example/mcp/";
   const response = missingMcpAuthorizationResponse(resource);
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "invalid_token" });
@@ -39,11 +39,11 @@ test("HTTP 401 uses the same invalid-token challenge and canonical metadata URL"
   assert.match(response.headers.get("www-authenticate") ?? "", /^[\x20-\x7E]+$/);
   assert.match(response.headers.get("www-authenticate") ?? "", /error="invalid_token"/);
   assert.match(response.headers.get("www-authenticate") ?? "", /error_description="[^"]+"/);
-  assert.equal(protectedResourceMetadataUrl(resource), "https://beta.example/.well-known/oauth-protected-resource");
+  assert.equal(protectedResourceMetadataUrl(resource), "https://iris.example/.well-known/oauth-protected-resource");
 });
 
 test("OAuth discovery and protected-resource metadata agree on issuer, scopes, and implemented endpoints", () => {
-  const origin = "https://beta.example";
+  const origin = "https://iris.example";
   const scopes = [...SUPPORTED_RESOURCE_SCOPES];
   const resource = protectedResourceMetadata(origin, scopes);
   const authorizationScopes: string[] = [...scopes, OFFLINE_ACCESS_SCOPE];

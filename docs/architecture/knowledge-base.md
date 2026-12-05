@@ -1,4 +1,4 @@
-# Arquitetura da base de conhecimento Beta
+# Arquitetura da base de conhecimento da Íris
 
 Atualizado em 2026-10-20. Decisões e implementação devem permanecer rastreáveis; dados reais de chamados não entram neste repositório. O estado confirmado do banco fica em [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) e o contrato MCP em [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md).
 

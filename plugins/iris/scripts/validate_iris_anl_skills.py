@@ -1,4 +1,4 @@
-"""Validate the structural invariants of the Beta ANL skills.
+"""Validate the structural invariants of the Íris ANL skills.
 
 This intentionally uses only the Python standard library so it can run even
 when the official YAML validator dependencies are unavailable.

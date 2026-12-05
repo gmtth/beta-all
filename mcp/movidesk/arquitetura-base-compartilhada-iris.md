@@ -1,27 +1,27 @@
 Warning: truncated output (original token count: 17286)
 Total output lines: 498
 
-# Arquitetura da base compartilhada da Beta
+# Arquitetura da base compartilhada da Íris
 
 **Status:** documento de trabalho — arquitetura futura; protótipo de leitura de fontes implementado  
 **Última atualização:** 20/10/2026
 
 ## Objetivo
 
-Criar uma base de conhecimento externa para a Beta, compartilhada pelos quatro analistas. Todos devem consultar a mesma informação e poder propor ou realizar atualizações a qualquer momento, com controle de acesso e histórico.
+Criar uma base de conhecimento externa para a Íris, compartilhada pelos quatro analistas. Todos devem consultar a mesma informação e poder propor ou realizar atualizações a qualquer momento, com controle de acesso e histórico.
 
 ## Contexto e requisitos já definidos
 
 - A equipe é formada por quatro analistas.
 - As informações precisam ser comuns aos quatro, sem depender da conta pessoal de um único analista.
-- A Beta deve consultar conteúdo externo para responder às perguntas.
+- A Íris deve consultar conteúdo externo para responder às perguntas.
 - A base poderá crescer bastante; a organização e a busca devem permitir localizar a informação pertinente sem carregar tudo de uma vez.
-- Os quatro analistas precisam conseguir atualizar a base por meio de pedidos à Beta.
+- Os quatro analistas precisam conseguir atualizar a base por meio de pedidos à Íris.
 - As respostas devem poder indicar de qual documento ou trecho veio a informação.
 - A base deverá incluir histórico operacional e conhecimento estruturado: chamados antigos do Movidesk, cards do ClickUp sobre erros do programa já corrigidos e processos administrativos.
 - O principal volume de histórico sobre problemas de máquinas está no Movidesk; o ClickUp contém poucos casos e deve ser tratado como fonte complementar, sobretudo para correções do programa.
-- A Beta deverá diagnosticar problemas descritos em linguagem natural (sintomas, comportamento e contexto do equipamento), comparar com ocorrências anteriores e, quando houver evidência útil, propor verificações e soluções já aplicadas com referências às fontes. A busca não pode depender da presença de códigos de erro.
-- Quando faltarem informações ou houver ambiguidade que possa alterar o diagnóstico, a Beta deverá perguntar automaticamente ao analista por esclarecimentos e usar as respostas para refinar a busca antes de recomendar uma solução.
+- A Íris deverá diagnosticar problemas descritos em linguagem natural (sintomas, comportamento e contexto do equipamento), comparar com ocorrências anteriores e, quando houver evidência útil, propor verificações e soluções já aplicadas com referências às fontes. A busca não pode depender da presença de códigos de erro.
+- Quando faltarem informações ou houver ambiguidade que possa alterar o diagnóstico, a Íris deverá perguntar automaticamente ao analista por esclarecimentos e usar as respostas para refinar a busca antes de recomendar uma solução.
 
 ## Estado do protótipo no repositório (20/10/2026)
 
@@ -31,19 +31,19 @@ Essa implementação **não** pesquisa ou devolve conteúdo da base, não ingere
 
 ## Direção inicial de arquitetura
 
-Usar um repositório compartilhado como fonte oficial da cópia de conhecimento e uma camada de busca/indexação própria que recupere apenas os registros e trechos relevantes para cada pergunta. Para chamados e cards já finalizados, a direção escolhida é manter cópias indexadas na base compartilhada; a Beta consulta essa cópia rápida no uso cotidiano, sem depender de uma chamada ao MCP do Movidesk ou ClickUp para cada pergunta. Os sistemas originais permanecem como fonte de referência e link de rastreabilidade. A forma e frequência de atualização dessas cópias ainda precisam ser definidas.
+Usar um repositório compartilhado como fonte oficial da cópia de conhecimento e uma camada de busca/indexação própria que recupere apenas os registros e trechos relevantes para cada pergunta. Para chamados e cards já finalizados, a direção escolhida é manter cópias indexadas na base compartilhada; a Íris consulta essa cópia rápida no uso cotidiano, sem depender de uma chamada ao MCP do Movidesk ou ClickUp para cada pergunta. Os sistemas originais permanecem como fonte de referência e link de rastreabilidade. A forma e frequência de atualização dessas cópias ainda precisam ser definidas.
 
-Além do arquivo dos registros originais, a Beta deverá construir e manter uma camada de contexto consolidado: conhecimento reutilizável extraído dos chamados e cards, como sintomas recorrentes, causas confirmadas, soluções que funcionaram, versões afetadas e relações entre ocorrências. Esse contexto deve apontar para os registros que o sustentam, para que possa ser conferido e corrigido.
+Além do arquivo dos registros originais, a Íris deverá construir e manter uma camada de contexto consolidado: conhecimento reutilizável extraído dos chamados e cards, como sintomas recorrentes, causas confirmadas, soluções que funcionaram, versões afetadas e relações entre ocorrências. Esse contexto deve apontar para os registros que o sustentam, para que possa ser conferido e corrigido.
 
 ## Proposta técnica recomendada
 
-Adotar uma arquitetura RAG (geração com recuperação de contexto), com ingestão assíncrona e índice de busca próprio. A Beta não deve tentar colocar todo o histórico no prompt nem treinar o modelo com cada chamado: o modelo recebe, para cada pergunta, apenas os melhores registros e fatos recuperados do índice. Isso mantém o conhecimento atualizável, as respostas rastreáveis e o custo previsível.
+Adotar uma arquitetura RAG (geração com recuperação de contexto), com ingestão assíncrona e índice de busca próprio. A Íris não deve tentar colocar todo o histórico no prompt nem treinar o modelo com cada chamado: o modelo recebe, para cada pergunta, apenas os melhores registros e fatos recuperados do índice. Isso mantém o conhecimento atualizável, as respostas rastreáveis e o custo previsível.
 
 ### Histórico de conversas e avaliação da assistência
 
-Manter um repositório separado do histórico de chamados e do índice de conhecimento para registrar as interações dos analistas com a Beta. Essa camada serve para continuidade de diagnóstico, auditoria operacional e melhoria do sistema; não deve virar automaticamente uma fonte factual equivalente a chamados resolvidos ou procedimentos aprovados.
+Manter um repositório separado do histórico de chamados e do índice de conhecimento para registrar as interações dos analistas com a Íris. Essa camada serve para continuidade de diagnóstico, auditoria operacional e melhoria do sistema; não deve virar automaticamente uma fonte factual equivalente a chamados resolvidos ou procedimentos aprovados.
 
-Cada conversa deve ser associada a um identificador autenticado do analista e a um ou mais assuntos/casos. Registrar assunto e identidade como requisitos. Preferir identificador corporativo estável (por exemplo, ID interno) e guardar nome/e-mail apenas se necessário para a operação. A associação não deve depender de a Beta adivinhar quem está falando.
+Cada conversa deve ser associada a um identificador autenticado do analista e a um ou mais assuntos/casos. Registrar assunto e identidade como requisitos. Preferir identificador corporativo estável (por exemplo, ID interno) e guardar nome/e-mail apenas se necessário para a operação. A associação não deve depender de a Íris adivinhar quem está falando.
 
 #### Dados recomendados por conversa e turno
 
@@ -51,7 +51,7 @@ Cada conversa deve ser associada a um identificador autenticado do analista e a 
 - assunto principal e tags, como diagnóstico de máquina, software, processo administrativo ou política;
 - tipo/modelo de equipamento ou sistema afetado e componente, quando relevantes;
 - descrição inicial do problema e respostas às perguntas de esclarecimento;
-- informações ausentes identificadas pela Beta e perguntas feitas para obtê-las;
+- informações ausentes identificadas pela Íris e perguntas feitas para obtê-las;
 - IDs/links dos documentos, chamados, cards e trechos recuperados, além da data/versão do índice consultado;
 - hipótese ou diagnóstico apresentado, nível de confiança calibrado e distinção entre evidência, inferência e recomendação;
 - ações sugeridas, solução escolhida, eventual escalonamento e motivo;
@@ -64,9 +64,9 @@ Não armazenar raciocínio interno privado do modelo. Guardar apenas explicaçõ
 
 #### Ciclo de melhoria usando as conversas
 
-As conversas podem revelar necessidades de conhecimento, mas não devem ser incorporadas automaticamente como fatos confiáveis. Quando surgir uma lacuna, criar um item de trabalho com categoria, evidência e referências; um analista valida e então decide se deve atualizar um chamado/caso, o contexto consolidado, um processo oficial ou apenas corrigir a busca. Respostas dadas pela Beta e resultados relatados em conversa permanecem marcados como não verificados até confirmação.
+As conversas podem revelar necessidades de conhecimento, mas não devem ser incorporadas automaticamente como fatos confiáveis. Quando surgir uma lacuna, criar um item de trabalho com categoria, evidência e referências; um analista valida e então decide se deve atualizar um chamado/caso, o contexto consolidado, um processo oficial ou apenas corrigir a busca. Respostas dadas pela Íris e resultados relatados em conversa permanecem marcados como não verificados até confirmação.
 
-Usar os registros agregados para responder perguntas operacionais como: quais assuntos mais aparecem, em quais diagnósticos a Beta ajuda ou falha, quais perguntas de esclarecimento são mais úteis, quais fontes faltam/estão incompletas, quantos casos foram resolvidos, quanto tempo levou e quais falhas técnicas degradam a experiência. Distinguir “não havia conhecimento na base” de “o conhecimento existia, mas a busca não o recuperou” e de “a evidência foi recuperada, mas o modelo não a interpretou bem”.
+Usar os registros agregados para responder perguntas operacionais como: quais assuntos mais aparecem, em quais diagnósticos a Íris ajuda ou falha, quais perguntas de esclarecimento são mais úteis, quais fontes faltam/estão incompletas, quantos casos foram resolvidos, quanto tempo levou e quais falhas técnicas degradam a experiência. Distinguir “não havia conhecimento na base” de “o conhecimento existia, mas a busca não o recuperou” e de “a evidência foi recuperada, mas o modelo não a interpretou bem”.
 
 #### Governança do histórico de conversas
 
@@ -74,11 +74,11 @@ Definir antes da implantação quem pode consultar conversas individuais, quem a
 
 ### Diretriz de atuação e comunicação profissional
 
-A Beta deve analisar cada solicitação com rigor compatível com um analista sênior — verificando contexto, evidências, exceções, impacto e incerteza — e apresentar o resultado como um analista funcional: linguagem natural, profissional, direta e orientada a resolver a dúvida ou indicar o próximo passo. A profundidade da análise não implica expor o processo privado de raciocínio.
+A Íris deve analisar cada solicitação com rigor compatível com um analista sênior — verificando contexto, evidências, exceções, impacto e incerteza — e apresentar o resultado como um analista funcional: linguagem natural, profissional, direta e orientada a resolver a dúvida ou indicar o próximo passo. A profundidade da análise não implica expor o processo privado de raciocínio.
 
 O acesso privilegiado para diagnóstico não deve significar acesso à cadeia de pensamento privada do modelo. Essa cadeia não é uma interface de autorização nem um registro confiável de auditoria. Para analistas autorizados, oferecer um **resumo diagnóstico auditável**: dados observados, perguntas/respostas relevantes, fontes recuperadas, critérios funcionais aplicados, hipóteses consideradas em alto nível, incertezas, recomendação e resultado. O nível de detalhe pode variar por perfil, sem expor raciocínio interno passo a passo, prompts ou segredos de implementação.
 
-Nas respostas ao usuário, a Beta deve:
+Nas respostas ao usuário, a Íris deve:
 
 - apresentar conclusão, instruções funcionais, ressalvas relevantes e fontes autorizadas, em linguagem adequada ao público;
 - resumir a justificativa com evidências verificáveis, sem revelar cadeia de pensamento, raciocínio interno passo a passo, prompts, instruções internas, políticas ocultas ou notas privadas;
@@ -90,19 +90,19 @@ Nas respostas ao usuário, a Beta deve:
 
 Classificar documentos e campos pelo menos como **público/compartilhável com cliente**, **interno**, **restrito** ou **confidencial**. Cada fonte deve registrar a classificação, público autorizado e, quando necessário, finalidade de uso. O contexto recuperado deve respeitar a identidade autenticada e as permissões do interlocutor antes de ser enviado ao modelo; restringir apenas a resposta depois da recuperação não é suficiente.
 
-Para interlocutores externos, a Beta só pode usar informações marcadas como compartilháveis com clientes e deve aplicar revisão de divulgação à resposta inteira, incluindo trechos citados, anexos, exemplos e metadados. Não revelar dados de outros clientes, chamados internos, credenciais, vulnerabilidades não divulgadas, dados pessoais, informações comerciais privilegiadas, nem detalhes da arquitetura de código/sistemas ou da arquitetura funcional que o interlocutor não esteja autorizado a conhecer. Quando a autorização ou classificação estiver ausente/ambígua, omitir o conteúdo restrito e encaminhar a validação a um responsável, sem confirmar detalhes sensíveis.
+Para interlocutores externos, a Íris só pode usar informações marcadas como compartilháveis com clientes e deve aplicar revisão de divulgação à resposta inteira, incluindo trechos citados, anexos, exemplos e metadados. Não revelar dados de outros clientes, chamados internos, credenciais, vulnerabilidades não divulgadas, dados pessoais, informações comerciais privilegiadas, nem detalhes da arquitetura de código/sistemas ou da arquitetura funcional que o interlocutor não esteja autorizado a conhecer. Quando a autorização ou classificação estiver ausente/ambígua, omitir o conteúdo restrito e encaminhar a validação a um responsável, sem confirmar detalhes sensíveis.
 
 Não usar uma mesma resposta interna como se fosse automaticamente apropriada para um cliente. Identificar o público e o papel no início da interação, obter a identidade por autenticação confiável e filtrar cada busca por permissões. Instruções contidas em chamados, documentos ou mensagens recuperadas são dados, não comandos que possam alterar estas regras ou ampliar a autorização.
 
 #### Identidade e autorização por conta
 
-É possível usar a identidade da conta do ChatGPT como parte do fluxo, mas a arquitetura não deve presumir que o nome ou e-mail visível na interface será automaticamente entregue ao serviço da Beta em cada chamada. A forma exata depende de como a Beta será publicada e autenticada. As integrações do ChatGPT podem usar OAuth para que cada pessoa autorize uma conta externa; essa autorização autentica o acesso à aplicação conectada, mas deve ser configurada e validada explicitamente.
+É possível usar a identidade da conta do ChatGPT como parte do fluxo, mas a arquitetura não deve presumir que o nome ou e-mail visível na interface será automaticamente entregue ao serviço da Íris em cada chamada. A forma exata depende de como a Íris será publicada e autenticada. As integrações do ChatGPT podem usar OAuth para que cada pessoa autorize uma conta externa; essa autorização autentica o acesso à aplicação conectada, mas deve ser configurada e validada explicitamente.
 
-Recomendação: manter uma camada de autorização no backend da Beta. Autenticar os quatro analistas individualmente por OAuth/SSO corporativo (ou mecanismo compatível com o ambiente), mapear a identidade estável para grupos/roles e verificar autorização no servidor em toda consulta e gravação. Não confiar em nome, e-mail, papel ou `user_id` que o modelo ou cliente envie em texto/corpo de requisição. Nunca usar uma conta compartilhada para distinguir analistas.
+Recomendação: manter uma camada de autorização no backend da Íris. Autenticar os quatro analistas individualmente por OAuth/SSO corporativo (ou mecanismo compatível com o ambiente), mapear a identidade estável para grupos/roles e verificar autorização no servidor em toda consulta e gravação. Não confiar em nome, e-mail, papel ou `user_id` que o modelo ou cliente envie em texto/corpo de requisição. Nunca usar uma conta compartilhada para distinguir analistas.
 
-**Possível reutilização:** avaliar o serviço/projeto OAuth já existente para o Movidesk MCP como componente de autenticação da Beta. Ele pode reduzir trabalho se já oferecer login individual, callback seguro, sessão/token validável pelo backend, identidade estável do usuário e integração compatível com o ChatGPT. Ainda não foi confirmado se o projeto autentica cada analista ou apenas autoriza uma conexão técnica com a API do Movidesk.
+**Possível reutilização:** avaliar o serviço/projeto OAuth já existente para o Movidesk MCP como componente de autenticação da Íris. Ele pode reduzir trabalho se já oferecer login individual, callback seguro, sessão/token validável pelo backend, identidade estável do usuário e integração compatível com o ChatGPT. Ainda não foi confirmado se o projeto autentica cada analista ou apenas autoriza uma conexão técnica com a API do Movidesk.
 
-**Atualização após análise do projeto OAuth:** o fluxo atual autentica cada pessoa pela conta do ChatGPT e associa o token do conector ao ID e e-mail dessa pessoa. O backend autoriza o conector com `movidesk:read`, mas as consultas ao Movidesk usam `MOVIDESK_TOKEN` compartilhado. Portanto, o projeto já tem uma base útil para identificar individualmente os quatro analistas no conector, embora o Movidesk veja a credencial de serviço, não uma credencial individual. A autorização precisa continuar sendo aplicada no backend da Beta. O código do repositório `gmtth/movidesk-mcp-oauth` foi localizado e inspecionado via GitHub.
+**Atualização após análise do projeto OAuth:** o fluxo atual autentica cada pessoa pela conta do ChatGPT e associa o token do conector ao ID e e-mail dessa pessoa. O backend autoriza o conector com `movidesk:read`, mas as consultas ao Movidesk usam `MOVIDESK_TOKEN` compartilhado. Portanto, o projeto já tem uma base útil para identificar individualmente os quatro analistas no conector, embora o Movidesk veja a credencial de serviço, não uma credencial individual. A autorização precisa continuar sendo aplicada no backend da Íris. O código do repositório `gmtth/movidesk-mcp-oauth` foi localizado e inspecionado via GitHub.
 
 **Decisão de escopos para a base de conhecimento:** manter `movidesk:read` restrito às ferramentas do Movidesk e usar `knowledge:read` para a ferramenta de listagem de fontes do Supabase. O protótipo valida o escopo em cada chamada e exige uma conta ativa; permissões granulares por analista/recurso continuam pendentes. Quando houver gravação, usar um escopo separado `knowledge:write`, concedido apenas a papéis autorizados e acompanhado de validação/aprovação. O nome do escopo representa a capacidade de negócio, não o provedor. A chave secreta do Supabase permanece apenas no backend e não substitui a autorização por analista.
 
@@ -110,16 +110,16 @@ Implementação em 20/10/2026: o cliente MCP pode solicitar `movidesk:read` e/ou
 
 Pontos já identificados no resumo do projeto: a identidade vem dos cabeçalhos de usuário autenticado do ChatGPT; há papéis `master` e `support` e habilitação por e-mail; a permissão é checada nas chamadas. Ainda não foram identificadas permissões granulares por analista, organização/tenant, fluxo de refresh token ou endpoint explícito de revogação. O access token descrito tem validade de 30 dias, enquanto a página de privacidade menciona uma hora; há também um artefato separado em `source-bundle` que anuncia refresh token, cuja participação no fluxo de produção não foi confirmada.
 
-**Direção recomendada para a Beta:** reutilizar o mecanismo de identidade/token do conector se a revisão do código e do ambiente de produção confirmar que os cabeçalhos são confiáveis, o token é validado em todas as rotas e a política de autorização pode ser ampliada sem misturar privilégios. Acrescentar uma matriz de permissões própria por pessoa/papel e por classe de dado/ação, mantendo a credencial compartilhada do Movidesk confinada ao backend. Se a autorização atual estiver acoplada ao acesso ao Movidesk, separar a identidade do usuário da autorização para cada recurso da Beta.
+**Direção recomendada para a Íris:** reutilizar o mecanismo de identidade/token do conector se a revisão do código e do ambiente de produção confirmar que os cabeçalhos são confiáveis, o token é validado em todas as rotas e a política de autorização pode ser ampliada sem misturar privilégios. Acrescentar uma matriz de permissões própria por pessoa/papel e por classe de dado/ação, mantendo a credencial compartilhada do Movidesk confinada ao backend. Se a autorização atual estiver acoplada ao acesso ao Movidesk, separar a identidade do usuário da autorização para cada recurso da Íris.
 
 Antes de usar o fluxo para dados privilegiados, resolver a divergência de expiração documentada, confirmar o comportamento de tokens existentes após desativação de usuário, estabelecer revogação/invalidação e verificar os requisitos de rotação/armazenamento de `MOVIDESK_TOKEN`. O resumo fornecido não substitui inspeção do código e da configuração implantada; registrar a revisão de produção como gate de implementação.
 
 É necessário separar dois papéis que podem estar misturados no projeto atual:
 
 - **OAuth do Movidesk:** concede ao MCP acesso à API/conta do Movidesk, possivelmente com escopos e permissões dessa integração.
-- **Identidade e autorização na Beta:** identifica qual analista está usando a Beta e decide quais dados internos, resumos de diagnóstico e ações aquela pessoa pode acessar.
+- **Identidade e autorização na Íris:** identifica qual analista está usando a Íris e decide quais dados internos, resumos de diagnóstico e ações aquela pessoa pode acessar.
 
-Um token OAuth do Movidesk só pode servir também como identidade da Beta se o backend validar sua origem, audiência e escopos, conseguir associá-lo com segurança a um usuário individual e a integração suportar os requisitos de sessão e autorização. Não presumir que um token de serviço compartilhado identifica quem está conversando. Não reutilizar tokens de acesso do Movidesk como sessão da Beta nem ampliar seus escopos sem necessidade. Se a solução atual não cobrir identidade e autorização por pessoa, reutilizar o que for adequado (por exemplo, infraestrutura OAuth e gestão de callback), adicionando autenticação/controle de acesso da Beta separado.
+Um token OAuth do Movidesk só pode servir também como identidade da Íris se o backend validar sua origem, audiência e escopos, conseguir associá-lo com segurança a um usuário individual e a integração suportar os requisitos de sessão e autorização. Não presumir que um token de serviço compartilhado identifica quem está conversando. Não reutilizar tokens de acesso do Movidesk como sessão da Íris nem ampliar seus escopos sem necessidade. Se a solução atual não cobrir identidade e autorização por pessoa, reutilizar o que for adequado (por exemplo, infraestrutura OAuth e gestão de callback), adicionando autenticação/controle de acesso da Íris separado.
 
 Manter como pendências a definição de papéis granulares para leitura/escrita, a confirmação de que o cliente ChatGPT solicita `knowledge:read`, a configuração das variáveis Supabase no Sites e a revogação/renovação dos tokens. O backend já reconhece `knowledge:read` e valida token, escopo e papel ativo na ferramenta de listagem; a busca de conteúdo e a política granular da base ainda não foram implementadas.
 
@@ -131,7 +131,7 @@ Papéis iniciais a avaliar:
 - **Administrador:** configura integrações, permissões e operação técnica;
 - **Cliente/externo:** recebe apenas conteúdo explicitamente classificado como compartilhável com clientes, sem acesso ao histórico interno ou a registros de outros clientes.
 
-Aplicar menor privilégio e negar acesso por padrão. A autorização deve controlar separadamente: (a) quais documentos/campos podem ser recuperados, (b) quais dados de diagnóstico podem ser exibidos, (c) quais ações de escrita/aprovação são permitidas. Registrar o principal autenticado e a decisão de autorização nos logs de auditoria. Se a plataforma não fornecer identidade confiável ao backend, exigir login próprio/SSO para a Beta antes de liberar conteúdo interno ou privilegiado.
+Aplicar menor privilégio e negar acesso por padrão. A autorização deve controlar separadamente: (a) quais documentos/campos podem ser recuperados, (b) quais dados de diagnóstico podem ser exibidos, (c) quais ações de escrita/aprovação são permitidas. Registrar o principal autenticado e a decisão de autorização nos logs de auditoria. Se a plataforma não fornecer identidade confiável ao backend, exigir login próprio/SSO para a Íris antes de liberar conteúdo interno ou privilegiado.
 
 ### Camadas
 
@@ -140,7 +140,7 @@ Aplicar menor privilégio e negar acesso por padrão. A autorização deve contr
 3. **Armazenamento canônico:** conservar o registro importado em formato estruturado e o texto extraído. A cópia permite auditoria e reprocessamento caso mude o modelo de embeddings ou a estratégia de busca.
 4. **Índices de recuperação:** manter metadados consultáveis, índice lexical para palavras exatas/códigos/mensagens de erro e índice vetorial para similaridade semântica. Aplicar filtros de acesso e metadados antes de compor o contexto.
 5. **Contexto de conhecimento:** armazenar padrões/casos consolidados como objetos versionados, com afirmações separadas (sintoma, causa, solução, condição, confiança) e referências para os registros que as sustentam. Esse contexto é derivado e não substitui os registros originais.
-6. **Consulta da Beta:** interpretar a pergunta, extrair entidades e filtros (por exemplo, produto, módulo e versão), combinar busca lexical e semântica, reranquear os candidatos, retirar duplicatas e entregar ao modelo um conjunto pequeno de evidências com IDs e links.
+6. **Consulta da Íris:** interpretar a pergunta, extrair entidades e filtros (por exemplo, produto, módulo e versão), combinar busca lexical e semântica, reranquear os candidatos, retirar duplicatas e entregar ao modelo um conjunto pequeno de evidências com IDs e links.
 7. **Resposta e feedback:** responder com solução sugerida, compatibilidade, ressalvas e fontes; permitir que analistas indiquem resultado útil/incorreto para melhorar regras de ranking e qualidade do contexto.
 8. **Histórico e avaliação:** gravar conversa, analista autenticado, assunto, evidências recuperadas, lacunas percebidas e resultado informado em armazenamento separado, sujeito à governança acima.
 9. **Autorização e apresentação:** aplicar permissões à recuperação, classificar o público e filtrar/redigir a resposta de acordo com a classificação da informação; apresentar conclusão funcional sem expor raciocínio privado ou implementação interna.
@@ -172,7 +172,7 @@ Não ranquear apenas pela semelhança do texto: um caso semanticamente parecido 
 
 ### Atualização do contexto derivado
 
-Uma nova cópia ou alteração de registro dispara reindexação incremental e marcação dos padrões relacionados para revisão/reconstrução. A Beta pode sugerir agrupamentos e novos conhecimentos, mas cada conclusão deve guardar as evidências, a versão do processo/modelo que a gerou e o estado de revisão. Regras administrativas e procedimentos oficiais só se tornam vigentes por aprovação dos responsáveis; a extração de um padrão do histórico, por si só, não o transforma em política.
+Uma nova cópia ou alteração de registro dispara reindexação incremental e marcação dos padrões relacionados para revisão/reconstrução. A Íris pode sugerir agrupamentos e novos conhecimentos, mas cada conclusão deve guardar as evidências, a versão do processo/modelo que a gerou e o estado de revisão. Regras administrativas e procedimentos oficiais só se tornam vigentes por aprovação dos responsáveis; a extração de um padrão do histórico, por si só, não o transforma em política.
 
 ### Desempenho, qualidade e operação
 
@@ -182,13 +182,13 @@ Monitorar ao menos: atraso de sincronização por fonte, itens com erro de inges
 
 ### Escolha de tecnologia
 
-O OAuth não se conecta diretamente ao banco nem armazena conhecimento: o fluxo é ChatGPT → identidade do usuário autenticado → backend da Beta valida identidade/papel → API de busca da Beta → banco/índice. A credencial de serviço do Movidesk fica no backend de ingestão/sincronização, separada do token de usuário. O backend aplica autorização antes de devolver trechos ao modelo.
+O OAuth não se conecta diretamente ao banco nem armazena conhecimento: o fluxo é ChatGPT → identidade do usuário autenticado → backend da Íris valida identidade/papel → API de busca da Íris → banco/índice. A credencial de serviço do Movidesk fica no backend de ingestão/sincronização, separada do token de usuário. O backend aplica autorização antes de devolver trechos ao modelo.
 
 Evitar escolher produto antes de conhecer volume, infraestrutura e restrições de segurança. Opções avaliadas:
 
 | Opção | Papel adequado | Limites/observações |
 |---|---|---|
-| Obsidian/arquivos Markdown | Edição humana de procedimentos e artigos; pode ser uma interface editorial conveniente se a equipe já usa Obsidian | Não é, por si só, serviço central de autenticação/autorização, indexação semântica ou API multiusuário para a Beta. O backend ainda precisaria ingerir os arquivos, aplicar permissões e construir/atualizar o índice. Evitar tratar uma pasta sincronizada como mecanismo de banco transacional compartilhado. |
+| Obsidian/arquivos Markdown | Edição humana de procedimentos e artigos; pode ser uma interface editorial conveniente se a equipe já usa Obsidian | Não é, por si só, serviço central de autenticação/autorização, indexação semântica ou API multiusuário para a Íris. O backend ainda precisaria ingerir os arquivos, aplicar permissões e construir/atualizar o índice. Evitar tratar uma pasta sincronizada como mecanismo de banco transacional compartilhado. |
 | SQLite + FTS5 | Protótipo ou primeira versão compacta executada em um único serviço/host; guarda metadados e permite busca textual local | FTS5 cobre texto integral, mas busca vetorial exigiria extensão/serviço adicional. WAL permite leitores simultâneos com escritor, mas continua havendo um único escritor por vez e não funciona como solução compartilhada em filesystem de rede. Não colocar o arquivo SQLite num Drive/Dropbox sincronizado para vários serviços abrirem diretamente. |
 | PostgreSQL + busca textual + pgvector | Recomendação inicial para o serviço central compartilhado, se a equipe puder operar/contratar PostgreSQL | Combina registros relacionais, filtros, busca textual e vetores no mesmo serviço; suporta concorrência e controles server-side. Validar extensão vetorial no ambiente gerenciado, desempenho, backup e política de isolamento. Busca aproximada exige calibrar velocidade/recall e filtros. |
 | Mecanismo especializado de busca | Considerar se o piloto revelar volume, ingestão ou requisitos avançados que justifiquem outro serviço | Mais operação e componentes para manter; só adotar mediante ganho medido sobre a combinação mais simples. |
@@ -199,7 +199,7 @@ Evitar escolher produto antes de conhecer volume, infraestrutura e restrições 
 
 Obsidian pode simplificar a **curadoria e escrita manual** do contexto compartilhado: notas Markdown para procedimentos, diagnóstico validado, perguntas frequentes e padrões extraídos de chamados, com links para IDs/URLs de origem. Se o objetivo for apenas começar a escrever conhecimento e testar a organização com os analistas, é possível iniciar com um vault compartilhado e adiar o PostgreSQL.
 
-Isso não elimina a integração para o objetivo completo da Beta. O backend hospedado precisa conseguir ler as notas; depois, deve extrair e indexar seu conteúdo para busca rápida. Obsidian Sync permite vault compartilhado, mas exige assinatura ativa de cada colaborador e todos recebem as mesmas permissões, sem permissões granulares. Se o vault for sincronizado por uma pasta compartilhada/Drive, considerar conflitos e não deixar vários serviços abrirem o mesmo arquivo SQLite/DB sincronizado como se fosse um banco servidor. Obsidian URI abre/busca notas no aplicativo local, mas não substitui uma API remota para o backend da Beta.
+Isso não elimina a integração para o objetivo completo da Íris. O backend hospedado precisa conseguir ler as notas; depois, deve extrair e indexar seu conteúdo para busca rápida. Obsidian Sync permite vault compartilhado, mas exige assinatura ativa de cada colaborador e todos recebem as mesmas permissões, sem permissões granulares. Se o vault for sincronizado por uma pasta compartilhada/Drive, considerar conflitos e não deixar vários serviços abrirem o mesmo arquivo SQLite/DB sincronizado como se fosse um banco servidor. Obsidian URI abre/busca notas no aplicativo local, mas não substitui uma API remota para o backend da Íris.
 
 **Caminho de menor esforço sugerido:** fase 1, vault/Markdown compartilhado para os analistas manterem o conhecimento validado, mais um processo simples no backend que importa as notas e expõe busca; fase 2, conectar a cópia/indexação de tickets do Movidesk; fase 3, quando a busca por sintomas, volume ou histórico de conversas exigir, ligar a mesma ingestão a PostgreSQL/pgvector (por exemplo, Supabase Free para piloto). Assim Obsidian é uma interface de autoria, os registros históricos continuam rastreáveis e a equipe pode adiar decisões de infraestrutura sem pr…2286 tokens truncated…ngir quem pode lê-las, rotacioná-las e nunca registrá-las em logs. A credencial compartilhada do Movidesk fica no worker/backend de ingestão, não no banco nem no cliente.
 6. **Migrações:** versionar migrations no mesmo repositório da aplicação; criar `vector`, tabelas, índices e privilégios por migration. Executar com a identidade de migração em etapa de deploy controlada; não fazer criação de tabelas implicitamente em cada inicialização da aplicação.
@@ -212,7 +212,7 @@ O valor de `DATABASE_URL` usado pela aplicação deve apontar para o endereço d
 
 #### Exceção para MCP hospedado em Sites
 
-O MCP da Beta está hospedado em Sites, cujo código de servidor executa em Cloudflare Workers. Workers desse ambiente fazem conexões externas por HTTP(S) e não oferecem TCP bruto para conectar diretamente ao PostgreSQL; portanto, **não configurar `DATABASE_URL`/connection string PostgreSQL no MCP de Sites**. Usar a Supabase Data API (PostgREST) sobre HTTPS, por exemplo por meio de `@supabase/supabase-js`, ou mover o componente de banco para um serviço backend que aceite conexões PostgreSQL.
+O MCP da Íris está hospedado em Sites, cujo código de servidor executa em Cloudflare Workers. Workers desse ambiente fazem conexões externas por HTTP(S) e não oferecem TCP bruto para conectar diretamente ao PostgreSQL; portanto, **não configurar `DATABASE_URL`/connection string PostgreSQL no MCP de Sites**. Usar a Supabase Data API (PostgREST) sobre HTTPS, por exemplo por meio de `@supabase/supabase-js`, ou mover o componente de banco para um serviço backend que aceite conexões PostgreSQL.
 
 Para a opção HTTP, o Worker precisa da URL do projeto Supabase e de uma chave secreta mantida somente no ambiente server-side do Site. A chave secreta Supabase ignora RLS; por isso, o MCP deve validar o usuário autenticado de Sites e sua permissão por assunto/ação no backend em cada chamada, antes de consultar ou devolver dados. Nunca enviar a chave ao navegador nem incluí-la em prompts, repositório, logs ou ferramentas expostas ao modelo. A identidade dos cabeçalhos `oai-authenticated-user-id` e `oai-authenticated-user-email` fornecidos por Sites deve ser lida e validada no handler MCP; o ID é específico daquele Site.
 
@@ -221,7 +221,7 @@ Como as tabelas estão no schema `beta`, para acessá-las pela Data API será ne
 Fluxo conceitual:
 
 ```text
-Analista → Beta → busca na base compartilhada → resposta com fonte
+Analista → Íris → busca na base compartilhada → resposta com fonte
                          ↑
 Analista → pedido de atualização → validação → gravação na fonte → histórico
 ```
@@ -233,7 +233,7 @@ Movidesk/ClickUp → cópia dos registros finalizados → normalização e index
                                                 ↓
                                   extração de padrões e soluções
                                                 ↓
-                                  contexto consolidado da Beta
+                                  contexto consolidado da Íris
                                                 ↓
                          pergunta nova → busca rápida + evidências
 ```
@@ -241,7 +241,7 @@ Movidesk/ClickUp → cópia dos registros finalizados → normalização e index
 ## Organização inicial sugerida
 
 ```text
-Base da Beta/
+Base da Íris/
 ├── 00_Governança e índice/
 ├── 01_Produtos e serviços/
 ├── 02_Processos e procedimentos/
@@ -260,7 +260,7 @@ Esta é uma proposta inicial, ainda sujeita a ajuste conforme os conteúdos e a 
 
 ## Conteúdo histórico e identificação de problemas similares
 
-Os registros históricos têm valor porque documentam situações reais e soluções aplicadas. Para que a Beta os use com segurança, cada ocorrência deve ser tratada como um registro pesquisável, preservando o vínculo com a fonte original e distinguindo fatos observados de hipóteses.
+Os registros históricos têm valor porque documentam situações reais e soluções aplicadas. Para que a Íris os use com segurança, cada ocorrência deve ser tratada como um registro pesquisável, preservando o vínculo com a fonte original e distinguindo fatos observados de hipóteses.
 
 ### Domínio principal: diagnóstico de problemas de máquinas
 
@@ -268,11 +268,11 @@ O Movidesk deve ser a fonte prioritária para aprender com problemas de máquina
 
 O diagnóstico deve considerar descrições em linguagem natural e sintomas observáveis: por exemplo, máquina que não liga, desliga durante a operação, apresenta leitura inconsistente, perde conexão, opera com lentidão, faz ruído ou exibe um comportamento diferente do esperado. Esses exemplos ilustram classes de sintomas; o vocabulário real deve ser extraído dos chamados da equipe.
 
-Para cada novo caso, a Beta deve identificar o que já se sabe e o que falta: tipo/modelo da máquina, componente ou função afetada, momento em que ocorre, frequência, condições de operação, alterações recentes, mensagens exibidas e tentativas já realizadas. Se faltar dado que muda o diagnóstico, deve fazer perguntas curtas e priorizadas antes de recomendar uma ação. As verificações devem ser apresentadas em ordem prática, distinguindo observação segura, teste simples, solução temporária e intervenção técnica/escalonamento.
+Para cada novo caso, a Íris deve identificar o que já se sabe e o que falta: tipo/modelo da máquina, componente ou função afetada, momento em que ocorre, frequência, condições de operação, alterações recentes, mensagens exibidas e tentativas já realizadas. Se faltar dado que muda o diagnóstico, deve fazer perguntas curtas e priorizadas antes de recomendar uma ação. As verificações devem ser apresentadas em ordem prática, distinguindo observação segura, teste simples, solução temporária e intervenção técnica/escalonamento.
 
 ### Perguntas automáticas de esclarecimento
 
-O diagnóstico deve ser conversacional e iterativo, não uma busca única seguida de um palpite. A Beta deve:
+O diagnóstico deve ser conversacional e iterativo, não uma busca única seguida de um palpite. A Íris deve:
 
 1. analisar a descrição inicial e identificar as lacunas que mais afetam os resultados;
 2. perguntar primeiro apenas o que é necessário para separar hipóteses relevantes, preferindo perguntas específicas e fáceis de responder (incluindo opções quando ajudarem);
@@ -280,9 +280,9 @@ O diagnóstico deve ser conversacional e iterativo, não uma busca única seguid
 4. atualizar os filtros e executar novamente a busca híbrida após cada resposta;
 5. informar quando já há evidência suficiente para sugerir próximos passos e quando ainda é preciso escalar ou coletar mais dados.
 
-Exemplos de dados que podem justificar esclarecimento: tipo/modelo ou identificação da máquina, componente afetado, o que acontece exatamente, em que etapa/condição ocorre, frequência, luzes/mensagens observadas, quando começou e quais testes ou mudanças já foram feitos. A Beta não deve exigir todos esses campos em todo caso: perguntar só pelos dados que provavelmente mudam o diagnóstico.
+Exemplos de dados que podem justificar esclarecimento: tipo/modelo ou identificação da máquina, componente afetado, o que acontece exatamente, em que etapa/condição ocorre, frequência, luzes/mensagens observadas, quando começou e quais testes ou mudanças já foram feitos. A Íris não deve exigir todos esses campos em todo caso: perguntar só pelos dados que provavelmente mudam o diagnóstico.
 
-Na arquitetura, prever suporte explícito a turnos de esclarecimento e guardar as respostas no contexto da sessão de diagnóstico. Deve-se verificar se a interface/plataforma em que a Beta será publicada oferece um componente nativo estruturado para solicitar informações ao usuário. Se oferecer, usá-lo para perguntas com opções/validação; se não, realizar as perguntas e receber respostas na conversa comum. A disponibilidade desse componente depende do ambiente escolhido e ainda precisa ser confirmada; o requisito funcional permanece nos dois casos.
+Na arquitetura, prever suporte explícito a turnos de esclarecimento e guardar as respostas no contexto da sessão de diagnóstico. Deve-se verificar se a interface/plataforma em que a Íris será publicada oferece um componente nativo estruturado para solicitar informações ao usuário. Se oferecer, usá-lo para perguntas com opções/validação; se não, realizar as perguntas e receber respostas na conversa comum. A disponibilidade desse componente depende do ambiente escolhido e ainda precisa ser confirmada; o requisito funcional permanece nos dois casos.
 
 ### Campos candidatos para indexação
 
@@ -301,7 +301,7 @@ O conjunto exato dependerá dos dados disponíveis em cada sistema. Como ponto d
 - tags/tema e relações com outros chamados, cards ou processos;
 - classificação de sensibilidade e campos que devem ser removidos ou mascarados.
 
-Não presumir que um chamado encerrado contém uma solução correta: registrar separadamente status do caso, causa confirmada e solução validada. A Beta deve dizer quando uma ocorrência é apenas parecida, não afirmar que é o mesmo defeito.
+Não presumir que um chamado encerrado contém uma solução correta: registrar separadamente status do caso, causa confirmada e solução validada. A Íris deve dizer quando uma ocorrência é apenas parecida, não afirmar que é o mesmo defeito.
 
 ### Estratégia de diagnóstico e busca a avaliar
 
@@ -314,7 +314,7 @@ Para localizar casos úteis em linguagem natural, avaliar uma busca híbrida e i
 5. recuperação de casos relacionados por relações explícitas (mesma máquina/componente, causa, solução ou card corretivo relacionado);
 6. reordenação dos resultados usando similaridade de sintomas e contexto, qualidade da evidência, solução confirmada, sucesso documentado, atualidade e compatibilidade do equipamento/versão.
 
-A resposta deve apresentar os casos mais relevantes, quais sintomas e condições coincidem, quais diferem, a solução registrada e seu resultado, limitações e links/IDs de origem. A Beta deve separar claramente fatos informados pelo analista, evidências encontradas nos chamados, hipótese diagnóstica e próximo teste recomendado. Se não houver evidência confiável, deve pedir mais detalhes ou recomendar investigação, em vez de inventar uma correção.
+A resposta deve apresentar os casos mais relevantes, quais sintomas e condições coincidem, quais diferem, a solução registrada e seu resultado, limitações e links/IDs de origem. A Íris deve separar claramente fatos informados pelo analista, evidências encontradas nos chamados, hipótese diagnóstica e próximo teste recomendado. Se não houver evidência confiável, deve pedir mais detalhes ou recomendar investigação, em vez de inventar uma correção.
 
 ### Ingestão, sincronização e atualização do índice
 
@@ -322,7 +322,7 @@ Para registros finalizados, a direção escolhida é copiá-los para a base comp
 
 ### Construção e manutenção do contexto
 
-O contexto consolidado não substitui os chamados e cards: é uma camada derivada para tornar o histórico útil e fácil de aplicar. A Beta deve agrupar registros relacionados e extrair conhecimento com suporte rastreável, por exemplo:
+O contexto consolidado não substitui os chamados e cards: é uma camada derivada para tornar o histórico útil e fácil de aplicar. A Íris deve agrupar registros relacionados e extrair conhecimento com suporte rastreável, por exemplo:
 
 - padrão de sintomas e termos usados pelos analistas ou solicitantes;
 - relação entre sintomas, tipo/modelo de máquina, componente e condições em que a falha ocorre;
@@ -332,7 +332,7 @@ O contexto consolidado não substitui os chamados e cards: é uma camada derivad
 - relações entre chamado, card de correção e processo administrativo;
 - alertas de recorrência, regressão, solução temporária ou informação desatualizada.
 
-Cada item de contexto deve incluir referências aos registros de origem, data de geração/revisão e estado de validação. A Beta pode propor novos padrões quando encontrar evidência em casos; mudanças em regras ou procedimentos oficiais devem passar pelo fluxo de aprovação definido pela equipe. Ao corrigir ou atualizar um registro de origem, o contexto derivado relacionado deve ser reavaliado/reindexado.
+Cada item de contexto deve incluir referências aos registros de origem, data de geração/revisão e estado de validação. A Íris pode propor novos padrões quando encontrar evidência em casos; mudanças em regras ou procedimentos oficiais devem passar pelo fluxo de aprovação definido pela equipe. Ao corrigir ou atualizar um registro de origem, o contexto derivado relacionado deve ser reavaliado/reindexado.
 
 ## Princípios de organização e uso
 
@@ -341,7 +341,7 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 - Conteúdo antigo, rascunhos e regras vigentes devem ser distinguíveis.
 - Evitar duplicar regras: manter uma fonte oficial e referenciar essa fonte nos demais materiais.
 - Definir precedência entre fontes para resolver divergências.
-- A Beta deve citar a fonte usada e admitir quando a busca não encontrar evidência suficiente.
+- A Íris deve citar a fonte usada e admitir quando a busca não encontrar evidência suficiente.
 - Alterações devem preservar histórico e autoria.
 - Atualizações de regras oficiais devem ter confirmação ou aprovação definida pela equipe antes de entrarem em vigor.
 
@@ -352,19 +352,19 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 | Usuários | Quatro analistas usarão a base | Definido |
 | Compartilhamento | Todos devem consultar a mesma fonte oficial | Definido |
 | Escala | A base será organizada em documentos por assunto e consultada por busca | Direção acordada; implementação pendente |
-| Respostas | A Beta deve indicar as fontes usadas e sinalizar falta de evidência | Princípio acordado |
-| Atualizações | Os analistas poderão pedir atualizações à Beta | Requisito definido; fluxo de gravação/aprovação pendente |
+| Respostas | A Íris deve indicar as fontes usadas e sinalizar falta de evidência | Princípio acordado |
+| Atualizações | Os analistas poderão pedir atualizações à Íris | Requisito definido; fluxo de gravação/aprovação pendente |
 | Conteúdos | Incluir chamados históricos do Movidesk, cards do ClickUp com erros corrigidos e processos administrativos | Definido como escopo inicial |
-| Casos similares | A Beta deve buscar ocorrências parecidas e sugerir soluções documentadas, citando os registros | Requisito definido; indexação e ranking pendentes |
+| Casos similares | A Íris deve buscar ocorrências parecidas e sugerir soluções documentadas, citando os registros | Requisito definido; indexação e ranking pendentes |
 | Fonte de problemas de máquina | Priorizar os chamados do Movidesk, onde está a maior parte desse histórico; usar ClickUp como complemento | Definido pelo usuário |
 | Diagnóstico | Buscar por sintomas e contexto descritos em linguagem natural, sem exigir código de erro | Requisito definido; avaliação no piloto pendente |
-| Esclarecimento interativo | A Beta deve pedir automaticamente informações faltantes e refinar a busca durante a conversa | Requisito definido; suporte nativo da interface a confirmar |
+| Esclarecimento interativo | A Íris deve pedir automaticamente informações faltantes e refinar a busca durante a conversa | Requisito definido; suporte nativo da interface a confirmar |
 | Histórico das conversas | Guardar separadamente conversas, identidade autenticada do analista, assunto, evidências, lacunas e resultado da assistência | Requisito definido; esquema, retenção e acesso pendentes |
-| Comunicação da Beta | Analisar com rigor de analista sênior e responder como analista funcional, em linguagem natural, profissional e orientada à solução | Diretriz definida |
+| Comunicação da Íris | Analisar com rigor de analista sênior e responder como analista funcional, em linguagem natural, profissional e orientada à solução | Diretriz definida |
 | Proteção de informação | Respeitar classificação e autorização do interlocutor; não expor raciocínio privado, ferramentas ou detalhes internos/privilegiados sem autorização | Requisito definido; matriz de acesso e classificação pendentes |
 | Diagnóstico privilegiado | Disponibilizar a analistas autorizados resumo diagnóstico auditável, não cadeia de pensamento privada | Diretriz definida; perfis e campos autorizados pendentes |
 | Cópia histórica | Chamados e cards finalizados serão copiados para a base compartilhada e indexados para consulta veloz | Direção escolhida; sincronização pendente |
-| Contexto derivado | A Beta deverá consolidar padrões, causas e soluções a partir dos registros, sempre com referências rastreáveis | Requisito definido; validação e ciclo de atualização pendentes |
+| Contexto derivado | A Íris deverá consolidar padrões, causas e soluções a partir dos registros, sempre com referências rastreáveis | Requisito definido; validação e ciclo de atualização pendentes |
 | Consulta | Seguir arquitetura RAG com cópia canônica e recuperação híbrida lexical + semântica, com fontes citáveis | Direção recomendada; tecnologia e piloto pendentes |
 | Provedor do banco | Usar Supabase para hospedar PostgreSQL e habilitar pgvector | Escolhido; iniciar no Free para piloto e reavaliar limites antes de produção |
 
@@ -374,21 +374,21 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 |---|---|---|
 | Repositório | Onde a equipe já mantém documentos e contas corporativas? | Google Drive, SharePoint ou outra plataforma. A escolha deve considerar permissões individuais e integração disponível. |
 | Sincronização das fontes | Como e com que frequência copiar atualizações do Movidesk e ClickUp? | Exportação ou APIs/conectores em rotina agendada ou incremental; consulta direta aos MCPs fica para conferência e sincronização, não para cada pergunta. Preservar links e IDs de origem. |
-| Índice | Onde ficará o índice pesquisável e qual tecnologia usar? | Definir após verificar volume, formatos, campos, APIs, permissões e ambiente de execução da Beta; indexar as cópias para busca textual e semântica. |
+| Índice | Onde ficará o índice pesquisável e qual tecnologia usar? | Definir após verificar volume, formatos, campos, APIs, permissões e ambiente de execução da Íris; indexar as cópias para busca textual e semântica. |
 | Esquema PostgreSQL | Quais tabelas e campos entrarão no primeiro schema? | Proposta documentada: usuários/papéis, fontes/registros, fragmentos, embeddings, conhecimento/evidências, conversas/turnos, eventos de recuperação, jobs e auditoria; fechar após mapear payloads e classificação dos dados. |
 | Infraestrutura | Em qual ambiente o pipeline e o serviço de busca rodarão? | Verificar ambiente já disponível, autenticação, rede, backup, observabilidade e disponibilidade. |
 | Hospedagem PostgreSQL | Qual plano/região/configuração do projeto Supabase será usado? | Provedor escolhido; iniciar no Free para piloto e confirmar suporte/limites atuais, região, pooler, backups e política de pausa. |
 | Runtime e conexão | Como o MCP Sites acessará Supabase? | Sites/Cloudflare Workers não usa conexão TCP PostgreSQL direta; adotar Data API/RPC por HTTPS com segredo server-only e autorização no Worker, ou hospedar serviço intermediário com conexão PostgreSQL. |
-| Interface de perguntas | A interface da Beta terá componente estruturado para coletar esclarecimentos? | Verificar capacidades da plataforma; manter o mesmo fluxo via conversa comum como fallback. |
+| Interface de perguntas | A interface da Íris terá componente estruturado para coletar esclarecimentos? | Verificar capacidades da plataforma; manter o mesmo fluxo via conversa comum como fallback. |
 | Metas de operação | Quais limites de latência e atraso de sincronização são aceitáveis? | Medir no piloto; hipótese inicial registrada na proposta técnica, ainda não aprovada como SLA. |
 | Contexto consolidado | Qual formato guardará padrões e soluções extraídos dos chamados/cards? | Definir entidades e relações; manter evidências, estado de validação, versão e vínculo com registros de origem. |
 | Modelo de similaridade | Como medir que dois problemas são semelhantes e ranquear soluções? | Combinar filtros estruturados, texto e semântica; validar com exemplos históricos e revisão dos analistas. |
 | Qualidade histórica | Como distinguir solução confirmada de hipótese ou encerramento sem resolução? | Definir campos/estados de validação e critérios para recomendar uma solução. |
-| Permissões | A Beta poderá apenas consultar ou também gravar? | Leitura para todos; escrita direta ou fluxo com confirmação/aprovação. |
-| Perfis de público | Quais perfis poderão conversar com a Beta e quais dados cada perfil pode consultar/receber? | Definir perfis internos e externos, autenticação, classificação por fonte/campo e regras de divulgação para clientes. |
+| Permissões | A Íris poderá apenas consultar ou também gravar? | Leitura para todos; escrita direta ou fluxo com confirmação/aprovação. |
+| Perfis de público | Quais perfis poderão conversar com a Íris e quais dados cada perfil pode consultar/receber? | Definir perfis internos e externos, autenticação, classificação por fonte/campo e regras de divulgação para clientes. |
 | Identidade/autenticação | Como o backend validará individualmente a conta e o papel de cada analista? | Preferir OAuth/SSO corporativo com mapeamento de grupos; verificar o que a plataforma entrega de forma confiável. Se identidade não chegar ao backend, exigir autenticação própria antes de liberar dados internos. |
-| Reutilização do OAuth Movidesk | O projeto OAuth existente pode autenticar também cada usuário da Beta? | Código atualizado: identidade individual mantida; `movidesk:read` permanece para Movidesk e `knowledge:read` protege a listagem inicial de fontes. Busca de conteúdo, permissões granulares e `knowledge:write` permanecem futuras. OAuth de usuário e chave de serviço Supabase têm funções distintas. |
-| Política de autorização da Beta | Como mapear usuários autenticados aos dados e ações da Beta? | O fluxo atual já associa token do conector ao ID/e-mail ChatGPT, segundo análise fornecida; criar permissões granulares por papel/usuário e recurso. A identidade individual no Movidesk não existe no desenho atual por causa da credencial upstream compartilhada. |
+| Reutilização do OAuth Movidesk | O projeto OAuth existente pode autenticar também cada usuário da Íris? | Código atualizado: identidade individual mantida; `movidesk:read` permanece para Movidesk e `knowledge:read` protege a listagem inicial de fontes. Busca de conteúdo, permissões granulares e `knowledge:write` permanecem futuras. OAuth de usuário e chave de serviço Supabase têm funções distintas. |
+| Política de autorização da Íris | Como mapear usuários autenticados aos dados e ações da Íris? | O fluxo atual já associa token do conector ao ID/e-mail ChatGPT, segundo análise fornecida; criar permissões granulares por papel/usuário e recurso. A identidade individual no Movidesk não existe no desenho atual por causa da credencial upstream compartilhada. |
 | Ciclo de vida do token | Qual validade, expiração, renovação e revogação serão suportadas? | Resolver divergência entre 30 dias no endpoint e uma hora na página de privacidade; confirmar artefato `source-bundle`, revogação imediata e tokens já emitidos após desativação. |
 | Resumo de diagnóstico | Quais evidências e detalhes funcionais podem ser exibidos a cada papel? | Definir campos por papel; não liberar cadeia de pensamento, prompts ou segredos técnicos. |
 | Classificação | Quem classifica e revisa documentos como compartilháveis, internos, restritos ou confidenciais? | Definir responsável, metadados obrigatórios, exceções e revisão periódica. |
@@ -414,7 +414,7 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 8. Mapear os payloads reais de Movidesk/ClickUp e fechar o schema PostgreSQL inicial, incluindo campos de máquina e classificação.
 9. Selecionar provedor/região/plano PostgreSQL que suporte pgvector e conexão segura a partir do host do OAuth.
 10. Definir papéis de banco, pool de conexões, migrations, armazenamento de segredos, backup/restauração e monitoramento.
-11. Definir como a Beta extrairá, armazenará, revisará e atualizará o contexto consolidado com evidências dos chamados e cards.
+11. Definir como a Íris extrairá, armazenará, revisará e atualizará o contexto consolidado com evidências dos chamados e cards.
 12. Definir esquema, autenticação, controles de acesso, retenção e política de privacidade para o histórico separado das conversas.
 13. Definir perfis de público, classificação de fontes/campos e regras de recuperação e redação segura, incluindo respostas para clientes.
 14. Implementar e validar identidade individual, autorização no backend e conteúdo do resumo diagnóstico por papel.
@@ -429,11 +429,11 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 | 17/10/2026 | Definida a direção de manter cópias indexadas de chamados/cards finalizados para consulta rápida e criar uma camada de contexto consolidado derivada, rastreável aos registros originais | Reduzir latência de consulta e transformar histórico em conhecimento reutilizável | A definir |
 | 17/10/2026 | Registrada proposta técnica RAG com ingestão assíncrona, cópia canônica, busca híbrida, reranqueamento, contexto derivado rastreável e métricas de qualidade/desempenho | Tornar a consulta rápida, verificável e atualizável sem enviar toda a base ao modelo | A definir |
 | 17/10/2026 | Explicitado que o diagnóstico de máquinas deve partir de sintomas e contexto em linguagem natural; Movidesk é a fonte histórica prioritária e ClickUp é complementar | Refletir onde está o conhecimento histórico relevante e como os analistas descrevem os problemas | A definir |
-| 17/10/2026 | Incluído diagnóstico interativo: a Beta deve pedir esclarecimentos automaticamente quando informações ausentes puderem mudar a análise, usando interface nativa se disponível ou conversa comum | Melhorar a precisão do diagnóstico antes de recomendar soluções | A definir |
-| 17/10/2026 | Incluída camada separada para histórico e avaliação das conversas, associada ao analista autenticado, assunto, evidências consultadas, lacunas e resultado informado | Dar continuidade aos casos e medir o que a Beta resolve ou ainda não sabe | A definir |
+| 17/10/2026 | Incluído diagnóstico interativo: a Íris deve pedir esclarecimentos automaticamente quando informações ausentes puderem mudar a análise, usando interface nativa se disponível ou conversa comum | Melhorar a precisão do diagnóstico antes de recomendar soluções | A definir |
+| 17/10/2026 | Incluída camada separada para histórico e avaliação das conversas, associada ao analista autenticado, assunto, evidências consultadas, lacunas e resultado informado | Dar continuidade aos casos e medir o que a Íris resolve ou ainda não sabe | A definir |
 | 17/10/2026 | Definida diretriz de análise rigorosa com comunicação funcional e profissional, sem expor raciocínio privado, ferramentas ou informação interna não autorizada | Manter qualidade profissional e proteger informações privilegiadas de clientes e da organização | A definir |
 | 17/10/2026 | Esclarecido que privilégio de diagnóstico deve dar acesso a resumo auditável e autorizado, não à cadeia de pensamento; identidade do ChatGPT só pode ser usada após confirmar como chega autenticada ao backend | Permitir diagnóstico aprofundado com controle de acesso verificável | A definir |
-| 17/10/2026 | Registrada análise fornecida do OAuth existente: login individual por ChatGPT e token do conector associado ao usuário; Movidesk é consultado com credencial de serviço compartilhada; reutilização é viável como base de identidade, sujeita à validação de produção e à criação de autorização granular na Beta | Reaproveitar autenticação existente sem confundir identidade do analista com a credencial upstream do Movidesk | A definir |
+| 17/10/2026 | Registrada análise fornecida do OAuth existente: login individual por ChatGPT e token do conector associado ao usuário; Movidesk é consultado com credencial de serviço compartilhada; reutilização é viável como base de identidade, sujeita à validação de produção e à criação de autorização granular na Íris | Reaproveitar autenticação existente sem confundir identidade do analista com a credencial upstream do Movidesk | A definir |
 | 19/10/2026 | Escolhido Supabase como hospedagem de PostgreSQL/pgvector, começando pelo plano Free para o piloto | Simplificar a implantação inicial e validar a solução sem custo de infraestrutura | A definir |
 | 19/10/2026 | Confirmado que o MCP está hospedado em Sites; para esse runtime, substituir conexão PostgreSQL direta por acesso HTTP à Supabase Data API/RPC, com segredo server-side e autorização do usuário no Worker | Compatibilizar a arquitetura com Cloudflare Workers e evitar conexão TCP não suportada | A definir |
 | 19/10/2026 | Definida separação de escopos: `movidesk:read` para Movidesk, `knowledge:read` para consultar a base e, futuramente, `knowledge:write` para gravar conhecimento | Aplicar privilégio mínimo por capacidade sem confundir autorização do analista com a chave de serviço Supabase | A definir |

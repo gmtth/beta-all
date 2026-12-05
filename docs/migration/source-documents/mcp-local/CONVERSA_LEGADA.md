@@ -113,7 +113,7 @@ Registro cronológico reconstruído a partir dos prompts e avaliações fornecid
 95. **Verificação de pendências de commit:** foi perguntado se ainda havia algo a commitar; o estado do Git passou a ser parte obrigatória da entrega.
 96. **Limpeza dos arquivos do GitHub:** foi levantada a necessidade de retirar sujeira e artefatos gerados; o dossiê registra preservar mudanças do usuário e não limpar destrutivamente.
 97. **PR, merge, commit na main e Sites:** foi solicitado concluir o fluxo completo de limpeza/publicação.
-98. **Nova beta:** foi perguntado se era possível iniciar a próxima fase beta.
+98. **Nova Íris:** foi perguntado se era possível iniciar a próxima fase de testes.
 99. **Estratégia da fase:** foi solicitado explicar como a fase seria atacada, incluindo divisão de trabalho e critérios.
 100. **Execução do fluxo:** foi autorizado iniciar o fluxo de implementação, testes, PR e publicação.
 101. **Primeiro teste de `find_similar_tickets`:** foi reportado HTTP 414 no modo `ticket_id`; o diagnóstico apontou query string longa e necessidade de referência textual interna.

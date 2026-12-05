@@ -2,7 +2,7 @@
 name: iris-mod-sites
 description: Criar ou ajustar um clone web autônomo, visual e funcional do sistema CENCIHUB a partir do DOSSIE_CONTEXTO_MODELAGEM.md, regras de negócio confirmadas, HTML/CSS fornecidos e, opcionalmente, arquivos HAR. Usar quando o usuário pedir @iris-mod-sites, um site-clone do CENCIHUB, a materialização navegável de uma modelagem/regra em telas, ou a atualização desse clone após mudança de regra ou referência visual. Não integrar com backend, API, banco, autenticação ou ambiente real do CENCIHUB.
 metadata:
-  version: "7"
+  version: "8"
 ---
 
 # iris-mod-sites
@@ -39,7 +39,7 @@ Aplicar esta ordem quando houver conflito entre fontes:
 5. HAR, somente como evidência auxiliar;
 6. dados fictícios usados para demonstração.
 
-Manter, no projeto do clone, um arquivo próprio chamado `BETA_SITES_CONTEXTO.md`. Esse arquivo é memória de implementação e deve ser lido antes de alterar o clone e atualizado após cada mudança material. Registrar nele, de forma curta e rastreável:
+Manter, no projeto do clone, um arquivo próprio chamado `IRIS_SITES_CONTEXTO.md`. Esse arquivo é memória de implementação e deve ser lido antes de alterar o clone e atualizado após cada mudança material. Registrar nele, de forma curta e rastreável:
 
 - telas, rotas e componentes já implementados;
 - comportamentos preservados e regressões evitadas;
@@ -138,7 +138,7 @@ Quando uma lacuna identificada puder alterar a implementação solicitada, pedir
 - Preservar a stack e os arquivos fornecidos quando houver uma base existente.
 - Quando não houver base técnica, escolher a solução local mais simples que permita executar o clone no ambiente disponível, sem criar dependências externas desnecessárias.
 - Não adicionar telas, ações ou recursos “úteis” que não tenham fonte.
-- Para uma nova tela ou fluxo solicitado, estender a aplicação existente mesmo que a tela ainda não esteja descrita no `BETA_SITES_CONTEXTO.md`; usar o contexto para preservar o que já funciona, não para impedir evolução.
+- Para uma nova tela ou fluxo solicitado, estender a aplicação existente mesmo que a tela ainda não esteja descrita no `IRIS_SITES_CONTEXTO.md`; usar o contexto para preservar o que já funciona, não para impedir evolução.
 - Não apagar ou substituir uma tela existente somente porque ela não participa da nova solicitação.
 
 ### 7. Validar antes de concluir
@@ -161,7 +161,7 @@ Validar, no mínimo:
 - console sem erros relevantes;
 - ausência de chamadas externas, integração real ou segredos;
 - rastreabilidade mínima `fonte → tela/ação → regra → resultado esperado → evidência`;
-- atualização do `BETA_SITES_CONTEXTO.md` com o que foi implementado, preservado e ainda pendente.
+- atualização do `IRIS_SITES_CONTEXTO.md` com o que foi implementado, preservado e ainda pendente.
 
 Não declarar o clone “exatamente igual” quando existirem partes sem evidência visual ou funcional suficiente. Informar somente as lacunas que realmente afetarem a validação.
 

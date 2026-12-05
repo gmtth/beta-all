@@ -4,7 +4,7 @@
 
 ## Fonte única
 
-O repositório privado [`gmtth/beta-all`](https://github.com/gmtth/beta-all) é a fonte do marketplace e do plugin Íris. O catálogo em [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) publica o pacote local `plugins/iris/`, que inclui as skills e a configuração MCP. Alterações devem ser feitas no monorepo e sincronizadas pelo marketplace; não manter cópias independentes do plugin para cada analista.
+O repositório privado [`gmtth/beta-all`](https://github.com/gmtth/beta-all) é a fonte do marketplace e do plugin Íris. O catálogo em [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) publica o plugin localizado em `plugins/iris/`, que inclui as skills e a configuração MCP. Alterações devem ser feitas no monorepo e sincronizadas pelo marketplace; não manter cópias independentes do plugin para cada analista.
 
 ## Importação inicial pelo administrador
 

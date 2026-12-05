@@ -38,3 +38,19 @@
 - Nenhum dado, permissão, conector, endpoint, segredo ou ambiente foi alterado nesta preparação.
 
 **Conclusão da Fase 11:** preparação local parcial. Não há base para declarar gates completos, criar release, sincronizar o marketplace ou distribuir o pacote. Para fechar a fase faltam, no mínimo, validação YAML/pacote por ferramenta suportada e homologação de instalação/atualização, invocação, apresentação, OAuth e rollback no cliente suportado. A autorização de release continua separada.
+
+## Retomada local da Fase 11 — 2026-12-05
+
+O escopo foi ampliado para incluir a migração técnica completa da identidade, incluindo schema e dados Supabase. Esta rodada atualiza somente evidências locais; não altera status remoto.
+
+| Verificação | Resultado em 2026-12-05 |
+|---|---|
+| Suíte Python do plugin (`python -m unittest discover -s tests`, em `plugins/iris/`) | **37/37 passaram.** Inclui inventário, IDs, ícones, compatibilidade e critérios da Fase 11–12. |
+| Validadores do plugin | Skills: 21/21 e 21 links canônicos; roteamento: 26 casos, 20 skills e duas transições; catálogo de identidade válido, mas `10/10` casos comportamentais seguem `not_run` e gate `not_assessed`. |
+| Diff | `git diff --check` e `git diff --cached --check` passaram; avisos de conversão LF/CRLF permanecem informativos. |
+| ZIP web | `iris-web.zip`, versão `1.0.43`, 194 arquivos versionados, manifesto `iris`/`Íris`, sem `.mcp.json`, `mcpServers` ou caches Python; integridade e comparação byte a byte com a fonte passaram, exceto transformações autorizadas no manifesto. SHA-256: `c2bc045e26d823d6ef2822613bddfded2678b2774cc161089de8fd312de92b10`. Foi reconstruído da worktree ainda não commitada. |
+| Testes MCP e build | `tests/rendered-html.test.mjs` não iniciou por falta de `js-yaml`; `npm run build` não iniciou porque `vinext` não está instalado; `tsx` também não está disponível para a suíte TypeScript. |
+| YAML oficial do plugin | `not_run`: PyYAML/validador oficial ausente. |
+| Ensaio Supabase | `not_run`: Docker e Supabase CLI ausentes; nenhum banco local/remoto foi consultado, nenhuma migration de renomeação foi criada ou aplicada. |
+
+**Veredito permanece `partial` e não elegível para Produção.** O Lote técnico 4 ainda precisa de um ensaio isolado de migração/rollback antes de definir o caminho de dados. Permanecem sem homologação instalação/atualização, renderização e invocação no cliente, OAuth/reconexão, execução dos dez casos humanos e compatibilidade da ferramenta MCP renomeada. A migration remota, merge, sync de marketplace e publicação no Sites não foram executados. Nenhuma dependência foi instalada.

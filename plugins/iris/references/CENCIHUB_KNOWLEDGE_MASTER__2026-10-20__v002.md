@@ -5,7 +5,7 @@ knowledge_id: CENCIHUB_KNOWLEDGE_MASTER
 version: v002
 snapshot_created_at: 2026-10-20
 snapshot_type: immutable
-scope: "Todo o conhecimento interno disponível à Beta ANL no momento da criação deste snapshot."
+scope: "Todo o conhecimento interno disponível à Íris ANL no momento da criação deste snapshot."
 freshness_model: source_level
 ```
 
@@ -18,7 +18,7 @@ A data do snapshot indica **quando esta compilação foi criada**, não quando c
 
 ## Como avaliar atualização/desatualização
 
-A Beta ANL deve avaliar a atualidade em dois níveis:
+A Íris ANL deve avaliar a atualidade em dois níveis:
 
 1. **Snapshot** — entre múltiplos `CENCIHUB_KNOWLEDGE_MASTER`, o snapshot mais recente representa o conjunto de conhecimento mais novo disponível.
 2. **Fonte interna** — dentro do snapshot, cada fonte mantém sua própria `source_date`. A atualidade de uma afirmação deve ser julgada pela data da fonte que sustenta aquela afirmação, e não apenas pela data deste Master.

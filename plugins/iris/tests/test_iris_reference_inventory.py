@@ -1,4 +1,4 @@
-"""Structural checks for the versioned Beta-to-Íris reference inventory."""
+"""Structural checks for the versioned Íris identity reference inventory."""
 
 from pathlib import Path
 import json
@@ -6,7 +6,7 @@ import re
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-INVENTORY = REPO_ROOT / "docs" / "plans" / "iris-beta-reference-inventory-v1.md"
+INVENTORY = REPO_ROOT / "docs" / "plans" / "iris-identity-reference-inventory-v1.md"
 
 
 class IrisReferenceInventoryTests(unittest.TestCase):
@@ -37,9 +37,11 @@ class IrisReferenceInventoryTests(unittest.TestCase):
             self.assertTrue(path.exists(), f"missing inventory evidence link: {link}")
 
     def test_inventory_does_not_claim_external_or_runtime_validation(self):
-        self.assertIn("auditoria estática local", self.text)
+        self.assertIn("inventário-base de 2026-12-02 reconciliado", self.text)
+        self.assertIn("O inventário é local", self.text)
         self.assertIn("não consultou workspace, cliente, OAuth remoto, ClickUp, Supabase remoto ou Produção", self.text)
-        self.assertIn("Nenhum identificador técnico, endpoint, scope, tool, schema, enum, flag, dado ou conexão foi alterado", self.text)
+        self.assertIn("Não representa sincronização/publicação, estado do cliente nem migração Supabase remota", self.text)
+        self.assertIn("MCP ainda depende das suítes que não puderam rodar neste ambiente", self.text)
 
     def test_user_facing_copy_uses_iris_and_technical_ids_remain_stable(self):
         public_paths = [
@@ -69,9 +71,10 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("iris", manifest["keywords"])
         self.assertNotIn("beta", manifest["keywords"])
         self.assertEqual(len(manifest["keywords"]), len(set(manifest["keywords"])))
-        self.assertIn("beta_record_feedback", (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
+        self.assertIn('"iris_record_feedback"', (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
+        self.assertNotIn('"beta_record_feedback"', (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
         self.assertIn("https://beta-mcp.thngrns.chatgpt.site/mcp/", (REPO_ROOT / "plugins/iris/.mcp.json").read_text(encoding="utf-8"))
-        self.assertIn("Consultando a base de conhecimento (schema beta)", (REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx").read_text(encoding="utf-8"))
+        self.assertIn("Consultando a base de conhecimento da Íris", (REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx").read_text(encoding="utf-8"))
         self.assertIn('"Accept-Profile": "beta"', (REPO_ROOT / "mcp/movidesk/app/integration-status.ts").read_text(encoding="utf-8"))
 
     def test_package_and_active_skill_ids_use_iris(self):
@@ -98,6 +101,8 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertEqual(len(skill_directories), 21)
         self.assertEqual(skill_directories, ["iris"] + sorted(name for name in skill_directories if name.startswith(("iris-anl-", "iris-mod-"))))
         for skill_id in skill_directories:
+            self.assertTrue((REPO_ROOT / "plugins/iris/skills" / skill_id / "SKILL.md").is_file(), skill_id)
+
             with self.subTest(skill_id=skill_id):
                 skill_text = (REPO_ROOT / "plugins/iris/skills" / skill_id / "SKILL.md").read_text(encoding="utf-8")
                 self.assertRegex(skill_text, rf"(?m)^name: {re.escape(skill_id)}$")
@@ -116,6 +121,11 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertNotIn("Inclua `Beta` quando a orquestradora", protocol)
         self.assertIn("Não inclua logotipo/nome “Íris”", protocol)
         self.assertNotIn("Não inclua logotipo/nome “Beta”", protocol)
+
+    def test_mcp_v2_spike_uses_iris_server_identity(self):
+        spike = (REPO_ROOT / "mcp/movidesk/spikes/mcp-v2/handler.mjs").read_text(encoding="utf-8")
+        self.assertIn('name: "iris-mcp-v2-spike"', spike)
+        self.assertNotIn('name: "beta-mcp-v2-spike"', spike)
 
     def test_plugin_and_mcp_use_wireframe_while_skills_use_their_own_icon(self):
         manifest = json.loads((REPO_ROOT / "plugins/iris/.codex-plugin/plugin.json").read_text(encoding="utf-8"))
@@ -143,6 +153,11 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertEqual(mcp_png.read_bytes(), wireframe.read_bytes())
         small_wireframe = REPO_ROOT / "plugins/iris/assets/iris-brand/iris-wireframe-small.png"
         self.assertNotEqual(wireframe.read_bytes(), small_wireframe.read_bytes())
+
+    def test_sites_skill_uses_iris_context_filename(self):
+        skill = (REPO_ROOT / "plugins/iris/skills/iris-mod-sites/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("IRIS_SITES_CONTEXTO.md", skill)
+        self.assertNotIn("BETA_SITES_CONTEXTO.md", skill)
 
 
 if __name__ == "__main__":

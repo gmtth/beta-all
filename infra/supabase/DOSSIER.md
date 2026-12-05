@@ -1,6 +1,6 @@
 # Dossier do Supabase da Íris
 
-Atualizado em 2026-12-05. A última evidência remota descrita abaixo é de 2026-11-18. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` permanece inalterado até a migração própria. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
+Atualizado em 2026-12-05. A última evidência remota descrita abaixo é de 2026-11-18. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
 
@@ -56,7 +56,6 @@ Não foram incluídos tokens ou chaves. Uma chave Supabase secreta foi colada an
 
 | Prioridade | Item | Estado / condição para conclusão |
 |---|---|---|
-| Alta | Migrar o schema técnico de `beta` para `iris` | Plano aprovado; Fase 0 levantou referências locais. Em 2026-12-05, verificou-se que Docker e Supabase CLI não estão disponíveis; nenhuma migration foi preparada ou aplicada e o Supabase remoto não foi consultado. Fazer baseline de tabelas, RPCs, policies, grants, jobs e dados; testar migration forward/rollback em ambiente isolado antes de qualquer execução remota. Ver [`docs/plans/iris-technical-identity-migration-v1.md`](../../docs/plans/iris-technical-identity-migration-v1.md). |
 | Alta | Confirmar adjudicação qualitativa e avaliar respostas/abstenção; depois comparar uma candidata híbrida com a baseline lexical. | Duas rodadas lexicais permanecem separadas: a de 2026-10-22 e a repetição de 2026-10-24 em [`evaluations/knowledge-search-live-2026-10-24.md`](./evaluations/knowledge-search-live-2026-10-24.md). A revisão de 24/10 ampliou os alvos diretos nas perguntas #1, #2 e #10 e criou rubrica de evidência, separação do caso atual, esclarecimento, calibração e confidencialidade. Exemplos compartilhados pelo usuário apontam questões de certeza numérica e exposição de nomes internos; falta revalidar as mudanças de plugin/skills, obter revisão de analistas para rótulos parciais e avaliar respostas/abstenções sob protocolo controlado. Não há busca híbrida implementada para comparação. |
 | Alta | Definir provedor/modelo de embeddings e projetar a busca semântica/híbrida. | Decisão de provedor impacta dados operacionais enviados, segredo server-side, custo, dimensões, latência e reindexação; implementar somente depois de decisão documentada e revisão de classificação. |
 | Média | Definir sincronização em lote para ClickUp e documentos administrativos. | Especificar atualização incremental, idempotência, remoções, retries, quarentena e auditoria antes de importar em massa. |

@@ -276,7 +276,6 @@ presentation:
     decorative_colors_or_gradients: false
     oversized_titles: false
     external_summary_heading: false
-    external_beta_heading: false
     decorative_logo: false
     next_step_card: false
     embed_in_copyable_deliverables: false

@@ -41,7 +41,7 @@
 
 ## Retomada local da Fase 11 — 2026-12-05
 
-O escopo foi ampliado para incluir a migração técnica completa da identidade, incluindo schema e dados Supabase. Esta rodada atualiza somente evidências locais; não altera status remoto.
+O escopo inicialmente previa migração do schema e dos dados Supabase. Em 2026-12-05, o usuário esclareceu que esses identificadores devem permanecer `beta`; esta rodada atualiza o plano para preservar esse contrato. A leitura do catálogo remoto foi somente leitura e não alterou estado.
 
 | Verificação | Resultado em 2026-12-05 |
 |---|---|
@@ -51,9 +51,9 @@ O escopo foi ampliado para incluir a migração técnica completa da identidade,
 | ZIP web | `iris-web.zip`, versão `1.0.43`, 194 arquivos versionados, manifesto `iris`/`Íris`, sem `.mcp.json`, `mcpServers` ou caches Python; integridade e comparação byte a byte com a fonte passaram, exceto transformações autorizadas no manifesto. SHA-256: `c2bc045e26d823d6ef2822613bddfded2678b2774cc161089de8fd312de92b10`. A fonte da pasta foi commitada em `b773d7446819fa9bf3259a2697fdb909374562a5`; commit local não significa push, instalação ou publicação. |
 | Testes MCP e build | `tests/rendered-html.test.mjs` não iniciou por falta de `js-yaml`; `npm run build` não iniciou porque `vinext` não está instalado; `tsx` também não está disponível para a suíte TypeScript. |
 | YAML oficial do plugin | `not_run`: PyYAML/validador oficial ausente. |
-| Ensaio Supabase | `not_run`: Docker e Supabase CLI ausentes; nenhum banco local/remoto foi consultado, nenhuma migration de renomeação foi criada ou aplicada. |
+| Preflight Supabase | Consulta somente de leitura no projeto `ywqoanfqcbcdecmkguze`: schema `beta`, 17 tabelas com RLS, 20 funções `SECURITY DEFINER`, `pg_cron` e histórico de migrations presentes; painel indicou “No backups”. Nenhuma migration/DDL foi executada. |
 
-**Veredito permanece `partial` e não elegível para Produção.** O Lote técnico 4 ainda precisa de um ensaio isolado de migração/rollback antes de definir o caminho de dados. Permanecem sem homologação instalação/atualização, renderização e invocação no cliente, OAuth/reconexão, execução dos dez casos humanos e compatibilidade da ferramenta MCP renomeada. A migration remota, merge, sync de marketplace e publicação no Sites não foram executados. Nenhuma dependência foi instalada.
+**Veredito permanece `partial` e não elegível para Produção.** O Lote técnico 4 agora preserva o schema Supabase `beta`; nenhuma mudança de schema está planejada. Permanecem sem homologação instalação/atualização, renderização e invocação no cliente, OAuth/reconexão, execução dos dez casos humanos e compatibilidade da ferramenta MCP renomeada. Merge, sync de marketplace e publicação no Sites não foram executados. Nenhuma dependência foi instalada.
 
 ## Atualização da entrega para revisão — 2026-12-05
 
@@ -61,6 +61,8 @@ O escopo foi ampliado para incluir a migração técnica completa da identidade,
 - PR #89 está aberta em rascunho contra `main`, com título “Consolidar identidade técnica e rótulos da Íris”. O head coincide com o push; GitHub reportou `mergeStateStatus: CLEAN` e nenhum check de CI listado.
 - A PR descreve os gates Supabase, MCP/YAML e cliente ainda pendentes. Rascunho e `CLEAN` não significam aprovação, mergeabilidade comprovada sob todos os requisitos, nem elegibilidade para Produção.
 - Revisão independente somente leitura da PR no head `1aae796559815651bab0040397bb6e3bd5aef570`: nenhum defeito pontual encontrado nos trechos MCP/feedback examinados; recomendação de manter em rascunho. A revisão confirmou que `iris_record_feedback` não oferece alias antigo. Clientes que ainda chamam `beta_record_feedback` precisam ser atualizados de forma coordenada e homologados antes da troca do servidor.
-- A interface converte `feedback_event_profanity.target = 'beta'` para “Íris”, mas o enum e os dados ainda permanecem com `beta`; a migração correspondente faz parte do Lote 4 e não foi implementada. A interface não comprova a migração do schema nem dos registros.
+
+**Atualização local posterior (2026-12-05):** a ferramenta passou a usar o identificador neutro `record_feedback`, sem aliases. A linha acima registra o contrato revisado naquele head; a troca atual ainda requer validação MCP e no cliente antes de distribuição.
+- A interface converte `feedback_event_profanity.target = 'beta'` para “Íris”; enum e dados `beta` permanecem inalterados conforme a decisão do usuário. A tradução é somente de apresentação.
 - Na auditoria final, dois edits somente em comentários de migration/rollback históricos foram restaurados byte a byte para a versão da `main`, conforme o plano de preservar migrations antigas. A PR não deve reescrever migrations já aplicadas.
 - Nenhum merge, migration remota, sincronização de marketplace, publicação ou smoke de cliente foi executado.

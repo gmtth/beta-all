@@ -41,7 +41,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("O inventário é local", self.text)
         self.assertIn("não consultou workspace, cliente, OAuth remoto, ClickUp, Supabase remoto ou Produção", self.text)
         self.assertIn("Não representa sincronização/publicação, estado do cliente nem migração Supabase remota", self.text)
-        self.assertIn("MCP ainda depende das suítes que não puderam rodar neste ambiente", self.text)
+        self.assertIn("MCP ainda depende das suítes não executadas neste ambiente", self.text)
 
     def test_user_facing_copy_uses_iris_and_technical_ids_remain_stable(self):
         public_paths = [
@@ -58,7 +58,6 @@ class IrisReferenceInventoryTests(unittest.TestCase):
             REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx",
             REPO_ROOT / "mcp/movidesk/app/feedback-admin-panel.tsx",
             REPO_ROOT / "mcp/movidesk/app/oauth/authorize/route.ts",
-            REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts",
         ]
         for path in public_paths:
             with self.subTest(path=path.relative_to(REPO_ROOT)):
@@ -71,8 +70,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("iris", manifest["keywords"])
         self.assertNotIn("beta", manifest["keywords"])
         self.assertEqual(len(manifest["keywords"]), len(set(manifest["keywords"])))
-        self.assertIn('"iris_record_feedback"', (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
-        self.assertNotIn('"beta_record_feedback"', (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
+        self.assertIn('"record_feedback"', (REPO_ROOT / "mcp/movidesk/worker/feedback-tools.ts").read_text(encoding="utf-8"))
         self.assertIn("https://beta-mcp.thngrns.chatgpt.site/mcp/", (REPO_ROOT / "plugins/iris/.mcp.json").read_text(encoding="utf-8"))
         self.assertIn("Consultando a base de conhecimento da Íris", (REPO_ROOT / "mcp/movidesk/app/user-admin-panel.tsx").read_text(encoding="utf-8"))
         self.assertIn('"Accept-Profile": "beta"', (REPO_ROOT / "mcp/movidesk/app/integration-status.ts").read_text(encoding="utf-8"))

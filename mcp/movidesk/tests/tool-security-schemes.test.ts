@@ -73,7 +73,7 @@ test("tools/list exposes knowledge_search with only the knowledge:read scope", a
   await server.close();
 });
 
-test("tools/list exposes only iris_record_feedback with the feedback:write scope", async () => {
+test("tools/list exposes record_feedback with the feedback:write scope", async () => {
   const server = new McpServer({ name: "test", version: "1.0.0" });
   const schemesByTool = new Map<string, ToolSecurityScheme[]>();
   const instrumented = {
@@ -96,7 +96,7 @@ test("tools/list exposes only iris_record_feedback with the feedback:write scope
   assert.ok(listHandler);
   const { tools } = await listHandler({ method: "tools/list", params: {} }, {});
   assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
-    { name: "iris_record_feedback", securitySchemes: [{ type: "oauth2", scopes: ["feedback:write"] }] },
+    { name: "record_feedback", securitySchemes: [{ type: "oauth2", scopes: ["feedback:write"] }] },
   ]);
   await server.close();
 });

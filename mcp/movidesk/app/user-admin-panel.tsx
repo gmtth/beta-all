@@ -68,7 +68,7 @@ const toolTitles: Record<string, string> = {
   knowledge_list_sources: "Listar fontes de conhecimento",
   knowledge_search: "Pesquisar na base de conhecimento",
   knowledge_import_movidesk_ticket: "Importar chamado para a base",
-  iris_record_feedback: "Registrar feedback da Íris",
+  record_feedback: "Registrar feedback",
 };
 const errorTitles: Record<string, string> = {
   tool_error: "A ferramenta retornou uma falha",

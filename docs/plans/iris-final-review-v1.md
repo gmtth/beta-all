@@ -91,10 +91,10 @@ Esta atualização reexamina as consequências da migração técnica em curso; 
 | Requisito relacionado | Estado atual e evidência |
 |---|---|
 | 32 — Identidade definitiva | `partial`: plugin, skills, interface MCP e ferramenta de feedback usam a identidade Íris localmente; não houve sincronização ou comprovação em Produção. |
-| 33 — Retrocompatibilidade | `partial`: `iris_record_feedback` não oferece alias `beta_record_feedback`; reconexão, descoberta em cliente e atualização não foram testadas. |
-| 34 — Convenções técnicas | `partial`: pacote/caminhos/IDs adotam `iris`; schema/perfis/dados Supabase ainda usam `beta` conforme a migration planejada, e `project_id` local não foi renomeado sem validar a CLI. |
-| 35–36 — Ordem e organização | `partial`: os 12 estágios permanecem registrados; o lote técnico Supabase não foi ensaiado. A branch contém uma alteração multicomponente que ainda precisa de diff integral e revisão independente. |
+| 33 — Retrocompatibilidade | `partial`: identificador neutro `record_feedback` adotado localmente, sem aliases; reconexão, descoberta em cliente e atualização ainda não foram testadas. |
+| 34 — Convenções técnicas | `partial`: pacote/caminhos/IDs adotam `iris`; schema, perfis e dados Supabase permanecem `beta` por decisão explícita do usuário. `project_id` local não foi renomeado. |
+| 35–36 — Ordem e organização | `partial`: os 12 estágios permanecem registrados; os testes MCP e a homologação cliente ainda faltam. A branch contém uma alteração multicomponente que ainda precisa de diff integral e revisão independente. |
 | 37 — Pipeline de release | `not_verified`: PyYAML, `tsx`, `js-yaml` e `vinext` ausentes; não houve execução de CI nem instalação por cliente. |
-| 40–43 — Princípios, desenvolvimento, entregáveis e sucesso final | `partial`: URL, scopes e dados Supabase foram preservados nesta rodada; 37 testes Python e validadores estruturais passaram. Migration de dados, rollback, gates humanos, OAuth/cliente, CI e Produção seguem sem evidência. |
+| 40–43 — Princípios, desenvolvimento, entregáveis e sucesso final | `partial`: schema, valores Supabase, URL e scopes foram preservados; 37 testes Python e validadores estruturais passaram. Gates humanos, testes MCP, OAuth/cliente, CI e Produção seguem sem evidência. |
 
 **Veredito permanece `partial`, não elegível para Produção.** Docker e Supabase CLI não estão disponíveis para ensaiar forward/rollback; nenhuma migration de rename foi criada/aplicada ou consultada remotamente. Os dez casos humanos estão `not_run`; o build/teste MCP também não iniciou por dependências ausentes. A reavaliação integral, revisão independente e aprovação do Revisor continuam necessárias após fechar esses gates.

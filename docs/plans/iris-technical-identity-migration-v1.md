@@ -2,11 +2,11 @@
 
 - **Estado:** Lotes técnicos 1–2 concluídos localmente; fontes históricas normalizadas sob autorização; Lote 3 implementado localmente em código e regressões, com execução bloqueada por dependências ausentes; reauditoria estática do Lote 4 Supabase registrada em 2026-12-05, sem migration criada/aplicada; validação em cliente e distribuição pendentes
 - **Data:** 2026-12-05
-- **Escopo:** migração coordenada de identificadores de produto, pacote, skills e schema, preservando dados e endereço MCP.
+- **Escopo vigente (2026-12-05):** identidade técnica do plugin/skills e contratos MCP autorizados. O schema e os identificadores persistidos do Supabase permanecem `beta` e estão fora desta migração.
 
 ## Objetivo
 
-Consolidar a identidade técnica ativa em `iris`, sem o prefixo `suite-` e sem manter um segundo plugin com a identidade anterior. O plugin, a pasta principal e as skills usam nomes Íris. O schema e os dados Supabase e as interfaces MCP são migrados em etapas compatíveis, com verificação e rollback antes de retirar identificadores obsoletos.
+Consolidar a identidade técnica ativa do produto, plugin e skills em `iris`, sem o prefixo `suite-` e sem manter um segundo plugin com a identidade anterior. Preservar o schema Supabase `beta`, seus objetos, valores, perfis PostgREST, jobs e referências técnicas para manter MCP e armazenamento funcionando. Atualizar nomes MCP somente onde o usuário aprovou a mudança.
 
 O usuário informou que o marketplace atual contém somente Íris. Essa informação orienta o destino do plano; o estado remoto não foi consultado nem confirmado. No baseline local anterior ao Lote 1, catálogo e manifesto ainda identificavam `iris`; o lote local abaixo já alterou esses identificadores.
 
@@ -27,7 +27,7 @@ Este documento detalha a migração técnica dentro das subetapas 5.4–5.9 da *
 
 - Atualizar a narrativa dos documentos ativos para a identidade Íris. A nomenclatura anterior foi normalizada nas cópias históricas autorizadas; as versões originais continuam recuperáveis pelo histórico Git.
 - Preservar snapshots, exports de conversa e registros históricos por padrão. Por pedido explícito do usuário em 2026-12-05, referências de marca e identificadores internos foram normalizados nos arquivos atuais de `docs/migration/source-documents/` e em um arquivo `origem-*`; as versões anteriores são recuperáveis no commit `73a32cddec3a1b1f6d6a3395959982696ec58756`. Essa exceção não renomeia identificadores reais de repositório, endpoint ou infraestrutura.
-- Migrations antigas e seus rollbacks não serão editados. A alteração do schema será feita por migration nova, forward-only, com rollback complementar e ensaiado.
+- Migrations, rollbacks e contratos Supabase existentes permanecem inalterados nesta migração de identidade.
 - O URL MCP é uma coordenada de conexão explicitamente preservada. O repositório remoto `gmtth/beta-all`, o project ref remoto do Supabase, credenciais, Sites, D1 e domínios não serão renomeados por consequência. Se o usuário decidir mudar algum desses recursos externos, isso requer plano próprio.
 - Nenhuma migration remota, sync de marketplace ou publicação decorre da aprovação deste documento. Cada ação externa terá seu gate e autoridade próprios.
 
@@ -41,7 +41,7 @@ A auditoria estática da worktree `iris-visual-identity-20261202` percorreu 368 
 | Plugin e caminhos (baseline antes do Lote 1) | Identidade `iris`, caminho canônico atual `plugins/iris/` e catálogo local em `.agents/plugins/marketplace.json`; as referências inventariadas foram reconciliadas ao caminho atual. | Marketplace, instalação/sync, manifesto, scripts, testes, links e documentação. A identidade do plugin é exatamente `iris`; não usar `suite-iris`. |
 | Schema Supabase | Referências qualificadas `beta.objeto` em 46 arquivos; 13 migrations locais com 30 declarações de tabelas/funções | Tabelas de conhecimento e feedback, RPCs, chaves/relacionamentos, RLS, grants, Data API/PostgREST, rotinas e ferramentas administrativas. O inventário local não confirma quais migrations estão aplicadas remotamente. |
 | Perfil PostgREST e resposta do Worker | `Accept-Profile`/`Content-Profile` com `beta`; validador de resposta espera `schema.name === "beta"` | Listagem, leitura, ingestão, feedback, busca e painel de banco deixam de funcionar se cliente e schema divergirem. |
-| API MCP | Ferramenta atual `iris_record_feedback`; o host MCP preservado contém `beta-mcp` | Clientes chamam ferramentas por nome. O host/rota permanecem iguais; a ferramenta usa o identificador atual sem alias público anterior. |
+| API MCP | Ferramenta atual `record_feedback`; o host MCP preservado contém `beta-mcp` | Clientes chamam ferramentas por nome. O host/rota permanecem iguais; o identificador da ferramenta não contém marca. |
 | Dados semânticos e OAuth | `feedback_event_profanity.target` ainda aceita o valor persistido `beta`; o símbolo de versão de termos foi renomeado para `IRIS_TERMS_VERSION` | Dados já gravados e aceites de termos não podem ser reinterpretados ou invalidados acidentalmente. Renomear símbolos não deve, por si só, forçar reaceite. |
 | Governança e verificações | `plugins/iris/AGENTS.md`, validadores Python, casos de roteamento, testes de inventário/identidade e documentação de marketplace | Sem atualizar o padrão e seus testes, novas skills podem continuar sendo criadas com identificadores obsoletos ou verificações podem rejeitar `iris-*`. |
 | Provas históricas | Dossiers, planos, snapshots, migrations e referências em arquivos de origem | Atualizar narrativa ativa sem falsificar o nome usado em uma versão histórica ou alterar proveniência original. |
@@ -59,9 +59,9 @@ Esta é cobertura estática do conteúdo versionado local. Instalações de usu�
 | `beta-mcp.thngrns.chatgpt.site` e host de Homologação `beta-mcp-homolog.thngrns.chatgpt.site` | Preservar literalmente em configurações, instruções e testes | Coordenadas de conexão explicitamente preservadas pelo usuário. |
 | `beta` em nomes de migrations/rollbacks já existentes e referências técnicas dentro de snapshots | Preservar nomes de migrations e identificadores técnicos ainda vigentes; normalizar somente marca/IDs internos nas cópias históricas por autorização explícita | Proveniência recuperável no histórico Git. Nova migration é aditiva; migrations aplicadas e seus rollbacks ficam imutáveis. |
 | IDs e termos de identidade anteriores em documentação | Orientação vigente usa `iris-*`; as cópias históricas autorizadas foram normalizadas | A redação anterior pode ser recuperada pelo histórico Git. |
-| Nome da ferramenta de feedback | Atualizado localmente para `iris_record_feedback`, sem alias público, conforme a opção recomendada depois de o usuário pedir para continuar | O nome legado não é exposto nem despachado no `tools/list`; cliente com chamada em cache pode precisar atualizar/reconectar. Confirmar compatibilidade no cliente antes da distribuição. |
+| Nome da ferramenta de feedback | Atualizado localmente para o identificador neutro `record_feedback`, sem alias público | O identificador não expõe marca. Clientes com nome anterior em cache podem precisar atualizar/reconectar; confirmar compatibilidade no cliente antes da distribuição. |
 | `IRIS_TERMS_VERSION` e valor de aceite armazenado em D1 | Renomear o símbolo no código sem alterar o valor já aceito | Preservar `2026-10-22-v2` para não provocar reaceite por mudança de nome; reaceite somente se os termos mudarem materialmente. |
-| Schema `beta`, perfis PostgREST e valor `feedback_event_profanity.target = 'beta'` | Migrar em fase Supabase, com dados, constraints, RPCs, grants e rollback compatíveis | Não substituir por busca global; validar estado remoto somente com procedimento e autorização próprios. |
+| Schema `beta`, perfis PostgREST e valor `feedback_event_profanity.target = 'beta'` | Preservar como contrato técnico do backend Supabase | Não renomear nem substituir por busca global. Textos visíveis podem apresentar “Íris” sem mudar os valores armazenados. |
 | Repo remoto `gmtth/beta-all`, project ref remoto Supabase, credenciais e identificadores Sites/D1 | Preservar neste plano | Não são paths/labels locais; mudança exigiria plano explícito e tratamento externo separado. |
 
 **Não verificado no baseline:** conteúdo publicado do marketplace, instalações nos clientes, Sites e estado do Supabase remoto. O usuário informou que o marketplace atual contém somente Íris; isso é contexto fornecido pelo usuário, não consulta remota. O catálogo local com `iris` e o caminho `plugins/iris/` foi reconciliado no Lote técnico 1.
@@ -136,36 +136,35 @@ A documentação oficial atual descreve `source.path` do marketplace como caminh
 
 **Trabalho:**
 
-- Renomear a ferramenta para `iris_record_feedback` e não expor alias antigo, alinhado à decisão de manter somente o nome Íris; o cliente MCP deve descobrir o nome atual pelo `tools/list`.
+- Usar o identificador neutro `record_feedback` para a ferramenta; não expor aliases de nomes anteriores. O cliente MCP descobre o identificador atual pelo `tools/list`.
 - Atualizar instruções e labels visíveis; não mudar scopes OAuth (`feedback:write`, `knowledge:read`, `knowledge:write`, `movidesk:read`) nem o resource/host.
 - Renomear o símbolo `IRIS_TERMS_VERSION` em código e interface sem mudar o valor de aceite já vigente, a menos que os termos materiais sejam alterados e exista decisão explícita de reaceite.
 - Manter gravação de ticket e feedback sem elicitação adicional, conforme decisão anterior do usuário.
 
-**Progresso local (2026-12-05):** o símbolo de versão dos termos foi renomeado para `IRIS_TERMS_VERSION` em código/interface; a ferramenta está identificada como `iris_record_feedback`, sem alias público. O valor persistido `2026-10-22-v2` foi preservado. Foram adicionadas regressões para o valor de aceite e o nome/scope no `tools/list`. Execução das suítes segue bloqueada pela ausência de `tsx` e `js-yaml`; nenhuma dependência foi instalada. Endpoint, scopes, autorização e gravação automática seguem sem mudanças.
+**Progresso local (2026-12-05):** o símbolo de versão dos termos foi renomeado para `IRIS_TERMS_VERSION` em código/interface; a ferramenta está identificada como `record_feedback`, sem aliases. O valor persistido `2026-10-22-v2` foi preservado. Foram adicionadas regressões para o valor de aceite e o nome/scope no `tools/list`. Execução das suítes segue bloqueada pela ausência de `tsx` e `js-yaml`; nenhuma dependência foi instalada. Endpoint, scopes, autorização e gravação automática seguem sem mudanças.
 
 **Validação prevista:** `tools/list` wire-format; teste antigo e novo chamando a mesma função e autorização; sem gravação duplicada; aceite OAuth prévio continua válido; scopes e resource permanecem iguais; regressões MCP e build. Gate: caminho de ferramenta preservado para clientes atualizados e compatibilidade demonstrada para qualquer alias mantido.
 
-### Lote técnico 4 — Migração do schema Supabase atual para `iris`
+### Lote técnico 4 — Preservação do schema Supabase `beta`
 
-**Objetivo:** trocar o namespace sem perda de registros, segurança, função ou possibilidade de rollback.
+**Decisão do usuário (2026-12-05):** o schema Supabase não será renomeado para `iris`. A Íris usa o schema existente `beta`; a mudança de identidade visual/técnica do plugin não altera nomes de banco, valores persistidos, perfis PostgREST ou contratos do backend.
 
-**Arquivos previstos:** nova migration em `infra/supabase/migrations/` e rollback correspondente; Worker `supabase-knowledge.ts`/`supabase-feedback.ts`; `app/integration-status.ts`; contratos e testes do navegador de dados; `infra/supabase/config.toml`, README, AGENTS e dossier.
+**Objetivo:** manter intacta a integração Supabase enquanto os nomes do produto e das interfaces aprovadas passam a Íris.
+
+**Arquivos previstos:** nenhum arquivo SQL de migration/rollback nem consumidor Supabase deve mudar para renomear o schema. Ajustes estritamente de apresentação podem tocar a interface administrativa, desde que os valores de entrada/saída e os contratos técnicos permaneçam iguais.
 
 **Trabalho:**
 
-- Não editar as 13 migrations locais existentes nem assumir que todas estão aplicadas no projeto remoto.
-- Antes da execução remota, comparar catálogo e estado de migrations; capturar contagens/IDs, dependências, policies/RLS, grants, índices, chaves, RPCs, rotinas `pg_cron`, schema exposto na Data API e configuração de ambiente.
-- Escolher após prova em ambiente isolado entre renomeação transacional do schema e migração shadow/cópia. Documentar dependências de funções com SQL dinâmico e PostgREST, que podem não acompanhar uma troca nominal automaticamente.
-- Recriar/validar tabelas, RPCs, grants e segurança sob `iris`; atualizar `Accept-Profile`/`Content-Profile` e validadores do Worker.
-- Migrar o valor `feedback_event_profanity.target = 'beta'` para `'iris'` preservando eventos e agregados; conferir constraints, relatórios, rotinas e rollback.
-- Preservar janela de rollback; não remover o namespace/alias antigo até validar a nova versão e confirmar que o rollback funciona.
-- Manter credenciais e project ref remoto intocados. Renomear o rótulo local `project_id = "beta-knowledge"` somente depois de comprovar que a mudança não cria/vincula outro projeto.
+- Preservar `beta` em migrations, rollbacks, tabelas, RPCs, constraints, grants, perfis PostgREST, configuração e chamadas do Worker.
+- Preservar o valor armazenado `feedback_event_profanity.target = 'beta'`; a interface pode exibir “Íris” por meio de um mapeamento de apresentação.
+- Manter o project ref Supabase e o endereço MCP existentes.
+- Não criar migration ou rollback para renomear o schema. Qualquer proposta futura de mudança de schema exige novo pedido explícito do usuário e revisão própria.
 
-**Validação prevista:** aplicar migration em Supabase local/isolado; comparar row counts e chaves antes/depois; testes de busca, listagem, importação, feedback, dashboard e navegador administrativo; autorização negativa, RLS/grants, jobs agendados, smoke MCP com dados sintéticos e ensaio de rollback. Execução remota exige autorização própria, backup/restore comprovados e revisão pelo responsável competente. Gate: nenhuma perda/duplicação e operação segura dos caminhos de leitura/escrita.
+**Validação prevista:** diff sem mudanças em `infra/supabase/migrations/` e `infra/supabase/rollback/`; testes/checagens existentes confirmam que o Worker usa o perfil `beta`, que o valor persistido continua válido e que textos de interface exibem “Íris” sem alterar payloads. Gate: operação Supabase continua compatível com o estado existente.
 
-#### Reauditoria estática local do Lote 4 — 2026-12-05
+#### Reauditoria estática local dos contratos Supabase — 2026-12-05
 
-Esta contagem foi refeita na worktree atual, após a normalização documental e a renomeação da identidade local. A busca cobriu fontes SQL/TypeScript/JavaScript, configuração e Markdown presentes no checkout, excluindo dependências, arquivos lock, binários e arquivos de `legacy/`. Resultado: **35 arquivos e 340 ocorrências qualificadas como `beta.objeto`**; o conjunto inclui **13 migrations históricas, 12 rollbacks e o teste SQL de busca**, além do Worker, painel, contratos e documentação. As quantidades contam referências textuais, não objetos confirmados no banco remoto.
+Esta contagem foi refeita na worktree atual para identificar referências técnicas que devem permanecer. A busca cobriu fontes SQL/TypeScript/JavaScript, configuração e Markdown presentes no checkout, excluindo dependências, arquivos lock, binários e arquivos de `legacy/`. Resultado: **35 arquivos e 340 ocorrências qualificadas como `beta.objeto`**; o conjunto inclui **13 migrations históricas, 12 rollbacks e o teste SQL de busca**, além do Worker, painel, contratos e documentação. As quantidades contam referências textuais, não objetos confirmados no banco remoto.
 
 | Contrato local observado | Evidência e consumidor | Efeito da migração |
 |---|---|---|
@@ -177,7 +176,7 @@ Esta contagem foi refeita na worktree atual, após a normalização documental e
 
 **RPCs identificadas no SQL local:** `upsert_movidesk_knowledge_record`, `get_knowledge_admin_overview`, `get_admin_database_schema`, `get_admin_database_page`, `search_knowledge`, `record_feedback_event`, `list_feedback_groups`, `list_feedback_group_events`, `get_feedback_summary`, `list_feedback_profanity`, `review_feedback_item`, `correct_feedback_event`, `delete_feedback_event`, `delete_feedback_analyst_history` e `aggregate_and_expire_feedback_events`. As três primeiras famílias de busca/admin/importação possuem revisões em migrations posteriores; a migration nova deve instalar a definição final de cada função uma vez, preservando assinatura, owner, grants, SECURITY DEFINER e `search_path` conforme o estado efetivamente encontrado.
 
-**Limites e decisão:** esta reauditoria é estática e não consultou schema remoto, histórico de migrations remoto, dados, grants, schemas expostos nem `cron.job`. Ela não confirma que todas as 13 migrations estejam aplicadas ou que o ambiente remoto corresponda aos dossiers. Migrations/rollbacks antigos permanecem imutáveis. A próxima etapa é conferir os consumidores e dependências no SQL fonte e preparar um ensaio isolado de `ALTER SCHEMA` versus cópia shadow; a escolha depende do comportamento real de corpos PL/pgSQL/PostgREST e do resultado do ensaio. Docker/PostgreSQL isolado não foi usado nesta etapa; nenhuma migration local ou remota foi criada/aplicada e nenhum dado foi alterado.
+**Limites e decisão:** a contagem é estática e não prova o estado remoto. Em 2026-12-05, uma consulta somente de leitura ao catálogo do projeto `ywqoanfqcbcdecmkguze` confirmou o schema `beta`, 17 tabelas com RLS, 20 funções `SECURITY DEFINER` e `pg_cron`; o painel indicou ausência de backups. A consulta não retornou conteúdo de tickets nem alterou o banco. O schema, os dados, as migrations e os rollbacks não foram alterados; não há ensaio de renomeação pendente, pois essa mudança foi rejeitada pelo usuário.
 
 ### Lote técnico 5 — Reconciliação de instruções, documentação e histórico ativo
 
@@ -218,9 +217,9 @@ Esta contagem foi refeita na worktree atual, após a normalização documental e
 |---|---|---|
 | Marketplace/clientes tratam `iris` como pacote novo e não como update do pacote antes identificado por `iris` | Alto | Testar comportamento real de importação, coexistência e reinstalação antes do sync; comunicar plano de atualização e não alegar compatibilidade por suposição. |
 | Renomeação de IDs deixa links, handoffs ou fixtures apontando a skills inexistentes | Alto | Mapa um-para-um das 21 skills, scanner de símbolos/caminhos, validação estrutural e cenários de roteamento/direct invocation. |
-| Worker usa schema errado ou PostgREST não expõe o namespace novo | Crítico | Migration isolada, atualização coordenada de perfis e validação end-to-end sem segredo no cliente. |
-| Perda/duplicação de conhecimento ou eventos durante schema/enum migration | Crítico | Backup restaurável, contagens/IDs e agregados antes/depois, transação/backfill testados, rollback ensaiado. |
-| Dados de feedback deixam de satisfazer CHECKs/relatórios após a migração do valor persistido atual para `iris` | Alto | Atualizar constraints, eventos e rollups consistentemente; testar escrita, leitura, correção e expiração. |
+| Regressão futura nos contratos Supabase preservados | Crítico | Fora do escopo desta renomeação; qualquer proposta futura exige pedido explícito, revisão de impacto, backup restaurável e ensaios próprios antes de execução remota. |
+| Perda/duplicação de conhecimento ou eventos por mudança futura de schema/enum | Crítico | Fora do escopo atual; eventual mudança exige pedido explícito, contagens/IDs e agregados antes/depois, transação/backfill testados e rollback ensaiado. |
+| Dados de feedback deixam de satisfazer CHECKs/relatórios | Alto | Preservar agora o valor `beta`; validar escrita, leitura, correção e expiração sem alterar o enum persistido. |
 | Reaceite OAuth involuntário por renomear constante/termo | Alto | Separar nome de símbolo de versão material dos termos; manter versão persistida até decisão jurídica de mudança. |
 | Cliente antigo invoca ferramenta MCP antiga no mesmo host | Alto | Alias com dispatch para função única e testes do contrato wire; remoção somente após adoção comprovada. |
 | Nome antigo reaparece em skills futuras ou conteúdo ativo | Médio | Atualizar AGENTS, templates/validadores e CI para exigir `iris-*`, com exceções históricas explícitas. |
@@ -234,11 +233,11 @@ Os comandos definitivos serão registrados após localizar os scripts e comandos
 - suíte MCP `node --import tsx --test tests/*.test.ts`, testes de renderização, `npm run validate:semantic-catalog` e build Vinext a partir de `mcp/movidesk/`;
 - validação oficial do manifesto e pacote contra o formato suportado pelo marketplace/cliente;
 - Supabase local/isolado: migration up, asserts de schema/rows/RLS/grants, operações sintéticas e rollback;
-- busca rastreável por identificadores ativos (`iris`, `plugins/iris`, `iris-anl-*`, `iris-mod-*`, `iris_record_feedback`) e pelos contratos de infraestrutura preservados, com relatório de ocorrências autorizadas;
+- busca rastreável por identificadores ativos (`iris`, `plugins/iris`, `iris-anl-*`, `iris-mod-*`, `record_feedback`) e pelos contratos de infraestrutura preservados, com relatório de ocorrências autorizadas;
 - busca de preservação do endpoint MCP exato em `plugins/iris/.mcp.json`, interfaces, scripts e testes.
 
 Build MCP/instalação, OAuth real e Supabase remoto são gates separados; ausência de dependência, ambiente ou autorização será registrada como `not_run`, nunca tratada como aprovação.
 
 ## Estado e próximo passo
 
-O baseline estático local e os Lotes técnicos 1–2 foram concluídos: o pacote usa `plugins/iris/` e as 21 skills usam `iris`, `iris-anl-*` e `iris-mod-*`. Em 2026-12-05, por autorização explícita, marcas e referências internas nas cópias históricas citadas em `docs/migration/document-reconciliation.md` também foram normalizadas; versões anteriores continuam recuperáveis pelo Git. O manifesto local está em `1.0.43`; `iris-mod-sites` agora instrui usar `IRIS_SITES_CONTEXTO.md` sem fallback ao nome anterior. No Lote 3, `IRIS_TERMS_VERSION` preserva o valor de aceite `2026-10-22-v2` e `iris_record_feedback` é o único nome MCP público no código local, sem alias. O nome e as regressões estruturais foram atualizados; o teste MCP executável segue `not_run` por dependências ausentes, e o comando canônico foi ajustado para incluí-lo. O Lote 4 Supabase exige prova em ambiente isolado, backup/restore e revisão antes de qualquer execução remota. Compatibilidade no cliente, sincronização, merge e publicação continuam gates separados; a Fase 12 do plano mestre será repetida após validação integrada.
+O baseline estático local e os Lotes técnicos 1–2 foram concluídos: o pacote usa `plugins/iris/` e as 21 skills usam `iris`, `iris-anl-*` e `iris-mod-*`. Em 2026-12-05, por autorização explícita, marcas e referências internas nas cópias históricas citadas em `docs/migration/document-reconciliation.md` também foram normalizadas; versões anteriores continuam recuperáveis pelo Git. O manifesto local está em `1.0.43`; `iris-mod-sites` agora instrui usar `IRIS_SITES_CONTEXTO.md` sem fallback ao nome anterior. No Lote 3, `IRIS_TERMS_VERSION` preserva o valor de aceite `2026-10-22-v2` e `record_feedback` é o identificador MCP público neutro, sem aliases. O contrato foi atualizado; os testes MCP executáveis seguem `not_run` por dependências ausentes. O Lote 4 Supabase preserva o schema existente `beta`. Compatibilidade no cliente, sincronização, merge e publicação continuam gates separados; a Fase 12 do plano mestre será repetida após validação integrada.

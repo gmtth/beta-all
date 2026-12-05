@@ -15,6 +15,8 @@ CANONICAL_ASSETS = PLUGIN_ROOT / "assets" / "iris-brand"
 def expected_visual(skill_name: str) -> tuple[str, str]:
     if skill_name == "beta":
         return "iris-filled.png", "#69548E"
+    if skill_name == "iris-anl-processostrabalho":
+        return "iris-anl.png", "#C01E27"
     if skill_name.startswith("beta-anl-clickup"):
         return "iris-clickup.png", "#BE18F1"
     if skill_name.startswith("beta-anl-movidesk"):
@@ -66,7 +68,7 @@ class IrisVisualIdentityTests(unittest.TestCase):
 
     def test_all_skills_use_their_own_icon_for_small_and_large_sizes(self):
         skill_dirs = sorted(path for path in SKILLS_ROOT.iterdir() if path.is_dir())
-        self.assertEqual(len(skill_dirs), 21)
+        self.assertEqual(len(skill_dirs), 22)
 
         for skill_dir in skill_dirs:
             with self.subTest(skill=skill_dir.name):

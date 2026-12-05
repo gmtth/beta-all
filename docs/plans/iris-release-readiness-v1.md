@@ -54,3 +54,10 @@ O escopo foi ampliado para incluir a migração técnica completa da identidade,
 | Ensaio Supabase | `not_run`: Docker e Supabase CLI ausentes; nenhum banco local/remoto foi consultado, nenhuma migration de renomeação foi criada ou aplicada. |
 
 **Veredito permanece `partial` e não elegível para Produção.** O Lote técnico 4 ainda precisa de um ensaio isolado de migração/rollback antes de definir o caminho de dados. Permanecem sem homologação instalação/atualização, renderização e invocação no cliente, OAuth/reconexão, execução dos dez casos humanos e compatibilidade da ferramenta MCP renomeada. A migration remota, merge, sync de marketplace e publicação no Sites não foram executados. Nenhuma dependência foi instalada.
+
+## Atualização da entrega para revisão — 2026-12-05
+
+- Push confirmado para `codex/iris-technical-identity-plan-20261204`, head `303fb9f39fe7803670b9026f278434fefd6467de`; a comparação atual do GitHub mostra 16 commits à frente de `main`, nenhum atrás.
+- PR #89 está aberta em rascunho contra `main`, com título “Consolidar identidade técnica e rótulos da Íris”. O head coincide com o push; GitHub reportou `mergeStateStatus: CLEAN` e nenhum check de CI listado.
+- A PR descreve os gates Supabase, MCP/YAML e cliente ainda pendentes. Rascunho e `CLEAN` não significam aprovação, mergeabilidade comprovada sob todos os requisitos, nem elegibilidade para Produção.
+- Nenhum merge, migration remota, sincronização de marketplace, publicação ou smoke de cliente foi executado.

@@ -1,4 +1,4 @@
--- Schema for explicit feedback and Íris self-diagnostics.
+-- Schema for explicit feedback and Beta self-diagnostics.
 -- Applying schema does not enable collection. Keep runtime capture disabled
 -- until the privacy notice/terms and production owner/contact are confirmed.
 

@@ -2290,7 +2290,7 @@ As quatro correções estão no candidato da PR #85. A migration aditiva `202612
 
 ## Estado da PR #85 após sincronização — 2026-12-05
 
-A branch `codex/process-workflows-schema` foi atualizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; head remoto `339156f89d805bd8f7dd419b0d5650f6da3b39a7`. A sincronização preservou os quatro arquivos novos da `main` sem conflitos e `git diff --check` passou. A PR #85 saiu do rascunho e está aberta para revisão oficial; GitHub reporta `mergeable_state: clean`, sem checks de CI nem reviews registrados. O build MCP passou na implementação antes desta sincronização, que não alterou código MCP/plugin. A migration corretiva segue sem aplicação, e chamadas autenticadas, validação funcional e publicação do runtime continuam pendentes. O merge é reservado ao Revisor oficial.
+A branch `codex/process-workflows-schema` foi atualizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; a sincronização preservou os quatro arquivos novos da `main` sem conflitos e `git diff --check` passou. A PR #85 saiu do rascunho e está aberta para revisão oficial; GitHub reporta `mergeable_state: clean`, sem checks de CI nem reviews registrados. O build MCP passou na implementação antes desta sincronização, que não alterou código MCP/plugin. A migration corretiva segue sem aplicação, e chamadas autenticadas, validação funcional e publicação do runtime continuam pendentes. O merge é reservado ao Revisor oficial.
 
 ## Wireframe sem fundo — 2026-12-03
 

@@ -1,6 +1,6 @@
 # Íris — inventário de referências e compatibilidade v1
 
-**Data:** 2026-12-02  
+**Data:** 2026-12-02
 **Estado:** inventário-base de 2026-12-02 reconciliado com as alterações locais de identidade até 2026-12-05. Não representa sincronização/publicação, estado do cliente nem migração Supabase remota.
 
 ## Escopo e método

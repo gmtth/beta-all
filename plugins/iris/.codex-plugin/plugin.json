@@ -1,0 +1,40 @@
+{
+  "name": "iris",
+  "version": "1.0.43",
+  "description": "Íris reúne as famílias ANL e MOD para análise funcional, modelagem, QA e integrações do CENCIHUB.",
+  "author": {
+    "name": "thngrns",
+    "email": "39179366+gmtth@users.noreply.github.com"
+  },
+  "keywords": [
+    "iris",
+    "cencihub",
+    "iris-anl",
+    "iris-mod",
+    "movidesk",
+    "clickup",
+    "qa"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Íris",
+    "shortDescription": "Análise e modelagem funcional",
+    "longDescription": "Íris reúne as famílias ANL e MOD em uma entrada única, com análise funcional, modelagem, QA, Dossiê, ClickUp, consultas Movidesk e importação explícita de conhecimento.",
+    "developerName": "thngrns",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Search",
+      "Analyze"
+    ],
+    "defaultPrompt": [
+      "Analise este pedido ou consulte um ticket do Movidesk.",
+      "Modele este comportamento funcional.",
+      "Crie um checklist ou card no ClickUp."
+    ],
+    "brandColor": "#FFFFFF",
+    "composerIcon": "./assets/iris-brand/iris-wireframe.svg",
+    "logo": "./assets/iris-brand/iris-wireframe.svg"
+  }
+}

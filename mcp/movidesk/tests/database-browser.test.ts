@@ -18,7 +18,7 @@ test("database browser contract bounds pagination and excludes record chunks", (
   assert.deepEqual(sanitizeDatabasePreviewRows("source_record", [{ id: "2", source_system_id: 1, external_id: "ticket-2", record_type: "ticket", status: null, classification: "internal", source_created_at: null, source_updated_at: null, imported_at: "2026-10-21T00:00:00Z", deleted_at: null, title: "must be removed" }]), [
     { id: "2", source_system_id: 1, external_id: "ticket-2", record_type: "ticket", status: null, classification: "internal", source_created_at: null, source_updated_at: null, imported_at: "2026-10-21T00:00:00Z", deleted_at: null },
   ]);
-  assert.equal(sanitizeDatabasePreviewRows("source_system", [{ id: "1", name: "Beta", active: true, created_at: null, extra: "drop" }])?.[0].extra, undefined);
+  assert.equal(sanitizeDatabasePreviewRows("source_system", [{ id: "1", name: "Fonte de teste", active: true, created_at: null, extra: "drop" }])?.[0].extra, undefined);
   assert.equal(sanitizeDatabasePreviewRows("source_system", [{ id: "1", code: Number.NaN }]), null);
 });
 

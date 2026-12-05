@@ -1,13 +1,13 @@
-# Plano de evolução da Beta para Íris
+# Plano de evolução da Íris
 
 **Estado:** proposta de execução incremental; Etapa 0 em andamento, baseline local do plugin/MCP executada; teste SQL Supabase pulado por falta de Docker. Fase 1 em auditoria documental. A situação corrente e as evidências estão no [`DOSSIER.md`](../../DOSSIER.md#auditoria-íris--etapa-0-2026-12-02).
 **Escopo:** plugin e skills, protocolo compartilhado, QA comportamental, MCP e migração de identidade.
-**Fonte integral de requisitos:** [`iris-evolution-requirements.md`](iris-evolution-requirements.md), cópia byte a byte do documento “Projeto Íris — Evolução definitiva da Beta” fornecido pelo usuário em 2026-12-01. SHA-256 da cópia conferido: `09E1CE556F98046A1D4EE32D2890B6F4A4F1050FC2D9717A3BE16E8695004CF3`.
+**Fonte integral de requisitos:** [`iris-evolution-requirements.md`](iris-evolution-requirements.md), documento fornecido pelo usuário em 2026-12-01 e normalizado em 2026-12-05 por autorização expressa. Os 43 requisitos foram mantidos. SHA-256 normalizado: `dcedf42bb47ca6fe74297d8d9e2a9c28b617e6412224a176d479bca8139da1d7`; hash da cópia original: `09E1CE556F98046A1D4EE32D2890B6F4A4F1050FC2D9717A3BE16E8695004CF3`, recuperável no commit `73a32cddec3a1b1f6d6a3395959982696ec58756`.
 **Registro de backlog transversal:** [`DOSSIER.md`](../../DOSSIER.md#próximos-passos).
 
 ## 1. Objetivo
 
-Evoluir a Beta para que Íris seja sua identidade definitiva, preservando a arquitetura e os comportamentos aprovados. A mudança combina cinco frentes relacionadas — **Íris Protocol, Íris Identity, Íris Behavioral QA, Íris MCP Enforcement e Íris Migration** — e termina em homologação e preparação de release.
+Evoluir a Íris, preservando a arquitetura e os comportamentos aprovados. O plano combina cinco frentes relacionadas — **Íris Protocol, Íris Identity, Íris Behavioral QA, Íris MCP Enforcement e Íris Migration** — e termina em homologação e preparação de release.
 
 Este documento organiza o trabalho e define pontos de verificação. Não descreve trabalho já implementado, não substitui os `AGENTS.md` e `DOSSIER.md` canônicos e não autoriza publicação, distribuição, ampliação de permissões ou operações em produção.
 
@@ -39,7 +39,7 @@ O inventário da Fase 0 deve confirmar os detalhes atuais destes contratos; esta
 
 ## 4. Estado conhecido e limite do plano
 
-O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase têm instruções e dossiers especializados. O dossier do plugin registra uma orquestradora `beta`, skills especializadas ANL/MOD, um protocolo compartilhado e validadores de estrutura/roteamento. Isso é evidência documental para orientar a auditoria, não prova de que cada comportamento continua igual no checkout ou em cada cliente.
+O monorepositório é a fonte de trabalho; plugin, runtime MCP/Sites e Supabase têm instruções e dossiers especializados. O dossier do plugin registra uma orquestradora `iris`, skills especializadas ANL/MOD, um protocolo compartilhado e validadores de estrutura/roteamento. Isso é evidência documental para orientar a auditoria, não prova de que cada comportamento continua igual no checkout ou em cada cliente.
 
 Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca34568a2596ae808cf2ec9c4e517273a14` (2026-12-01) e depois reconciliada com a `main` avançada em `430d7a2746d5b9ceeb514f68d8a6cc451e185edc`. Essa é proveniência da branch, não uma baseline do produto. O documento de requisitos foi lido integralmente e sua cópia versionada foi comparada por SHA-256. **A baseline local do plugin e do MCP foi executada:** validadores, testes e build passaram. O teste SQL Supabase foi pulado porque Docker não está disponível, conforme orientação do usuário; nenhuma verificação Supabase remota ou teste em Produção foi feito. Nenhuma funcionalidade de Íris foi implementada. A Etapa 0 continua registrando limites e inventários; veja o dossier raiz.
 
@@ -58,7 +58,7 @@ Na preparação deste plano, a branch foi criada sobre `origin/main` em `a9142ca
 | 6 | Automação e gates de Behavioral QA | Implementar avaliações semânticas/humanas, relatórios e critérios de release reproduzíveis. | Behavioral QA §21–24; governança §37–39 |
 | 7 | Auditoria e priorização do MCP | Inventariar ferramentas, operações, autorização, efeitos, auditoria, bypasses e riscos. | MCP Enforcement §25–29 |
 | 8 | Enforcement MCP incremental | Endurecer operações uma por vez, cobrir erros/resultados incertos e testar cenários positivos, negativos e bypass. | MCP Enforcement §27–31 |
-| 9 | Inventário de migração e compatibilidade | Classificar todas as ocorrências de Beta e mapear produtores, consumidores, aliases e riscos. | Migration §32–34 |
+| 9 | Inventário de migração e compatibilidade | Classificar referências legadas de identidade e mapear produtores, consumidores, aliases e riscos. | Migration §32–34 |
 | 10 | Migração de apresentação | Migrar nomes públicos e documentação segura, preservando identificadores e compatibilidade. | Migration §32–34 |
 | 11 | Homologação, rollback e preparação de release | Comparar com baseline, testar ambientes/pacotes, validar rollback e preparar release sujeita ao fluxo de aprovação vigente. | Governança §35–43 |
 | 12 | Revisão integral e autoavaliação | Revisar o projeto completo contra a fonte original, requisitos, fases, evidências, autotestes, riscos, pendências e critérios finais; registrar veredito e lacunas antes de qualquer decisão de publicação. | Governança §41–43 |
@@ -72,7 +72,7 @@ As fases são dependenciais, mas cada uma deve ser entregue em fatias menores, c
 #### 0.1 Confirmar checkout e fontes normativas
 
 - Confirmar raiz Git, branch/worktree da conversa, revisão-base e working tree.
-- Ler `AGENTS.md`, dossier raiz e instruções/dossiers dos componentes envolvidos: `plugins/beta/`, `mcp/movidesk/` e, se mudanças afetarem seu schema, runtime ou persistência, `infra/supabase/`.
+- Ler `AGENTS.md`, dossier raiz e instruções/dossiers dos componentes envolvidos: `plugins/iris/`, `mcp/movidesk/` e, se mudanças afetarem seu schema, runtime ou persistência, `infra/supabase/`.
 - Consultar arquitetura compartilhada e documentos de integração cuja evidência possa alterar o plano.
 - Separar arquivos canônicos ativos de snapshots, exports e documentos históricos.
 
@@ -189,7 +189,7 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 #### 2.4 Identidade visual suportada
 
 - O usuário forneceu e aprovou um conjunto de ícones de Íris, ANL, MOD, ClickUp, Movidesk e Sites para o pacote; esses ícones não afirmam substituir um retrato original em outros materiais.
-- Decisão inicial: aplicar `Wireframe Small` a `icon_small` de todas as 21 skills e ao `composerIcon`; aplicar `Filled` ao logo do plugin e ao ícone grande de `beta`; usar variantes de família/produto nas demais skills.
+- Decisão inicial: aplicar `Wireframe Small` a `icon_small` de todas as 21 skills e ao `composerIcon`; aplicar `Filled` ao logo do plugin e ao ícone grande de `iris`; usar variantes de família/produto nas demais skills.
 - Decisão atualizada pelo usuário em 2026-12-02: `Wireframe.png` é o ícone do plugin e do MCP (distinto de `Wireframe Small.png`); `icon_small` e `icon_large` de cada skill usam o mesmo arquivo colorido específico daquela skill, incluindo Orquestrator para a entrada Íris.
 - **Paleta decidida em 2026-12-02** (com a cor global do plugin substituída pela decisão posterior abaixo): `#69548E` para plugin/Íris, `#C01E27` no ANL genérico (atualizado pelo usuário para acompanhar o `Analyst.png`; vermelho sólido predominante amostrado do asset), `#E3DB0B` no MOD, `#BE18F1` no ClickUp, `#FF2A28` no Movidesk e `#168DE4` no Sites. Preservar as cores de cartões, estados e componentes técnicos.
 - **Decisão posterior (2026-12-03):** para o ícone global do plugin e o favicon MCP, substituir o wireframe anterior pelo PNG Wireframe com sombra e fundo transparente fornecido pelo usuário. Não acrescentar cor de fundo aos SVGs; o campo obrigatório `interface.brandColor` fica branco (`#FFFFFF`). Os ícones coloridos individuais das skills e as cores funcionais dos componentes ficam fora desta alteração.
@@ -208,7 +208,7 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 
 **Dependência:** baseline da Etapa 0; a rubrica da Fase 3 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar após a Etapa 0, antes da implementação da identidade, sem alterar o comportamento de produção.
 
-A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.json`](../../plugins/beta/tests/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
+A primeira entrega da Fase 5.1 é [`plugins/iris/tests/iris-identity-cases-v1.json`](../../plugins/iris/tests/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
 
 #### 3.1 Esquema e catálogo inicial de cenários
 
@@ -230,7 +230,7 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.3 Avaliações semânticas e humanas
 
-**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/beta/tests/iris-identity-human-evaluation-template-v1.md`](../../plugins/beta/tests/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
+**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/iris/tests/iris-identity-human-evaluation-template-v1.md`](../../plugins/iris/tests/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
 
 - Criar rubricas para personalidade, coerência, evidência, adequação contextual, incerteza, ausência de conclusões indevidas e preservação de formato.
 - Calibrar avaliadores de modelo com amostras revisadas por pessoas e registrar limites/variabilidade.
@@ -241,7 +241,7 @@ A primeira entrega da Fase 5.1 é [`plugins/beta/tests/iris-identity-cases-v1.js
 
 #### 3.4 Relatórios e gate de release
 
-**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/beta/tests/iris-identity-evaluation-report-template-v1.md`](../../plugins/beta/tests/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições do gate. Por decisão do usuário, os dez casos humanos devem ser aprovados; falha bloqueia e qualquer caso `not_run`, `inconclusive` ou `blocked` mantém o gate comportamental `not_assessed`. A proposta de 95% não foi adotada por falta de calibração. A busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
+**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/iris/tests/iris-identity-evaluation-report-template-v1.md`](../../plugins/iris/tests/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições do gate. Por decisão do usuário, os dez casos humanos devem ser aprovados; falha bloqueia e qualquer caso `not_run`, `inconclusive` ou `blocked` mantém o gate comportamental `not_assessed`. A proposta de 95% não foi adotada por falta de calibração. A busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
 
 - Publicar relatório reproduzível com commit/versões, casos executados, resultados, regressões, ambientes, limitações e evidências.
 - Avaliar a proposta de aprovação de 95% comportamental, definindo denominador, ponderação, repetições e tratamento de inconclusivos antes de adotá-la.
@@ -260,9 +260,9 @@ Para a operação selecionada, especificar sequência aplicável: autenticar sol
 
 Avaliar validade temporal, uso único, replay, invalidação se payload mudar, concorrência e atomicidade. Não confiar em `approved: true` ou parâmetros equivalentes enviados pelo modelo como prova de autorização. Se atomicidade não existir, reduzir e documentar o risco.
 
-**Inventário confirmado do Worker MCP Movidesk:** as operações persistentes encontradas neste componente são `knowledge_import_movidesk_ticket`, que lê o ticket solicitado e grava uma representação sanitizada na base Supabase, e `beta_record_feedback`, que grava feedback/autodiagnóstico sanitizado na mesma infraestrutura. Ambas têm scopes OAuth próprios e não editam o chamado no Movidesk. As ferramentas Movidesk restantes são de leitura. As operações de checklist/QA do ClickUp pertencem ao conector/plataforma fora deste Worker; a política de acesso desses caminhos deve ser avaliada na respectiva superfície e não pode ser alegada como imposta pelo Worker. Escrita direta no Movidesk permanece vedada pelo contrato normativo atual. Para feedback, cobrir com regressões o scope, identidade OAuth, origem/confirmação do sinal, minimização/sanitização, idempotência e falha de persistência antes de considerar o caminho auditado.
+**Inventário confirmado do Worker MCP Movidesk:** as operações persistentes encontradas neste componente são `knowledge_import_movidesk_ticket`, que lê o ticket solicitado e grava uma representação sanitizada na base Supabase, e `record_feedback`, que grava feedback/autodiagnóstico sanitizado na mesma infraestrutura. Ambas têm scopes OAuth próprios e não editam o chamado no Movidesk. As ferramentas Movidesk restantes são de leitura. As operações de checklist/QA do ClickUp pertencem ao conector/plataforma fora deste Worker; a política de acesso desses caminhos deve ser avaliada na respectiva superfície e não pode ser alegada como imposta pelo Worker. Escrita direta no Movidesk permanece vedada pelo contrato normativo atual. Para feedback, cobrir com regressões o scope, identidade OAuth, origem/confirmação do sinal, minimização/sanitização, idempotência e falha de persistência antes de considerar o caminho auditado.
 
-**Decisão do usuário (2026-12-02):** `knowledge_import_movidesk_ticket` e `beta_record_feedback` devem funcionar automaticamente sem elicitação ou interação direta adicional. Isso não remove seus critérios atuais: a importação continua restrita ao chamado explicitamente solicitado e aos scopes existentes; feedback continua limitado a sinal originado pelo usuário ou autodiagnóstico de resultado observado, com identidade OAuth, `feedback:write`, sanitização e `FEEDBACK_CAPTURE_ENABLED=true`. O campo `user_confirmed` confirma inferências do sinal, não uma autorização transacional. A elicitação vinculada ao conteúdo permanece aplicável às futuras mutações diretas de tickets Movidesk e não deve ser imposta às gravações internas.
+**Decisão do usuário (2026-12-02, identificador neutro alinhado em 2026-12-05):** `knowledge_import_movidesk_ticket` e `record_feedback` devem funcionar automaticamente sem elicitação ou interação direta adicional. Isso não remove seus critérios atuais: a importação continua restrita ao chamado explicitamente solicitado e aos scopes existentes; feedback continua limitado a sinal originado pelo usuário ou autodiagnóstico de resultado observado, com identidade OAuth, `feedback:write`, sanitização e `FEEDBACK_CAPTURE_ENABLED=true`. O campo `user_confirmed` confirma inferências do sinal, não uma autorização transacional. A elicitação vinculada ao conteúdo permanece aplicável às futuras mutações diretas de tickets Movidesk e não deve ser imposta às gravações internas.
 
 **Aceite:** desenho reutiliza identidade, escopos, políticas e serviços existentes e não amplia permissões.
 
@@ -287,9 +287,9 @@ Para cada operação, cobrir autorização, recurso/estado, conteúdo e aprovaç
 - Testar bypasses no limite que o produto controla e identificar o que depende de permissões do conector ou da plataforma.
 - Documentar explicitamente qualquer caminho que não possa ser impedido; não prometer proteção global parcial.
 
-**Inventário do conector e das skills, decisão do usuário (2026-12-02):** o conector disponível nesta sessão expõe ferramentas de criação/atualização de tarefas e comentários, além de um executor genérico de operadores. A listagem habilitada mostrou 52 grupos/modelos, incluindo `task.create_many` e `task.update_many`; não apareceu operador com nome específico de checklist. As descrições das ferramentas de criar/atualizar tarefas e comentários não declaram prévia/aceite transacional; `clickup_create_task` exige escolher uma lista, o que não equivale a aprovar o conteúdo. A confirmação nativa eventualmente aplicada pelo host não é observável no catálogo. Isso é metadado da superfície conectada, não prova de autorização por objeto, entitlement do workspace ou comportamento em outra sessão/cliente. Por decisão expressa do usuário, o conector direto do ClickUp e os demais conectores atuais (incluindo Figma) permanecem disponíveis; criar um novo conector, MCP, integração ou API ClickUp está fora do escopo. O Worker MCP Beta não controla as operações externas diretas.
+**Inventário do conector e das skills, decisão do usuário (2026-12-02):** o conector disponível nesta sessão expõe ferramentas de criação/atualização de tarefas e comentários, além de um executor genérico de operadores. A listagem habilitada mostrou 52 grupos/modelos, incluindo `task.create_many` e `task.update_many`; não apareceu operador com nome específico de checklist. As descrições das ferramentas de criar/atualizar tarefas e comentários não declaram prévia/aceite transacional; `clickup_create_task` exige escolher uma lista, o que não equivale a aprovar o conteúdo. A confirmação nativa eventualmente aplicada pelo host não é observável no catálogo. Isso é metadado da superfície conectada, não prova de autorização por objeto, entitlement do workspace ou comportamento em outra sessão/cliente. Por decisão expressa do usuário, o conector direto do ClickUp e os demais conectores atuais (incluindo Figma) permanecem disponíveis; criar um novo conector, MCP, integração ou API ClickUp está fora do escopo. O Worker MCP da Íris não controla as operações externas diretas.
 
-As skills atuais acrescentam controles conversacionais distintos: `beta-anl-qaresultados` mostra destino e texto integral dos comentários de problema e exige aprovação explícita do lote, relendo o status antes de cada comentário. Após aprovação explícita do usuário, `beta` apresenta destino e checklist integral renderizado para aceite vinculado ao payload e relê o status `teste q.a.` imediatamente antes da publicação; `beta-anl-clickupchecklist` apresenta tarefa, comentário-alvo e texto integral de substituição, exige aceite explícito e relê o comentário-alvo antes de editar. Mudança de payload, destino ou alvo invalida o aceite e exige nova prévia; alteração de status ou do comentário-alvo entre aceite e escrita bloqueia a operação. Nove cenários sintéticos e testes estruturais cobrem os três fluxos sem chamar ClickUp. A auditoria encontrou e, após aprovação explícita, corrigiu a divergência de `beta-anl-qatestes`: a seleção final agora autoriza somente preparar; publicar exige aceite do destino e payload integral, com nova leitura do status depois do aceite. Mudança de conteúdo ou destino invalida a aprovação. A publicação de comentários de problema e a atualização final mantêm regras próprias nas skills de QA Results e ClickUp Checklist. Os contratos conversacionais foram reconciliados em nível estrutural; a avaliação no cliente ainda está pendente. Resultado aceito: preservar conectores diretos (incluindo ClickUp e Figma), sem criar novo conector/MCP/API. Os gates são instruções conversacionais, não enforcement transacional; operações diretas fora do fluxo continuam fora do Worker e podem contorná-los. Nenhum objeto ClickUp foi lido ou alterado.
+As skills atuais acrescentam controles conversacionais distintos: `iris-anl-qaresultados` mostra destino e texto integral dos comentários de problema e exige aprovação explícita do lote, relendo o status antes de cada comentário. Após aprovação explícita do usuário, `iris` apresenta destino e checklist integral renderizado para aceite vinculado ao payload e relê o status `teste q.a.` imediatamente antes da publicação; `iris-anl-clickupchecklist` apresenta tarefa, comentário-alvo e texto integral de substituição, exige aceite explícito e relê o comentário-alvo antes de editar. Mudança de payload, destino ou alvo invalida o aceite e exige nova prévia; alteração de status ou do comentário-alvo entre aceite e escrita bloqueia a operação. Nove cenários sintéticos e testes estruturais cobrem os três fluxos sem chamar ClickUp. A auditoria encontrou e, após aprovação explícita, corrigiu a divergência de `iris-anl-qatestes`: a seleção final agora autoriza somente preparar; publicar exige aceite do destino e payload integral, com nova leitura do status depois do aceite. Mudança de conteúdo ou destino invalida a aprovação. A publicação de comentários de problema e a atualização final mantêm regras próprias nas skills de QA Results e ClickUp Checklist. Os contratos conversacionais foram reconciliados em nível estrutural; a avaliação no cliente ainda está pendente. Resultado aceito: preservar conectores diretos (incluindo ClickUp e Figma), sem criar novo conector/MCP/API. Os gates são instruções conversacionais, não enforcement transacional; operações diretas fora do fluxo continuam fora do Worker e podem contorná-los. Nenhum objeto ClickUp foi lido ou alterado.
 
 **Aceite:** modelo de ameaça e cobertura por caminho publicados; qualquer controle que dependa de configuração externa é declarado como tal.
 
@@ -297,9 +297,9 @@ As skills atuais acrescentam controles conversacionais distintos: `beta-anl-qare
 
 **Dependência:** identidade e contratos estabilizados; a Fase 9 inventaria e classifica, e a Fase 10 altera somente apresentação após compatibilidade demonstrada.
 
-#### 5.1 Classificar referências Beta
+#### 5.1 Classificar referências legadas de identidade
 
-**Resultado local da Fase 9 — subetapa 5.1 (2026-12-02):** o inventário versionado [`iris-beta-reference-inventory-v1.md`](./iris-beta-reference-inventory-v1.md) classifica 15 famílias de referências, com produtores/consumidores, risco, ação e justificativa. Ele separa rótulos públicos de IDs de pacote/skills, servidor e host MCP, scopes/termos OAuth, tool names, schema/enum/flag persistidos, assets, conectores e material histórico. A decisão desta fatia é preservar contratos técnicos e dados; somente apresentação é candidata à Fase 10, subetapa 5.2. A busca é estática e local, sem observar consumidores externos ou dados remotos. Nenhuma migração foi executada.
+**Resultado local da Fase 9 — subetapa 5.1 (2026-12-02):** o inventário versionado [`iris-identity-reference-inventory-v1.md`](./iris-identity-reference-inventory-v1.md) classifica 15 famílias de referências, com produtores/consumidores, risco, ação e justificativa. Ele separa rótulos públicos de IDs de pacote/skills, servidor e host MCP, scopes/termos OAuth, tool names, schema/enum/flag persistidos, assets, conectores e material histórico. A decisão desta fatia é preservar contratos técnicos e dados; somente apresentação é candidata à Fase 10, subetapa 5.2. A busca é estática e local, sem observar consumidores externos ou dados remotos. Nenhuma migração foi executada.
 
 Pesquisar e classificar ocorrências em: identidade pública, display name, descrição, documentação ativa, identificador técnico, skill/pasta, referência interna, identificador de plugin, MCP, endpoint, config/env, contrato externo, dado persistido e histórico/snapshot.
 
@@ -307,14 +307,14 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 #### 5.2 Migrar apresentação de forma compatível
 
-**Resultado local da Fase 10 — subetapa 5.2 (2026-12-02):** metadados exibidos do plugin e marketplace e apresentação da skill de entrada passaram a Íris; os textos públicos da descrição foram alinhados. IDs técnicos permanecem `suite-beta`, marketplace `beta` e `$beta`; os diretórios/IDs de skills, host, scopes, tools, schema/dados, flag, consentimento e assets não mudaram. A primeira revisão foi `beta` 12→13 e pacote 1.0.29→1.0.30. Revisões documentais/consistência posteriores avançaram o candidato local até `1.0.32`, sem sincronização, instalação ou renderização no cliente. A validação local verifica consistência estrutural e preservação dos identificadores.
+**Resultado local da Fase 10 — subetapa 5.2 (2026-12-02):** metadados exibidos do plugin e marketplace e apresentação da skill de entrada passaram a Íris; os textos públicos da descrição foram alinhados. IDs técnicos permanecem `iris`, marketplace `iris` e `$iris`; os diretórios/IDs de skills, host, scopes, tools, schema/dados, flag, consentimento e assets não mudaram. A primeira revisão foi `iris` 12→13 e pacote 1.0.29→1.0.30. Revisões documentais/consistência posteriores avançaram o candidato local até `1.0.32`, sem sincronização, instalação ou renderização no cliente. A validação local verifica consistência estrutural e preservação dos identificadores.
 
 - Alterar primeiro somente nomes públicos e descrições seguros, em fatias pequenas.
 - Usar `Íris` para apresentação e `iris` apenas em novos identificadores técnicos compatíveis.
 - Manter identificadores antigos quando consumidos por clientes, instalações ou dados persistidos; avaliar aliases/adaptadores antes de alterar contrato.
 - Atualizar documentação ativa, manifests e assets vinculados; não editar snapshots históricos nem fazer substituição global.
 
-**Aceite:** build, metadados, links, instalação/atualização e conexões existentes preservados; lista de referências Beta remanescentes documenta motivo e plano quando aplicável.
+**Aceite:** build, metadados, links, instalação/atualização e conexões existentes preservados; lista de referências legadas remanescentes documenta motivo e plano quando aplicável.
 
 #### 5.3 Compatibilidade e rollback de migração
 
@@ -324,9 +324,31 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 **Aceite:** matriz de compatibilidade e rollback validada nos clientes suportados; limitação não testável explicitada.
 
-**Complemento local da Fase 10 — nomes apresentados (2026-12-02):** textos atuais do portal MCP, dos termos/políticas exibidos e das instruções de identidade das skills usam Íris; keywords públicas antigas foram atualizadas. Slugs e chamadas `$beta`/`@beta-*`, nome técnico `suite-beta`, marketplace `beta`, caminhos, endpoints/domínios, ferramentas, OAuth, schema e dados foram preservados. Snapshots e provas históricas não foram reescritos. O pacote candidato avançou a `1.0.37`; `unittest` local passou 34/34 e os validadores de skills/roteamento/identidade passaram. `npm test` MCP parou antes da suíte de renderização porque `vinext` não está instalado; os testes TypeScript isolados não iniciaram porque `tsx` não está instalado. A revisão cliente ainda está pendente e nenhuma publicação externa ocorreu.
+**Complemento local da Fase 10 — nomes apresentados (2026-12-02):** textos atuais do portal MCP, dos termos/políticas exibidos e das instruções de identidade das skills usam Íris; keywords públicas antigas foram atualizadas. Slugs e chamadas `$iris`/`@iris-*`, nome técnico `iris`, marketplace `iris`, caminhos, endpoints/domínios, ferramentas, OAuth, schema e dados foram preservados. Snapshots e provas históricas não foram reescritos. O pacote candidato avançou a `1.0.37`; `unittest` local passou 34/34 e os validadores de skills/roteamento/identidade passaram. `npm test` MCP parou antes da suíte de renderização porque `vinext` não está instalado; os testes TypeScript isolados não iniciaram porque `tsx` não está instalado. A revisão cliente ainda está pendente e nenhuma publicação externa ocorreu.
 
-**Preparação local da Fase 10 — subetapa 5.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A regra do nome exibido no plugin/dossier e o cartão de skills acionadas foram alinhados a Íris, preservando `beta`/`$beta`; o pacote local chegou a `1.0.32` após revisões consecutivas da branch. Instalação/atualização, coexistência, invocação, renderização do cartão e reconexão permanecem `not_run`; o aceite desta subetapa está parcial e depende dos clientes suportados.
+**Preparação local da Fase 10 — subetapa 5.3 (2026-12-02):** [`iris-migration-compatibility-v1.md`](./iris-migration-compatibility-v1.md) separa verificação estática de homologação real e registra rollback antes/depois da distribuição. A regra do nome exibido no plugin/dossier e o cartão de skills acionadas foram alinhados a Íris, preservando `iris`/`$iris`; o pacote local chegou a `1.0.32` após revisões consecutivas da branch. Instalação/atualização, coexistência, invocação, renderização do cartão e reconexão permanecem `not_run`; o aceite desta subetapa está parcial e depende dos clientes suportados.
+
+#### 5.4–5.9 Migração técnica autorizada posteriormente (2026-12-04)
+
+**Decisão posterior do usuário (2026-12-05):** o produto e plugin ativos usam somente `iris` (sem `suite-`); o caminho canônico é `plugins/iris/`; a orquestradora e as skills especializadas usam `iris`, `iris-anl-*` e `iris-mod-*`; novas skills devem seguir esse padrão. O schema, os valores persistidos e os perfis Supabase permanecem `beta` por decisão explícita do usuário; não fazem parte da renomeação.
+
+O detalhamento, inventário local, riscos e gates dessa alteração estão em [`iris-technical-identity-migration-v1.md`](./iris-technical-identity-migration-v1.md). Os lotes desse documento são subordinados à Fase 10 e **não alteram a contagem das 12 fases do plano mestre**. A ordem é: validar os formatos suportados e o catálogo; migrar caminho/identidade do pacote; migrar os 21 IDs e os validadores; migrar o nome da ferramenta de feedback conforme decisão aprovada; preservar o schema/dados Supabase `beta`; atualizar runtime, documentação ativa e referências; então reabrir as Fases 11 e 12 para homologação e revisão integral.
+
+**Progresso local — Lote técnico 1 (2026-12-04):** o diretório e identidade do pacote/catálogo foram alterados para `plugins/iris/`/`iris`, com o endpoint MCP byte a byte preservado. A suíte do plugin passou 35/35; validadores de skills e roteamento passaram; os dez casos comportamentais continuam `not_run`. A validação de importação/instalação em cliente não foi feita e permanece aberta para os gates posteriores. Próximo: IDs das 21 skills e padrão de criação `iris-*`.
+
+**Invariantes confirmados:** preservar literalmente host/rota MCP e scopes OAuth; manter gravação automática de tickets e feedback sem elicitação por operação; manter ClickUp, Figma e demais conectores existentes, sem criar integração/API/MCP ClickUp; não afirmar estado remoto com base no checkout ou em informação não verificada. Cada lote deve incluir autotestes proporcionais; ações remotas, sync, merge ou publicação continuam nos gates e autoridades próprios.
+
+**Proveniência:** resultados e decisões anteriores de 2026-12-02 permanecem registros do que foi inspecionado naquela data, com a nomenclatura normalizada por autorização do usuário. A decisão de 2026-12-04 substitui as recomendações ativas de manter os identificadores anteriores; não altera os resultados de testes então registrados. A fonte integral normalizada e seus 43 requisitos continuam sendo a referência para a Fase 12.
+
+#### 5.4–5.9 Migração técnica autorizada posteriormente (2026-12-04)
+
+**Decisão posterior do usuário (2026-12-05):** o produto e plugin ativos usam somente `iris` (sem `suite-`); o caminho canônico é `plugins/iris/`; a orquestradora e as skills especializadas usam `iris`, `iris-anl-*` e `iris-mod-*`; novas skills devem seguir esse padrão. O schema, os valores persistidos e os perfis Supabase permanecem `beta` por decisão explícita do usuário; não fazem parte da renomeação.
+
+O detalhamento, inventário local, riscos e gates dessa alteração estão em [`iris-technical-identity-migration-v1.md`](./iris-technical-identity-migration-v1.md). Os lotes desse documento são subordinados à Fase 10 e **não alteram a contagem das 12 fases do plano mestre**. A ordem é: validar os formatos suportados e o catálogo; migrar caminho/identidade do pacote; migrar os 21 IDs e os validadores; migrar o nome da ferramenta de feedback conforme decisão aprovada; preservar o schema/dados Supabase `beta`; atualizar runtime, documentação ativa e referências; então reabrir as Fases 11 e 12 para homologação e revisão integral.
+
+**Invariantes confirmados:** preservar literalmente host/rota MCP e scopes OAuth; manter gravação automática de tickets e feedback sem elicitação por operação; manter ClickUp, Figma e demais conectores existentes, sem criar integração/API/MCP ClickUp; não afirmar estado remoto com base no checkout ou em informação não verificada. Cada lote deve incluir autotestes proporcionais; ações remotas, sync, merge ou publicação continuam nos gates e autoridades próprios.
+
+**Proveniência:** resultados e decisões anteriores de 2026-12-02 permanecem registros do que foi inspecionado naquela data, com a nomenclatura normalizada por autorização do usuário. A decisão de 2026-12-04 substitui as recomendações ativas de manter os identificadores anteriores; não altera os resultados de testes então registrados. A fonte integral normalizada e seus 43 requisitos continuam sendo a referência para a Fase 12.
 
 ### Fase 11 — homologação, rollback e preparação de release
 
@@ -345,7 +367,7 @@ Pesquisar e classificar ocorrências em: identidade pública, display name, desc
 
 ### Fase 12 — revisão integral e autoavaliação
 
-**Resultado local (2026-12-02):** revisadas as 43 seções do documento original, com status e evidência/lacuna por requisito, em [`iris-final-review-v1.md`](./iris-final-review-v1.md). O relatório registra 30/30 testes e validadores estruturais locais aprovados, mas mantém a conclusão `partial`: os dez casos humanos de identidade e gates de cliente, OAuth, YAML oficial, empacotamento e Produção não foram executados. A versão candidata do pacote passou de `1.0.33` para `1.0.34` para incluir o relatório e seu teste estrutural. Sem merge, sync ou publicação.
+**Resultado local anterior (2026-12-02):** revisadas as 43 seções do documento original, com status e evidência/lacuna por requisito, em [`iris-final-review-v1.md`](./iris-final-review-v1.md). O relatório registra 30/30 testes e validadores estruturais locais aprovados, mas mantém a conclusão `partial`: os dez casos humanos de identidade e gates de cliente, OAuth, YAML oficial, empacotamento e Produção não foram executados. A versão candidata do pacote passou de `1.0.33` para `1.0.34` para incluir o relatório e seu teste estrutural. Sem merge, sync ou publicação. **Esse resultado não cobre as decisões técnicas autorizadas em 2026-12-04; a Fase 12 será repetida ao fim dos lotes 5.4–5.9.**
 
 **Dependência:** fases de entrega concluídas e evidências da Fase 11 disponíveis.
 
@@ -394,7 +416,7 @@ O arquivo [`iris-evolution-requirements.md`](iris-evolution-requirements.md) pre
 | §29 — Caminhos alternativos e bypass | Conectores genéricos, escopos, permissões, não remover competências sem aprovação e declarar cobertura parcial. | Mapa de risco na Fase 7; testes/limites na Fase 8. |
 | §30 — Respostas estruturadas e erros | Resultado, código, descrição, bloqueio, estado, evidência e distinção entre sucesso, bloqueio, permissão, erro e incerteza. | Contratos de retorno por operação na Fase 8. |
 | §31 — Testes do enforcement | Casos positivos/negativos, estado, aprovação, replay, falha, concorrência, bypass, isolamento e auditoria. | Testes isolados da Fase 8; conjunto completo na Fase 11. |
-| §32 — Transição definitiva da marca | Beta deixa progressivamente de ser a identidade pública; nomes Íris para as frentes. | Inventário na Fase 9; migração de apresentação na Fase 10. |
+| §32 — Identidade definitiva da Íris | Íris é a identidade pública e a nomenclatura vigente do produto e das frentes. | Inventário na Fase 9; migração de apresentação na Fase 10. |
 | §33 — Retrocompatibilidade | Classificação de ocorrências, aliases/adaptadores, preservação de IDs, dados, configurações, conexões e instalações. | Matriz da Fase 9; testes e rollback da Fase 10; validação na Fase 11 e revisão na Fase 12. |
 | §34 — Convenções técnicas | `Íris` público, `iris` em novos identificadores compatíveis, manter IDs legados até validação; marca comercial separada. | Decisão de classificação na Fase 9; execução na Fase 10. |
 | §35 — Ordem de execução | Sequência original de sete etapas, preservação de dependências e proibição de publicação automática. | Decomposta sem perda em Etapa 0 + Fases 1–12 neste §5; preparação ocorre na Fase 11, seguida pela revisão da Fase 12; autorização de distribuição continua no fluxo vigente. |
@@ -440,10 +462,10 @@ Falha crítica ou regressão impeditiva encerra a progressão: corrigir ou revis
 ## 9. Fontes canônicas para execução
 
 - [`AGENTS.md`](../../AGENTS.md) e [`DOSSIER.md`](../../DOSSIER.md) — governança e contexto transversal.
-- [`plugins/beta/AGENTS.md`](../../plugins/beta/AGENTS.md) e [`plugins/beta/DOSSIER.md`](../../plugins/beta/DOSSIER.md) — skills, roteamento, pacote e marketplace.
+- [`plugins/iris/AGENTS.md`](../../plugins/iris/AGENTS.md) e [`plugins/iris/DOSSIER.md`](../../plugins/iris/DOSSIER.md) — skills, roteamento, pacote e marketplace.
 - [`mcp/movidesk/AGENTS.md`](../../mcp/movidesk/AGENTS.md) e [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md) — ferramentas, OAuth, autorização, runtime e publicação MCP.
 - [`infra/supabase/AGENTS.md`](../../infra/supabase/AGENTS.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md) — schema, persistência, API e migrations quando afetados.
-- [`docs/architecture/arquitetura-base-compartilhada-beta.md`](../architecture/arquitetura-base-compartilhada-beta.md) — requisitos e decisões arquiteturais existentes.
+- [`docs/architecture/arquitetura-base-compartilhada-iris.md`](../architecture/arquitetura-base-compartilhada-iris.md) — requisitos e decisões arquiteturais existentes.
 - [`iris-evolution-requirements.md`](iris-evolution-requirements.md) — fonte integral dos requisitos fornecidos pelo usuário.
 
 

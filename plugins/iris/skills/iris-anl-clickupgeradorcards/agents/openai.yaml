@@ -1,0 +1,10 @@
+interface:
+  display_name: "ClickUp Cards"
+  short_description: "Cria cards ClickUp com análise funcional rastreável."
+  icon_small: "./assets/iris-clickup.png"
+  icon_large: "./assets/iris-clickup.png"
+  brand_color: "#BE18F1"
+  default_prompt: "Use $iris-anl-clickupgeradorcards para transformar este cenário em análise técnica e card pronto para o ClickUp."
+
+policy:
+  allow_implicit_invocation: false

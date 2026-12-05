@@ -21,9 +21,9 @@ test("detect_recurrent_issues derives rising, falling, stable and insufficient t
     { id: "r1", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-01-01" },
     { id: "r2", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-02-01" },
     { id: "r3", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-02-02" },
-    { id: "f1", subject: "Accessbeta denied", description: "Accessbeta denied", createdDate: "2026-01-01" },
-    { id: "f2", subject: "Accessbeta denied", description: "Accessbeta denied", createdDate: "2026-01-02" },
-    { id: "f3", subject: "Accessbeta denied", description: "Accessbeta denied", createdDate: "2026-02-01" },
+    { id: "f1", subject: "Access denied", description: "Access denied", createdDate: "2026-01-01" },
+    { id: "f2", subject: "Access denied", description: "Access denied", createdDate: "2026-01-02" },
+    { id: "f3", subject: "Access denied", description: "Access denied", createdDate: "2026-02-01" },
     { id: "s1", subject: "Printergamma jammed", description: "Printergamma jammed", createdDate: "2026-01-01" },
     { id: "s2", subject: "Printergamma jammed", description: "Printergamma jammed", createdDate: "2026-02-01" },
     { id: "i1", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-03" },
@@ -32,7 +32,7 @@ test("detect_recurrent_issues derives rising, falling, stable and insufficient t
   const result = await recurrenceResult({ searchTickets: async () => rows.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })), getTicket: async (id) => rows.find((row) => row.id === id) }, {});
   const byKey = Object.fromEntries(result.structuredContent.groups.map((group) => [String(group.key), group]));
   const rising = Object.values(byKey).find((group) => String(group.key).includes("sensoralpha"))!;
-  const falling = Object.values(byKey).find((group) => String(group.key).includes("accessbeta"))!;
+  const falling = Object.values(byKey).find((group) => String(group.key).includes("access"))!;
   const stable = Object.values(byKey).find((group) => String(group.key).includes("printergamma"))!;
   const insufficient = Object.values(byKey).find((group) => String(group.key).includes("queueomega"))!;
   for (const group of [rising, falling, stable]) {

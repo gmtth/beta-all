@@ -429,7 +429,7 @@ As fases são unidades de risco e revisão, não apenas rótulos de branch. Uma 
 | 3A | Catálogo semântico e qualidade analítica | YAML/JSON coerentes, sinais explicáveis, confiança conservadora |
 | 3B | Similaridade de tickets | caminho por ID e keyword, ruído filtrado, ranking explicável |
 | 3C | Problemas recorrentes | enriquecimento limitado, tendências coerentes, paginação e truncamento honestos |
-| Beta/continuidade | Refinamento baseado em tickets reais | apenas mudanças com evidência; nenhuma regressão nas ferramentas estabilizadas |
+| Íris/continuidade | Refinamento baseado em tickets reais | apenas mudanças com evidência; nenhuma regressão nas ferramentas estabilizadas |
 
 ### Regra de transição
 
@@ -440,7 +440,7 @@ Antes de avançar de fase, registrar no `DOSSIER.md`: comportamento validado, ti
 - **Fase 4 — hardening/publicação:** reconciliar branch, `main`, PR, Site, manifesto e conexão; não declarar disponibilidade antes de confirmar cada camada.
 - **Fase 5 — calibração real:** medir qualidade em tickets sanitizados, ajustar catálogo/weights com evidência e preservar contratos estáveis.
 - **Fase 6 — observabilidade:** padronizar erros, retry, timeouts, limites e logs seguros sem expor transcript/PII.
-- **Fase 7 — encerramento beta:** congelar contratos, definir manutenção do catálogo/README, releases de rollback e processo para novas ferramentas.
+- **Fase 7 — encerramento Íris:** congelar contratos, definir manutenção do catálogo/README, releases de rollback e processo para novas ferramentas.
 
 Essas fases são planejamento. Não criar branch, editar runtime ou publicar algo com base apenas nesta lista; primeiro obter pedido explícito, escopo, baseline e critérios de aceite.
 
@@ -541,4 +541,4 @@ Ao resumir o projeto, use a ordem: objetivo → arquitetura → ferramentas → 
 
 ## Adendo de governança — próximos passos (2026-10-21)
 
-Este arquivo é um snapshot histórico preservado. Para trabalho atual, mantenha as tarefas na seção `## Próximos passos` do dossier canônico [MCP Movidesk](../../../../mcp/movidesk/DOSSIER.md). Ao identificar nova tarefa futura, registre-a no dossier ativo com contexto/evidência e condição de conclusão; quando resolvida, retire-a do backlog e registre a evidência. Lembre o usuário ocasionalmente quando o item for relevante. Este adendo não altera as instruções históricas acima.
+Este arquivo é uma cópia histórica com nomes de marca normalizados por solicitação do usuário em 2026-12-05; não é uma transcrição literal. Para trabalho atual, mantenha as tarefas na seção `## Próximos passos` do dossier canônico [MCP Movidesk](../../../../mcp/movidesk/DOSSIER.md). Ao identificar nova tarefa futura, registre-a no dossier ativo com contexto/evidência e condição de conclusão; quando resolvida, retire-a do backlog e registre a evidência. Lembre o usuário ocasionalmente quando o item for relevante. Este adendo não altera as instruções históricas acima.

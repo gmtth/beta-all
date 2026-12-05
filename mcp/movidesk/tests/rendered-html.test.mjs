@@ -28,6 +28,15 @@ test("database and feedback admin pages are consolidated into control panel acco
   assert.doesNotMatch(home, /href="\/admin\/(database|feedback)"/);
 });
 
+test("feedback admin shows the Iris label while retaining the stored beta target", async () => {
+  const panel = await read("app/feedback-admin-panel.tsx");
+  const feedbackTools = await read("worker/feedback-tools.ts");
+  assert.match(panel, /const targetLabels: Record<string, string> = \{ beta: "Íris" \}/);
+  assert.match(panel, /alvo: \{displayTarget\(item\.target\)\}/);
+  assert.match(panel, /\$\{displayTarget\(term\.target\)\}/);
+  assert.match(feedbackTools, /target: z\.enum\(\["beta", "other_person", "unclear"\]\)/);
+});
+
 test("the consolidated docs page links its four sections and returns to access", async () => {
   const page = await read("app/docs/page.tsx");
   const home = await read("app/page.tsx");
@@ -58,7 +67,7 @@ test("legacy documentation URLs redirect to the matching docs sections without c
 test("legal documents preserve the consent version and link within docs", async () => {
   const docs = await read("app/docs/legal-documents.tsx");
   const authorize = await read("app/oauth/authorize/route.ts");
-  assert.match(docs, /BETA_TERMS_VERSION/);
+  assert.match(docs, /IRIS_TERMS_VERSION/);
   assert.match(docs, /href="\/docs#privacy"/);
   assert.match(docs, /href="\/docs#terms"/);
   assert.match(docs, /Uso autorizado/);

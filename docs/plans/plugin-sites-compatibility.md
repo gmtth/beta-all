@@ -1,20 +1,22 @@
-# Plano de compatibilidade entre o plugin Beta e ChatGPT Sites
+# Plano de compatibilidade entre o plugin Íris e ChatGPT Sites
+
+> A nomenclatura de marca neste plano foi normalizada por solicitação do usuário em 2026-12-05. As evidências e status operacionais mantêm suas datas e não confirmam o estado atual do Site ou dos clientes.
 
 **Estado:** proposta para investigação e validação; nenhuma alteração de implementação ou publicação autorizada por este documento.
 **Atualizado:** 2026-10-21
-**Escopo:** avaliar se, e como, o plugin Beta e suas skills podem trabalhar com um plugin hospedado por ChatGPT Sites.
+**Escopo:** avaliar se, e como, o plugin Íris e suas skills podem trabalhar com um plugin hospedado por ChatGPT Sites.
 
 ## Objetivo
 
-Definir uma rota verificável para disponibilizar no ChatGPT as ferramentas MCP do projeto Beta por meio do fluxo de plugin hospedado em um Site, preservando as skills, a autenticação individual dos analistas, os escopos e os controles do backend.
+Definir uma rota verificável para disponibilizar no ChatGPT as ferramentas MCP do projeto Íris por meio do fluxo de plugin hospedado em um Site, preservando as skills, a autenticação individual dos analistas, os escopos e os controles do backend.
 
 Este plano é independente dos dossiers de Sites e plugin. Ele não autoriza editar, publicar ou mudar permissões no Site de produção. A primeira etapa é descoberta e teste isolado.
 
 ## Três peças que não devem ser confundidas
 
-1. **Plugin Beta do Codex:** pacote em `plugins/beta/`, com manifesto `.codex-plugin/plugin.json`, 20 skills e `.mcp.json` que declara o endpoint remoto Movidesk/MCP. As skills fornecem instruções, roteamento e procedimentos; o manifesto também aponta para o pacote de skills e a configuração MCP.
+1. **Plugin Íris do Codex:** pacote em `plugins/iris/`, com manifesto `.codex-plugin/plugin.json`, 20 skills e `.mcp.json` que declara o endpoint remoto Movidesk/MCP. As skills fornecem instruções, roteamento e procedimentos; o manifesto também aponta para o pacote de skills e a configuração MCP.
 2. **MCP/OAuth do projeto:** servidor HTTP implementado em `mcp/movidesk/`, atualmente servido no endpoint `/mcp/`. Ele registra ferramentas, esquemas de entrada, esquemas de segurança e aplica autorização no servidor.
-3. **Plugin associado a um Site:** a documentação oficial descreve um fluxo em que se adiciona um servidor MCP ao Site e o proprietário publica o Site; o ChatGPT então apresenta um cartão de plugin para instalar e conectar. Esse objeto e seu ciclo de publicação são distintos do manifesto do plugin Beta no marketplace.
+3. **Plugin associado a um Site:** a documentação oficial descreve um fluxo em que se adiciona um servidor MCP ao Site e o proprietário publica o Site; o ChatGPT então apresenta um cartão de plugin para instalar e conectar. Esse objeto e seu ciclo de publicação são distintos do manifesto do plugin Íris no marketplace.
 
 Uma quarta capacidade também existe: **Sites que usam apps conectados pelos visitantes** para compor a experiência web do próprio Site. Isso não é automaticamente o mesmo que expor ferramentas MCP numa conversa através de um plugin.
 
@@ -22,17 +24,17 @@ Uma quarta capacidade também existe: **Sites que usam apps conectados pelos vis
 
 | Área | O que o projeto já tem | O que isso comprova | O que ainda não comprova |
 |---|---|---|---|
-| Plugin Beta | Manifesto `suite-beta` versão `1.0.4`, interface Beta, capacidades declaradas Read/Search/Analyze e caminhos para skills e `.mcp.json`. | Existe um pacote de plugin do Codex com identidade e recursos locais declarados. | Que o pacote possa ser importado ou convertido diretamente em plugin hospedado por Sites. |
-| Skills | 20 diretórios ativos: `beta` como orquestradora e módulos `beta-anl-*`/`beta-mod-*`; as skills têm instruções e metadados próprios. | A experiência Beta tem uma camada de orientação e especialização modular. | Que Sites execute essas skills, respeite chamadas de subskill ou compartilhe seu roteamento. Isso depende do runtime do plugin destino. |
-| Conexão MCP no pacote | `plugins/beta/.mcp.json` aponta para `https://beta-mcp.thngrns.chatgpt.site/mcp/`. | O plugin do Codex declara um servidor MCP remoto. | Que Sites associe esse endpoint ao plugin nativo gerado, ou que todos os clientes suportem essa configuração. |
+| Plugin Íris | Manifesto `iris` versão `1.0.4`, interface Íris, capacidades declaradas Read/Search/Analyze e caminhos para skills e `.mcp.json`. | Existe um pacote de plugin do Codex com identidade e recursos locais declarados. | Que o pacote possa ser importado ou convertido diretamente em plugin hospedado por Sites. |
+| Skills | 20 diretórios ativos: `iris` como orquestradora e módulos `iris-anl-*`/`iris-mod-*`; as skills têm instruções e metadados próprios. | A experiência Íris tem uma camada de orientação e especialização modular. | Que Sites execute essas skills, respeite chamadas de subskill ou compartilhe seu roteamento. Isso depende do runtime do plugin destino. |
+| Conexão MCP no pacote | `plugins/iris/.mcp.json` aponta para `https://beta-mcp.thngrns.chatgpt.site/mcp/`. | O plugin do Codex declara um servidor MCP remoto. | Que Sites associe esse endpoint ao plugin nativo gerado, ou que todos os clientes suportem essa configuração. |
 | Servidor MCP | `mcp/movidesk/worker/mcp.ts` registra as ferramentas Movidesk e conhecimento; há esquemas OAuth e verificações de autorização no servidor. | O backend tem uma implementação MCP/OAuth própria e regras server-side. | Que o MCP publicado seja reconhecido como o servidor nativo do projeto Site. O dossier registra que o deployment do Sites informou `has_mcp: false`; a implementação personalizada `/mcp/` continuou separada. |
 | Autenticação | OAuth individual por conta, papéis e escopos como `movidesk:read`, `knowledge:read` e escrita explicitamente limitada. | A autorização pode ser verificada no backend por usuário e escopo. | Que o fluxo de conexão do plugin de Sites reutilize a conexão atual sem uma segunda autorização ou sem diferenças de cliente/metadata. |
-| Distribuição atual | Marketplace GitHub `Beta` aponta a `plugins/beta/`; cada analista instala/sincroniza o pacote e conecta sua própria conta MCP. | Há um fluxo de distribuição do pacote no workspace. | Que esse marketplace e o catálogo de plugins associados ao Site sejam o mesmo mecanismo ou sincronizem versões entre si. |
+| Distribuição atual | Marketplace GitHub `Íris` aponta a `plugins/iris/`; cada analista instala/sincroniza o pacote e conecta sua própria conta MCP. | Há um fluxo de distribuição do pacote no workspace. | Que esse marketplace e o catálogo de plugins associados ao Site sejam o mesmo mecanismo ou sincronizem versões entre si. |
 | Apps conectados em Sites | A tela do projeto mostra uma aba Plugins, mas o screenshot fornecido mostrou falha ao carregar os plugins atuais. | Apenas que o painel tentou listar plugins e apresentou erro naquele momento. | Se a aba gerencia apps usados dentro da página Site, plugins MCP hospedados ou ambos; o erro não revela o estado real do catálogo. |
 
 ### Evidências de fonte
 
-- Código/estado local: `plugins/beta/.codex-plugin/plugin.json`, `plugins/beta/.mcp.json`, `plugins/beta/AGENTS.md`, `plugins/beta/DOSSIER.md`, `mcp/movidesk/worker/mcp.ts` e `mcp/movidesk/DOSSIER.md`.
+- Código/estado local: `plugins/iris/.codex-plugin/plugin.json`, `plugins/iris/.mcp.json`, `plugins/iris/AGENTS.md`, `plugins/iris/DOSSIER.md`, `mcp/movidesk/worker/mcp.ts` e `mcp/movidesk/DOSSIER.md`.
 - Dossier do Sites: `mcp/movidesk/DOSSIER.md` registra a resposta `has_mcp: false` para o deployment examinado, distinguindo-a do endpoint MCP personalizado no Worker. Revalidar a situação da plataforma e do deployment antes de qualquer conclusão operacional.
 - Documentação oficial de [hospedagem de plugin com ChatGPT Sites](https://help.openai.com/en/articles/20001547-hosting-a-plugin-with-chatgpt-sites) descreve: adicionar MCP ao Site, testar, publicar pelo proprietário, instalar o cartão e completar conexão individual. A documentação também diferencia acesso ao Site, acesso ao plugin e conexão com serviços externos.
 - Documentação oficial de [criação e uso de ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) descreve apps conectados usados pela página do Site e o fluxo separado de Site que hospeda um MCP para fornecer ferramentas em conversa.
@@ -67,7 +69,7 @@ Uma quarta capacidade também existe: **Sites que usam apps conectados pelos vis
 
 - Quais metadados de ferramenta (nome, descrição, parâmetros, saída, segurança, indicação somente leitura) são publicados ao cliente?
 - O runtime do plugin hospedado suporta skills reutilizáveis, ou apenas ferramentas MCP? Se suportar apenas MCP, as regras necessárias devem virar descrições de ferramenta/contratos do servidor, enquanto as skills permanecem no pacote Codex.
-- O plugin precisa invocar `beta`/skills especializadas? Se não houver mecanismo suportado para isso, não simular dependências de skill no Site.
+- O plugin precisa invocar `iris`/skills especializadas? Se não houver mecanismo suportado para isso, não simular dependências de skill no Site.
 - Como o cliente escolhe entre ferramentas com nomes/descrições semelhantes vindas do plugin atual e do plugin hospedado? Como evitar duplicidade e chamadas ao endpoint errado?
 - Quais ações são de leitura e quais escrevem conhecimento? A importação de conhecimento é explícita, com escopo e auditoria; nenhuma criação/alteração do Movidesk deve ser exposta por acidente.
 - O plugin gerado permite ferramentas externas sem replicar páginas/dados no Site? Como se mantém o princípio de não expor chaves Supabase, tokens ou credenciais ao navegador, Site ou modelo?
@@ -88,7 +90,7 @@ Uma quarta capacidade também existe: **Sites que usam apps conectados pelos vis
 
 ## Caminhos possíveis depois da descoberta
 
-1. **Manter os dois fluxos separados:** plugin Beta/skills pelo marketplace e MCP/OAuth como conexão independente. Escolher se o suporte é suficiente, sem alegar integração nativa Sites.
+1. **Manter os dois fluxos separados:** plugin Íris/skills pelo marketplace e MCP/OAuth como conexão independente. Escolher se o suporte é suficiente, sem alegar integração nativa Sites.
 2. **Associar o MCP atual ao plugin hospedado por Sites:** preferível se Sites aceitar endpoint MCP externo e preservar OAuth atual. Deve manter um backend canônico e evitar cópia de ferramentas.
 3. **Adicionar MCP nativo no Site com encaminhamento ao Worker:** considerar se a plataforma não aceitar endpoint diretamente, mas oferecer um modo suportado de encaminhamento. Validar autenticação e limites antes de implementar.
 4. **Gerar tools dentro do Site:** último caminho se for requisito da plataforma. Só avançar com estratégia para compartilhar contratos e evitar duplicar autorização, regras de negócio e integração com Supabase/Movidesk.
@@ -109,7 +111,7 @@ O trabalho de implementação fica dividido em etapas com diagnósticos explíci
 
 ### Etapa 1 — descoberta sem mutações
 
-- Conferir novamente o plugin Beta importado, o seu `.mcp.json`, as skills declaradas e os clientes em que o pacote está disponível.
+- Conferir novamente o plugin Íris importado, o seu `.mcp.json`, as skills declaradas e os clientes em que o pacote está disponível.
 - Consultar o estado atual do Site e do cartão associado usando ferramenta/API suportada; identificar se o erro no painel é transitório e se existe plugin gerado.
 - Confirmar permissões do workspace e significado dos controles Plugins/Adicionar no contexto do Site.
 - Obter da plataforma a lista de protocolos, OAuth, requisitos de publicação e compartilhamento para plugin hospedado.
@@ -175,7 +177,7 @@ Estas são hipóteses de trabalho para orientar a revisão, não mudanças já a
 
 ## Checklist de handoff para a conversa de plugin/skills
 
-1. Ler este plano, `plugins/beta/AGENTS.md`, `plugins/beta/DOSSIER.md` e `docs/components/plugin-marketplace.md`.
+1. Ler este plano, `plugins/iris/AGENTS.md`, `plugins/iris/DOSSIER.md` e `docs/components/plugin-marketplace.md`.
 2. Inspecionar o pacote Codex e as 20 skills; classificar cada comportamento como instrução, ferramenta MCP, app conectado, ou operação do Site.
 3. Consultar a documentação/plataforma Sites atual e o estado real do projeto; esclarecer a falha da lista de Plugins.
 4. Responder às perguntas A–D e preencher a matriz, citando evidências concretas.

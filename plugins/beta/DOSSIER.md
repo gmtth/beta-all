@@ -271,4 +271,4 @@ A frase sobre esclarecer ambiguidades agora instrui a Íris a enviar a proposta 
 
 ## Estado da PR #85 — 2026-12-05
 
-A branch foi sincronizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`, incluindo a remediação e preservando as mudanças recentes sem conflito. A PR está aberta para revisão oficial, sem merge; o plugin ainda não foi sincronizado ao marketplace nem avaliado conversacionalmente no cliente.
+A branch foi sincronizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`, incluindo a remediação e preservando as mudanças recentes sem conflito. A PR está aberta para revisão oficial, sem merge. A PR #89 ainda renomeia o pacote para `plugins/iris/`; reconciliar e preservar a skill nova nesse caminho antes de integrar qualquer uma das PRs. O plugin ainda não foi sincronizado ao marketplace nem avaliado conversacionalmente no cliente.

@@ -2290,7 +2290,7 @@ As quatro correções estão no candidato da PR #85. A migration aditiva `202612
 
 ## Estado da PR #85 após sincronização — 2026-12-05
 
-A branch `codex/process-workflows-schema` foi atualizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; a sincronização preservou os quatro arquivos novos da `main` sem conflitos e `git diff --check` passou. A PR #85 saiu do rascunho e está aberta para revisão oficial; GitHub reporta `mergeable_state: clean`, sem checks de CI nem reviews registrados. O build MCP passou na implementação antes desta sincronização, que não alterou código MCP/plugin. A migration corretiva segue sem aplicação, e chamadas autenticadas, validação funcional e publicação do runtime continuam pendentes. O merge é reservado ao Revisor oficial.
+A branch `codex/process-workflows-schema` foi atualizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; a sincronização preservou os quatro arquivos novos da `main` sem conflitos e `git diff --check` passou. A PR #85 saiu do rascunho e está aberta para revisão oficial; GitHub reporta `mergeable_state: clean`, sem checks de CI nem reviews registrados. A PR #89 ainda está em rascunho e conflita com a `main`; como ela renomeia o pacote de plugin, a skill de processos precisa ser reconciliada sob `plugins/iris/` antes de integrar qualquer uma das PRs, para não perder conteúdo. O build MCP passou na implementação antes desta sincronização, que não alterou código MCP/plugin. A migration corretiva segue sem aplicação, e chamadas autenticadas, validação funcional e publicação do runtime continuam pendentes. O merge é reservado ao Revisor oficial.
 
 ## Wireframe sem fundo — 2026-12-03
 

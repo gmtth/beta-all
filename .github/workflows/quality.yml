@@ -106,7 +106,7 @@ jobs:
       - run: supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
       - run: supabase migration up --local --workdir infra
       - name: Lint database functions on the isolated local database
-        run: supabase db lint --local --schema beta,public --fail-on error --workdir infra
+        run: supabase db lint --schema beta,public --fail-on error --workdir infra
       - run: supabase test db --workdir infra
       - if: always()
         run: supabase stop --workdir infra --no-backup

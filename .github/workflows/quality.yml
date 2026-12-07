@@ -65,7 +65,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      - run: supabase start --workdir infra
+      # Start only the disposable local Postgres first so CI can enable the
+      # platform-provided extension before applying the migration that uses it.
+      - run: supabase db start --workdir infra
+      - run: supabase db query --local --workdir infra --file infra/supabase/ci/enable_pg_cron.sql
+      - run: supabase migration up --local --workdir infra
       - run: supabase test db --workdir infra
       - if: always()
         run: supabase stop --workdir infra --no-backup

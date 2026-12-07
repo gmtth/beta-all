@@ -51,6 +51,17 @@ jobs:
         working-directory: mcp/movidesk
       - run: node --test scripts/tests/*.test.mjs
 
+  windows-script-tests:
+    name: Cross-platform script regression tests
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+      - run: node --test scripts/tests/sites-sync.test.mjs scripts/tests/windows-env.test.mjs
+
   mcp-v2-spike:
     name: MCP v2 spike tests
     runs-on: ubuntu-latest
@@ -110,3 +121,21 @@ jobs:
       - run: supabase test db --workdir infra
       - if: always()
         run: supabase stop --workdir infra --no-backup
+
+  admin-browser:
+    name: Work-process admin browser regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mcp/movidesk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mcp/movidesk/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:admin-browser

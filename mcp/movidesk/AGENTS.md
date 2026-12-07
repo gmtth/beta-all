@@ -140,7 +140,7 @@ O histórico, os tickets reais usados, as regressões e as justificativas de cad
 Use os comandos documentados no [README principal do monorepositório](../../README.md#desenvolvimento-local-e-verificações). Para mudanças nas ferramentas MCP, a verificação padrão é:
 
 ```text
-node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/rendered-html.test.mjs
+node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/project-smoke.test.ts tests/rendered-html.test.mjs
 node_modules/.bin/vinext.cmd build
 node scripts/validate-semantic-catalog.mjs
 ```
@@ -161,9 +161,10 @@ node_modules/.bin/tsx.cmd --test \
   tests/movidesk-timeline.test.ts \
   tests/movidesk-insights.test.ts \
   tests/feedback-tools.test.ts \
-  tests/supabase-knowledge.test.ts \
   tests/work-process-tools.test.ts \
   tests/supabase-work-processes.test.ts \
+  tests/project-smoke.test.ts \
+  tests/supabase-knowledge.test.ts \
   tests/tool-security-schemes.test.ts
 ```
 
@@ -173,6 +174,8 @@ node_modules/.bin/tsx.cmd --test \
 - `movidesk-timeline.test.ts`: verifica `createdBy`, atribuição cliente/equipe, notas internas, resposta pública, ordenação, `sourceIndex`, anexos, status terminal, ID, protocolo e 404.
 - `movidesk-insights.test.ts`: verifica resumo factual, classificação, evidências, hipóteses, confiança, categoria oficial, histórico incompleto, chat marcado por papel e catálogo contextual.
 - `feedback-tools.test.ts`: verifica gravação de feedback, identidade/scope OAuth, sanitização, allowlist de origem, idempotência, falha segura e flag desligada.
+- `work-process-tools.test.ts` e `supabase-work-processes.test.ts`: verificam scopes, validação/autoria de propostas, busca por cliente, limites e mapeamento das RPCs de processos com doubles locais.
+- `project-smoke.test.ts`: exercita `tools/list` e chamadas MCP por transporte Streamable HTTP com store sintético para busca escopada, negação sem scope e envio pendente. Não valida OAuth real, RPC/SQL, Sites, cliente ChatGPT ou dados remotos.
 - `supabase-knowledge.test.ts`: verifica listagem/busca/ingestão pela Data API, headers do schema, RPCs suportadas, limites de payload e classificação de falhas de schema-cache sem vazar detalhes internos.
 - `tool-security-schemes.test.ts`: verifica o contrato wire OAuth no `tools/list`, incluindo o nome público neutro e scope exclusivo da ferramenta `record_feedback`.
 
@@ -202,6 +205,9 @@ node_modules/.bin/tsx.cmd --test \
   tests/movidesk-timeline.test.ts \
   tests/movidesk-insights.test.ts \
   tests/feedback-tools.test.ts \
+  tests/work-process-tools.test.ts \
+  tests/supabase-work-processes.test.ts \
+  tests/project-smoke.test.ts \
   tests/supabase-knowledge.test.ts \
   tests/tool-security-schemes.test.ts \
   tests/oauth-clients.test.ts \

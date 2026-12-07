@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,11 +33,27 @@ jobs:
         working-directory: mcp/movidesk
       - run: node_modules/.bin/tsx --test tests/*.test.ts
         working-directory: mcp/movidesk
-      - run: node_modules/.bin/tsx --test tests/rendered-html.test.mjs
+      - run: node --test tests/*.test.mjs
         working-directory: mcp/movidesk
       - run: npm run validate:semantic-catalog
         working-directory: mcp/movidesk
       - run: node --test scripts/tests/*.test.mjs
+
+  mcp-v2-spike:
+    name: MCP v2 spike tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mcp/movidesk/spikes/mcp-v2/package-lock.json
+      - run: npm ci
+        working-directory: mcp/movidesk/spikes/mcp-v2
+      - run: npm test
+        working-directory: mcp/movidesk/spikes/mcp-v2
 
   plugin:
     name: Plugin regression and catalog validation

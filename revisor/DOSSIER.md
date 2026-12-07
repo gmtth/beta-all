@@ -16,7 +16,15 @@ O usuário autorizou explicitamente revisar, integrar e publicar a PR [#85 — P
 
 **Decisão de comportamento:** as correções finais da #85 preservam o limite de 16.000 bytes UTF-8 para propostas, a exigência humana de aprovação, a separação de escopos de cliente e a compatibilidade com as constraints existentes; chaves que não podem ser codificadas dentro do limite falham fechadas. O audit remoto não encontrou valores legados não nulos no estado observado. Não houve chamada autenticada nem dado de processo criado para testar o fluxo end-to-end.
 
-**Estado operacional:** #85 merged e Sites Produção v123 publicados; verificação autenticada e conexão MCP declarada pelo Sites permanecem pendentes. A #89 fica fora desta rodada. Não foram publicados plugin/marketplace nem alterações além dos commits já autorizados da PR e deste dossier do Revisor.
+**Estado operacional:** #85 merged e Sites Produção v123 publicados; callback OAuth do Codex corrigido e leitura autenticada do catálogo de fontes confirmada. O Sites continua `has_mcp=false` e a sessão disponível ainda não expõe as ferramentas de Processos de trabalho; a validação autenticada específica da feature e a sincronização do plugin ficam para a etapa da #89. Nenhuma alteração foi feita na #89.
+
+## Diagnóstico e recuperação do callback OAuth Codex — 2026-12-07
+
+A captura enviada pelo usuário mostrou a autorização retornando a `http://127.0.0.1:<porta>/callback` e o navegador recusando a conexão local. Isso localiza a falha no callback de loopback do cliente Codex, não no endpoint OAuth da Beta: o servidor só redireciona para o `redirect_uri` validado, e a URL com `code`, `state` e `iss` prova que a resposta de autorização chegou à etapa de retorno. `mcp/movidesk/app/oauth/clients.ts` já aceita o callback MCP `127.0.0.1` com porta e caminho `/callback`; `app/oauth/authorize/route.ts` emite o redirect após registrar aceite e código.
+
+**Recuperação confirmada:** uma nova sessão `codex mcp login movidesk` concluiu no navegador com “Authentication complete” e terminou com sucesso na CLI. Em seguida, a ferramenta autenticada `knowledge_list_sources` passou e retornou 4 fontes; nenhum nome/conteúdo das fontes foi exposto. Os testes focados de OAuth (`oauth-clients` e `oauth-auth-challenge`) passaram **15/15**. A orientação oficial do Codex para callback local que o navegador não consegue abrir é colar a URL completa de retorno no terminal que aguarda o login: [guia MCP do Codex](https://learn.chatgpt.com/docs/extend/mcp).
+
+Não alterei código: o fluxo do servidor passou nos testes e a nova autorização completou sem mudança de configuração. A causa da tentativa anterior foi o listener local do cliente não estar disponível/alcançável no momento do redirect; a nova sessão iniciou um callback ativo e concluiu. A autorização autenticada confirmou o acesso ao catálogo de fontes, mas a lista de ferramentas disponível nesta sessão ainda não expõe `work_process_search`/`work_process_submit_proposal`; a validação específica da feature e a sincronização do plugin continuam pendentes junto à etapa da #89. Não guardar nem reproduzir o código de autorização que apareceu na URL do navegador.
 
 ## Resumo e escopo
 

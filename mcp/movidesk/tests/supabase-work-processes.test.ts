@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  SupabaseWorkProcessStore,
+  WorkProcessStoreError,
+  type WorkProcessProposalInput,
+} from "../worker/supabase-work-processes";
+
+const processId = "11111111-1111-4111-8111-111111111111";
+const itemId = "22222222-2222-4222-8222-222222222222";
+const proposalId = "33333333-3333-4333-8333-333333333333";
+const oldUrl = process.env.SUPABASE_URL;
+const oldSecret = process.env.SUPABASE_SECRET_KEY;
+const originalFetch = globalThis.fetch;
+
+type CapturedRequest = { url: string; init: RequestInit };
+
+function configure(payload: unknown, status = 200) {
+  const calls: CapturedRequest[] = [];
+  process.env.SUPABASE_URL = "https://beta-test.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "test-secret-not-real";
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), init: init ?? {} });
+    return new Response(JSON.stringify(payload), { status, headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+  return calls;
+}
+
+function restore() {
+  if (oldUrl === undefined) delete process.env.SUPABASE_URL;
+  else process.env.SUPABASE_URL = oldUrl;
+  if (oldSecret === undefined) delete process.env.SUPABASE_SECRET_KEY;
+  else process.env.SUPABASE_SECRET_KEY = oldSecret;
+  globalThis.fetch = originalFetch;
+}
+
+test("search sends the scoped beta RPC request and validates normalized database output", async () => {
+  const calls = configure([{
+    process_id: processId, process_title: "Processo de trabalho", item_id: itemId, item_kind: "rule",
+    revision_number: 2, content: "Orientação geral.", classification: "shareable", client_specific: false,
+    approved_at: "2026-12-03T12:00:00.000Z",
+  }]);
+  try {
+    const store = new SupabaseWorkProcessStore();
+    const results = await store.search("atendimento", null, 8);
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/search_work_processes");
+    assert.equal(new Headers(calls[0].init.headers).get("Content-Profile"), "beta");
+    assert.equal(new Headers(calls[0].init.headers).get("apikey"), "test-secret-not-real");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_query: "atendimento", p_client_scope_key: null, p_limit: 8 });
+    assert.equal(results[0].processTitle, "Processo de trabalho");
+    assert.equal(results[0].approvedAt, "2026-12-03T12:00:00.000Z");
+  } finally { restore(); }
+});
+
+test("listProposals maps base revision and related process titles returned by the hardened RPC", async () => {
+  const calls = configure([{
+    proposal_id: proposalId, target_process_id: processId, process_title: "Atendimento", process_summary: "Resumo",
+    change_summary: "Atualizar orientação", status: "pending", created_by_email: "analista@example.com",
+    created_at: "2026-12-04T10:00:00.000Z", decided_by_email: null, decided_at: null, decision_note: null,
+    changes: [{
+      id: itemId, ordinal: 0, operation: "update_item", target_item_id: itemId, base_revision_number: 2,
+      item_kind: "rule", content: "Orientação nova", classification: "internal", client_scope_key: null,
+      base_revision_content: "Orientação anterior", related_process_id: processId,
+      related_process_title: "Processo relacionado", relation_type: "related_to",
+    }],
+  }]);
+  try {
+    const rows = await new SupabaseWorkProcessStore().listProposals("pending", 25, 0);
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/list_work_process_proposals");
+    assert.equal(rows[0].changes[0].base_revision_content, "Orientação anterior");
+    assert.equal(rows[0].changes[0].related_process_title, "Processo relacionado");
+    assert.equal(rows[0].changes[0].base_revision_number, 2);
+  } finally { restore(); }
+});
+
+test("submit passes an update for an existing process to the proposal RPC", async () => {
+  const calls = configure(proposalId);
+  const input: WorkProcessProposalInput = {
+    target_process_id: processId,
+    change_summary: "Atualização ensinada pelo analista",
+    idempotency_key: proposalId,
+    changes: [{ operation: "update_item", target_item_id: itemId, base_revision_number: 2, content: "Versão nova", classification: "internal" }],
+  };
+  try {
+    const result = await new SupabaseWorkProcessStore().submit(input, "analyst-1", "analista@example.com");
+    assert.equal(result, proposalId);
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/submit_work_process_proposal");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), {
+      p_proposal: input, p_actor_user_id: "analyst-1", p_actor_email: "analista@example.com",
+    });
+  } finally { restore(); }
+});
+
+test("submit rejects oversized UTF-8 payloads before making a database request", async () => {
+  const calls = configure(proposalId);
+  const input: WorkProcessProposalInput = {
+    proposed_process_title: "Processo grande", change_summary: "Adicionar conteúdo", idempotency_key: proposalId,
+    changes: [{ operation: "add_item", item_kind: "rule", content: "ação".repeat(5_000), classification: "internal" }],
+  };
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().submit(input, "analyst-1", "analista@example.com"),
+      (error: unknown) => error instanceof WorkProcessStoreError && error.diagnostic === "payload_too_large",
+    );
+    assert.equal(calls.length, 0);
+  } finally { restore(); }
+});
+
+test("database errors are categorized without exposing raw response bodies", async () => {
+  configure({ message: "private database details" }, 500);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().search("processo geral", null, 8),
+      (error: unknown) => error instanceof WorkProcessStoreError
+        && error.diagnostic === "rpc_unavailable"
+        && !error.message.includes("private database details"),
+    );
+  } finally { restore(); }
+});

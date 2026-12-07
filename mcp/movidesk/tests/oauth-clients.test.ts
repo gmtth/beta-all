@@ -62,7 +62,7 @@ test("consent labels match the scopes being granted", () => {
   assert.equal(permissionLabelForScopes(OAUTH_SCOPE), "Movidesk · leitura de tickets");
   assert.equal(permissionLabelForScopes(KNOWLEDGE_READ_SCOPE), "Base de conhecimento · leitura");
   assert.equal(permissionLabelForScopes(`${OAUTH_SCOPE} ${KNOWLEDGE_READ_SCOPE}`), "Movidesk · leitura de tickets + Base de conhecimento · leitura");
-  assert.equal(permissionLabelForScopes(KNOWLEDGE_WRITE_SCOPE), "Base de conhecimento · inclusão de chamados");
+  assert.equal(permissionLabelForScopes(KNOWLEDGE_WRITE_SCOPE), "Base de conhecimento · importação solicitada e propostas de processos");
   assert.equal(permissionLabelForScopes(`${OAUTH_SCOPE} ${OFFLINE_ACCESS_SCOPE}`), "Movidesk · leitura de tickets + Sessão contínua · renovação automática");
 });
 

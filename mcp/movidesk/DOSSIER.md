@@ -2290,7 +2290,13 @@ As quatro correções estão no candidato da PR #85. A migration aditiva `202612
 
 ## Estado da PR #85 após sincronização — 2026-12-05
 
-A branch `codex/process-workflows-schema` foi atualizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; a sincronização preservou os quatro arquivos novos da `main` sem conflitos e `git diff --check` passou. A PR #85 saiu do rascunho e está aberta para revisão oficial; GitHub reporta `mergeable_state: clean`, sem checks de CI nem reviews registrados. A PR #89 ainda está em rascunho e conflita com a `main`; como ela renomeia o pacote de plugin, a skill de processos precisa ser reconciliada sob `plugins/iris/` antes de integrar qualquer uma das PRs, para não perder conteúdo. O build MCP passou na implementação antes desta sincronização, que não alterou código MCP/plugin. A migration corretiva segue sem aplicação, e chamadas autenticadas, validação funcional e publicação do runtime continuam pendentes. O merge é reservado ao Revisor oficial.
+A branch `codex/process-workflows-schema` foi atualizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`; a sincronização preservou os quatro arquivos novos da `main` sem conflitos e `git diff --check` passou. A PR #85 saiu do rascunho e está aberta para revisão oficial; GitHub reportava `mergeable_state: clean`, sem checks de CI nem reviews registrados. A PR #89 é responsável pela reconciliação do caminho do plugin para `plugins/iris/`; este branch não duplica essa alteração. O merge de #85 aguarda esse trabalho e revisão oficial. O merge é reservado ao Revisor.
+
+## Validação adicional da PR #85 — 2026-12-06
+
+Foram adicionados 12 testes focados em `work_process_search`, `work_process_submit_proposal` e `SupabaseWorkProcessStore`, cobrindo escopos OAuth, normalização/filtro de cliente, autoria autenticada, propostas de atualização a processo existente, erro de payload excessivo, ocultação de erros brutos e mapeamento de `base_revision_content`/`related_process_title`. A suíte MCP combinada passou **99/99**; `npm test` concluiu build Vinext e **19/19** testes de renderização. ESLint dos três arquivos MCP alterados passou. Validadores do plugin passaram: **35/35** testes Python, 22 skills validadas e 30 cenários de roteamento; validação do catálogo semântico também passou. A migration `20261204100000_harden_work_process_proposals.sql` foi aplicada em Produção em 2026-12-06; `migration list` confirmou `20261204100000` em Local e Remote.
+
+**Limites:** não houve chamada autenticada via MCP/Sites, avaliação conversacional no cliente nem publicação do runtime. A PR #89 fará a reconciliação do caminho `plugins/iris/`; a PR #85 não deve duplicá-la. O head atual da PR ainda precisa receber os testes e registros locais desta seção antes da revisão oficial. O Revisor mantém autoridade exclusiva de merge e publicação do Site MCP em Produção.
 
 ## Wireframe sem fundo — 2026-12-03
 

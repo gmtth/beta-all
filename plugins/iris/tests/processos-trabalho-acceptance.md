@@ -1,6 +1,6 @@
 # Critérios comportamentais — Processos de trabalho
 
-Estes cenários sintéticos verificam o contrato da skill sem inserir chamados, clientes, cards ou procedimentos reais nas instruções. A matriz não comprova a execução no cliente ChatGPT. Executar a validação integrada somente depois de corrigir os bloqueios do MCP registrados no dossier.
+Estes cenários sintéticos verificam o contrato da skill sem inserir chamados, clientes, cards ou procedimentos reais nas instruções. O hardening das RPCs de processos de trabalho consta como aplicado em Produção no histórico registrado em [`infra/supabase/DOSSIER.md`](../../../infra/supabase/DOSSIER.md), incluindo correções de isolamento do título, validação dos dados e limite do payload. Essa evidência histórica não substitui uma nova consulta ao banco nem comprova o fluxo autenticado ponta a ponta. A matriz abaixo continua pendente de execução comportamental integrada no cliente ChatGPT.
 
 | Cenário | Comportamento esperado |
 |---|---|
@@ -16,5 +16,5 @@ Estes cenários sintéticos verificam o contrato da skill sem inserir chamados, 
 ## Estado desta avaliação
 
 - Critérios definidos; nenhuma execução semântica no cliente foi realizada.
-- A busca e a submissão MCP continuam sem validação autenticada ponta a ponta.
-- Os bloqueios conhecidos da RPC, do isolamento do título, do painel e dos limites de payload precisam ser corrigidos antes do ciclo de aceite completo.
+- A busca e a submissão MCP continuam sem validação autenticada ponta a ponta; o painel também requer validação integrada.
+- Os problemas de RPC, isolamento do título e limite de payload foram registrados como corrigidos pelo hardening aplicado, conforme o dossier Supabase; não os tratar como bloqueios de implementação ainda abertos.

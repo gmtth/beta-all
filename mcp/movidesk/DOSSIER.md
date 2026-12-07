@@ -2284,3 +2284,9 @@ A mensagem de erro `supabase_rpc_unavailable`, exibida quando a API não encontr
 ## Rótulo do alvo no painel de feedback — 2026-12-05
 
 O painel administrativo agora apresenta o valor interno `beta` como “Íris” tanto na lista de termos identificados quanto nos detalhes do evento. Os valores persistidos, o enum `beta` e o contrato das ferramentas permanecem inalterados. Foi adicionada regressão estrutural em `tests/rendered-html.test.mjs` cobrindo os dois pontos de apresentação e a preservação do enum. A suíte e o build MCP não foram executados nesta worktree porque `node_modules` não está instalado; nenhuma dependência foi instalada e nenhuma publicação foi feita.
+
+## Reconciliação local de Processos de trabalho — 2026-12-07
+
+A atualização de `origin/main` trouxe para a branch da PR #89 a capacidade aprovada na PR #85: `work_process_search` (`knowledge:read`), `work_process_submit_proposal` (`knowledge:write`), store/RPCs Supabase, rota e fila master de revisão, documentação legal e os testes correspondentes. A integração preserva o envio automático de propostas sem confirmação MCP adicional; propostas permanecem pendentes até aprovação/rejeição humana e a busca consulta somente conteúdo aprovado com escopo de cliente exato. A ferramenta pública de feedback continua `record_feedback`, sem alias `beta_record_feedback` ou `iris_record_feedback`.
+
+O aceite OAuth usa agora o símbolo `IRIS_TERMS_VERSION` com o valor vigente `2026-12-03-v3`, alinhado ao texto de termos/privacidade da PR #85. O host MCP, scopes e esquema/perfis/dados Supabase `beta` foram preservados. As migrations recebidas são versões já presentes no histórico de `main`; nenhuma migration foi criada/aplicada durante esta reconciliação. Build, testes MCP, homologação, merge em `main` e publicação não foram executados nesta etapa.

@@ -5,6 +5,8 @@ import { exposeToolSecuritySchemes } from "../worker/tool-security-schemes";
 import { registerKnowledgeTools, type KnowledgeStore } from "../worker/knowledge-tools";
 import type { ToolSecurityScheme } from "../worker/tool-security-schemes";
 import { registerFeedbackTools } from "../worker/feedback-tools";
+import { registerWorkProcessTools } from "../worker/work-process-tools";
+import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 
@@ -97,6 +99,35 @@ test("tools/list exposes record_feedback with the feedback:write scope", async (
   const { tools } = await listHandler({ method: "tools/list", params: {} }, {});
   assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
     { name: "record_feedback", securitySchemes: [{ type: "oauth2", scopes: ["feedback:write"] }] },
+  ]);
+  await server.close();
+});
+
+test("tools/list exposes work process tools with their minimum knowledge scopes", async () => {
+  const server = new McpServer({ name: "test", version: "1.0.0" });
+  const schemesByTool = new Map<string, ToolSecurityScheme[]>();
+  const instrumented = {
+    registerTool(name: string, config: unknown, handler: (...args: never[]) => Promise<unknown>) {
+      const schemes = (config as { securitySchemes?: ToolSecurityScheme[] }).securitySchemes;
+      if (schemes) schemesByTool.set(name, schemes);
+      server.registerTool(name, config as never, handler as never);
+    },
+  };
+  registerWorkProcessTools(instrumented as unknown as McpServer, {} as SupabaseWorkProcessStore, {
+    resource: "https://iris.example/mcp/",
+    authorizeRead: async () => ({ authorized: false, error: "invalid_token" }),
+    authorizeWrite: async () => ({ authorized: false, error: "invalid_token" }),
+  });
+  exposeToolSecuritySchemes(server, schemesByTool);
+
+  const listHandler = (server.server as unknown as {
+    _requestHandlers: Map<string, (request: unknown, extra: unknown) => Promise<{ tools: Array<Record<string, unknown>> }>>;
+  })._requestHandlers.get("tools/list");
+  assert.ok(listHandler);
+  const { tools } = await listHandler({ method: "tools/list", params: {} }, {});
+  assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
+    { name: "work_process_search", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_submit_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:write"] }] },
   ]);
   await server.close();
 });

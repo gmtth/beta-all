@@ -11,7 +11,7 @@ const codexCimdClient = "https://chatgpt.com/oauth/codex/client.json";
 const loopbackRedirect = "http://127.0.0.1:61177/callback";
 
 test("renaming the terms version symbol preserves existing OAuth acceptances", () => {
-  assert.equal(IRIS_TERMS_VERSION, "2026-10-22-v2");
+  assert.equal(IRIS_TERMS_VERSION, "2026-12-03-v3");
 });
 
 test("GPT Action accepts Authorization Code without PKCE", () => {
@@ -66,7 +66,7 @@ test("consent labels match the scopes being granted", () => {
   assert.equal(permissionLabelForScopes(OAUTH_SCOPE), "Movidesk · leitura de tickets");
   assert.equal(permissionLabelForScopes(KNOWLEDGE_READ_SCOPE), "Base de conhecimento · leitura");
   assert.equal(permissionLabelForScopes(`${OAUTH_SCOPE} ${KNOWLEDGE_READ_SCOPE}`), "Movidesk · leitura de tickets + Base de conhecimento · leitura");
-  assert.equal(permissionLabelForScopes(KNOWLEDGE_WRITE_SCOPE), "Base de conhecimento · inclusão de chamados");
+  assert.equal(permissionLabelForScopes(KNOWLEDGE_WRITE_SCOPE), "Base de conhecimento · importação solicitada e propostas de processos");
   assert.equal(permissionLabelForScopes(`${OAUTH_SCOPE} ${OFFLINE_ACCESS_SCOPE}`), "Movidesk · leitura de tickets + Sessão contínua · renovação automática");
 });
 

@@ -3,17 +3,17 @@ Total output lines: 237
 
 # Dossier do plugin Íris
 
-**Atualizado:** 2026-12-05
+**Atualizado:** 2026-12-07
 
 **Componente:** `plugins/iris/`
 
 A nomenclatura de marca neste dossier foi normalizada para Íris por solicitação do usuário em 2026-12-05. Datas, versões e resultados preservam o contexto histórico; esta edição não confirma sincronização nem estado remoto.
 
-**Manifesto:** `iris`, versão candidata local `1.0.43`
+**Manifesto:** `iris`, versão candidata local `1.0.44`
 
 ## Resumo e escopo
 
-O plugin Íris usa a identidade técnica `iris`, com a orquestradora `iris` e 20 skills especializadas nos prefixos `iris-anl-*` e `iris-mod-*`. O pacote e o caminho local canônico são `plugins/iris/`.
+O plugin Íris usa a identidade técnica `iris`, com a orquestradora `iris` e 21 skills especializadas nos prefixos `iris-anl-*` e `iris-mod-*`. O pacote e o caminho local canônico são `plugins/iris/`.
 
 Este dossier cobre o pacote do plugin, suas skills, referências, metadados, configuração MCP, roteamento e publicação pelo marketplace GitHub. O código e estado do runtime MCP/OAuth e da integração Supabase têm dossiers próprios em [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md) e [`infra/supabase/DOSSIER.md`](../../infra/supabase/DOSSIER.md).
 
@@ -21,9 +21,11 @@ Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se
 
 ## Estado atual
 
+- **Reconciliação da PR #85 na branch da PR #89 (2026-12-07):** incorporados MCP, painel de propostas, migrations já existentes no histórico, documentação, skill `iris-anl-processostrabalho` e quatro cenários de roteamento, preservando os IDs `iris-*`, o pacote `iris`, `record_feedback` sem alias, o host MCP e o schema/perfis/valores Supabase `beta`. A skill nova eleva o pacote a 22 skills (orquestradora + 21 especializadas); manifesto `1.0.43`→`1.0.44`, `iris` `"17"`→`"18"` e skill nova `"2"`. Nenhuma migration foi criada/aplicada neste merge local. Validações ainda pendentes nesta reconciliação.
+
 - **2026-12-05 — contexto da skill Sites:** o contrato de memória dos clones passou de `BETA_SITES_CONTEXTO.md` para `IRIS_SITES_CONTEXTO.md`, conforme escolha explícita do usuário por troca direta. `iris-mod-sites` avançou de revisão `"7"` para `"8"` e o manifesto do plugin de `1.0.42` para `1.0.43`. Clones que só tenham o arquivo anterior precisarão renomeá-lo manualmente para que a skill leia o contexto; não há fallback automático. Foi adicionada regressão estrutural para o nome novo e ausência do antigo.
 
-- O pacote contém 21 skills: a orquestradora técnica `iris` e 20 skills especializadas ANL/MOD nos prefixos `iris-anl-*` e `iris-mod-*`.
+- O pacote contém 22 skills: a orquestradora técnica `iris` e 21 skills especializadas ANL/MOD nos prefixos `iris-anl-*` e `iris-mod-*`, incluindo `iris-anl-processostrabalho`.
 - O manifesto `.codex-plugin/plugin.json` usa `name: iris`, versão candidata local `1.0.43`; o catálogo local tem uma entrada `iris` apontando para `./plugins/iris`. O nome exibido é Íris; `interface.shortDescription` permanece com 29 caracteres e `interface.defaultPrompt` contém três opções.
 - **Lote técnico 1 — pacote e caminho (2026-12-04):** o diretório `plugins/iris/` foi movido para `plugins/iris/`; manifesto, catálogo e referências operacionais ao caminho foram atualizados. O `.mcp.json` manteve os mesmos bytes e endpoint. Nenhuma skill foi renomeada e nenhum sync ou teste no cliente foi executado neste registro.
 - **Lote técnico 2 — IDs e caminhos das skills (2026-12-04):** as 21 pastas e os nomes em `SKILL.md` agora usam `iris`, `iris-anl-*` e `iris-mod-*`; prompts, handoffs, referências, fixtures, validadores e documentação ativa foram atualizados. Cada versão de skill avançou exatamente um número e o patch do plugin passou de `1.0.40` para `1.0.41`. A suíte passou 35/35; os validadores passaram com 21 skills e 26 cenários; o catálogo de identidade segue `10 not_run`/`not_assessed`. A URL MCP, schema e enum Supabase não foram alterados. Importação no cliente e publicação continuam não testadas.
@@ -67,6 +69,7 @@ A migração de nomes foi aplicada em 2026-10-20: pastas, frontmatter, roteament
 | `iris-anl-gerador-cards-clickup` | `iris-anl-clickupgeradorcards` | Íris ANL — Gerador de cards ClickUp | ClickUp Cards |
 | `iris-anl-movidesk` | `iris-anl-movidesk` | Íris ANL — Movidesk | Movidesk |
 | `iris-anl-movidesk-relatorios` | `iris-anl-movidesk-relatorios` | Movidesk Relatórios | Movidesk Relatórios |
+| — | `iris-anl-processostrabalho` | — | Processos de trabalho |
 | `iris-anl-qa-resultados` | `iris-anl-qaresultados` | Íris ANL — QA resultados | Resultados QA |
 | `iris-anl-qa-testes` | `iris-anl-qatestes` | Íris ANL — QA testes funcionais | Testes funcionais |
 | `iris-anl-regras-negocio` | `iris-anl-regrasnegocio` | Íris ANL — Regras de negócio | Regras de negócio |
@@ -147,6 +150,7 @@ O contrato entre as skills tem duas camadas. A skill `iris` é a única orquestr
 | `iris-anl-clickupchecklist` | Atualizar apenas o comentário-alvo “Checklist de testes” no ClickUp, segundo o contrato de rodada informado. | Não criar checklist nem alterar tarefa, comentário ou conteúdo fora do alvo autorizado; seguir os gates de seleção, confirmação e validação da skill. |
 | `iris-anl-movidesk` | Consultar e sintetizar chamados reais; importar chamados selecionados para a base interna somente mediante pedido explícito. | Consultas não alteram chamados. Importação não muda a origem e não transforma correspondência textual em prova de causa. |
 | `iris-anl-movidesk-relatorios` | Consultar Movidesk e gerar relatórios executivos em HTML no formato padrão; primeiro relatório compara três meses completos e acumulado anual. | Não altera tickets nem classifica por texto livre sem taxonomia confirmada; não afirma total completo quando paginação ou fonte estiverem incompletas. |
+| `iris-anl-processostrabalho` | Consultar processos aprovados e enviar propostas estruturadas de ensinamentos duradouros para revisão humana. | Não converte ocorrência, hipótese ou documento em regra automaticamente; consulta respeita classificação/escopo exato e proposta pendente não se torna conhecimento ativo. |
 | `iris-mod-fontes` | Identificar, recuperar, priorizar e comparar fontes, versões, recência e divergências. | Atua em leitura; não decide regra funcional, não persiste Dossiê e não produz modelagem final. |
 | `iris-mod-regras` | Verificar completude e rastreabilidade de regras, gatilhos, ações, validações, resultados e estados. | Não cria autoridade de regra nem consolida a Modelagem Funcional final. |
 | `iris-mod-fluxos` | Organizar sequências de telas, navegação, interações e estados de interface. | Não inventa telas/regras nem substitui análise de regra, revisão visual no Figma ou modelagem final. |

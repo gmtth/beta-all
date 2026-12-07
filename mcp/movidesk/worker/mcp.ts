@@ -8,6 +8,8 @@ import { GET as getServices } from "../app/api/services/route";
 import { authorizeOAuthPrincipal, canonicalResource, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE, recordMcpToolEvent, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/_lib";
 import { registerKnowledgeTools } from "./knowledge-tools";
 import { SupabaseKnowledgeStore } from "./supabase-knowledge";
+import { registerWorkProcessTools } from "./work-process-tools";
+import { SupabaseWorkProcessStore } from "./supabase-work-processes";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
@@ -181,6 +183,11 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
     authorizeImport: () => authorizeOAuthPrincipal(accessToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
     getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, accessToken),
+  });
+  registerWorkProcessTools(instrumentedServer, new SupabaseWorkProcessStore(), {
+    resource,
+    authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
+    authorizeWrite: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
   });
   registerFeedbackTools(instrumentedServer, new SupabaseFeedbackStore(), {
     resource,

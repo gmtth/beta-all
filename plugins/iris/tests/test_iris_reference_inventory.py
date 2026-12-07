@@ -96,7 +96,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         self.assertIn("Use $iris", iris_yaml)
         self.assertRegex(iris_skill, r'(?m)^name: iris$')
         skill_directories = sorted(path.name for path in (REPO_ROOT / "plugins/iris/skills").iterdir() if path.is_dir())
-        self.assertEqual(len(skill_directories), 21)
+        self.assertEqual(len(skill_directories), 22)
         self.assertEqual(skill_directories, ["iris"] + sorted(name for name in skill_directories if name.startswith(("iris-anl-", "iris-mod-"))))
         for skill_id in skill_directories:
             self.assertTrue((REPO_ROOT / "plugins/iris/skills" / skill_id / "SKILL.md").is_file(), skill_id)

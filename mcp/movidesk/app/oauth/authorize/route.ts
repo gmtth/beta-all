@@ -7,7 +7,7 @@ function bad(message: string) { return json({ error: "invalid_request", error_de
 const scopeDescriptions: Record<string, string> = {
   "movidesk:read": "Consultar chamados e informações do Movidesk",
   "knowledge:read": "Consultar fontes e registros da base de conhecimento",
-  "knowledge:write": "Adicionar à base o chamado que você solicitar",
+  "knowledge:write": "Importar chamados solicitados e enviar propostas de processos de trabalho para revisão humana",
   "feedback:write": "Registrar feedback explícito e limitações observadas da Íris",
   "offline_access": "Manter a conexão ativa com renovação automática",
 };

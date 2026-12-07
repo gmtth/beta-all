@@ -3,6 +3,10 @@
 **Status:** documento de trabalho — decisões em construção  
 **Última atualização:** 17/10/2026
 
+## Decisões vigentes incorporadas em 2026-12-07
+
+As propostas históricas de busca híbrida/pgvector nas seções abaixo não descrevem o MVP vigente. A busca lexical PostgreSQL é a escolha para toda a base compartilhada; embeddings, busca semântica/híbrida e aprovação autônoma ficam para um futuro distante, condicionado a necessidade e recursos demonstrados. A fonte conversacional **Processos de trabalho** é separada de Movidesk, ClickUp e Documentos administrativos: ensinamentos dos analistas geram propostas pendentes enviadas automaticamente por MCP quando `knowledge:write` está autorizado; somente uma pessoa autorizada pode aprovar ou recusar, e propostas pendentes não entram na busca ativa. Conteúdo de cliente é interno e exige escopo exato; sem cliente identificado, só se consulta conteúdo geral. O desenho completo e o estado das fases estão em [`processos-de-trabalho-iris.md`](./processos-de-trabalho-iris.md). O schema Supabase, perfis e valores persistidos `beta` permanecem inalterados; esta decisão não cria migration de identidade.
+
 ## Objetivo
 
 Criar uma base de conhecimento externa para a Íris, compartilhada pelos quatro analistas. Todos devem consultar a mesma informação e poder propor ou realizar atualizações a qualquer momento, com controle de acesso e histórico.

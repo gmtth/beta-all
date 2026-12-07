@@ -235,5 +235,41 @@
     "allowed_helpers": ["iris-anl-movidesk"],
     "transitions": ["MOD->ANL"],
     "assertions": ["usar ticket como evidência", "retornar o achado para consolidação MOD"]
+  },
+  {
+    "id": "anl-processo-consulta",
+    "prompt": "Como devo executar este processo de trabalho?",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-processostrabalho",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": ["consultar somente itens aprovados", "respeitar escopo do cliente", "não alegar cobertura além da busca lexical"]
+  },
+  {
+    "id": "anl-processo-ensino",
+    "prompt": "Quero ensinar uma prática reutilizável que devemos seguir daqui em diante.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-processostrabalho",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": ["buscar conhecimento relacionado antes de propor", "enviar proposta clara sem pedir confirmação", "informar que a proposta aguarda revisão humana"]
+  },
+  {
+    "id": "anl-processo-ensino-durante-triagem",
+    "prompt": "Durante uma triagem, o analista corrige a compreensão da equipe sobre uma prática operacional duradoura.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-triagemincidentes",
+    "allowed_helpers": ["iris-anl-processostrabalho"],
+    "transitions": [],
+    "assertions": ["preservar a intenção da triagem", "encaminhar somente o ensinamento explícito e duradouro", "retomar a triagem após o handoff"]
+  },
+  {
+    "id": "anl-processo-mencao-transitoria",
+    "prompt": "Um processo é mencionado apenas como contexto passageiro, sem ensinamento ou correção reutilizável.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-triagemincidentes",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": ["não encaminhar para persistência", "não deduzir regra duradoura da ocorrência"]
   }
 ]

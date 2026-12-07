@@ -85,6 +85,7 @@ def main(root: Path) -> int:
         "iris-anl-clickupchecklist",
         "iris-anl-movidesk",
         "iris-anl-movidesk-relatorios",
+        "iris-anl-processostrabalho",
         "iris-mod-regras",
         "iris-mod-dossie",
         "iris-mod-fontes",

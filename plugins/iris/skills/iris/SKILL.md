@@ -2,7 +2,7 @@
 name: iris
 description: Orquestrar as famílias Íris ANL e Íris MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
 metadata:
-  version: "17"
+  version: "18"
 ---
 
 # iris
@@ -29,7 +29,7 @@ Ser um control plane: selecionar a intenção principal, acionar somente as skil
 
 Classifique silenciosamente o objetivo principal antes de acionar uma skill:
 
-- **ANL**: explicar o CENCIHUB, analisar regra confirmada, investigar incidente, consultar Movidesk, criar/revisar testes, organizar resultados de QA ou preparar card do ClickUp.
+- **ANL**: explicar o CENCIHUB, consultar ou ensinar processos de trabalho da equipe, analisar regra confirmada, investigar incidente, consultar Movidesk, criar/revisar testes, organizar resultados de QA ou preparar card do ClickUp.
 - **MOD**: discutir ou consolidar modelagem funcional, fechar comportamento, analisar múltiplas fontes, manter Dossiê, avaliar impactos de telas/processamento/permissões/relatórios/Figma ou gerar artefato final.
 
 Escolha um único modo primário. O modo auxiliar só pode ser acionado quando fornecer uma evidência ou decisão necessária para concluir o objetivo primário.
@@ -47,6 +47,9 @@ Use as skills especializadas conforme a intenção:
 - `iris-anl-clickupchecklist`: marcar/sincronizar um checklist já existente em comentário do ClickUp com base nos problemas registrados depois dele; exige link explícito da tarefa ou comentário e atualiza somente o comentário-alvo.
 - `iris-anl-movidesk`: consulta analítica no Movidesk ou importação explícita de chamados para a base interna pelo MCP Íris MOV.
 - `iris-anl-movidesk-relatorios`: gerar o relatório executivo padrão em HTML, ou em Word quando solicitado, com dados consultados no Movidesk.
+- `iris-anl-processostrabalho`: consultar processos aprovados e preparar propostas pendentes a partir de ensinamentos duradouros dos analistas.
+
+Quando um analista explicar, corrigir ou delimitar uma prática operacional duradoura no meio de outra tarefa, encaminhe o ensinamento à `iris-anl-processostrabalho` como skill auxiliar e retorne à intenção original. Não acione a skill por menção passageira nem derive processo de um ticket, card, documento ou hipótese sem o ensinamento do analista. Para perguntas sobre como executar um processo de trabalho, ela é a skill primária.
 
 Não use uma skill de QA apenas porque um erro apareceu durante um teste; se a intenção for investigar o erro, priorize `iris-anl-triagemincidentes`.
 
@@ -62,6 +65,7 @@ Quando o objetivo for atualizar um clone web isolado do CENCIHUB, use `iris-mod-
 - `iris-anl-regrasnegocio` domina quando a pergunta central for qual deveria ser o comportamento;
 - `iris-anl-duvidasfuncionais` domina quando a pergunta for apenas explicativa;
 - `iris-anl-movidesk-relatorios` domina quando o resultado solicitado for o relatório executivo padrão do Movidesk em HTML ou Word; consultas e sínteses sem esse artefato permanecem em `iris-anl-movidesk`;
+- `iris-anl-processostrabalho` domina quando o objetivo é consultar um procedimento da equipe ou registrar um ensinamento duradouro; se o ensinamento surgir como contexto auxiliar em outra tarefa, preserve a intenção primária e faça um handoff somente quando o conteúdo for explícito e reutilizável;
 - Movidesk domina somente quando recuperar, consultar ou analisar dados do Movidesk for o objetivo final; ticket usado como evidência mantém a intenção principal original.
 
 Não avance automaticamente de testes para resultados ou de resultados para card. Faça cada handoff somente quando a intenção correspondente for solicitada ou necessária para concluir a tarefa.

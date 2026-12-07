@@ -25,7 +25,23 @@ test("database and feedback admin pages are consolidated into control panel acco
   assert.match(config, /source: "\/admin\/feedback", destination: "\/admin\/users#feedback"/);
   assert.match(panel, /openSections\.database \? <div id="database-section-content"[^>]*><DatabaseBrowser \/>/);
   assert.match(panel, /openSections\.feedback \? <div id="feedback-section-content"[^>]*><FeedbackAdminPanel \/>/);
+  assert.match(panel, /openSections\.workProcesses \? <div id="work-processes-section-content"[^>]*><WorkProcessAdminPanel \/>/);
+  assert.match(panel, /id="work-processes"/);
   assert.doesNotMatch(home, /href="\/admin\/(database|feedback)"/);
+});
+
+test("process tools and feedback keep their public names and human approval boundary", async () => {
+  const instructions = await read("app/mcp-instructions-panel.tsx");
+  const panel = await read("app/user-admin-panel.tsx");
+  const terms = await read("app/docs/legal-documents.tsx");
+  assert.match(instructions, /name: "work_process_search"/);
+  assert.match(instructions, /name: "work_process_submit_proposal"/);
+  assert.match(instructions, /name: "record_feedback"/);
+  assert.doesNotMatch(instructions, /beta_record_feedback|iris_record_feedback/);
+  assert.match(instructions, /propostas de processos para revisão humana/);
+  assert.match(panel, /work_process_submit_proposal: "Enviar proposta de processo"/);
+  assert.match(terms, /sem pedir uma confirmação separada de gravação/);
+  assert.match(terms, /só passa a ser orientação ativa depois de aprovada/);
 });
 
 test("feedback admin shows the Iris label while retaining the stored beta target", async () => {
@@ -95,6 +111,7 @@ test("admin tool metrics show friendly and technical tool names", async () => {
   const registrations = await Promise.all([
     read("worker/mcp-tools.ts"),
     read("worker/knowledge-tools.ts"),
+    read("worker/work-process-tools.ts"),
     read("worker/feedback-tools.ts"),
   ]);
   const toolNames = registrations.flatMap((source) => [...source.matchAll(/registerTool\(\s*"([a-z0-9_]+)"/g)].map((match) => match[1]));

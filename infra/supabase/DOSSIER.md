@@ -1,8 +1,10 @@
 # Dossier do Supabase da Íris
 
-Atualizado em 2026-12-05. A última evidência remota descrita abaixo é de 2026-11-18. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
+Atualizado em 2026-12-07. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
+
+- **Processos de trabalho:** as migrations e RPCs foram introduzidas pela PR #85 e constam em `infra/supabase/migrations/`; o histórico da PR registra sua aplicação no projeto de Produção e alinhamento de 16/16 versões em 2026-12-07. Essa evidência é histórica e não foi repetida nesta reconciliação. Nenhum schema, dado ou migration foi alterado pela integração local com a PR #89. A fonte usa o schema `beta`, separado da decisão de identidade do plugin/MCP.
 
 - Finalidade: base compartilhada de conhecimento para quatro analistas, consultada pelo MCP da Íris.
 - Tecnologia escolhida: Supabase PostgreSQL com `pgvector`; Workers acessa a Data API/PostgREST por HTTPS.

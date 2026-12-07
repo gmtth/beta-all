@@ -4,7 +4,7 @@ export const OAUTH_SCOPE = "movidesk:read";
 export const KNOWLEDGE_READ_SCOPE = "knowledge:read";
 export const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 export const FEEDBACK_WRITE_SCOPE = "feedback:write";
-export const IRIS_TERMS_VERSION = "2026-10-22-v2";
+export const IRIS_TERMS_VERSION = "2026-12-03-v3";
 export const OFFLINE_ACCESS_SCOPE = "offline_access";
 export const SUPPORTED_RESOURCE_SCOPES = [OAUTH_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE] as const;
 export const SUPPORTED_OAUTH_SCOPES = [...SUPPORTED_RESOURCE_SCOPES, OFFLINE_ACCESS_SCOPE] as const;
@@ -127,7 +127,7 @@ export function permissionLabelForScopes(scope: string) {
   const labels: string[] = [];
   if (requested.has(OAUTH_SCOPE)) labels.push("Movidesk · leitura de tickets");
   if (requested.has(KNOWLEDGE_READ_SCOPE)) labels.push("Base de conhecimento · leitura");
-  if (requested.has(KNOWLEDGE_WRITE_SCOPE)) labels.push("Base de conhecimento · inclusão de chamados");
+  if (requested.has(KNOWLEDGE_WRITE_SCOPE)) labels.push("Base de conhecimento · importação solicitada e propostas de processos");
   if (requested.has(FEEDBACK_WRITE_SCOPE)) labels.push("Feedback da Íris · registro de avaliações e lacunas observadas");
   if (requested.has(OFFLINE_ACCESS_SCOPE)) labels.push("Sessão contínua · renovação automática");
   return labels.join(" + ");

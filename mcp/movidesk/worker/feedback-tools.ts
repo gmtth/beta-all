@@ -71,9 +71,7 @@ export function registerFeedbackTools(
   store: SupabaseFeedbackStore,
   options: { resource: string; authorizeWrite: () => Promise<OAuthPrincipalAuthorization> },
 ) {
-  server.registerTool(
-    "record_feedback",
-    {
+  const config = {
       title: "Registrar feedback ou lacuna observada",
       description: "Registra feedback explícito do usuário ou autodiagnóstico baseado em resultado realmente observado. Use somente quando houver evidência contextual clara; nunca deduza frustração por palavrões, informalidade ou silêncio. Não envie transcript, raciocínio interno, credenciais, dados pessoais ou conteúdo integral de chamados. Informe no máximo três resumos curtos (objetivo, resultado, lacuna) e referências de origem permitidas. Palavras ofensivas só podem ser incluídas se estiverem literalmente na mensagem recebida; não as use para aumentar o nível de fricção. A identidade do analista vem da autorização OAuth validada, não dos argumentos. Requer `feedback:write`.",
       inputSchema: {
@@ -96,8 +94,8 @@ export function registerFeedbackTools(
       outputSchema: { recorded: z.boolean(), duplicate: z.boolean() },
       securitySchemes: [{ type: "oauth2" as const, scopes: [FEEDBACK_WRITE_SCOPE] }],
       annotations: writeAnnotations,
-    },
-    async (rawArgs: unknown) => {
+    };
+  const handler = async (rawArgs: unknown) => {
       const parsed = eventSchema.safeParse(rawArgs);
       if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Os dados do feedback estão incompletos ou excedem os limites permitidos; nada foi gravado." }] };
 
@@ -153,6 +151,12 @@ export function registerFeedbackTools(
         const diagnostic = error instanceof FeedbackStoreError ? error.diagnostic : "unexpected";
         return { isError: true, content: [{ type: "text" as const, text: `${storageFailure} (diagnóstico: ${diagnostic})` }] };
       }
-    },
-  );
+  };
+
+  server.registerTool("record_feedback", config, handler);
+  server.registerTool("beta_record_feedback", {
+    ...config,
+    title: "Registrar feedback (compatibilidade)",
+    description: `Alias de compatibilidade para clientes existentes. Novas integrações devem usar record_feedback. ${config.description}`,
+  }, handler);
 }

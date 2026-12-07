@@ -37,7 +37,8 @@ test("process tools and feedback keep their public names and human approval boun
   assert.match(instructions, /name: "work_process_search"/);
   assert.match(instructions, /name: "work_process_submit_proposal"/);
   assert.match(instructions, /name: "record_feedback"/);
-  assert.doesNotMatch(instructions, /beta_record_feedback|iris_record_feedback/);
+  assert.match(instructions, /name: "beta_record_feedback"/);
+  assert.doesNotMatch(instructions, /iris_record_feedback/);
   assert.match(instructions, /propostas de processos para revisão humana/);
   assert.match(panel, /work_process_submit_proposal: "Enviar proposta de processo"/);
   assert.match(terms, /sem pedir uma confirmação separada de gravação/);

@@ -24,6 +24,7 @@ const invalidScope: OAuthPrincipalAuthorization = { authorized: false, error: "i
 function setup(
   record: SupabaseFeedbackStore["record"],
   authorizeWrite: () => Promise<OAuthPrincipalAuthorization> = async () => authorized,
+  toolName = "record_feedback",
 ) {
   const tools = new Map<string, RegisteredTool>();
   const server = {
@@ -31,7 +32,8 @@ function setup(
   } as unknown as Parameters<typeof registerFeedbackTools>[0];
   registerFeedbackTools(server, { record } as SupabaseFeedbackStore, { resource: "https://iris.example/mcp/", authorizeWrite });
   assert.equal(tools.has("record_feedback"), true);
-  return tools.get("record_feedback")!;
+  assert.equal(tools.has("beta_record_feedback"), true);
+  return tools.get(toolName)!;
 }
 
 function validEvent(overrides: Record<string, unknown> = {}) {
@@ -72,6 +74,27 @@ test("record_feedback requires feedback:write and records sanitized context as t
     assert.equal(persisted.context.goal_summary, "Resolver chamado para [removido]");
     assert.equal(persisted.context.identified_gap, "[removido]");
     assert.deepEqual(persisted.context.evidence_refs, ["movidesk:123"]);
+  } finally {
+    if (previous === undefined) delete process.env.FEEDBACK_CAPTURE_ENABLED;
+    else process.env.FEEDBACK_CAPTURE_ENABLED = previous;
+  }
+});
+
+test("beta_record_feedback remains a compatible alias with the same scope and write behavior", async () => {
+  const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
+  process.env.FEEDBACK_CAPTURE_ENABLED = "true";
+  let writes = 0;
+  try {
+    const legacyTool = setup(async (_event, userId, email) => {
+      writes += 1;
+      assert.equal(userId, "user-123");
+      assert.equal(email, "analista@example.com");
+      return { eventId: "legacy-event", inserted: true };
+    }, async () => authorized, "beta_record_feedback");
+    assert.deepEqual(legacyTool.config.securitySchemes, [{ type: "oauth2", scopes: ["feedback:write"] }]);
+    const result = await legacyTool.handler(validEvent());
+    assert.deepEqual(result.structuredContent, { recorded: true, duplicate: false });
+    assert.equal(writes, 1);
   } finally {
     if (previous === undefined) delete process.env.FEEDBACK_CAPTURE_ENABLED;
     else process.env.FEEDBACK_CAPTURE_ENABLED = previous;

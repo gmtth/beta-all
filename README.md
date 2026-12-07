@@ -115,6 +115,7 @@ Requisito: Node.js `>=22.13.0`. Execute os comandos a partir de `mcp/movidesk/`:
 npm ci
 npm run dev
 npm run build
+npm run typecheck
 npm run validate:semantic-catalog
 node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/tool-security-schemes.test.ts tests/rendered-html.test.mjs tests/oauth-clients.test.ts tests/knowledge-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/project-smoke.test.ts
 ```

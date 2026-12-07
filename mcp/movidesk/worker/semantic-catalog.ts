@@ -15,7 +15,10 @@ export function validateSemanticCatalog(value: unknown): SemanticCatalog {
   if (value.semantic_policy !== undefined) {
     const policy = value.semantic_policy;
     if (!isRecord(policy) || !Array.isArray(policy.stopwords) || !isRecord(policy.action_classes) || !Array.isArray(policy.line_noise_patterns) || !isRecord(policy.scoring_weights)) throw new Error("semantic_catalog_invalid_semantic_policy");
-    for (const field of ["stopwords", "line_noise_patterns"] as const) if (policy[field].some((item) => !isNonEmptyString(item))) throw new Error(`semantic_catalog_invalid_semantic_policy_${field}`);
+    for (const field of ["stopwords", "line_noise_patterns"] as const) {
+      const items = policy[field];
+      if (!Array.isArray(items) || items.some((item) => !isNonEmptyString(item))) throw new Error(`semantic_catalog_invalid_semantic_policy_${field}`);
+    }
     for (const field of ["noise_patterns", "operational_patterns", "technical_patterns"] as const) if (!Array.isArray(policy.action_classes[field]) || policy.action_classes[field].some((item) => !isNonEmptyString(item))) throw new Error(`semantic_catalog_invalid_semantic_policy_${field}`);
   }
   const categories = value.classification.categories;

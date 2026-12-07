@@ -28,6 +28,7 @@ const operationLabels: Record<string, string> = {
 };
 const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 const editable = (change: Change) => change.operation === "add_item" || change.operation === "update_item";
+const proposalPageSize = 50;
 const draftsForProposals = (proposals: Proposal[]) => Object.fromEntries(proposals.flatMap((proposal) => proposal.changes.filter(editable).map((change) => [change.id, {
   classification: change.classification ?? "internal",
   client_scope_key: clientScopeKeyToLabel(change.client_scope_key),
@@ -35,8 +36,8 @@ const draftsForProposals = (proposals: Proposal[]) => Object.fromEntries(proposa
   initial_label: clientScopeKeyToLabel(change.client_scope_key),
 }])));
 
-async function fetchPendingProposals(): Promise<Proposal[]> {
-  const response = await fetch("/api/admin/work-processes?status=pending&limit=50&offset=0", { cache: "no-store" });
+async function fetchPendingProposals(offset: number): Promise<Proposal[]> {
+  const response = await fetch(`/api/admin/work-processes?status=pending&limit=${proposalPageSize}&offset=${offset}`, { cache: "no-store" });
   if (!response.ok) throw new Error(response.status === 503 ? "A base ou as RPCs de processos ainda não estão disponíveis." : "Não foi possível carregar as propostas.");
   const payload = await response.json() as { data: Proposal[] };
   return payload.data;
@@ -45,25 +46,45 @@ export default function WorkProcessAdminPanel() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const rows = await fetchPendingProposals();
+      const rows = await fetchPendingProposals(0);
       setProposals(rows);
       setDrafts(draftsForProposals(rows));
+      setHasMore(rows.length === proposalPageSize);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao carregar a fila.");
     } finally { setLoading(false); }
   }, []);
 
+  async function loadMore() {
+    if (loadingMore || loading || busy) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const rows = await fetchPendingProposals(proposals.length);
+      setProposals((current) => [...current, ...rows]);
+      setDrafts((current) => ({ ...current, ...draftsForProposals(rows) }));
+      setHasMore(rows.length === proposalPageSize);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Falha ao carregar mais propostas.");
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
   useEffect(() => {
     let active = true;
-    fetchPendingProposals().then((rows) => {
+    fetchPendingProposals(0).then((rows) => {
       if (!active) return;
       setProposals(rows);
       setDrafts(draftsForProposals(rows));
+      setHasMore(rows.length === proposalPageSize);
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : "Falha ao carregar a fila.");
     }).finally(() => {
@@ -114,8 +135,8 @@ export default function WorkProcessAdminPanel() {
     finally { setBusy(""); }
   }
 
-  return <div className="admin-content work-process-admin" aria-busy={loading}>
-    <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div><button className="refresh-button" disabled={loading || Boolean(busy)} onClick={() => { setLoading(true); setError(""); void load(); }}>{loading && <LoadingSpinner label="Atualizando propostas" compact />}{loading ? "Atualizando…" : "Atualizar"}</button></div>
+  return <div className="admin-content work-process-admin" aria-busy={loading || loadingMore}>
+    <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div><button className="refresh-button" disabled={loading || loadingMore || Boolean(busy)} onClick={() => { setLoading(true); setError(""); void load(); }}>{loading && <LoadingSpinner label="Atualizando propostas" compact />}{loading ? "Atualizando…" : "Atualizar"}</button></div>
     <p className="section-description">Somente propostas pendentes aparecem aqui. Você pode ajustar classificação e escopo antes de decidir. <strong>Shareable</strong> é geral para todos os clientes; informação específica fica como <strong>internal</strong> e vinculada ao cliente. A aprovação ativa os itens sem apagar versões anteriores.</p>
     {error && <p className="form-message" role="alert">{error}</p>}
     {loading ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando propostas de processo" />Carregando propostas…</p>
@@ -139,6 +160,6 @@ export default function WorkProcessAdminPanel() {
             </div>}
           </section>)}</div>
           <div className="work-process-actions"><button type="button" className="feedback-delete" disabled={Boolean(busy)} onClick={() => void decide(proposal, "rejected")}>{busy === proposal.proposalId && <LoadingSpinner label="Registrando recusa" compact />}{busy === proposal.proposalId ? "Salvando…" : "Recusar"}</button><button type="button" disabled={Boolean(busy)} onClick={() => void decide(proposal, "approved")}>{busy === proposal.proposalId && <LoadingSpinner label="Aprovando proposta" compact />}{busy === proposal.proposalId ? "Salvando…" : "Aprovar e ativar"}</button></div>
-        </article>)}</div>}
+        </article>)}{hasMore && <button type="button" className="refresh-button" disabled={loadingMore || Boolean(busy)} onClick={() => void loadMore()}>{loadingMore && <LoadingSpinner label="Carregando mais propostas" compact />}{loadingMore ? "Carregando…" : "Carregar mais propostas"}</button>}</div>}
   </div>;
 }

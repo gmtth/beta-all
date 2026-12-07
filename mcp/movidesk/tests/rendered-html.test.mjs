@@ -44,6 +44,14 @@ test("process tools and feedback keep their public names and human approval boun
   assert.match(terms, /só passa a ser orientação ativa depois de aprovada/);
 });
 
+test("work-process admin proposal queue can page beyond the first 50 rows", async () => {
+  const panel = await read("app/work-process-admin-panel.tsx");
+  assert.match(panel, /fetchPendingProposals\(proposals\.length\)/);
+  assert.match(panel, /setProposals\(\(current\) => \[\.\.\.current, \.\.\.rows\]\)/);
+  assert.match(panel, /setHasMore\(rows\.length === proposalPageSize\)/);
+  assert.match(panel, /Carregar mais propostas/);
+});
+
 test("feedback admin shows the Iris label while retaining the stored beta target", async () => {
   const panel = await read("app/feedback-admin-panel.tsx");
   const feedbackTools = await read("worker/feedback-tools.ts");

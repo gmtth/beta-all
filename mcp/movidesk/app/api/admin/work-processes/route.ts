@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       return privateJson({ error: "invalid_classification_edit" }, 400);
     }
     const clientScopeKey = typeof edit.client_scope_key === "string" ? edit.client_scope_key : null;
-    if ((typeof edit.client_scope_key === "string" && !isClientScopeKey(clientScopeKey))
+    if ((clientScopeKey !== null && !isClientScopeKey(clientScopeKey))
       || (edit.classification === "shareable" && clientScopeKey !== null)) {
       return privateJson({ error: "invalid_classification_edit" }, 400);
     }

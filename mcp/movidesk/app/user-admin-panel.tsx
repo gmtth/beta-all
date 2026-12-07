@@ -238,7 +238,7 @@ export default function UserAdminPanel() {
     event.preventDefault(); setToast(null); setAddingUser(true);
     try {
       const response = await fetch("/api/admin/users", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-      const data = await response.json();
+      const data = await response.json() as { error?: string };
       if (!response.ok) { notify(data.error ?? "Não foi possível cadastrar.", "error"); return; }
       setEmail(""); notify("Acesso liberado. A pessoa deverá autorizar as permissões no ChatGPT.", "success"); await loadUsers();
     } catch {
@@ -253,7 +253,7 @@ export default function UserAdminPanel() {
     setBusy(`remove:${target.email}`); setToast(null);
     try {
       const response = await fetch("/api/admin/users", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: target.email }) });
-      const data = await response.json();
+      const data = await response.json() as { error?: string };
       if (!response.ok) { notify(data.error ?? "Não foi possível remover.", "error"); return; }
       notify("Acesso removido.", "success"); await loadUsers();
     } catch {

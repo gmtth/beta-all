@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { FEEDBACK_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
+import { withToolSecuritySchemes } from "./tool-security-schemes";
 import { FeedbackStoreError, type SupabaseFeedbackStore } from "./supabase-feedback";
 
 const categories = [
@@ -94,7 +95,7 @@ export function registerFeedbackTools(
         profanity: eventBaseSchema.shape.profanity,
       },
       outputSchema: { recorded: z.boolean(), duplicate: z.boolean() },
-      securitySchemes: [{ type: "oauth2" as const, scopes: [FEEDBACK_WRITE_SCOPE] }],
+      ...withToolSecuritySchemes([{ type: "oauth2", scopes: [FEEDBACK_WRITE_SCOPE] }]),
       annotations: writeAnnotations,
     },
     async (rawArgs: unknown) => {

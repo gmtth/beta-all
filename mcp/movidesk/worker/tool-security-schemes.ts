@@ -2,6 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 export type ToolSecurityScheme = { type: "oauth2"; scopes: string[] } | { type: "noauth" };
 
+export const withToolSecuritySchemes = (schemes: ToolSecurityScheme[]) => ({ securitySchemes: schemes });
+
 /**
  * The pinned MCP SDK version omits the OpenAI `securitySchemes` extension when
  * it serializes tools/list. Wrap that single response so the wire manifest

@@ -15,7 +15,7 @@ export function mapToolUsageRows(rows: ToolUsageRow[]) {
       calls,
       errors,
       successRatePercent: calls ? Math.round(((calls - errors) / calls) * 1000) / 10 : 0,
-      averageLatencyMs: Number.isFinite(averageLatency) ? Math.round(averageLatency) : null,
+      averageLatencyMs: typeof averageLatency === "number" && Number.isFinite(averageLatency) ? Math.round(averageLatency) : null,
     };
   });
 }

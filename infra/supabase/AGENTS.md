@@ -11,6 +11,14 @@ Leia primeiro o [`AGENTS.md` raiz](../../AGENTS.md) e o dossier raiz; depois est
 - Preferir RPCs estreitas, seleção explícita de colunas, limites e sanitização. Não fornecer SQL genérico ao browser nem aceitar nome de tabela, coluna ou ordenação livre sem allowlist server-side.
 - A busca e o navegador administrativo são somente leitura. Escritas na base de conhecimento continuam restritas às operações explícitas e auditadas já documentadas.
 
+## Base única e operações em Produção
+
+- Existe uma única base Supabase do projeto: Beta de Produção, project ref `ywqoanfqcbcdecmkguze`. Não existe banco Supabase de Homologação. Homologação Sites não implica banco separado nem autoriza copiar credenciais/bindings; siga o `AGENTS.md` raiz para a autorização e identificação do alvo.
+- O usuário autorizou consultar e operar a base de Produção quando necessário. Confirme sempre o project ref e o destino explicitamente, faça consultas de inspeção em modo somente leitura sempre que possível e não trate “Produção” como motivo automático para omitir uma validação necessária.
+- Para migrations/escritas: leia e revise o SQL completo e os dossiers; identifique objetos/dados tocados, locks, dependências do runtime, repetição, transação e rollback; faça uma segunda revisão dos cenários de falha; prefira mudança aditiva e validação pós-operação somente leitura. Não aplique mudança de schema ou altere dados reais se a operação não estiver bem delimitada ou se a recuperação não for confiável; pare e apresente o risco/plano.
+- Nunca execute pgTAP, fixtures, seeds de teste, `db reset`, `db push`, `migration repair` ou testes de mutação contra a base de Produção. Testes SQL usam banco efêmero isolado em CI, sem depender de Docker/VM na máquina do usuário. Não invente um Supabase de Homologação; se o runner isolado não estiver disponível, reporte o teste como não executado.
+- Antes de comandos da CLI, confira a versão e use `--workdir infra` e o project ref explicitamente quando a operação for remota; verifique o destino mostrado pela ferramenta antes de qualquer escrita. Não imprimir nem solicitar tokens, senhas, connection strings ou dados de chamados.
+
 ## Orientação para ações manuais no Supabase
 
 - Sempre que uma tarefa exigir que o usuário altere algo no painel do Supabase — por exemplo, abrir/aplicar uma migration no SQL Editor, configurar secrets, ajustar Data API, grants ou RLS — guie-o passo a passo, com uma ação por vez. Não entregue uma lista longa de passos dependentes de uma vez.

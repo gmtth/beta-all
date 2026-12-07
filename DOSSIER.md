@@ -21,7 +21,7 @@ A Íris apoia quatro analistas no diagnóstico de problemas de máquinas, erros 
 Use este dossier para estado e decisões que afetam mais de um componente. Quando um tópico tiver uma fonte especializada, esta página mantém somente o resumo necessário para entender dependências e aponta para o registro completo.
 ## Estado compartilhado
 
-Referência: 2026-10-22. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Sites e Supabase têm fontes canônicas no monorepo. A busca lexical e a ingestão já atravessam MCP e Supabase, mas a conclusão de cada capacidade depende de etapas próprias de código, migration, publicação e smoke. Este índice não substitui a leitura de estado atual nem afirma que componentes estão sincronizados só porque uma etapa anterior foi concluída; as dependências abertas estão resumidas em `## Próximos passos` e comprovadas nos dossiers especializados.
+Referência: 2026-12-07. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Sites e Supabase têm fontes canônicas no monorepo. A busca lexical e a ingestão já atravessam MCP e Supabase, mas a conclusão de cada capacidade depende de etapas próprias de código, migration, publicação e smoke. Nesta data foi preparada uma workflow de qualidade com testes do MCP/plugin e pgTAP em Supabase efêmero; a execução no GitHub passou no run #8 (CI do commit `120a1364beffacccfca5e122c3fd041decfb097b`), com os três jobs verdes. Este índice não substitui a leitura de estado atual nem afirma que componentes estão sincronizados só porque uma etapa anterior foi concluída; as dependências abertas estão resumidas em `## Próximos passos` e comprovadas nos dossiers especializados.
 
 ## Decisões transversais vigentes
 

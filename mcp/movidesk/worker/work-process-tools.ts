@@ -2,6 +2,7 @@ import { z } from "zod";
 import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
+import { withToolSecuritySchemes } from "./tool-security-schemes";
 import { normalizeClientScopeKey, type SupabaseWorkProcessStore, type WorkProcessProposalChange } from "./supabase-work-processes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -74,10 +75,6 @@ type WorkProcessToolOptions = {
   authorizeWrite: () => Promise<OAuthPrincipalAuthorization>;
 };
 
-function authorizationError(authorization: OAuthPrincipalAuthorization, resource: string, scopes: string[]) {
-  return authorization.authorized ? null : mcpAuthorizationError(authorization.error, resource, scopes);
-}
-
 export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkProcessStore, options: WorkProcessToolOptions) {
   server.registerTool(
     "work_process_search",
@@ -92,7 +89,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
           clientSpecific: z.boolean(), approvedAt: z.string(),
         })), returned: z.number(),
       },
-      securitySchemes: [{ type: "oauth2" as const, scopes: [KNOWLEDGE_READ_SCOPE] }],
+      ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]),
       annotations: readOnlyAnnotations,
     },
     async (rawArgs: unknown) => {
@@ -101,8 +98,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeRead(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para consultar processos." }] }; }
-      const denied = authorizationError(authorization, options.resource, [KNOWLEDGE_READ_SCOPE]);
-      if (denied) return denied;
+      if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_READ_SCOPE]);
       try {
         const clientScopeKey = parsed.data.client ? normalizeClientScopeKey(parsed.data.client) : null;
         if (parsed.data.client && !clientScopeKey) return { isError: true, content: [{ type: "text" as const, text: "Não consegui identificar o cliente para restringir a busca." }] };
@@ -131,7 +127,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         changes: proposalSchema.shape.changes,
       },
       outputSchema: { submitted: z.boolean(), proposal_id: z.string(), status: z.literal("pending") },
-      securitySchemes: [{ type: "oauth2" as const, scopes: [KNOWLEDGE_WRITE_SCOPE] }],
+      ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]),
       annotations: proposalAnnotations,
     },
     async (rawArgs: unknown) => {
@@ -140,8 +136,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeWrite(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para propor um processo." }] }; }
-      const denied = authorizationError(authorization, options.resource, [KNOWLEDGE_WRITE_SCOPE]);
-      if (denied) return denied;
+      if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_WRITE_SCOPE]);
       const principal = authorization.principal;
       if (!principal.userId) return { isError: true, content: [{ type: "text" as const, text: "A identidade da conta não está disponível para registrar a autoria da proposta." }] };
       try {

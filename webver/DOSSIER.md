@@ -1,6 +1,6 @@
 # Dossier dos pacotes Íris para ChatGPT na web
 
-**Atualizado:** 2026-12-05
+**Atualizado:** 2026-12-07
 **Componente:** [`webver/`](./)
 **Fonte canônica das skills:** [`plugins/iris/`](../plugins/iris/)
 
@@ -10,7 +10,12 @@
 
 Este componente mantém duas distribuições para o ChatGPT na web: `iris-web.zip`, com as skills e workflows Íris, e `iris-mcp.zip`, que referencia o app MCP registrado. A fonte canônica das skills é `plugins/iris/`. As instruções de atualização e os limites estão em [`AGENTS.md`](./AGENTS.md).
 
-## Estado local após reconciliação — 2026-12-05
+## Estado atual — 2026-12-07
+
+- `iris-web.zip`: reconstruído a partir dos arquivos versionados de [`plugins/iris/`](../plugins/iris/) no commit-fonte `94ff4833025b790468ea55d83d391c61ef86b694` (tree da pasta `3f259f13b71fb248398cee06b9eec87b47802bb7`). O manifesto mantém a versão `1.0.44`, `name: iris` e `interface.displayName: Íris`; `mcpServers` e `.mcp.json` foram removidos conforme o contrato do pacote. Os outros 198 arquivos foram comparados byte a byte com a fonte transformada; a lista de entradas e a integridade do ZIP passaram. SHA-256: `eae4f9da89edc5931653c67ba064e0171f69d4f177df811a57bebf1f73abd0c9`.
+- A fonte contém 22 skills (orquestradora + 21 especializadas), incluindo `iris-anl-processostrabalho`; o pacote foi reconstruído depois da reconciliação com a PR #85. Isso valida o artefato local, não instalação, sincronização, OAuth ou funcionamento no ChatGPT Web. A PR #89 continua aberta e não houve publicação externa.
+
+## Estado histórico — reconciliação de 2026-12-05
 
 - `iris-web.zip`: reconstruído em 2026-12-05 somente dos arquivos versionados da fonte [`plugins/iris/`](../plugins/iris/), versão `1.0.43`, nome técnico `iris`, nome exibido `Íris`. Contém 194 arquivos versionados; não contém `.mcp.json`, `mcpServers` nem cache Python (`__pycache__`/`.pyc`). SHA-256 atual: `c2bc045e26d823d6ef2822613bddfded2678b2774cc161089de8fd312de92b10`. Integridade do ZIP e comparação byte a byte de todos os arquivos versionados com a fonte passaram; no manifesto só foram removidos `mcpServers` e mantida a identidade `iris`/`Íris`. Commit-fonte da pasta: `b773d7446819fa9bf3259a2697fdb909374562a5` (tree `a0d461992e558c2ee7dc0682dda131df4108b484`). Este pacote substitui o candidato anterior `1.0.42`, SHA-256 `c73bbb48994e65114a08da68860b1d1a99f1cffb76b20df09c1aa9c40f590448`, após a renomeação do arquivo de contexto da skill Sites.
 - `iris-mcp.zip`: nome exibido `Íris MCP`, versão `1.0.2`, SHA-256 `b5fe58821c07488caaad70e51440512ff291200d5d15c647bc391223431a5aac`. O nome técnico `dev-6ae206df6c588191ac403e90f36e84a9` e o app ID `asdk_app_6ae206df6c588191ac403e90f36e84a9` foram preservados.

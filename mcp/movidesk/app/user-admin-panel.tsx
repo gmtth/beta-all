@@ -72,7 +72,6 @@ const toolTitles: Record<string, string> = {
   work_process_search: "Pesquisar processos de trabalho",
   work_process_submit_proposal: "Enviar proposta de processo",
   record_feedback: "Registrar feedback",
-  beta_record_feedback: "Registrar feedback (compatibilidade)",
 };
 const errorTitles: Record<string, string> = {
   tool_error: "A ferramenta retornou uma falha",

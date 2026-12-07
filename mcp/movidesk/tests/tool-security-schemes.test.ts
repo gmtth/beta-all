@@ -97,9 +97,7 @@ test("tools/list exposes record_feedback with the feedback:write scope", async (
   })._requestHandlers.get("tools/list");
   assert.ok(listHandler);
   const { tools } = await listHandler({ method: "tools/list", params: {} }, {});
-  assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes }))
-    .sort((left, right) => String(left.name).localeCompare(String(right.name))), [
-    { name: "beta_record_feedback", securitySchemes: [{ type: "oauth2", scopes: ["feedback:write"] }] },
+  assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
     { name: "record_feedback", securitySchemes: [{ type: "oauth2", scopes: ["feedback:write"] }] },
   ]);
   await server.close();

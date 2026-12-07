@@ -13,7 +13,7 @@ Este componente mantém duas distribuições para o ChatGPT na web: `iris-web.zi
 ## Estado atual — 2026-12-07
 
 - `iris-web.zip`: reconstruído a partir dos arquivos versionados de [`plugins/iris/`](../plugins/iris/) no commit-fonte `94ff4833025b790468ea55d83d391c61ef86b694` (tree da pasta `3f259f13b71fb248398cee06b9eec87b47802bb7`). O manifesto mantém a versão `1.0.44`, `name: iris` e `interface.displayName: Íris`; `mcpServers` e `.mcp.json` foram removidos conforme o contrato do pacote. Os outros 198 arquivos foram comparados byte a byte com a fonte transformada; a lista de entradas e a integridade do ZIP passaram. SHA-256: `eae4f9da89edc5931653c67ba064e0171f69d4f177df811a57bebf1f73abd0c9`.
-- A fonte contém 22 skills (orquestradora + 21 especializadas), incluindo `iris-anl-processostrabalho`; o pacote foi reconstruído depois da reconciliação com a PR #85. Isso valida o artefato local, não instalação, sincronização, OAuth ou funcionamento no ChatGPT Web. A PR #89 continua aberta e não houve publicação externa.
+- A fonte contém 22 skills (orquestradora + 21 especializadas), incluindo `iris-anl-processostrabalho`; `iris-web.zip` foi reconstruído da versão `1.0.44` depois da reconciliação com as PRs #85 e #89. A PR #89 está integrada. Isso valida o artefato local, não instalação, sincronização, OAuth ou funcionamento no ChatGPT Web. O runtime MCP foi publicado separadamente; instalação/sincronização do pacote web no cliente continua sem validação.
 
 ## Estado histórico — reconciliação de 2026-12-05
 

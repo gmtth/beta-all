@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { clientScopeKeyToLabel, normalizeClientScopeKey } from "../app/client-scope-key";
 import {
   SupabaseWorkProcessStore,
   WorkProcessStoreError,
@@ -12,6 +13,31 @@ const proposalId = "33333333-3333-4333-8333-333333333333";
 const oldUrl = process.env.SUPABASE_URL;
 const oldSecret = process.env.SUPABASE_SECRET_KEY;
 const originalFetch = globalThis.fetch;
+
+test("client scope keys distinguish separators, punctuation, and diacritics while remaining readable", () => {
+  const slash = normalizeClientScopeKey("Cliente A/B");
+  const spaces = normalizeClientScopeKey("Cliente A B");
+  const hyphen = normalizeClientScopeKey("Cliente A-B");
+  const accented = normalizeClientScopeKey("Librelató");
+  const plain = normalizeClientScopeKey("Librelato");
+
+  assert.equal(slash, "vcliente-s-va-p2f-vb");
+  assert.equal(spaces, "vcliente-s-va-s-vb");
+  assert.equal(hyphen, "vcliente-s-va-p2d-vb");
+  assert.equal(new Set([slash, spaces, hyphen]).size, 3);
+  assert.notEqual(accented, plain);
+  assert.equal(clientScopeKeyToLabel(slash), "cliente a/b");
+  assert.equal(normalizeClientScopeKey(clientScopeKeyToLabel(slash)), slash);
+  for (const key of [slash, spaces, hyphen, accented, plain]) {
+    assert.match(key, /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    assert.ok(key.length <= 120);
+  }
+});
+
+test("client scope keys reject overlong encodings instead of truncating them", () => {
+  assert.equal(normalizeClientScopeKey("a".repeat(119)), `v${"a".repeat(119)}`);
+  assert.equal(normalizeClientScopeKey("a".repeat(120)), "");
+});
 
 type CapturedRequest = { url: string; init: RequestInit };
 

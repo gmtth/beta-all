@@ -1,6 +1,7 @@
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { ensureSchema, getUserRole, isMaster } from "../../../oauth/_lib";
-import { normalizeClientScopeKey, SupabaseWorkProcessStore, WorkProcessStoreError } from "../../../../worker/supabase-work-processes";
+import { SupabaseWorkProcessStore, WorkProcessStoreError } from "../../../../worker/supabase-work-processes";
+import { isClientScopeKey } from "../../../client-scope-key";
 
 export const dynamic = "force-dynamic";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -63,8 +64,8 @@ export async function POST(request: Request) {
       || !(edit.client_scope_key === null || typeof edit.client_scope_key === "string")) {
       return privateJson({ error: "invalid_classification_edit" }, 400);
     }
-    const clientScopeKey = typeof edit.client_scope_key === "string" ? normalizeClientScopeKey(edit.client_scope_key) : null;
-    if ((typeof edit.client_scope_key === "string" && !clientScopeKey)
+    const clientScopeKey = typeof edit.client_scope_key === "string" ? edit.client_scope_key : null;
+    if ((typeof edit.client_scope_key === "string" && !isClientScopeKey(clientScopeKey))
       || (edit.classification === "shareable" && clientScopeKey !== null)) {
       return privateJson({ error: "invalid_classification_edit" }, 400);
     }

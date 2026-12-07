@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
-import { McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
+import { mcpAuthorizationError } from "./oauth-auth-challenge";
 import { normalizeClientScopeKey, type SupabaseWorkProcessStore, type WorkProcessProposalChange } from "./supabase-work-processes";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
@@ -77,7 +78,7 @@ function authorizationError(authorization: OAuthPrincipalAuthorization, resource
   return authorization.authorized ? null : mcpAuthorizationError(authorization.error, resource, scopes);
 }
 
-export function registerWorkProcessTools(server: any, store: SupabaseWorkProcessStore, options: WorkProcessToolOptions) {
+export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkProcessStore, options: WorkProcessToolOptions) {
   server.registerTool(
     "work_process_search",
     {

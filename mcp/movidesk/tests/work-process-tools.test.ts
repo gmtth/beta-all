@@ -49,7 +49,7 @@ test("work_process_search requires knowledge:read and scopes results to the norm
   assert.equal(tool.config.annotations.readOnlyHint, true);
 
   const result = await invoke(tool, { query: "  fluxo de entrega  ", client: "Thyssenkrupp do Brasil", limit: 3 });
-  assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "thyssenkrupp-do-brasil", limit: 3 });
+  assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "vthyssenkrupp-s-vdo-s-vbrasil", limit: 3 });
   assert.deepEqual(result.structuredContent, {
     results: [{
       processId, processTitle: "Processo de trabalho", itemId, itemKind: "exception", revisionNumber: 2,
@@ -72,7 +72,7 @@ test("work_process_search fails closed without knowledge:read and does not query
 test("work_process_search refuses an unnormalizable client before touching the store", async () => {
   let searched = false;
   const tools = setup({ search: async () => { searched = true; return []; } });
-  const result = await invoke(tools.get("work_process_search")!, { query: "processo geral", client: "漢字" });
+  const result = await invoke(tools.get("work_process_search")!, { query: "processo geral", client: "漢".repeat(40) });
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /identificar o cliente/);
   assert.equal(searched, false);
@@ -99,7 +99,7 @@ test("work_process_submit_proposal accepts an update to an existing process and 
   });
   assert.equal(received?.input.target_process_id, processId);
   assert.equal(received?.input.proposed_process_title, undefined);
-  assert.equal(received?.input.changes[0].client_scope_key, "thyssenkrupp-do-brasil");
+  assert.equal(received?.input.changes[0].client_scope_key, "vthyssenkrupp-s-vdo-s-vbrasil");
   assert.equal(received?.actorUserId, "analyst-1");
   assert.equal(received?.actorEmail, "analista@example.com");
   assert.deepEqual(result.structuredContent, { submitted: true, proposal_id: proposalId, status: "pending" });

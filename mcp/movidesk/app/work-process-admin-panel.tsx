@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import LoadingSpinner from "./loading-spinner";
+import { clientScopeKeyToLabel, normalizeClientScopeKey } from "./client-scope-key";
 
 type Change = {
   id: string; ordinal: number; operation: string; target_item_id?: string; base_revision_number?: number;
@@ -13,7 +14,12 @@ type Proposal = {
   changeSummary: string; status: "pending" | "approved" | "rejected"; createdByEmail: string;
   createdAt: string; decidedByEmail: string | null; decidedAt: string | null; decisionNote: string | null; changes: Change[];
 };
-type Draft = { classification: "internal" | "shareable"; client_scope_key: string };
+type Draft = {
+  classification: "internal" | "shareable";
+  client_scope_key: string;
+  initial_client_scope_key: string | null;
+  initial_label: string;
+};
 
 const operationLabels: Record<string, string> = {
   add_item: "Adicionar item", update_item: "Revisar item", retire_item: "Aposentar item",
@@ -22,8 +28,19 @@ const operationLabels: Record<string, string> = {
 };
 const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 const editable = (change: Change) => change.operation === "add_item" || change.operation === "update_item";
-const normalizeScope = (value: string) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120).replace(/-+$/g, "");
+const draftsForProposals = (proposals: Proposal[]) => Object.fromEntries(proposals.flatMap((proposal) => proposal.changes.filter(editable).map((change) => [change.id, {
+  classification: change.classification ?? "internal",
+  client_scope_key: clientScopeKeyToLabel(change.client_scope_key),
+  initial_client_scope_key: change.client_scope_key ?? null,
+  initial_label: clientScopeKeyToLabel(change.client_scope_key),
+}])));
 
+async function fetchPendingProposals(): Promise<Proposal[]> {
+  const response = await fetch("/api/admin/work-processes?status=pending&limit=50&offset=0", { cache: "no-store" });
+  if (!response.ok) throw new Error(response.status === 503 ? "A base ou as RPCs de processos ainda não estão disponíveis." : "Não foi possível carregar as propostas.");
+  const payload = await response.json() as { data: Proposal[] };
+  return payload.data;
+}
 export default function WorkProcessAdminPanel() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -32,22 +49,28 @@ export default function WorkProcessAdminPanel() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true); setError("");
     try {
-      const response = await fetch("/api/admin/work-processes?status=pending&limit=50&offset=0", { cache: "no-store" });
-      if (!response.ok) throw new Error(response.status === 503 ? "A base ou as RPCs de processos ainda não estão disponíveis." : "Não foi possível carregar as propostas.");
-      const payload = await response.json() as { data: Proposal[] };
-      setProposals(payload.data);
-      setDrafts(Object.fromEntries(payload.data.flatMap((proposal) => proposal.changes.filter(editable).map((change) => [change.id, {
-        classification: change.classification ?? "internal",
-        client_scope_key: change.client_scope_key ?? "",
-      }]))));
+      const rows = await fetchPendingProposals();
+      setProposals(rows);
+      setDrafts(draftsForProposals(rows));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao carregar a fila.");
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    fetchPendingProposals().then((rows) => {
+      if (!active) return;
+      setProposals(rows);
+      setDrafts(draftsForProposals(rows));
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Falha ao carregar a fila.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   function updateDraft(id: string, patch: Partial<Draft>) {
     setDrafts((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
@@ -61,8 +84,18 @@ export default function WorkProcessAdminPanel() {
     setBusy(proposal.proposalId); setError("");
     try {
       const classificationEdits = proposal.changes.filter(editable).flatMap((change) => {
-        const draft = drafts[change.id] ?? { classification: change.classification ?? "internal", client_scope_key: change.client_scope_key ?? "" };
-        const clientScopeKey = draft.classification === "shareable" || !draft.client_scope_key.trim() ? null : normalizeScope(draft.client_scope_key);
+        const label = clientScopeKeyToLabel(change.client_scope_key);
+        const draft = drafts[change.id] ?? {
+          classification: change.classification ?? "internal", client_scope_key: label,
+          initial_client_scope_key: change.client_scope_key ?? null, initial_label: label,
+        };
+        const scopeChanged = draft.client_scope_key !== draft.initial_label;
+        const clientScopeKey = draft.classification === "shareable" || !draft.client_scope_key.trim()
+          ? null
+          : scopeChanged ? normalizeClientScopeKey(draft.client_scope_key) : draft.initial_client_scope_key;
+        if (draft.classification === "internal" && draft.client_scope_key.trim() && !clientScopeKey) {
+          throw new Error("O escopo do cliente é longo demais ou inválido. Revise o nome antes de aprovar.");
+        }
         if (draft.classification === change.classification && clientScopeKey === (change.client_scope_key ?? null)) return [];
         return [{
           id: change.id,
@@ -75,13 +108,14 @@ export default function WorkProcessAdminPanel() {
         body: JSON.stringify({ proposal_id: proposal.proposalId, decision, decision_note: null, classification_edits: classificationEdits }),
       });
       if (!response.ok) throw new Error(response.status === 503 ? "Não foi possível registrar a decisão; confira a disponibilidade da base." : "A proposta mudou ou não pôde ser decidida. Atualize a fila e tente novamente.");
+      setLoading(true);
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao registrar a decisão."); }
     finally { setBusy(""); }
   }
 
   return <div className="admin-content work-process-admin" aria-busy={loading}>
-    <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div><button className="refresh-button" disabled={loading || Boolean(busy)} onClick={() => void load()}>{loading && <LoadingSpinner label="Atualizando propostas" compact />}{loading ? "Atualizando…" : "Atualizar"}</button></div>
+    <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div><button className="refresh-button" disabled={loading || Boolean(busy)} onClick={() => { setLoading(true); setError(""); void load(); }}>{loading && <LoadingSpinner label="Atualizando propostas" compact />}{loading ? "Atualizando…" : "Atualizar"}</button></div>
     <p className="section-description">Somente propostas pendentes aparecem aqui. Você pode ajustar classificação e escopo antes de decidir. <strong>Shareable</strong> é geral para todos os clientes; informação específica fica como <strong>internal</strong> e vinculada ao cliente. A aprovação ativa os itens sem apagar versões anteriores.</p>
     {error && <p className="form-message" role="alert">{error}</p>}
     {loading ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando propostas de processo" />Carregando propostas…</p>

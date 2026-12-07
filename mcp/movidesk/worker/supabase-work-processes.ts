@@ -61,10 +61,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => Boolean(v
 const validUuid = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const workProcessOperations = new Set(["add_item", "update_item", "retire_item", "confirm_item", "retire_process", "link_process", "unlink_process"]);
 
-export function normalizeClientScopeKey(value: string): string {
-  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim()
-    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120).replace(/-+$/g, "");
-}
+export { normalizeClientScopeKey } from "../app/client-scope-key";
 
 export class SupabaseWorkProcessStore {
   private configuration() {

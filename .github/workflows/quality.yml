@@ -65,9 +65,15 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: 3.5.0
-      # Start only the disposable local Postgres first so CI can enable the
-      # platform-provided extension before applying the migration that uses it.
-      - run: supabase db start --workdir infra
+      # Supabase CLI otherwise applies migrations during db start. Disable that
+      # only for this command, then restore the committed config immediately.
+      - name: Start local Postgres without automatic migrations
+        shell: bash
+        run: |
+          cp infra/supabase/config.toml "$RUNNER_TEMP/supabase-config.toml"
+          trap 'cp "$RUNNER_TEMP/supabase-config.toml" infra/supabase/config.toml' EXIT
+          printf '\n[db.migrations]\nenabled = false\n' >> infra/supabase/config.toml
+          supabase db start --workdir infra
       - run: supabase db query --local --workdir infra --file infra/supabase/ci/enable_pg_cron.sql
       - run: supabase migration up --local --workdir infra
       - run: supabase test db --workdir infra

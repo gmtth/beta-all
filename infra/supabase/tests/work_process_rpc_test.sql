@@ -3,6 +3,12 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT extensions.plan(12);
 
+CREATE TEMP TABLE work_process_test_results (
+    ordinal integer PRIMARY KEY,
+    passed boolean NOT NULL,
+    description text NOT NULL
+) ON COMMIT DROP;
+
 DO $test$
 DECLARE
     v_initial jsonb;
@@ -26,10 +32,13 @@ BEGIN
     );
     v_proposal_id := beta.submit_work_process_proposal(v_initial, 'pgtap-work-process-user', 'pgtap@example.invalid');
     v_repeat_id := beta.submit_work_process_proposal(v_initial, 'pgtap-work-process-user', 'pgtap@example.invalid');
-    PERFORM extensions.is(v_repeat_id, v_proposal_id, 'submitting the same idempotency key and payload returns the original proposal');
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        1, v_repeat_id = v_proposal_id,
+        'submitting the same idempotency key and payload returns the original proposal'
+    );
 
-    PERFORM extensions.ok(
-        NOT EXISTS (SELECT 1 FROM beta.search_work_processes('globalfixturezzq')),
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        2, NOT EXISTS (SELECT 1 FROM beta.search_work_processes('globalfixturezzq')),
         'pending proposal content is not visible to search'
     );
 
@@ -41,7 +50,10 @@ BEGIN
     EXCEPTION WHEN SQLSTATE '22023' THEN
         v_stale_rejected := true;
     END;
-    PERFORM extensions.ok(v_stale_rejected, 'reusing an idempotency key with a different payload is rejected');
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        3, v_stale_rejected,
+        'reusing an idempotency key with a different payload is rejected'
+    );
 
     PERFORM beta.review_work_process_proposal(v_proposal_id, 'approved', 'pgtap-reviewer', 'reviewer@example.invalid');
     SELECT target_process_id INTO v_process_id FROM beta.work_process_proposal WHERE id = v_proposal_id;
@@ -50,25 +62,26 @@ BEGIN
       JOIN beta.work_process_item_revision AS revision ON revision.item_id = item.id AND revision.is_current
      WHERE item.process_id = v_process_id AND revision.content = 'clientfixturezzq acme confidential process rule';
 
-    PERFORM extensions.ok(
-        EXISTS (SELECT 1 FROM beta.search_work_processes('globalfixturezzq')),
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        4, EXISTS (SELECT 1 FROM beta.search_work_processes('globalfixturezzq')),
         'approved shareable content is globally searchable'
     );
-    PERFORM extensions.is(
-        (SELECT process_title FROM beta.list_work_process_proposals('approved', 100, 0) WHERE proposal_id = v_proposal_id),
-        'RPC isolation fixture',
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        5,
+        (SELECT process_title FROM beta.list_work_process_proposals('approved', 100, 0) WHERE proposal_id = v_proposal_id)
+            = 'RPC isolation fixture',
         'approving a new process preserves its title in the admin proposal history'
     );
-    PERFORM extensions.ok(
-        NOT EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq')),
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        6, NOT EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq')),
         'client-specific content is hidden when no client scope is supplied'
     );
-    PERFORM extensions.ok(
-        EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq', 'acme')),
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        7, EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq', 'acme')),
         'client-specific content is visible to its exact client scope'
     );
-    PERFORM extensions.ok(
-        NOT EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq', 'other-client')),
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        8, NOT EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq', 'other-client')),
         'client-specific content is hidden from another client scope'
     );
 
@@ -101,15 +114,21 @@ BEGIN
     EXCEPTION WHEN SQLSTATE '55000' THEN
         v_stale_rejected := true;
     END;
-    PERFORM extensions.ok(v_stale_rejected, 'approval rejects an update based on an outdated revision');
-    PERFORM extensions.is(
-        (SELECT revision.revision_number FROM beta.work_process_item_revision AS revision WHERE revision.item_id = v_item_id AND revision.is_current),
-        2,
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        9, v_stale_rejected,
+        'approval rejects an update based on an outdated revision'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        10,
+        (SELECT revision.revision_number FROM beta.work_process_item_revision AS revision WHERE revision.item_id = v_item_id AND revision.is_current) = 2,
         'rejected stale update leaves the approved current revision intact'
     );
 END;
 $test$;
 
+SELECT extensions.ok(passed, description)
+FROM pg_temp.work_process_test_results
+ORDER BY ordinal;
 SELECT extensions.ok(NOT pg_catalog.has_function_privilege('anon', 'beta.submit_work_process_proposal(jsonb,text,text)', 'EXECUTE'), 'anon cannot execute proposal writes');
 SELECT extensions.ok(pg_catalog.has_function_privilege('service_role', 'beta.submit_work_process_proposal(jsonb,text,text)', 'EXECUTE'), 'service_role can execute proposal writes');
 SELECT * FROM extensions.finish();

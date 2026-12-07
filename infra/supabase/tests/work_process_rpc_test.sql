@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(11);
+SELECT extensions.plan(12);
 
 DO $test$
 DECLARE
@@ -53,6 +53,11 @@ BEGIN
     PERFORM extensions.ok(
         EXISTS (SELECT 1 FROM beta.search_work_processes('globalfixturezzq')),
         'approved shareable content is globally searchable'
+    );
+    PERFORM extensions.is(
+        (SELECT process_title FROM beta.list_work_process_proposals('approved', 100, 0) WHERE proposal_id = v_proposal_id),
+        'RPC isolation fixture',
+        'approving a new process preserves its title in the admin proposal history'
     );
     PERFORM extensions.ok(
         NOT EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq')),

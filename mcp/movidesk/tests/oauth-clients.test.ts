@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, OFFLINE_ACCESS_SCOPE, OAUTH_SCOPE, permissionLabelForScopes, validateAuthorizationRequest, validRedirectForClient, isOAuthTokenRecordValid, oauthTokenFailure } from "../app/oauth/clients.js";
+import { GPT_ACTION_CLIENT_ID, IRIS_TERMS_VERSION, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, OFFLINE_ACCESS_SCOPE, OAUTH_SCOPE, permissionLabelForScopes, validateAuthorizationRequest, validRedirectForClient, isOAuthTokenRecordValid, oauthTokenFailure } from "../app/oauth/clients.js";
 
 const env = {};
 const actionRedirect = "https://chat.openai.com/aip/action-123/oauth/callback";
@@ -9,6 +9,10 @@ const stableRedirect = "https://chatgpt.com/connector_platform_oauth_redirect";
 const cimdClient = "https://chatgpt.com/oauth/client.json";
 const codexCimdClient = "https://chatgpt.com/oauth/codex/client.json";
 const loopbackRedirect = "http://127.0.0.1:61177/callback";
+
+test("renaming the terms version symbol preserves existing OAuth acceptances", () => {
+  assert.equal(IRIS_TERMS_VERSION, "2026-12-03-v3");
+});
 
 test("GPT Action accepts Authorization Code without PKCE", () => {
   assert.equal(validateAuthorizationRequest(GPT_ACTION_CLIENT_ID, "code", actionRedirect, OAUTH_SCOPE, "", "", env), true);
@@ -47,7 +51,7 @@ test("MCP rejects unsupported or duplicate scopes", () => {
 test("offline access is available only to MCP authorization and is never a tool permission", () => {
   assert.equal(validateAuthorizationRequest(MCP_CLIENT_ID, "code", mcpRedirect, `${OAUTH_SCOPE} ${OFFLINE_ACCESS_SCOPE}`, "challenge", "S256", env), true);
   assert.equal(validateAuthorizationRequest(GPT_ACTION_CLIENT_ID, "code", actionRedirect, `${OAUTH_SCOPE} ${OFFLINE_ACCESS_SCOPE}`, "", "", env), false);
-  const token = { client_id: MCP_CLIENT_ID, scope: `${OAUTH_SCOPE} ${OFFLINE_ACCESS_SCOPE}`, expires_at: 2_000, user_email: "analyst@example.com", resource: "https://beta.example/mcp/" };
+  const token = { client_id: MCP_CLIENT_ID, scope: `${OAUTH_SCOPE} ${OFFLINE_ACCESS_SCOPE}`, expires_at: 2_000, user_email: "analyst@example.com", resource: "https://iris.example/mcp/" };
   assert.equal(oauthTokenFailure(token, [OFFLINE_ACCESS_SCOPE], token.resource, 1_000), "invalid_token");
 });
 
@@ -73,14 +77,14 @@ test("stored OAuth tokens must match the expected resource before authorizing", 
     scope: `${OAUTH_SCOPE} ${KNOWLEDGE_READ_SCOPE}`,
     expires_at: now + 60_000,
     user_email: "analyst@example.com",
-    resource: "https://beta.example/mcp/",
+    resource: "https://iris.example/mcp/",
   };
-  assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], "https://beta.example/mcp/", now), true);
-  assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], "https://beta.example/mcp/", now, "mcp"), true);
-  assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], "https://beta.example/mcp/", now, "gpt-action"), false);
+  assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], "https://iris.example/mcp/", now), true);
+  assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], "https://iris.example/mcp/", now, "mcp"), true);
+  assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], "https://iris.example/mcp/", now, "gpt-action"), false);
   assert.equal(isOAuthTokenRecordValid(valid, [KNOWLEDGE_READ_SCOPE], "https://other.example/mcp/", now), false);
-  assert.equal(isOAuthTokenRecordValid({ ...valid, resource: null }, [OAUTH_SCOPE], "https://beta.example/mcp/", now), false);
-  assert.equal(isOAuthTokenRecordValid({ ...valid, resource: "https://beta.example/mcp" }, [OAUTH_SCOPE], "https://beta.example/mcp/", now), false);
+  assert.equal(isOAuthTokenRecordValid({ ...valid, resource: null }, [OAUTH_SCOPE], "https://iris.example/mcp/", now), false);
+  assert.equal(isOAuthTokenRecordValid({ ...valid, resource: "https://iris.example/mcp" }, [OAUTH_SCOPE], "https://iris.example/mcp/", now), false);
 });
 
 test("stored OAuth tokens reject expiry, missing identity, unknown clients, and insufficient scopes", () => {
@@ -90,7 +94,7 @@ test("stored OAuth tokens reject expiry, missing identity, unknown clients, and 
     scope: OAUTH_SCOPE,
     expires_at: now + 1,
     user_email: "analyst@example.com",
-    resource: "https://beta.example/mcp/",
+    resource: "https://iris.example/mcp/",
   };
   assert.equal(isOAuthTokenRecordValid(valid, [OAUTH_SCOPE], valid.resource, now), true);
   assert.equal(isOAuthTokenRecordValid({ ...valid, expires_at: now }, [OAUTH_SCOPE], valid.resource, now), false);

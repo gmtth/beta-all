@@ -1,5 +1,5 @@
 import { getChatGPTUser, chatGPTSignInPath } from "../../chatgpt-auth";
-import { BETA_TERMS_VERSION, canonicalResource, db, ensureSchema, getUserRole, json, randomToken, hash, masterEmails, oauthClient, OAUTH_SCOPE, SUPPORTED_OAUTH_SCOPES, validateAuthorizationRequest } from "../_lib";
+import { IRIS_TERMS_VERSION, canonicalResource, db, ensureSchema, getUserRole, json, randomToken, hash, masterEmails, oauthClient, OAUTH_SCOPE, SUPPORTED_OAUTH_SCOPES, validateAuthorizationRequest } from "../_lib";
 import { getEnabledUserScopes } from "../user-scopes";
 
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char] ?? char); }
@@ -117,7 +117,7 @@ export async function POST(request: Request) {
   const acceptedAt = Date.now();
   await db().batch([
     db().prepare("INSERT INTO oauth_terms_acceptances (user_id, user_email, terms_version, client_id, accepted_at) VALUES (?, ?, ?, ?, ?)")
-      .bind(user.userId, user.email.trim().toLowerCase(), BETA_TERMS_VERSION, requestedClient, acceptedAt),
+      .bind(user.userId, user.email.trim().toLowerCase(), IRIS_TERMS_VERSION, requestedClient, acceptedAt),
     db().prepare("INSERT INTO oauth_codes (code_hash, client_id, redirect_uri, user_id, user_email, scope, resource, code_challenge, code_challenge_method, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(await hash(code), requestedClient, redirectUri, user.userId, user.email.toLowerCase(), grantedScope, resource, client.requiresPkce ? challenge : null, client.requiresPkce ? method : null, acceptedAt + 300000),
   ]);

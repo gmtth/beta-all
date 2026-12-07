@@ -1,8 +1,8 @@
-import { BETA_TERMS_VERSION } from "../oauth/clients";
+import { IRIS_TERMS_VERSION } from "../oauth/clients";
 
 export function TermsDocument() {
   return <>
-    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Termos de uso da Íris</h2><span>Versão {BETA_TERMS_VERSION} · Última atualização: 03/12/2026</span></div>
+    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Termos de uso da Íris</h2><span>Versão {IRIS_TERMS_VERSION} · Última atualização: 03/12/2026</span></div>
     <section className="access-panel privacy-content" aria-label="Termos de Uso da Íris">
       <h2>Uso autorizado</h2>
       <p>A Íris é uma ferramenta interna para apoiar a análise de chamados, o diagnóstico de ocorrências e a consulta a procedimentos e registros autorizados. Use a conexão da sua própria conta e somente para atividades relacionadas ao trabalho para o qual recebeu acesso.</p>

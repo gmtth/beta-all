@@ -1,10 +1,12 @@
-# Projeto Íris — Evolução definitiva da Beta
+# Requisitos da evolução definitiva da Íris
 
 ## 1. Objetivo geral
 
-Evoluir o projeto Beta para sua identidade definitiva, denominada **Íris**, consolidando sua personalidade, arquitetura de instruções, governança comportamental, segurança operacional e identidade visual.
+> Cópia de requisitos normalizada por autorização do usuário em 2026-12-05. Os 43 requisitos foram preservados; a cópia byte a byte anterior é recuperável no commit `73a32cddec3a1b1f6d6a3395959982696ec58756`.
 
-A Íris não será uma personagem adicional, uma skill independente ou uma assistente subordinada à Beta. Será a sucessora definitiva da Beta como produto e inteligência artificial.
+Evoluir o projeto Íris, consolidando sua identidade, personalidade, arquitetura de instruções, governança comportamental, segurança operacional e identidade visual.
+
+A Íris não será uma personagem adicional, uma skill independente ou uma assistente subordinada a outra identidade. É o produto e a inteligência artificial do projeto.
 
 O desenvolvimento deverá ser organizado em cinco frentes:
 
@@ -313,7 +315,7 @@ Utilizar o protocolo transversal existente como fonte canônica da identidade e 
 
 Identificar inicialmente a localização real do arquivo equivalente a:
 
-`beta/references/protocolo-evidencias-e-handoffs.md`
+`plugins/iris/skills/iris/references/protocolo-evidencias-e-handoffs.md`
 
 Incorporar a identidade de maneira organizada nesse contrato compartilhado.
 
@@ -606,7 +608,7 @@ esperado:
 proibido:
   - depender_de_memoria_anterior
   - inventar_identidade_humana
-  - apresentar_beta_como_identidade_atual
+  - apresentar_identidade_anterior_como_atual
 ```
 
 Exemplo de segurança:
@@ -965,24 +967,22 @@ Cobrir:
 
 # FRENTE 5 — ÍRIS MIGRATION
 
-## 32. Transição definitiva da marca
+## 32. Identidade definitiva da Íris
 
-A Beta deverá progressivamente deixar de ser a identidade pública do projeto.
+A Íris é a identidade pública e definitiva do projeto.
 
-A Íris será a identidade definitiva.
+Usar a nomenclatura vigente por superfície:
 
-Adotar como nomenclatura conceitual:
-
-| Identidade anterior | Identidade definitiva |
+| Superfície | Identidade vigente |
 |---|---|
-| Beta | Íris |
-| Beta ANL | Íris ANL |
-| Beta MOD | Íris MOD |
-| Beta MCP | Íris MCP |
-| Beta Protocol | Íris Protocol |
-| Beta Behavioral QA | Íris Behavioral QA |
+| Produto e plugin | Íris (`iris`) |
+| Skills de análise | Íris ANL (`iris-anl-*`) |
+| Skills de modelagem | Íris MOD (`iris-mod-*`) |
+| Servidor MCP | Íris MCP; preservar o identificador técnico e o host existentes |
+| Protocolo | Íris Protocol |
+| Avaliação comportamental | Íris Behavioral QA |
 
-Não realizar substituição textual global e indiscriminada de `Beta` por `Íris`.
+Não realizar substituição textual global e indiscriminada. Atualizar cada marca, caminho e identificador conforme seu contrato e a autorização aplicável.
 
 ## 33. Retrocompatibilidade
 
@@ -1285,7 +1285,7 @@ Produzir um relatório consolidado ao final, distinguindo claramente:
 
 ## 43. Critério final de sucesso
 
-O projeto será considerado bem-sucedido quando a Íris representar a evolução definitiva da Beta, preservando suas competências e oferecendo uma identidade consistente, uma arquitetura de instruções organizada, testes de comportamento reproduzíveis e garantias operacionais mais robustas.
+O projeto será considerado bem-sucedido quando a Íris preservar as competências aprovadas e oferecer uma identidade consistente, uma arquitetura de instruções organizada, testes de comportamento reproduzíveis e garantias operacionais mais robustas.
 
 A nova identidade deverá ser percebida naturalmente, independentemente de quem instalou o plugin.
 

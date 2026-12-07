@@ -72,10 +72,10 @@ export function registerFeedbackTools(
   options: { resource: string; authorizeWrite: () => Promise<OAuthPrincipalAuthorization> },
 ) {
   server.registerTool(
-    "beta_record_feedback",
+    "record_feedback",
     {
-      title: "Registrar feedback ou lacuna observada da Íris",
-      description: "Registra feedback explícito do usuário ou autodiagnóstico baseado em resultado que a Íris realmente observou. Use somente quando houver evidência contextual clara; nunca deduza frustração por palavrões, informalidade ou silêncio. Não envie transcript, raciocínio interno, credenciais, dados pessoais ou conteúdo integral de chamados. Informe no máximo três resumos curtos (objetivo, resultado, lacuna) e referências de origem permitidas. Palavras ofensivas só podem ser incluídas se estiverem literalmente na mensagem recebida; não as use para aumentar o nível de fricção. A identidade do analista vem da autorização OAuth validada, não dos argumentos. Requer `feedback:write`.",
+      title: "Registrar feedback ou lacuna observada",
+      description: "Registra feedback explícito do usuário ou autodiagnóstico baseado em resultado realmente observado. Use somente quando houver evidência contextual clara; nunca deduza frustração por palavrões, informalidade ou silêncio. Não envie transcript, raciocínio interno, credenciais, dados pessoais ou conteúdo integral de chamados. Informe no máximo três resumos curtos (objetivo, resultado, lacuna) e referências de origem permitidas. Palavras ofensivas só podem ser incluídas se estiverem literalmente na mensagem recebida; não as use para aumentar o nível de fricção. A identidade do analista vem da autorização OAuth validada, não dos argumentos. Requer `feedback:write`.",
       inputSchema: {
         idempotency_key: z.string().uuid(),
         event_type: eventBaseSchema.shape.event_type,

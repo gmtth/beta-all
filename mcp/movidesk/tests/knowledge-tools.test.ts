@@ -15,7 +15,7 @@ const insufficientScope: OAuthPrincipalAuthorization = { authorized: false, erro
 function setup(reader: KnowledgeStore, authorizeRead: () => Promise<OAuthPrincipalAuthorization>, authorizeImport: () => Promise<OAuthPrincipalAuthorization> = async () => invalidToken, getMovideskTicket: (id: string) => Promise<unknown> = async () => null) {
   const tools = new Map<string, RegisteredTool>();
   const server = { registerTool(name: string, config: any, handler: (args: unknown) => Promise<any>) { tools.set(name, { config, handler }); } };
-  registerKnowledgeTools(server, reader, { resource: "https://beta.example/mcp/", authorizeRead, authorizeImport, getMovideskTicket });
+  registerKnowledgeTools(server, reader, { resource: "https://iris.example/mcp/", authorizeRead, authorizeImport, getMovideskTicket });
   return tools;
 }
 
@@ -45,7 +45,7 @@ test("knowledge_list_sources challenges for insufficient scope and names the req
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:read"'));
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('resource_metadata="https://beta.example/.well-known/oauth-protected-resource"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].includes('resource_metadata="https://iris.example/.well-known/oauth-protected-resource"'));
 });
 
 test("knowledge_list_sources hides backend errors", async () => {

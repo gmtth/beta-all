@@ -9,7 +9,7 @@
 - `esperado` identifica precedentes que devem aparecer entre os candidatos; não significa que resolvam o caso atual.
 - `confirmado` significa que o chamado registra explicitamente a causa/ação indicada na nota. `parcial` indica que o caso é relevante, mas não confirma todos os detalhes da pergunta. `abstenção` significa que a consulta não oferece evidência suficiente para afirmar uma causa.
 - Cada resposta deve manter protocolo e título como proveniência, separar fato de hipótese e pedir os dados atuais que faltam.
-- Consultas negativas/ambíguas são necessárias para medir falsos positivos e a capacidade de a Beta não inventar diagnóstico.
+- Consultas negativas/ambíguas são necessárias para medir falsos positivos e a capacidade de a Íris não inventar diagnóstico.
 - O arquivo não reproduz transcrições, nomes, e-mails, telefones, endereços, IPs ou anexos dos chamados.
 
 ## Casos positivos e ambíguos
@@ -41,7 +41,7 @@ O conjunto é uma primeira amostra direcionada de chamados já confirmados; aind
 - **Protocolos esperados recuperados:** 9 de 12 protocolos positivos (`Recall@5 = 0,750`).
 - **`MRR@5`:** 0,733, calculado por pergunta positiva (10 perguntas); pergunta sem alvo recuperado contribui zero.
 - **Latência observada:** mínimo 6,668 s; mediana 6,840 s; p95 8,059 s; máximo 8,059 s. Amostra pequena, sequencial e sem repetição; não constitui SLA.
-- **Controle negativo (#11):** a ferramenta devolveu 5 candidatos. A busca lexical não abstém por si; este benchmark não mediu se a resposta final da Beta pediu esclarecimentos ou evitou atribuir causa.
+- **Controle negativo (#11):** a ferramenta devolveu 5 candidatos. A busca lexical não abstém por si; este benchmark não mediu se a resposta final da Íris pediu esclarecimentos ou evitou atribuir causa.
 - **Falsos positivos:** não quantificados nesta rodada. Candidatos fora da lista adjudicada não foram automaticamente classificados como irrelevantes; exigem revisão humana. Os cinco resultados do controle negativo são candidatos sem protocolo-alvo esperado, não prova de que todos sejam semanticamente irrelevantes.
 
 | # | Protocolos esperados | Posições dos esperados no top 5 | Protocolos retornados (ordem) |

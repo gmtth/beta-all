@@ -1,0 +1,10 @@
+interface:
+  display_name: "Permissões"
+  short_description: "Analisa permissões, autorização e segurança funcional."
+  brand_color: "#E3DB0B"
+  icon_small: "./assets/iris-mod.png"
+  icon_large: "./assets/iris-mod.png"
+  default_prompt: "Use $iris-mod-permissoes para analisar permissões, autorização e segurança funcional deste cenário."
+
+policy:
+  allow_implicit_invocation: false

@@ -198,6 +198,8 @@ test("ticket import classifies a missing RPC/schema-cache failure without leakin
       assert.ok(error instanceof KnowledgeImportError);
       assert.equal(error.diagnostic, "supabase_rpc_unavailable");
       assert.doesNotMatch(error.message, /private detail|PGRST202/);
+      assert.match(error.message, /schema configurado/);
+      assert.doesNotMatch(error.message, /\bbeta\b/i);
       return true;
     });
   } finally {

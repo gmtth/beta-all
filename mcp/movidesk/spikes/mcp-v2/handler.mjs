@@ -30,7 +30,7 @@ function exposeSecuritySchemes(server, schemesByTool) {
 export function createSpikeHandler(authorize = async (token) => token === "valid-test-token") {
   return createMcpHandler(({ requestInfo }) => {
     const token = /^Bearer (.+)$/i.exec(requestInfo?.headers.get("authorization") ?? "")?.[1];
-    const server = new McpServer({ name: "beta-mcp-v2-spike", version: "0.0.1" });
+    const server = new McpServer({ name: "iris-mcp-v2-spike", version: "0.0.1" });
     const schemesByTool = new Map();
     registerToolWithSecuritySchemes(server, schemesByTool, "spike_read", {
       title: "Leitura de demonstração",

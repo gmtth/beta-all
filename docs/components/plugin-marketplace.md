@@ -1,10 +1,10 @@
 # Marketplace GitHub do plugin Íris
 
-**Atualizado:** 2026-12-02
+**Atualizado:** 2026-12-04
 
 ## Fonte única
 
-O repositório privado [`gmtth/beta-all`](https://github.com/gmtth/beta-all) é a fonte do marketplace e do plugin. O catálogo em [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) publica o pacote local `plugins/beta/`, que inclui as skills e a configuração MCP. Alterações devem ser feitas no monorepo e sincronizadas pelo marketplace; não manter cópias independentes do plugin para cada analista.
+O repositório privado [`gmtth/beta-all`](https://github.com/gmtth/beta-all) é a fonte do marketplace e do plugin Íris. O catálogo em [`.agents/plugins/marketplace.json`](../../.agents/plugins/marketplace.json) publica o plugin localizado em `plugins/iris/`, que inclui as skills e a configuração MCP. Alterações devem ser feitas no monorepo e sincronizadas pelo marketplace; não manter cópias independentes do plugin para cada analista.
 
 ## Importação inicial pelo administrador
 
@@ -26,13 +26,13 @@ Cada analista ainda precisa ter acesso ao plugin segundo a política do workspac
 
 ## Disponibilidade por cliente
 
-O pacote ativo declara um servidor MCP em `plugins/beta/.mcp.json`. A documentação atual do ChatGPT diz que plugins importados que declaram servidores em `mcp.json` ou `.mcp.json` podem ser marcados como **Desktop only**, inclusive quando apontam para um endpoint HTTPS remoto. Portanto, o marketplace centraliza e atualiza o plugin, mas esta configuração não garante que ele apareça no ChatGPT web. Não remover nem trocar o MCP como atalho: para uso web, primeiro validar uma integração baseada em app/MCP já registrada e disponível no workspace, preservando a autenticação OAuth por analista.
+O pacote ativo declara um servidor MCP em `plugins/iris/.mcp.json`. A documentação atual do ChatGPT diz que plugins importados que declaram servidores em `mcp.json` ou `.mcp.json` podem ser marcados como **Desktop only**, inclusive quando apontam para um endpoint HTTPS remoto. Portanto, o marketplace centraliza e atualiza o plugin, mas esta configuração não garante que ele apareça no ChatGPT web. Não remover nem trocar o MCP como atalho: para uso web, primeiro validar uma integração baseada em app/MCP já registrada e disponível no workspace, preservando a autenticação OAuth por analista.
 
 ## Fluxo de atualização
 
-1. Alterar e revisar a fonte canônica em `plugins/beta/`.
+1. Alterar e revisar a fonte canônica em `plugins/iris/`.
 2. Atualizar sua versão em `.codex-plugin/plugin.json` quando a mudança exigir uma nova versão do pacote.
-3. Validar o plugin conforme [`plugins/beta/AGENTS.md`](../../plugins/beta/AGENTS.md), revisar o diff e enviar a alteração para `main`.
+3. Validar o plugin conforme [`plugins/iris/AGENTS.md`](../../plugins/iris/AGENTS.md), revisar o diff e enviar a alteração para `main`.
 4. Aguardar a sincronização automática ou solicitar **Sync now** no workspace.
 5. Conferir o relatório de sincronização e testar o plugin em cada cliente suportado, incluindo OAuth/MCP individual.
 

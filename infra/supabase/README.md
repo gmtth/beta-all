@@ -49,7 +49,7 @@ A migration `migrations/20261022140000_feedback_diagnostics_schema.sql` cria o s
 
 As migrations foram aplicadas com captura desligada. A criação do schema não inicia gravação de eventos; mantenha a captura desabilitada até a publicação/revisão de `/privacy` e `/terms` e a designação do contato organizacional. Veja o estado canônico em [`DOSSIER.md`](./DOSSIER.md#modelagem-local-de-feedbackautodiagnóstico-2026-10-22).
 
-A migration separada `20261022150000_schedule_feedback_retention.sql` registra no Supabase Cron uma execução horária da limpeza/rollup e remove diariamente somente o histórico dos dois jobs da Beta com mais de sete dias. `pg_cron` foi habilitado pelo usuário e confirmado por consulta somente leitura em 2026-10-22; as migrations foram aplicadas e ambos os jobs constam ativos. Ainda não há execução registrada; consultar o histórico para confirmar a primeira execução bem-sucedida. O rollback `rollback/20261022150000_unschedule_feedback_retention.sql` remove somente os dois jobs da Beta, sem desativar a extensão compartilhada.
+A migration separada `20261022150000_schedule_feedback_retention.sql` registra no Supabase Cron uma execução horária da limpeza/rollup e remove diariamente somente o histórico dos dois jobs de retenção do feedback com mais de sete dias. `pg_cron` foi habilitado pelo usuário e confirmado por consulta somente leitura em 2026-10-22; as migrations foram aplicadas e ambos os jobs constam ativos. Ainda não há execução registrada; consultar o histórico para confirmar a primeira execução bem-sucedida. O rollback `rollback/20261022150000_unschedule_feedback_retention.sql` remove somente os dois jobs de retenção do feedback, sem desativar a extensão compartilhada.
 
 ## Segredos e configuração
 

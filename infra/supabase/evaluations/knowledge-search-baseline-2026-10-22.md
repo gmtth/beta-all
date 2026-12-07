@@ -1,7 +1,7 @@
 # Baseline observada da busca lexical — 2026-10-22
 
 - **Momento:** antes do primeiro reranking lexical da migration `20261022170000_rank_knowledge_by_query_coverage.sql`.
-- **Ambiente registrado:** MCP Beta em produção, modo `lexical`, `limit=5`.
+- **Ambiente registrado:** MCP da Íris em produção, modo `lexical`, `limit=5`.
 - **Proveniência:** medições descritas na PR [#31](https://github.com/gmtth/beta-all/pull/31), head `1ebae29eddedfc4e9e1850535734dbb083c78aa7`.
 - **Escopo:** observação dos resultados retornados, não avaliação da resposta final do modelo, embeddings ou busca híbrida.
 - **Privacidade:** não inclui transcrições nem dados pessoais; protocolos e IDs servem para rastrear resultados já indexados.

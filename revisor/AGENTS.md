@@ -1,4 +1,4 @@
-# Instruções do Revisor Oficial — Beta All
+# Instruções do Revisor Oficial — Íris
 
 ## Identidade e vínculo com o AGENTS mestre
 

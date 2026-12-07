@@ -3,6 +3,7 @@ import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, IRIS_TERMS_VERSION
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS } from "./token-lifetime";
 import { validToolDuration, validToolHttpStatus } from "../tool-telemetry-math";
 import { areUserScopesEnabled } from "./user-scopes";
+import { ensureOAuthSchema } from "./schema";
 
 const encoder = new TextEncoder();
 export const db = () => env.DB as D1Database;
@@ -42,29 +43,9 @@ export async function hash(value: string) { const digest = await crypto.subtle.d
 export function randomToken() { const bytes = new Uint8Array(32); crypto.getRandomValues(bytes); return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 export function masterEmails() { return (process.env.OAUTH_MASTER_EMAILS ?? "").split(",").map((value) => value.trim().toLowerCase()).filter(Boolean); }
 export async function ensureSchema() {
-  const statements = [
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_codes (code_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, redirect_uri TEXT NOT NULL, user_id TEXT NOT NULL, user_email TEXT, scope TEXT NOT NULL, resource TEXT, code_challenge TEXT, code_challenge_method TEXT, expires_at INTEGER NOT NULL)"),
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_tokens (token_hash TEXT PRIMARY KEY, client_id TEXT NOT NULL, user_id TEXT NOT NULL, user_email TEXT, scope TEXT NOT NULL, resource TEXT, family_id TEXT, expires_at INTEGER NOT NULL)"),
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_refresh_tokens (token_hash TEXT PRIMARY KEY, family_id TEXT NOT NULL, client_id TEXT NOT NULL, user_id TEXT NOT NULL, user_email TEXT NOT NULL, scope TEXT NOT NULL, resource TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, consumed_at INTEGER, replaced_by_hash TEXT, revoked_at INTEGER)"),
-    db().prepare("CREATE INDEX IF NOT EXISTS oauth_refresh_tokens_family_idx ON oauth_refresh_tokens(family_id)"),
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_terms_acceptances (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, user_email TEXT NOT NULL, terms_version TEXT NOT NULL, client_id TEXT NOT NULL, accepted_at INTEGER NOT NULL)"),
-    db().prepare("CREATE INDEX IF NOT EXISTS oauth_terms_acceptances_user_version_idx ON oauth_terms_acceptances(user_id, terms_version, accepted_at DESC)"),
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_settings (setting_key TEXT PRIMARY KEY NOT NULL, setting_value INTEGER NOT NULL CHECK (setting_value BETWEEN 60000 AND 2592000000))"),
-    db().prepare("INSERT OR IGNORE INTO oauth_settings (setting_key, setting_value) VALUES ('access_token_lifetime_ms', ?)").bind(DEFAULT_ACCESS_TOKEN_LIFETIME_MS),
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)"),
-    db().prepare("CREATE TABLE IF NOT EXISTS oauth_user_scopes (user_email TEXT NOT NULL, scope TEXT NOT NULL, enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)), updated_at INTEGER NOT NULL, PRIMARY KEY (user_email, scope))"),
-  ];
-  await db().batch(statements);
-  for (const statement of [
-    "ALTER TABLE oauth_codes ADD COLUMN user_email TEXT",
-    "ALTER TABLE oauth_codes ADD COLUMN code_challenge TEXT",
-    "ALTER TABLE oauth_codes ADD COLUMN code_challenge_method TEXT",
-    "ALTER TABLE oauth_codes ADD COLUMN resource TEXT",
-    "ALTER TABLE oauth_tokens ADD COLUMN user_email TEXT",
-    "ALTER TABLE oauth_tokens ADD COLUMN resource TEXT",
-    "ALTER TABLE oauth_tokens ADD COLUMN family_id TEXT",
-  ]) { try { await db().prepare(statement).run(); } catch { /* already migrated */ } }
-  for (const email of masterEmails()) await db().prepare("INSERT OR IGNORE INTO oauth_users (email, role, active, created_at) VALUES (?, 'master', 1, ?)").bind(email, Date.now()).run();
+  const database = db();
+  await ensureOAuthSchema(database, DEFAULT_ACCESS_TOKEN_LIFETIME_MS);
+  for (const email of masterEmails()) await database.prepare("INSERT OR IGNORE INTO oauth_users (email, role, active, created_at) VALUES (?, 'master', 1, ?)").bind(email, Date.now()).run();
 }
 export async function getUserRole(email: string) { return (await db().prepare("SELECT role FROM oauth_users WHERE email = ? AND active = 1").bind(email.trim().toLowerCase()).first<{ role: string }>())?.role ?? null; }
 export async function hasCurrentTermsAcceptance(userId: string, email: string) {

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["worker-configuration.d.ts", "app/**/*.ts", "app/**/*.tsx", "worker/**/*.ts", "worker/**/*.tsx"],
+  "exclude": ["node_modules", "tests", "work/**", ".next"]
+}

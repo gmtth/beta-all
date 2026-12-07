@@ -1,0 +1,71 @@
+name: Quality checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Node tests, build, and typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mcp/movidesk/package-lock.json
+      - run: npm ci
+        working-directory: mcp/movidesk
+      - run: npm run typecheck
+        working-directory: mcp/movidesk
+      - run: npm run build
+        working-directory: mcp/movidesk
+      - run: node_modules/.bin/tsx --test tests/*.test.ts
+        working-directory: mcp/movidesk
+      - run: node_modules/.bin/tsx --test tests/rendered-html.test.mjs
+        working-directory: mcp/movidesk
+      - run: npm run validate:semantic-catalog
+        working-directory: mcp/movidesk
+      - run: node --test scripts/tests/*.test.mjs
+
+  plugin:
+    name: Plugin regression and catalog validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -v
+        working-directory: plugins/iris
+      - run: python scripts/validate_iris_anl_skills.py
+        working-directory: plugins/iris
+      - run: python scripts/validate_iris_routing_cases.py
+        working-directory: plugins/iris
+      - run: python scripts/validate_iris_identity_cases.py
+        working-directory: plugins/iris
+
+  supabase-sql:
+    name: Supabase migrations and pgTAP on isolated database
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: supabase start --workdir infra
+      - run: supabase test db --workdir infra
+      - if: always()
+        run: supabase stop --workdir infra --no-backup

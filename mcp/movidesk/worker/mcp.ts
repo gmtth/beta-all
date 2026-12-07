@@ -64,7 +64,7 @@ function toolHttpStatus(value: unknown): number | null {
 
 function instrumentToolUsage(server: McpServer, accessToken: string, resource: string, context?: TelemetryContext) {
   const schemesByTool = new Map<string, ToolSecurityScheme[]>();
-  return {
+  return Object.assign(Object.create(server), {
     registerTool(name: string, config: unknown, handler: (...args: any[]) => Promise<any>) {
       const schemes = (config as { securitySchemes?: ToolSecurityScheme[] }).securitySchemes;
       if (schemes) schemesByTool.set(name, schemes);
@@ -112,7 +112,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
       });
     },
     exposeSecuritySchemes() { exposeToolSecuritySchemes(server, schemesByTool); },
-  };
+  }) as McpServer & { exposeSecuritySchemes(): void };
 }
 
 class LocalMovideskClient implements MovideskReader {
@@ -279,7 +279,7 @@ export async function handleMcpV2Spike(request: Request, context?: TelemetryCont
         }
         userEmail = authorization.principal.email;
 
-        const clientEnvelope = extra.mcpReq.envelope;
+        const clientEnvelope = extra.mcpReq.envelope as Record<string, unknown> | undefined;
         if (clientEnvelope && !hasFormElicitationCapability(clientEnvelope[CLIENT_CAPABILITIES_META_KEY])) {
           outcome = "error";
           errorCode = "client_capability";

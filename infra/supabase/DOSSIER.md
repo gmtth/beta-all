@@ -105,6 +105,8 @@ Não foram incluídos tokens ou chaves. Uma chave Supabase secreta foi colada an
 
 ## Próximos passos
 
+**Validação das RPCs de Processos de trabalho (2026-12-07):** foi criado `tests/work_process_rpc_test.sql` com fixtures transacionais para idempotência, estado pendente, aprovação, escopo de cliente, revisão-base e grants. A workflow `.github/workflows/quality.yml` provisiona Supabase local efêmero no runner GitHub e executa pgTAP. A suíte não foi executada nesta máquina, que não usa Docker/VM; ainda precisa da primeira execução verde da CI. Nenhum teste ou fixture foi enviado à base de Produção.
+
 | Prioridade | Item | Estado / condição para conclusão |
 |---|---|---|
 | Alta | Confirmar adjudicação qualitativa e avaliar respostas/abstenção; depois comparar uma candidata híbrida com a baseline lexical. | Duas rodadas lexicais permanecem separadas: a de 2026-10-22 e a repetição de 2026-10-24 em [`evaluations/knowledge-search-live-2026-10-24.md`](./evaluations/knowledge-search-live-2026-10-24.md). A revisão de 24/10 ampliou os alvos diretos nas perguntas #1, #2 e #10 e criou rubrica de evidência, separação do caso atual, esclarecimento, calibração e confidencialidade. Exemplos compartilhados pelo usuário apontam questões de certeza numérica e exposição de nomes internos; falta revalidar as mudanças de plugin/skills, obter revisão de analistas para rótulos parciais e avaliar respostas/abstenções sob protocolo controlado. Não há busca híbrida implementada para comparação. |
@@ -114,6 +116,7 @@ Não foram incluídos tokens ou chaves. Uma chave Supabase secreta foi colada an
 | Média | Validar a RPC dos indicadores agregados do painel administrativo, se ainda necessária. | Migration `20261020150000_admin_knowledge_overview.sql` aplicada junto com a busca; validar RPC e painel end-to-end sem retornar conteúdo de tickets. |
 | Alta | Validar a integração e concluir o piloto controlado de feedback/fricção/autodiagnóstico. | Implementação integrada pela PR #21 e publicada no Sites v106; migrations `20261022140000` e `20261022150000` aplicadas e alinhadas entre local/remoto. RLS/grants e dois jobs ativos foram conferidos. Ainda faltam execução bem-sucedida dos jobs, validação autenticada/visual e piloto. Captura segue desligada até aprovação do contato organizacional e dos textos públicos. |
 | Alta | Validar o navegador administrativo do Supabase de ponta a ponta. | A migration `20261021160000_admin_database_browser.sql` foi aplicada pelo usuário e as RPCs/catálogo/prévias foram conferidos no SQL Editor em 2026-10-22. Falta publicar a versão correspondente somente após merge e validar a página e as rotas HTTP com uma conta master. |
+| Alta | Obter a primeira execução verde da suíte pgTAP de processos na CI isolada. | `tests/work_process_rpc_test.sql` cobre idempotência, visibilidade somente após aprovação, isolamento por cliente, rejeição de revisão obsoleta e grants. A job `supabase-sql` da workflow `.github/workflows/quality.yml` inicia um projeto local efêmero no runner e executa todos os testes; ainda não há resultado de execução remota da workflow. Não executar esses fixtures na única base de Produção. |
 
 ### Modelagem local de feedback/autodiagnóstico (2026-10-22)
 

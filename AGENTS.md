@@ -98,6 +98,14 @@ Construir a Íris como assistente compartilhada por quatro analistas, com uma ba
 - Não colocar connection string/chave no navegador nem enviar ao modelo. A configuração esperada no servidor usa `SUPABASE_URL` e `SUPABASE_SECRET_KEY`.
 - Expor somente operações estreitas necessárias. Preferir RPCs/views ou consultas server-side com colunas e limites explícitos; limitar resultados e sanitizar erros.
 
+## Supabase: base única de Produção
+
+- A única base Supabase do projeto é a base Beta de Produção, project ref `ywqoanfqcbcdecmkguze`. Não existe uma base Supabase de Homologação; Homologação do Sites é outro runtime e não deve ser confundida com outro banco. A autorização do usuário cobre consultas e operações necessárias nessa base, após confirmar o project ref e revisar o escopo da tarefa.
+- Não evitar uma verificação necessária apenas por ser Produção, nem presumir que toda tarefa exige uma escrita. Prefira consultas somente leitura para inspecionar estado. Ao usar CLI ou ferramenta, escolha o alvo explicitamente e confira a linha de destino/ref antes de executar; nunca confie em um link implícito ou projeto “linked” não confirmado.
+- Antes de qualquer escrita, confira o SQL/operação integral, objetos e linhas afetados, dependências, permissões, locks, efeitos repetidos e impacto em runtime; faça uma segunda revisão independente do plano e dos cenários de falha. Prefira migration aditiva, transação, idempotência e rollback validável. Faça depois uma verificação somente leitura e registre o resultado, sem copiar conteúdo operacional ou dados pessoais para o dossier.
+- Não rode contra Produção testes com fixtures, pgTAP, seeds de teste, `db reset`, `db push`, `migration repair`, limpeza ou testes que habilitem/removam extensões. Testes de banco que inserem ou alteram estado devem usar uma instância efêmera isolada na CI. Não crie ou presuma uma segunda base Supabase; se essa instância efêmera não puder ser provisionada, registre a limitação sem substituir o teste por uma operação perigosa em Produção.
+- Se uma alteração for destrutiva, irreversível, puder afetar dados reais fora do escopo demonstrado ou não tiver recuperação confiável, interrompa e apresente o plano e o risco ao usuário antes de executá-la, mesmo com a autorização geral para trabalhar na base de Produção.
+
 ## Fluxo geral de desenvolvimento, GitHub e publicação
 
 Estas regras são a fonte única para branch/worktree, codificação, commit, PR, merge e publicação no Sites. Todos os `AGENTS.md` de componente devem mandar ler este arquivo primeiro e manter aqui as regras transversais; instruções locais ficam limitadas a arquitetura, comandos, contratos e riscos próprios do componente.

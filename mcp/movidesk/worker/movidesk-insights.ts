@@ -106,7 +106,7 @@ const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\
 const catalogCategories = Object.values(semanticCatalog.classification.categories).flatMap((definition) => {
   const label = typeof definition.label === "string" ? definition.label : null;
   const weakTerms = new Set((semanticCatalog.classification.universal_weak_terms ?? []).map((term) => term.toLocaleLowerCase()));
-  const signals = Array.isArray(definition.strong_signals) ? definition.strong_signals.filter((signal): signal is string => typeof signal === "string" && signal.trim() && signal.trim().length > 6 && !weakTerms.has(signal.trim().toLocaleLowerCase())) : [];
+  const signals = Array.isArray(definition.strong_signals) ? definition.strong_signals.filter((signal): signal is string => typeof signal === "string" && signal.trim().length > 0 && signal.trim().length > 6 && !weakTerms.has(signal.trim().toLocaleLowerCase())) : [];
   return label ? signals.map((signal) => ({ category: label, pattern: new RegExp(escapePattern(signal), "i") })) : [];
 });
 const catalogContextCategories = Object.values(semanticCatalog.classification.categories).flatMap((definition) => {

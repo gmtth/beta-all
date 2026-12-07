@@ -276,3 +276,11 @@ Somente o agente Revisor pode mesclar PRs do monorepo e publicar o Site MCP em P
 ## Wireframe transparente — 2026-12-03
 
 O usuário forneceu um `Wireframe.png` atualizado, com sombra e alfa transparente, e pediu para usá-lo no plugin/MCP sem fundo colorido. O pacote global usa o PNG original de 170×159 em SVG transparente de 170×170; a cor de marca exigida do plugin é branca (`#FFFFFF`). O manifesto sobe de `1.0.38` para `1.0.39`. As skills mantêm seus assets de família existentes. **Verificação local:** 35/35 testes Python; validadores de skills (21), roteamento (26) e identidade (10 casos ainda `not_run`/gate `not_assessed`) aprovados; hashes SHA-256 do anexo e das duas cópias PNG iguais; wrappers SVG idênticos, sem retângulo de fundo, com o PNG embutido intacto. A PR #86 foi integrada em `04115ca3f3c8bb30048d42f22afd150d8fa3e4f5`. O MCP foi publicado no Site de Produção v122 (deployment `appgdep_6b11caf0760c8191bcdf0147fea305c8`); o SVG em produção retorna 200 e não inclui retângulo de fundo. A renderização do pacote do plugin dentro do cliente e a sincronização do marketplace continuam pendentes.
+
+## Ajuste da skill de Processos de trabalho — 2026-12-04
+
+A frase sobre esclarecer ambiguidades agora instrui a Íris a enviar a proposta coerente ao painel sem pedir confirmação da chamada MCP. Dúvidas materiais continuam sendo esclarecidas em conversa; conhecimento só fica ativo após aprovação humana. Revisão da skill `1`→`2`; versão candidata do pacote `1.0.39`→`1.0.40`. A descrição de ativação foi revisada e mantida sem alteração. A mudança está na PR draft #85; não houve sincronização do marketplace nem avaliação conversacional no cliente.
+
+## Estado da PR #85 — 2026-12-05
+
+A branch foi sincronizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`, incluindo a remediação e preservando as mudanças recentes sem conflito. A PR está aberta para revisão oficial, sem merge. A PR #89 ainda renomeia o pacote para `plugins/iris/`; reconciliar e preservar a skill nova nesse caminho antes de integrar qualquer uma das PRs. O plugin ainda não foi sincronizado ao marketplace nem avaliado conversacionalmente no cliente.

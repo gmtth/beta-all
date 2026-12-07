@@ -2,6 +2,16 @@
 
 Atualizado em 2026-12-07. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão, merge e publicação da PR #91 — 2026-12-07
+
+A PR [#91 — Quality: paginate proposals and validate core workflows](https://github.com/gmtth/beta-all/pull/91) foi revisada e integrada por squash no commit `131ac92209eac6772b2ec26e88b8d39fd0ea5d1e`. O check final da branch reconciliada (`482e693225f58da4af90a1231acfa3ea488c66dc`) passou nos três jobs de CI: build/typecheck/testes Node, regressão do plugin e migrations/pgTAP Supabase efêmero. A cobertura SQL isolada passou 12 asserções e revelou a falha na aprovação de processo novo, corrigida pela migration `20261207190000_fix_work_process_proposal_creation.sql` antes do merge final.
+
+Após o merge, a migration foi aplicada ao único Supabase Beta, projeto de Produção `ywqoanfqcbcdecmkguze`, via CLI Supabase v3.5.0 com destino remoto explicitado e confirmação `--yes`. A listagem read-only confirmou as 17 migrations alinhadas; a consulta read-only confirmou o estado dos campos de metadados e grants da RPC. Não foram executados fixtures, pgTAP ou testes de mutação na base real; a migration substitui uma função dentro de transação e não alterou linhas de negócio. O rollback restaura o defeito corrigido.
+
+O runtime correspondente foi publicado após o merge no Site MCP Produção v125, deployment `appgdep_6b173665b7a08191955c045b0950eb1b` (`succeeded`), fonte Sites `c67a5742567406713352a6b1aacdcf12d0843709`, mantendo a audiência pública e revisão de ambiente 15. Smokes pós-deploy: raiz 307; metadados OAuth/OpenID/protected-resource 200; SVG de marca 200; `POST /mcp/` sem bearer 401 com challenge canônico. Não houve chamada autenticada de ferramenta, validação conversacional pós-deploy ou sincronização do plugin/marketplace. Assim, publicação e proteção anônima estão confirmadas; comportamento MCP autenticado pós-publicação permanece sem validação.
+
+**Registro de alterações documentais:** os dossiers canônicos raiz, MCP, Supabase e Sites foram atualizados numa PR documental para refletir o estado integrado; este dossier do Revisor é o único registro atualizado diretamente em `main`, como exceção previamente autorizada pelo usuário. A atualização preserva os históricos anteriores e remove da lista ativa a migration já aplicada.
+
 ## Validação pós-merge da PR #85 — 2026-12-07
 
 O usuário autorizou explicitamente revisar, integrar e publicar a PR [#85 — Processos de trabalho](https://github.com/gmtth/beta-all/pull/85) antes de tratar a #89. O head final revisado foi `e1d842c5f3549a25a872d46cdfa47375be27c0a8`; a PR foi integrada por squash no commit `44df5af3a223edee3740ba46bbe76e2dae4eccf9`, confirmado em `main`. A revisão cobriu o diff de 37 arquivos, as correções da RPC, isolamento entre clientes, limites de payload, painel master, autorização MCP, skill/roteamento e os dossiers atualizados. Não identifiquei regressão adicional no head final. A conclusão é limitada ao escopo e às validações abaixo; não é garantia absoluta de ausência de regressão.

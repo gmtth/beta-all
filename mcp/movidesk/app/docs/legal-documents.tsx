@@ -2,11 +2,14 @@ import { BETA_TERMS_VERSION } from "../oauth/clients";
 
 export function TermsDocument() {
   return <>
-    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Termos de uso da Íris</h2><span>Versão {BETA_TERMS_VERSION} · Última atualização: 22/10/2026</span></div>
+    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Termos de uso da Íris</h2><span>Versão {BETA_TERMS_VERSION} · Última atualização: 03/12/2026</span></div>
     <section className="access-panel privacy-content" aria-label="Termos de Uso da Íris">
       <h2>Uso autorizado</h2>
       <p>A Íris é uma ferramenta interna para apoiar a análise de chamados, o diagnóstico de ocorrências e a consulta a procedimentos e registros autorizados. Use a conexão da sua própria conta e somente para atividades relacionadas ao trabalho para o qual recebeu acesso.</p>
       <p>As consultas ao Movidesk são somente leitura. A inclusão de um chamado na base interna ocorre apenas quando solicitada explicitamente. Respeite as permissões, classificações e regras de confidencialidade da sua equipe; não tente acessar dados de outras pessoas ou contornar controles técnicos.</p>
+
+      <h2>Processos de trabalho ensinados pela equipe</h2>
+      <p>Quando uma conta autorizada com <code>knowledge:write</code> ensinar ou corrigir um processo, a Íris poderá preparar e enviar automaticamente uma proposta para a fila do painel, sem pedir uma confirmação separada de gravação. A Íris pode fazer perguntas conversacionais para esclarecer o conteúdo antes de propor. Uma proposta só passa a ser orientação ativa depois de aprovada por uma pessoa autorizada no painel; ela pode ajustar a classificação e o escopo do cliente antes da decisão. A aprovação indica aceitação da equipe, não verificação independente. Processos aposentados e versões anteriores permanecem preservados no histórico.</p>
 
       <h2>Respostas e revisão</h2>
       <p>A Íris organiza informações disponíveis para apoiar a análise, mas uma resposta automatizada pode estar incompleta ou incorreta. Confirme evidências e procedimentos antes de tomar decisões operacionais. Hipóteses não devem ser apresentadas como causas confirmadas, e conteúdo de chamados não se torna procedimento oficial sem validação humana.</p>
@@ -29,7 +32,7 @@ export function TermsDocument() {
 
 export function PrivacyDocument() {
   return <>
-    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Privacidade e dados</h2><span>Última atualização: 22/10/2026</span></div>
+    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Privacidade e dados</h2><span>Última atualização: 03/12/2026</span></div>
     <section className="access-panel privacy-content" aria-label="Aviso de privacidade">
       <h2>Conta e autenticação</h2>
       <p>Ao entrar com o ChatGPT, o serviço recebe o identificador e o e-mail da conta para confirmar quem está usando a Íris e verificar se essa conta está autorizada. O serviço mantém o papel e o estado de acesso da equipe, os escopos autorizados e a validade das sessões. Códigos OAuth e tokens são armazenados como hashes. Ao conectar, também é registrado o aceite dos Termos de Uso: identificador e e-mail autenticados, versão dos termos, cliente e horário. Contas administrativas explicitamente configuradas para validação recebem o aceite pré-marcado e uma contagem de 10 segundos antes do envio; é possível desmarcar ou cancelar. Para as demais contas, a confirmação é manual.</p>
@@ -40,6 +43,10 @@ export function PrivacyDocument() {
       <h2>Base de conhecimento</h2>
       <p>Um chamado só é incluído quando o analista solicita explicitamente a importação. A base compartilhada pode guardar o identificador e os metadados do chamado, atributos técnicos permitidos, trechos da descrição e das interações selecionadas, uma impressão digital do conteúdo e a classificação interna. A trilha de auditoria registra o e-mail autenticado de quem solicitou a inclusão, o registro afetado, a impressão digital, a quantidade de trechos e o horário.</p>
       <p>Antes da gravação, o serviço remove padrões reconhecidos de e-mail, documentos, telefone rotulado e URLs. Essa limpeza é automatizada e não garante anonimização: nomes ou outros dados pessoais podem permanecer no texto quando não forem reconhecidos pelos filtros. O conteúdo importado é classificado como interno e não deve ser tratado como material para clientes.</p>
+
+      <h2>Processos de trabalho ensinados à Íris</h2>
+      <p>Quando analistas ensinam ou corrigem um processo, a Íris pode enviar ao painel uma proposta textual estruturada, sem guardar a conversa completa nem arquivos originais. O Supabase guarda o processo, itens de conhecimento, alterações e versões, classificações e escopo de cliente, relações entre processos e trilha de autoria e aprovação. A identidade autenticada de quem propôs e de quem decidiu é preservada. Conteúdo específico de cliente é marcado como interno e recuperado somente quando o mesmo escopo de cliente é informado; itens gerais podem ser classificados como compartilháveis. Propostas pendentes não são usadas como conhecimento ativo.</p>
+      <p>O conteúdo e o histórico de processos não têm expiração automática; aposentar um processo o retira da busca ativa, sem apagar suas versões ou auditoria. Os analistas com acesso à base podem consultar processos aprovados. A fila de propostas e as decisões ficam restritas às pessoas autorizadas no painel de controle. O escopo do cliente é uma chave textual normalizada, não uma autenticação na conta do cliente; por isso a Íris deve usar apenas correspondências exatas e não apresentar um processo específico quando o cliente da conversa não estiver identificado.</p>
 
       <h2>Feedback e autodiagnóstico</h2>
       <p>A função de registrar feedback contextual está desativada neste momento. Quando habilitada, poderá guardar resumos curtos do objetivo, do resultado e da lacuna percebida; categoria e nível de fricção; motivo declarado pelo analista ou hipótese da Íris claramente identificada; referências técnicas permitidas; e, quando houver linguagem ofensiva explicitamente recebida, o termo detectado e seu contexto sanitizado. O identificador e o e-mail autenticados do analista são associados ao evento para rastreabilidade e para as contagens por analista. Casos sem identidade ficam marcados como não identificados.</p>

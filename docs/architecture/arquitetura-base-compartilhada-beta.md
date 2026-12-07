@@ -1,7 +1,7 @@
 # Arquitetura da base compartilhada da Beta
 
-**Status:** documento de trabalho — decisões em construção  
-**Última atualização:** 17/10/2026
+**Status:** arquitetura transversal inicial; decisões atuais da fonte `Processos de trabalho` estão detalhadas em [`processos-de-trabalho-iris.md`](./processos-de-trabalho-iris.md).
+**Última atualização:** 03/12/2026
 
 ## Objetivo
 
@@ -19,6 +19,10 @@ Criar uma base de conhecimento externa para a Beta, compartilhada pelos quatro a
 - O principal volume de histórico sobre problemas de máquinas está no Movidesk; o ClickUp contém poucos casos e deve ser tratado como fonte complementar, sobretudo para correções do programa.
 - A Beta deverá diagnosticar problemas descritos em linguagem natural (sintomas, comportamento e contexto do equipamento), comparar com ocorrências anteriores e, quando houver evidência útil, propor verificações e soluções já aplicadas com referências às fontes. A busca não pode depender da presença de códigos de erro.
 - Quando faltarem informações ou houver ambiguidade que possa alterar o diagnóstico, a Beta deverá perguntar automaticamente ao analista por esclarecimentos e usar as respostas para refinar a busca antes de recomendar uma solução.
+
+### Decisão atual: fonte conversacional Processos de trabalho (2026-12-03)
+
+A fonte `Processos de trabalho` é conhecimento operacional ensinado pelos analistas em conversa com a Íris, separado de `Documentos administrativos`, Movidesk e ClickUp. A Íris consulta o conhecimento existente, faz perguntas conversacionais para esclarecer o processo e prepara e envia propostas automaticamente ao painel quando o usuário tem `knowledge:write`; não pede permissão de escrita via MCP nem exige formulário. O autor pode autoaprovar se tiver acesso. Os quatro analistas compartilham leitura. Cada item recebe `internal`/`shareable` e escopo de cliente; timestamps ordenam relevância, sem expiração ou exclusão automática. O MVP de toda a Beta usa busca lexical PostgreSQL; pgvector e embeddings ficam para o futuro distante. Processos não incluem arquivos binários nem extração/OCR. A aprovação autônoma pela Íris é um objetivo futuro definido, não parte do MVP. O desenho funcional completo está em [`processos-de-trabalho-iris.md`](./processos-de-trabalho-iris.md); ele prevalece sobre propostas anteriores de schema/processos neste documento.
 
 ## Direção inicial de arquitetura
 
@@ -129,9 +133,9 @@ Aplicar menor privilégio e negar acesso por padrão. A autorização deve contr
 1. **Fontes originais:** Movidesk, ClickUp e documentos administrativos permanecem nos sistemas de origem.
 2. **Ingestão e cópia canônica:** um processo autenticado importa registros fechados e documentos, normaliza campos, remove/mascara dados não necessários, guarda o identificador e link de origem e registra a data de sincronização. Falhas e alterações são retentadas sem duplicar registros.
 3. **Armazenamento canônico:** conservar o registro importado em formato estruturado e o texto extraído. A cópia permite auditoria e reprocessamento caso mude o modelo de embeddings ou a estratégia de busca.
-4. **Índices de recuperação:** manter metadados consultáveis, índice lexical para palavras exatas/códigos/mensagens de erro e índice vetorial para similaridade semântica. Aplicar filtros de acesso e metadados antes de compor o contexto.
+4. **Índices de recuperação:** no MVP, manter metadados consultáveis e índice lexical para termos, códigos e mensagens. Busca vetorial para similaridade semântica fica para o futuro distante. Aplicar filtros de acesso e metadados antes de compor o contexto.
 5. **Contexto de conhecimento:** armazenar padrões/casos consolidados como objetos versionados, com afirmações separadas (sintoma, causa, solução, condição, confiança) e referências para os registros que as sustentam. Esse contexto é derivado e não substitui os registros originais.
-6. **Consulta da Beta:** interpretar a pergunta, extrair entidades e filtros (por exemplo, produto, módulo e versão), combinar busca lexical e semântica, reranquear os candidatos, retirar duplicatas e entregar ao modelo um conjunto pequeno de evidências com IDs e links.
+6. **Consulta da Beta:** interpretar a pergunta, extrair entidades e filtros (por exemplo, produto, módulo e versão), buscar lexicalmente, reranquear candidatos e retirar duplicatas antes de entregar ao modelo um conjunto pequeno de evidências com IDs e links. Busca semântica não está no MVP.
 7. **Resposta e feedback:** responder com solução sugerida, compatibilidade, ressalvas e fontes; permitir que analistas indiquem resultado útil/incorreto para melhorar regras de ranking e qualidade do contexto.
 8. **Histórico e avaliação:** gravar conversa, analista autenticado, assunto, evidências recuperadas, lacunas percebidas e resultado informado em armazenamento separado, sujeito à governança acima.
 9. **Autorização e apresentação:** aplicar permissões à recuperação, classificar o público e filtrar/redigir a resposta de acordo com a classificação da informação; apresentar conclusão funcional sem expor raciocínio privado ou implementação interna.
@@ -142,7 +146,7 @@ Aplicar menor privilégio e negar acesso por padrão. A autorização deve contr
 - Manter um registro canônico por ocorrência, com chave estável `origem + id_origem`, e separar campos estruturados do texto de busca.
 - Para chamados e cards, indexar ao menos título, descrição, sintomas, mensagens de erro, comentários de resolução, causa e solução, preservando cada campo separadamente para que a busca possa dar pesos diferentes.
 - Para documentos extensos, dividir em seções coerentes por título e subtítulo. Evitar fragmentos arbitrários que separem uma condição da solução ou removam contexto; incluir metadados do documento em cada fragmento.
-- Gerar embeddings para os textos adequados à busca semântica e guardá-los associados ao ID do registro/fragmento, à versão do modelo e à data de geração. Não é necessário reprocessar tudo quando um registro não mudou.
+- **Futuro distante, fora do MVP:** se a busca lexical demonstrar lacunas relevantes e houver recursos disponíveis, avaliar embeddings para textos adequados; registrar modelo/versão/data e reprocessar apenas conteúdo alterado.
 - Usar upsert idempotente na sincronização, detecção de mudanças por versão/hash, fila de reprocessamento e remoção lógica quando um item for apagado ou perder autorização.
 - Criar relações explícitas entre chamado, card de correção, versão do programa, processo e artigo de conhecimento quando houver evidência dessa ligação.
 
@@ -152,12 +156,12 @@ Pipeline sugerido para cada pergunta, com retorno à etapa de esclarecimento qua
 
 1. Classificar a intenção (diagnóstico de máquina, erro de software, processo administrativo, política ou outra) e identificar entidades relevantes. Avaliar lacunas e ambiguidade; se um dado ausente puder alterar o diagnóstico, perguntar antes de concluir.
 2. Aplicar filtros obrigatórios de acesso, produto/módulo, versão, status e período, conforme o caso.
-3. Recuperar candidatos por busca lexical e vetorial em paralelo; busca lexical é especialmente importante para códigos, nomes de tela, IDs e mensagens exatas.
-4. Combinar listas (por exemplo, fusão recíproca de ranking) e reranquear os melhores candidatos usando relevância, compatibilidade de versão, evidência de resolução, validação e atualidade.
+3. No MVP, recuperar candidatos por busca lexical; ela é especialmente importante para códigos, nomes de tela, IDs e mensagens exatas. Busca vetorial permanece adiada.
+4. Reranquear candidatos lexicais usando relevância, compatibilidade de versão, evidência de resolução, validação e atualidade. Combinação de rankings só será avaliada quando busca semântica for retomada no futuro.
 5. Remover duplicatas, incluir contexto consolidado relacionado e limitar a quantidade de evidência enviada ao modelo.
 6. Gerar resposta apenas a partir das evidências retornadas; citar links/IDs e explicar similaridades e diferenças. Se a evidência for fraca ou conflitante, expor a incerteza e pedir dados adicionais.
 
-O processo pode repetir as etapas 1–5 após cada resposta de esclarecimento, respeitando limites de turnos e sem fazer o analista preencher um formulário longo quando poucas perguntas discriminantes forem suficientes.
+Em diagnósticos, o processo pode repetir as etapas 1–5 após cada resposta de esclarecimento, respeitando limites de turnos e sem fazer o analista preencher um formulário longo quando poucas perguntas discriminantes forem suficientes. Essa diretriz geral de diagnóstico não resolve ainda se a nova skill de Processos de trabalho pode perguntar para sanar ambiguidades ao preparar propostas; essa decisão está pendente no documento específico.
 
 Não ranquear apenas pela semelhança do texto: um caso semanticamente parecido em outra versão ou com solução não confirmada pode ser menos útil que uma correspondência lexical específica e validada.
 
@@ -173,6 +177,8 @@ Monitorar ao menos: atraso de sincronização por fonte, itens com erro de inges
 
 ### Escolha de tecnologia
 
+**Decisão vigente de 2026-12-03:** usar PostgreSQL gerenciado no Supabase e busca lexical para o MVP inteiro da Beta. A extensão `vector` já instalada não será usada agora. pgvector, embeddings e busca semântica/híbrida ficam para o futuro distante, quando houver recursos e necessidade demonstrada. As recomendações abaixo sobre vetores registram a análise técnica histórica e não são plano atual do MVP.
+
 O OAuth não se conecta diretamente ao banco nem armazena conhecimento: o fluxo é ChatGPT → identidade do usuário autenticado → backend da Beta valida identidade/papel → API de busca da Beta → banco/índice. A credencial de serviço do Movidesk fica no backend de ingestão/sincronização, separada do token de usuário. O backend aplica autorização antes de devolver trechos ao modelo.
 
 Evitar escolher produto antes de conhecer volume, infraestrutura e restrições de segurança. Opções avaliadas:
@@ -181,28 +187,31 @@ Evitar escolher produto antes de conhecer volume, infraestrutura e restrições 
 |---|---|---|
 | Obsidian/arquivos Markdown | Edição humana de procedimentos e artigos; pode ser uma interface editorial conveniente se a equipe já usa Obsidian | Não é, por si só, serviço central de autenticação/autorização, indexação semântica ou API multiusuário para a Beta. O backend ainda precisaria ingerir os arquivos, aplicar permissões e construir/atualizar o índice. Evitar tratar uma pasta sincronizada como mecanismo de banco transacional compartilhado. |
 | SQLite + FTS5 | Protótipo ou primeira versão compacta executada em um único serviço/host; guarda metadados e permite busca textual local | FTS5 cobre texto integral, mas busca vetorial exigiria extensão/serviço adicional. WAL permite leitores simultâneos com escritor, mas continua havendo um único escritor por vez e não funciona como solução compartilhada em filesystem de rede. Não colocar o arquivo SQLite num Drive/Dropbox sincronizado para vários serviços abrirem diretamente. |
-| PostgreSQL + busca textual + pgvector | Recomendação inicial para o serviço central compartilhado, se a equipe puder operar/contratar PostgreSQL | Combina registros relacionais, filtros, busca textual e vetores no mesmo serviço; suporta concorrência e controles server-side. Validar extensão vetorial no ambiente gerenciado, desempenho, backup e política de isolamento. Busca aproximada exige calibrar velocidade/recall e filtros. |
+| PostgreSQL + busca textual | Escolha para o MVP no Supabase | Combina registros relacionais, filtros e busca textual no serviço já adotado, com acesso pelo backend. Medir qualidade e latência da busca lexical antes de reabrir investimento em busca semântica. |
+| PostgreSQL + pgvector | Expansão de longo prazo, não do MVP | A extensão está instalada, mas não há embeddings nem busca vetorial ativos. Reavaliar somente quando houver recursos e necessidade demonstrada; considerar dados enviados a provedores, custo, armazenamento e reindexação. |
 | Mecanismo especializado de busca | Considerar se o piloto revelar volume, ingestão ou requisitos avançados que justifiquem outro serviço | Mais operação e componentes para manter; só adotar mediante ganho medido sobre a combinação mais simples. |
 
-**Recomendação prática:** manter os documentos administrativos aprovados como Markdown/arquivos versionados ou em Drive/SharePoint para curadoria humana; ingerir chamados do Movidesk e cards do ClickUp para uma base central servida por API. Começar com PostgreSQL com busca textual e pgvector se esse serviço estiver disponível no ambiente; caso o projeto atual já use PostgreSQL, preferir estendê-lo inicialmente. SQLite pode ser um protótipo local/de instância única, mas não é a escolha que eu faria como fonte multiusuário compartilhada por quatro analistas via infraestrutura distribuída. Obsidian pode facilitar autoria, porém não substitui a API nem o índice.
+**Direção atual:** manter Supabase PostgreSQL como base central, usar busca textual no MVP e acessar por API/RPC do backend. A equipe adiou a busca vetorial/semântica para o futuro distante. A discussão de Obsidian e SQLite abaixo é histórica e não altera essa escolha.
 
-#### Alternativa simplificada com Obsidian
+#### Alternativas iniciais avaliadas — histórico
 
 Obsidian pode simplificar a **curadoria e escrita manual** do contexto compartilhado: notas Markdown para procedimentos, diagnóstico validado, perguntas frequentes e padrões extraídos de chamados, com links para IDs/URLs de origem. Se o objetivo for apenas começar a escrever conhecimento e testar a organização com os analistas, é possível iniciar com um vault compartilhado e adiar o PostgreSQL.
 
 Isso não elimina a integração para o objetivo completo da Beta. O backend hospedado precisa conseguir ler as notas; depois, deve extrair e indexar seu conteúdo para busca rápida. Obsidian Sync permite vault compartilhado, mas exige assinatura ativa de cada colaborador e todos recebem as mesmas permissões, sem permissões granulares. Se o vault for sincronizado por uma pasta compartilhada/Drive, considerar conflitos e não deixar vários serviços abrirem o mesmo arquivo SQLite/DB sincronizado como se fosse um banco servidor. Obsidian URI abre/busca notas no aplicativo local, mas não substitui uma API remota para o backend da Beta.
 
-**Caminho de menor esforço sugerido:** fase 1, vault/Markdown compartilhado para os analistas manterem o conhecimento validado, mais um processo simples no backend que importa as notas e expõe busca; fase 2, conectar a cópia/indexação de tickets do Movidesk; fase 3, quando a busca por sintomas, volume ou histórico de conversas exigir, ligar a mesma ingestão a PostgreSQL/pgvector (por exemplo, Supabase Free para piloto). Assim Obsidian é uma interface de autoria, os registros históricos continuam rastreáveis e a equipe pode adiar decisões de infraestrutura sem prometer que o vault sozinho realizará diagnóstico inteligente.
+**Caminho de menor esforço sugerido à época (não vigente):** iniciar com vault/Markdown e depois adotar PostgreSQL/pgvector. A equipe já escolheu Supabase PostgreSQL; o MVP atual usa busca lexical e não requer esse caminho de migração.
 
 No piloto, medir volume de registros/fragmentos, simultaneidade de leitura/escrita, latência, qualidade da busca híbrida, custo e esforço de operação antes de fechar a tecnologia. A documentação do SQLite descreve FTS5 como mecanismo de busca textual e limita o WAL a processos no mesmo host; PostgreSQL oferece busca textual nativa e pgvector oferece busca vetorial exata ou aproximada. Esses recursos sustentam a comparação, mas o desempenho real precisa ser medido com os dados e filtros da Beta.
 
 ### Organização proposta do PostgreSQL
 
+Esta seção é uma referência inicial para a base geral. Ela contém opções de busca vetorial para o futuro; embeddings e pgvector não integram o schema do MVP.
+
 Separar os dados em entidades relacionais pequenas e vinculadas por IDs. Não guardar toda a base em uma única coluna JSON nem transformar embeddings na única representação do conhecimento.
 
 ```text
 usuários e papéis ───────────────┐
-fontes e registros originais ────┼──> fragmentos de busca (texto + tsvector + embedding)
+fontes e registros originais ────┼──> fragmentos de busca (texto + tsvector)
                                  │
                                  ├──> conhecimento consolidado (afirmações + evidências)
                                  │
@@ -218,7 +227,7 @@ Tabelas lógicas recomendadas para o primeiro desenho:
 | `source_system` | Movidesk, ClickUp, Drive/SharePoint ou outro sistema; configuração sem segredos. |
 | `source_record` | Uma ocorrência/documento canônico por `source_system + external_id`; tipo, título, campos estruturados, texto normalizado, classificação, status, URL de origem, hash/versão, datas e `last_synced_at`. Usar upsert idempotente e soft-delete quando necessário. |
 | `record_chunk` | Fragmentos coerentes para recuperação, relacionados a `source_record`; seção/campo de origem, texto, número/ordem, metadados de filtro e `tsvector` para busca lexical. |
-| `chunk_embedding` | Embedding de cada fragmento, versão do modelo, dimensão e data de geração. Separar permite refazer embeddings sem perder o texto canônico. Para escala inicial pode ser coluna da `record_chunk`; separar se versões simultâneas forem necessárias. |
+| `chunk_embedding` | Entidade opcional de longo prazo, fora do MVP. Só criar se a busca semântica for aprovada e recursos de geração/reindexação estiverem disponíveis. |
 | `knowledge_item` | Conhecimento consolidado versionado: sintoma/padrão, causa, solução, condições, estado de validação, confiança, versão de origem, autor/revisor e vigência. |
 | `knowledge_evidence` | Relação muitos-para-muitos entre `knowledge_item` e registros/fragmentos que o sustentam; papel da evidência (confirma, contradiz, exemplifica). |
 | `conversation` / `conversation_turn` | Conversa e turnos ligados ao usuário autenticado, assunto, perguntas/respostas de esclarecimento, resumo funcional, resultado informado e lacunas. Aplicar regras de retenção e minimizar dados pessoais. |
@@ -230,11 +239,13 @@ Tabelas lógicas recomendadas para o primeiro desenho:
 
 Para busca em português, definir e testar explicitamente a configuração de `tsvector`/dicionário e uma camada de normalização de sinônimos e abreviações da equipe. A busca semântica complementa a lexical; códigos, números de série, mensagens exatas e nomes de modelo precisam de correspondência textual/filtros, pois embeddings podem não preservá-los com precisão.
 
-Consulta híbrida: executar busca lexical e vetorial sobre fragmentos autorizados e candidatos filtrados; fundir as listas, reranquear com adequação a modelo/componente, qualidade de solução e estado de validação; depois retornar à Beta apenas os trechos necessários, acompanhados dos IDs e links das fontes. Embeddings são derivados e podem ser reconstruídos a partir do conteúdo canônico; nunca são a única cópia dos dados.
+**MVP:** executar busca lexical sobre conteúdo e metadados autorizados, aplicar filtros/ranking e retornar apenas trechos pertinentes com IDs e referências. **Futuro distante:** se houver recursos e evidência de necessidade, avaliar busca híbrida e embeddings. Embeddings seriam derivados e reconstruíveis, nunca a cópia canônica dos dados.
 
 Começar com um esquema pequeno e migrável. Não particionar tabelas nem criar infraestrutura de filas separada antes de medições apontarem necessidade. Para carga inicial, sincronização incremental e embeddings, usar jobs assíncronos com checkpoint, idempotência, retentativa e fila de falhas. Antes de produção, definir backups testados, criptografia, gestão de segredos fora do banco, acesso de rede restrito, migrações e restauração.
 
-### Infraestrutura para PostgreSQL + pgvector
+### Infraestrutura Supabase PostgreSQL e evolução vetorial futura
+
+Supabase PostgreSQL e acesso pelo backend via HTTPS/Data API ou RPC são a topologia vigente. Os detalhes abaixo sobre ativação de `vector`, embeddings e custos vetoriais registram uma possibilidade futura; não são pré-requisitos do MVP. A extensão `vector` já está instalada no projeto, mas permanece sem uso.
 
 #### Caminho gratuito para o piloto
 
@@ -423,8 +434,9 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 | Diagnóstico privilegiado | Disponibilizar a analistas autorizados resumo diagnóstico auditável, não cadeia de pensamento privada | Diretriz definida; perfis e campos autorizados pendentes |
 | Cópia histórica | Chamados e cards finalizados serão copiados para a base compartilhada e indexados para consulta veloz | Direção escolhida; sincronização pendente |
 | Contexto derivado | A Beta deverá consolidar padrões, causas e soluções a partir dos registros, sempre com referências rastreáveis | Requisito definido; validação e ciclo de atualização pendentes |
-| Consulta | Seguir arquitetura RAG com cópia canônica e recuperação híbrida lexical + semântica, com fontes citáveis | Direção recomendada; tecnologia e piloto pendentes |
-| Provedor do banco | Usar Supabase para hospedar PostgreSQL e habilitar pgvector | Escolhido; iniciar no Free para piloto e reavaliar limites antes de produção |
+| Consulta | Manter cópias canônicas e busca lexical no MVP; citar as fontes disponíveis | Busca lexical implementada; avaliação contínua pendente. Busca híbrida/semântica adiada para o futuro distante |
+| Provedor do banco | Usar Supabase para hospedar PostgreSQL; acessar por HTTPS pelo backend | Escolhido; extensão `vector` instalada, mas pgvector/embeddings não serão usados no MVP |
+| Processos de trabalho | Fonte conversacional separada; propostas automáticas pendentes, itens classificados por cliente e versionamento econômico | Definido em [`processos-de-trabalho-iris.md`](./processos-de-trabalho-iris.md); implementação pendente e decisões pontuais por esclarecer |
 
 ## Decisões pendentes
 
@@ -432,8 +444,8 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 |---|---|---|
 | Repositório | Onde a equipe já mantém documentos e contas corporativas? | Google Drive, SharePoint ou outra plataforma. A escolha deve considerar permissões individuais e integração disponível. |
 | Sincronização das fontes | Como e com que frequência copiar atualizações do Movidesk e ClickUp? | Exportação ou APIs/conectores em rotina agendada ou incremental; consulta direta aos MCPs fica para conferência e sincronização, não para cada pergunta. Preservar links e IDs de origem. |
-| Índice | Onde ficará o índice pesquisável e qual tecnologia usar? | Definir após verificar volume, formatos, campos, APIs, permissões e ambiente de execução da Beta; indexar as cópias para busca textual e semântica. |
-| Esquema PostgreSQL | Quais tabelas e campos entrarão no primeiro schema? | Proposta documentada: usuários/papéis, fontes/registros, fragmentos, embeddings, conhecimento/evidências, conversas/turnos, eventos de recuperação, jobs e auditoria; fechar após mapear payloads e classificação dos dados. |
+| Índice | Como melhorar a busca lexical já implementada? | Medir recuperação, falsos positivos, latência e abstenção. Busca semântica/híbrida está adiada para o futuro distante, fora do MVP por falta de recursos. |
+| Esquema PostgreSQL | Quais tabelas e campos entrarão no próximo schema? | Definir por componente e escopo. `Processos de trabalho` tem desenho funcional em documento próprio; o schema físico deve usar revisões por item e evitar snapshots integrais repetidos. |
 | Infraestrutura | Em qual ambiente o pipeline e o serviço de busca rodarão? | Verificar ambiente já disponível, autenticação, rede, backup, observabilidade e disponibilidade. |
 | Hospedagem PostgreSQL | Qual plano/região/configuração do projeto Supabase será usado? | Provedor escolhido; iniciar no Free para piloto e confirmar suporte/limites atuais, região, pooler, backups e política de pausa. |
 | Runtime e conexão | Como o MCP Sites acessará Supabase? | Sites/Cloudflare Workers não usa conexão TCP PostgreSQL direta; adotar Data API/RPC por HTTPS com segredo server-only e autorização no Worker, ou hospedar serviço intermediário com conexão PostgreSQL. |
@@ -442,15 +454,15 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 | Contexto consolidado | Qual formato guardará padrões e soluções extraídos dos chamados/cards? | Definir entidades e relações; manter evidências, estado de validação, versão e vínculo com registros de origem. |
 | Modelo de similaridade | Como medir que dois problemas são semelhantes e ranquear soluções? | Combinar filtros estruturados, texto e semântica; validar com exemplos históricos e revisão dos analistas. |
 | Qualidade histórica | Como distinguir solução confirmada de hipótese ou encerramento sem resolução? | Definir campos/estados de validação e critérios para recomendar uma solução. |
-| Permissões | A Beta poderá apenas consultar ou também gravar? | Leitura para todos; escrita direta ou fluxo com confirmação/aprovação. |
+| Permissões | Como autorizar gravação e aprovação por fonte? | Para Processos de trabalho: todos os quatro analistas leem; `knowledge:write` permite propor; usuários do painel aprovam/recusam e o autor pode autoaprovar. Não extrapolar essa política para outras fontes sem decisão. |
 | Perfis de público | Quais perfis poderão conversar com a Beta e quais dados cada perfil pode consultar/receber? | Definir perfis internos e externos, autenticação, classificação por fonte/campo e regras de divulgação para clientes. |
 | Identidade/autenticação | Como o backend validará individualmente a conta e o papel de cada analista? | Preferir OAuth/SSO corporativo com mapeamento de grupos; verificar o que a plataforma entrega de forma confiável. Se identidade não chegar ao backend, exigir autenticação própria antes de liberar dados internos. |
 | Reutilização do OAuth Movidesk | O projeto OAuth existente pode autenticar também cada usuário da Beta? | Código inspecionado: identidade individual disponível e escopo atual único `movidesk:read`. Preservar esse escopo para Movidesk e adicionar `knowledge:read` (e futuramente `knowledge:write`) com validação específica por ferramenta. OAuth de usuário e chave de serviço Supabase têm funções distintas. |
 | Política de autorização da Beta | Como mapear usuários autenticados aos dados e ações da Beta? | O fluxo atual já associa token do conector ao ID/e-mail ChatGPT, segundo análise fornecida; criar permissões granulares por papel/usuário e recurso. A identidade individual no Movidesk não existe no desenho atual por causa da credencial upstream compartilhada. |
 | Ciclo de vida do token | Qual validade, expiração, renovação e revogação serão suportadas? | Resolver divergência entre 30 dias no endpoint e uma hora na página de privacidade; confirmar artefato `source-bundle`, revogação imediata e tokens já emitidos após desativação. |
 | Resumo de diagnóstico | Quais evidências e detalhes funcionais podem ser exibidos a cada papel? | Definir campos por papel; não liberar cadeia de pensamento, prompts ou segredos técnicos. |
-| Classificação | Quem classifica e revisa documentos como compartilháveis, internos, restritos ou confidenciais? | Definir responsável, metadados obrigatórios, exceções e revisão periódica. |
-| Aprovação | Quais alterações podem entrar sem revisão? | Separar correções simples de conteúdo que altere política, critério ou procedimento oficial. |
+| Classificação | Como controlar o escopo de divulgação e de cliente? | Para Processos de trabalho, `shareable` vale para todos os clientes; itens específicos de cliente são `internal` e associados ao cliente. A Íris propõe e o aprovador pode alterar. Aplicação a Documentos administrativos fica fora do MVP e como próximo passo separado. |
+| Aprovação | Quais alterações podem entrar sem revisão? | No MVP de Processos de trabalho, toda proposta vai ao painel e exige decisão humana, com autoaprovação permitida. Aprovação/recusa autônoma pela Íris é um objetivo futuro definido. |
 | Identidade | Como registrar qual analista pediu cada alteração? | Autenticação individual e registro de autoria; não compartilhar credenciais. |
 | Busca | Quais formatos e volume de conteúdo precisam ser suportados? | Inventariar documentos, planilhas, PDFs e outros formatos antes de escolher a solução. |
 | Indexação | Quais campos e texto serão extraídos, normalizados, mascarados e indexados de cada fonte? | Mapear os esquemas reais do Movidesk, ClickUp e processos administrativos; definir atualização incremental e tratamento de exclusões. |
@@ -470,7 +482,7 @@ Cada item de contexto deve incluir referências aos registros de origem, data de
 6. Fechar esquema de metadados, hierarquia de fontes e critérios de validação das soluções registradas.
 7. Selecionar a tecnologia de indexação das cópias e definir atualização incremental, remoção/retificação e observabilidade da sincronização.
 8. Mapear os payloads reais de Movidesk/ClickUp e fechar o schema PostgreSQL inicial, incluindo campos de máquina e classificação.
-9. Selecionar provedor/região/plano PostgreSQL que suporte pgvector e conexão segura a partir do host do OAuth.
+9. Usar o Supabase PostgreSQL já escolhido com busca lexical e conexão segura HTTPS a partir do runtime. Reavaliar pgvector/embeddings apenas no futuro distante, quando houver recursos e necessidade demonstrada.
 10. Definir papéis de banco, pool de conexões, migrations, armazenamento de segredos, backup/restauração e monitoramento.
 11. Definir como a Beta extrairá, armazenará, revisará e atualizará o contexto consolidado com evidências dos chamados e cards.
 12. Definir esquema, autenticação, controles de acesso, retenção e política de privacidade para o histórico separado das conversas.

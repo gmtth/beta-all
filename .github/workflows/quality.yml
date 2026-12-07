@@ -74,7 +74,7 @@ jobs:
           trap 'cp "$RUNNER_TEMP/supabase-config.toml" infra/supabase/config.toml' EXIT
           printf '\n[db.migrations]\nenabled = false\n' >> infra/supabase/config.toml
           supabase db start --workdir infra
-      - run: supabase db query --local --workdir infra --file infra/supabase/ci/enable_pg_cron.sql
+      - run: supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
       - run: supabase migration up --local --workdir infra
       - run: supabase test db --workdir infra
       - if: always()

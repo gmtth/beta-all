@@ -2,7 +2,7 @@
 name: iris-mod-qa
 description: Revisar criticamente modelagens funcionais consolidadas na família Íris MOD. Usar antes da finalização de qualquer modelagem relevante para identificar bloqueios, contradições, ambiguidades relevantes, riscos e melhorias recomendadas que possam causar implementação divergente, falha funcional, risco de dados ou dificuldade real de homologação. Não criar regra, não reescrever o documento e não produzir plano completo de testes.
 metadata:
-  version: "6"
+  version: "7"
 ---
 
 ## Protocolo transversal obrigatório

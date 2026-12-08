@@ -3,13 +3,13 @@ Total output lines: 237
 
 # Dossier do plugin Íris
 
-**Atualizado:** 2026-12-07
+**Atualizado:** 2026-12-08
 
 **Componente:** `plugins/iris/`
 
 A nomenclatura de marca neste dossier foi normalizada para Íris por solicitação do usuário em 2026-12-05. Datas, versões e resultados preservam o contexto histórico; esta edição não confirma sincronização nem estado remoto.
 
-**Manifesto:** `iris`, versão candidata local `1.0.44`
+**Manifesto:** `iris`, versão candidata local `1.0.45`
 
 ## Resumo e escopo
 
@@ -20,6 +20,8 @@ Este dossier cobre o pacote do plugin, suas skills, referências, metadados, con
 Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se no snapshot importado, manifesto, matriz de roteamento e repositórios históricos preservados em `legacy/source-archives/` na árvore Git até `fd7c090bb25b7b9086de9ebea38a1680df6bddb4`; a pasta foi removida da árvore ativa e continua recuperável pelo histórico. Não foi encontrada uma exportação integral das conversas históricas nem um dossier retroativo anterior. Fatos de implementação são descritos como observáveis nas fontes disponíveis; não é uma transcrição de conversas.
 
 ## Estado atual
+
+- **Limpeza de assets sem referência (2026-12-08):** removidos 15 PNGs redundantes/sem referência de 13 skills (10 cópias `iris-mod-legacy.png`, uma `iris-sites-legacy.png` e quatro logos antigos do ClickUp). Os campos de ícone ativos continuam apontando aos assets canônicos retidos; não houve mudança em conteúdo, roteamento, contratos, identidade visual ativa ou comportamento das skills. Manifesto `1.0.44`→`1.0.45`; revisões incrementadas em +1 nas 13 skills cujos diretórios foram alterados. Suíte Python 37/37 e validadores estruturais de skills, roteamento e identidade passaram; os 10 casos de avaliação comportamental seguem não avaliados.
 
 - **Reconciliação da PR #85 pela PR #89 (2026-12-07):** MCP, painel de propostas, migrations já existentes, documentação, skill `iris-anl-processostrabalho` e quatro cenários de roteamento foram integrados. A árvore preserva os IDs `iris-*`, o pacote `iris`, `record_feedback` como nome único da ferramenta, o host MCP e o schema/perfis/valores Supabase `beta`. O pacote passou a 22 skills (orquestradora + 21 especializadas), manifesto `1.0.44`, `iris` revisão `"18"` e skill nova `"2"`. A PR #89 foi integrada no commit `5aa022cea9e2c49ecf60e5462a3704cd657c7a23`. Validação local registrada: suíte Python 37/37; validador de skills (22 skills/22 links) e roteamento (30 casos, 21 skills primárias, 2 transições) sem erros. Nenhuma migration foi criada ou aplicada por aquela reconciliação. A avaliação comportamental no cliente e a sincronização do pacote no marketplace permanecem pendentes; os 10 casos de identidade seguem `not_run`/`not_assessed`.
 
@@ -173,6 +175,7 @@ Mudanças comportamentais e de redação devem ser generalizáveis para todo o d
 
 | Data/marco | Alteração ou evidência | Fonte e limite |
 |---|---|---|
+| 2026-12-08, remoção de assets de skills sem referência | Removidos 15 arquivos PNG duplicados ou não usados em 13 skills; ícones ativos e caminhos referenciados foram mantidos. Plugin `1.0.44`→`1.0.45`; as 13 skills afetadas avançaram exatamente uma revisão. | Suíte Python 37/37; validador ANL (22 skills/22 links), roteamento (30 casos) e identidade passaram estruturalmente (10 casos continuam não avaliados). Não houve mudança de instruções, comportamento, pacote externo ou publicação nesta alteração. |
 | 2026-12-05, normalização da cópia de origem do roteador | A pedido explícito do usuário, referências de marca e IDs internos no `origem-SKILL_ROUTER-v010.md` foram atualizados para Íris. O arquivo atual não é uma transcrição literal; sua versão anterior é recuperável no commit `73a32cddec3a1b1f6d6a3395959982696ec58756`. Manifesto `1.0.41`→`1.0.42`; revisões das skills não mudaram. | Mudança documental; nenhum contrato executável, endpoint MCP ou schema Supabase alterado. Registro completo em [`docs/migration/document-reconciliation.md`](../../docs/migration/document-reconciliation.md). |
 | 2026-12-04, Lote técnico 1 — pacote e caminho Íris | O pacote foi movido de `plugins/iris/` para `plugins/iris/`; manifesto e catálogo agora usam `iris`, o catálogo aponta para `./plugins/iris` e a versão candidata passou de `1.0.39` para `1.0.40`. Os IDs das 21 skills continuam iguais até o lote seguinte. | Suíte local 35/35; validadores de skills (21) e roteamento (26 cenários) passaram; validador de identidade passou com 10 casos `not_run`. A primeira rodada detectou um path hardcoded no validador, corrigido antes da aprovação local. `.mcp.json` comparado byte a byte e sem alteração. Sem empacotamento oficial, importação/instalação de cliente, sync ou publicação. |
 | 2026-12-04, Lote técnico 2 — identidade das skills Íris | Renomeadas todas as 21 pastas e referências ativas para `iris`, `iris-anl-*` e `iris-mod-*`; o padrão de criação, validadores, fixtures e handoffs agora exigem esses nomes. Todas as skills avançaram uma revisão e o plugin passou de `1.0.40` para `1.0.41`. | Suíte local 35/35; validadores de skills (21), roteamento (26 cenários) e identidade (10 casos `not_run`) passaram. Nenhum teste de cliente, empacotamento ou publicação foi feito. Endpoint MCP e schema/enum Supabase permaneceram inalterados. |

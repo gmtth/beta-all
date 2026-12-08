@@ -693,3 +693,20 @@ Não encontrei perda funcional demonstrável no código de apresentação/feedba
 | Smokes públicos | Root 307 para login; metadados OAuth authorization-server, OpenID e protected-resource 200; /iris-wireframe.svg 200; POST /mcp/ sem bearer 401 com challenge apontando ao protected-resource canônico. | Somente requisições públicas sem mutação; sem ferramenta autenticada, gravação ou inspeção visual autenticada. |
 
 **Estado final confirmado:** PRs #89 e #90 integradas; produção MCP na v124; somente record_feedback é o nome público de feedback. A reversão foi feita antes do merge e os testes completos foram repetidos na árvore resultante. Não encontrei no estado integrado evidência de duas ferramentas de feedback. Permanecem pendentes validação autenticada no cliente, instalação/rediscovery do plugin, fluxo manual de processos e os testes SQL isolados. Esta revisão é evidência por escopo, não garantia absoluta de ausência de regressão.
+
+
+## Revisão, correção dos gates, merge e deploy da PR #95 — 2026-12-08
+
+**Estado e escopo:** PR [#95 — Painel e documentação](https://github.com/gmtth/beta-all/pull/95), revisada no head `680dd2a91538d413004259d84144317b0c880b81`, contra `main` `3ebb28c7f3dd1d88727e6b376aea7328c8847678`. Mudanças de interface incluíam organização dos acordeões, agrupamento do catálogo Supabase, callback de atualização do painel e nova copy/marca Íris. A remoção do cartão “Site e Supabase” era explícita na PR. Não identifiquei perda de comportamento de runtime causada pela correção final dos testes; o conteúdo informativo daquele cartão deixou de aparecer nessa página.
+
+**Correção da PR antes do merge:** atualizei apenas as expectativas em `mcp/movidesk/tests/rendered-html.test.mjs` para o título/copy atuais e para o callback passado ao painel de feedback; `mcp/movidesk/tests/admin-browser/harness.tsx` agora fornece o callback requerido por `WorkProcessAdminPanel`. Nenhum componente, rota, contrato, autorização ou migration de produto foi alterado nessa correção.
+
+**Validações reproduzidas:** build Vinext e testes de apresentação **22/22**; Chromium **4/4**; suíte MCP TypeScript **160/160**; typecheck; catálogo semântico; testes de scripts **7/7**; `git diff --check`. No head da PR, workflow run `47983955516` passou nos sete jobs; workflow pós-merge no commit integrado também passou, run `47984240080`.
+
+**Integração:** squash merge em 2026-12-08, commit `4047ca6e34bcaf12306d5249516d896b7109ce1d`, confirmado como ancestral de `origin/main`. Sem migration ou escrita em Supabase.
+
+**Produção Sites:** versão **126**, deployment `appgdep_6b17842fc790819184c0e96a39a4bfb0` (`succeeded`), projeto `appgprj_6a7e4b46e0488191bf0e58066ab738d6`, URL pública `https://beta-mcp.thngrns.chatgpt.site`, audiência pública preservada e revisão de ambiente 15. Commit-fonte do checkout Sites: `19321140bd945d945b5eb5c761c1312f009790af`; manifesto no pacote confirmou o ID de Produção. Sincronização: 101 arquivos copiados, zero obsoletos removidos; build oficial passou.
+
+**Smokes públicos após o deploy:** `/` 307; metadados OAuth authorization-server, OpenID e protected-resource consultados 200; `POST /mcp/` sem bearer 401 com challenge Bearer e URL protegida canônica. Não foram feitas chamada autenticada de ferramenta, validação conversacional no ChatGPT ou inspeção visual autenticada; os smokes confirmam disponibilidade pública e proteção anônima, não o fluxo autenticado integral.
+
+**Limitação de dependências:** `npm ci` do checkout de publicação reportou 31 vulnerabilidades no grafo completo (1 baixa, 16 moderadas, 14 altas). Nenhuma dependência foi alterada neste deploy.

@@ -2,7 +2,7 @@
 name: iris-anl-movidesk
 description: Consultar e sintetizar dados reais do Movidesk ou importar explicitamente chamados selecionados para a base interna pelo MCP Íris MOV, com filtros, escopo, segurança e limites de evidência bem definidos.
 metadata:
-  version: "11"
+  version: "12"
 ---
 
 ## Protocolo transversal obrigatório

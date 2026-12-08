@@ -2,7 +2,7 @@
 name: iris-anl-qaresultados
 description: No ciclo integrado iniciado após `iris-anl-qatestes` e aceite do usuário, organizar resultados por item, preparar um comentário independente por problema no ClickUp e publicá-lo somente após aprovação explícita do lote exato; encaminhar estados da rodada para atualização do comentário Checklist de testes quando o usuário confirmar o término.
 metadata:
-  version: "7"
+  version: "8"
 ---
 
 ## Protocolo transversal obrigatório

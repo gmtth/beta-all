@@ -2,7 +2,7 @@
 name: iris-anl-qatestes
 description: Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco e ao escopo informado.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório

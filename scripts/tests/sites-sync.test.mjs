@@ -61,3 +61,15 @@ test("Sites sync rejects unknown environment names before touching a checkout", 
     assert.match(result.stderr, /destino precisa ser production ou homolog/);
   });
 });
+
+test("Sites sync rejects a project directory nested inside a larger Git checkout", () => {
+  withCheckout(homologId, (checkout) => {
+    const nestedProject = path.join(checkout, "sites-project");
+    mkdirSync(path.join(nestedProject, ".openai"), { recursive: true });
+    writeFileSync(path.join(nestedProject, ".openai/hosting.json"), JSON.stringify({ project_id: homologId }));
+
+    const result = sync(nestedProject, "--target", "homolog", "--dry-run");
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /raiz do checkout Git do Sites/);
+  });
+});

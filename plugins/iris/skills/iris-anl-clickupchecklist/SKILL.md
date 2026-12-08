@@ -2,7 +2,7 @@
 name: iris-anl-clickupchecklist
 description: Após o usuário confirmar que uma rodada de QA terminou, atualizar somente o comentário mais recente intitulado exatamente “Checklist de testes” no ClickUp, usando o identificador Execução QA e o estado informado de cada item. Manter pendentes itens com problema, não executados, bloqueados ou incertos e concluir somente itens confirmados como sucesso na rodada atual. Exigir tarefa, rodada e estados claros; nunca criar checklist nem alterar outro conteúdo.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 # iris-anl-clickupchecklist

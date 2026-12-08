@@ -1,6 +1,6 @@
 # Dossier dos pacotes Íris para ChatGPT na web
 
-**Atualizado:** 2026-12-07
+**Atualizado:** 2026-12-08
 **Componente:** [`webver/`](./)
 **Fonte canônica das skills:** [`plugins/iris/`](../plugins/iris/)
 
@@ -10,10 +10,11 @@
 
 Este componente mantém duas distribuições para o ChatGPT na web: `iris-web.zip`, com as skills e workflows Íris, e `iris-mcp.zip`, que referencia o app MCP registrado. A fonte canônica das skills é `plugins/iris/`. As instruções de atualização e os limites estão em [`AGENTS.md`](./AGENTS.md).
 
-## Estado atual — 2026-12-07
+## Estado atual — 2026-12-08
 
-- `iris-web.zip`: reconstruído a partir dos arquivos versionados de [`plugins/iris/`](../plugins/iris/) no commit-fonte `94ff4833025b790468ea55d83d391c61ef86b694` (tree da pasta `3f259f13b71fb248398cee06b9eec87b47802bb7`). O manifesto mantém a versão `1.0.44`, `name: iris` e `interface.displayName: Íris`; `mcpServers` e `.mcp.json` foram removidos conforme o contrato do pacote. Os outros 198 arquivos foram comparados byte a byte com a fonte transformada; a lista de entradas e a integridade do ZIP passaram. SHA-256: `eae4f9da89edc5931653c67ba064e0171f69d4f177df811a57bebf1f73abd0c9`.
+- `iris-web.zip`: reconstruído dos arquivos versionados de [`plugins/iris/`](../plugins/iris/) no commit-fonte `5294e062f37cc8077461c3ee686a2b23f47eece4`. O manifesto mantém `1.0.45`, `name: iris` e `interface.displayName: Íris`; `mcpServers` e `.mcp.json` foram removidos conforme o contrato. Os 183 arquivos foram comparados byte a byte com a fonte transformada; a lista de entradas e integridade passaram. SHA-256: `51dc874b51676261dc5cd57a2bfb628e117c9b1d6e875a5eef38672feac5904c`.
 - A fonte contém 22 skills (orquestradora + 21 especializadas), incluindo `iris-anl-processostrabalho`; `iris-web.zip` foi reconstruído da versão `1.0.44` depois da reconciliação com as PRs #85 e #89. A PR #89 está integrada. Isso valida o artefato local, não instalação, sincronização, OAuth ou funcionamento no ChatGPT Web. O runtime MCP foi publicado separadamente; instalação/sincronização do pacote web no cliente continua sem validação.
+- A versão `1.0.45` foi gerada após remover 15 imagens não referenciadas de 13 skills; os ícones ativos foram preservados e a fonte mantém 22 skills. A validação do ZIP prova correspondência com a fonte e suas transformações autorizadas, não instalação ou funcionamento no ChatGPT Web. Nenhuma sincronização de marketplace foi feita nesta etapa.
 
 ## Estado histórico — reconciliação de 2026-12-05
 
@@ -61,6 +62,7 @@ Inspeção dos pacotes em 2026-11-27, no checkout de preparação baseado na `ma
 
 ## Histórico verificável
 
+- **2026-12-08 — atualização para a fonte v1.0.45:** `iris-web.zip` foi reconstruído da fonte no commit `5294e062f37cc8077461c3ee686a2b23f47eece4`. Os 183 arquivos do pacote passaram na comparação byte a byte; `.mcp.json` foi omitido e `mcpServers` removido do manifesto, preservando a identidade técnica/exibida. SHA-256 `51dc874b51676261dc5cd57a2bfb628e117c9b1d6e875a5eef38672feac5904c`. A atualização é somente do artefato versionado no GitHub; não comprova instalação/sync no cliente Web.
 - **2026-10-28 — pacotes iniciais:** a PR #53 adicionou `Íris-Skills-Web.zip` e `iris-mcp-Web.zip` (`8b671f5eb1fa5c7944c436fe750a5e66fb81ad92`). O primeiro era derivado do plugin de skills; o segundo mapeava o app MCP já registrado.
 - **2026-11-17 — padronização documental:** `webver/AGENTS.md` e este dossier foram padronizados e `webver/` foi incluído no roteamento raiz. A PR #54 registra essa etapa.
 - **2026-11-18 — renomeação dos pacotes:** por solicitação do usuário, os arquivos passaram a `iris-web.zip` e `iris-mcp.zip`, com nomes exibidos `Íris para web` e `Íris MCP`. O pacote de skills mantém `1.0.12` da fonte; o pacote MCP passou de `1.0.0` a `1.0.1`. No MCP foi preservado o app ID/identificador técnico. A estrutura dos dois ZIPs e a integridade dos manifestos foram verificadas; nenhum arquivo fora de `webver/` foi alterado nesta etapa.

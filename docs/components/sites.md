@@ -113,3 +113,7 @@ O painel e a documentação agora compartilham o mesmo cabeçalho com link de re
 ### Homologação, versão 20 — catálogo sem acordeão aninhado — 2026-12-07
 
 “Banco de dados” agora é conteúdo direto da seção Supabase: ao abrir Supabase, o catálogo já carrega abaixo do painel, sem exigir outro clique. “Atualizar estrutura”, a âncora `#database` e o alias legado foram preservados. Build Vinext passou no runtime canônico e no checkout Sites isolado. A inspeção autenticada confirmou a apresentação sem acordeão interno; a consulta ao catálogo continua indisponível neste Site por ausência das variáveis Supabase. Testes automatizados não foram executados. Versão 20, fonte Sites `f1d55b0a96ebfd541b07d29b4faac4b4c7016139`, deployment `appgdep_6b176d9ce2a08191af52908481b599cb` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Produção não foi alterada.
+
+### Homologação, versão 21 — atualização conjunta de Supabase e catálogo — 2026-12-07
+
+“Atualizar painel” também recarrega a estrutura do catálogo; o botão separado foi removido e o estado de carregamento cobre as duas consultas. A ação de retry no aviso do catálogo foi mantida. Build Vinext, typecheck e 22 testes de apresentação passaram. A inspeção autenticada confirmou o botão unificado; os dados do catálogo seguem indisponíveis porque faltam variáveis Supabase neste Site. Versão 21, fonte Sites `513957183b8ab5bf2293ed34bd4c20b8eee19407`, deployment `appgdep_6b176f8c6d708191a1c315a1373fe730` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Produção não foi alterada.

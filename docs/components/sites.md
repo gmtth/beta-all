@@ -109,3 +109,7 @@ A configuração de validade de access token agora fica diretamente dentro da se
 ### Homologação, versão 19 — cabeçalhos do painel e da documentação — 2026-12-07
 
 O painel e a documentação agora compartilham o mesmo cabeçalho com link de retorno, rótulo de contexto, título e descrição. O Painel de controle ganhou um título geral; os quatro atalhos da documentação foram mantidos. Build Vinext passou no runtime canônico e no checkout isolado; inspeção autenticada confirmou a apresentação nas duas páginas. Versão 19, fonte Sites a36541711ef7553d340c41e88156a73e949e03c7, deployment appgdep_6b176af58d308191a513a941b39523d9 (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.
+
+### Homologação, versão 20 — catálogo sem acordeão aninhado — 2026-12-07
+
+“Banco de dados” agora é conteúdo direto da seção Supabase: ao abrir Supabase, o catálogo já carrega abaixo do painel, sem exigir outro clique. “Atualizar estrutura”, a âncora `#database` e o alias legado foram preservados. Build Vinext passou no runtime canônico e no checkout Sites isolado. A inspeção autenticada confirmou a apresentação sem acordeão interno; a consulta ao catálogo continua indisponível neste Site por ausência das variáveis Supabase. Testes automatizados não foram executados. Versão 20, fonte Sites `f1d55b0a96ebfd541b07d29b4faac4b4c7016139`, deployment `appgdep_6b176d9ce2a08191af52908481b599cb` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Produção não foi alterada.

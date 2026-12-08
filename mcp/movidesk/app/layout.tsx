@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Íris MCP | Acesso seguro",
+  title: "Íris",
   description: "Acesso seguro às integrações do MCP da Íris.",
   icons: {
     icon: "/iris-wireframe.svg",

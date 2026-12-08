@@ -23,9 +23,12 @@ test("database and feedback admin pages are consolidated into control panel acco
   const home = await read("app/page.tsx");
   assert.match(config, /source: "\/admin\/database", destination: "\/admin\/users#database"/);
   assert.match(config, /source: "\/admin\/feedback", destination: "\/admin\/users#feedback"/);
-  assert.match(panel, /openSections\.database \? <div id="database-section-content"[^>]*><DatabaseBrowser \/>/);
+  assert.match(panel, /<div id="database-section-content"><DatabaseBrowser onRefreshControlChange=\{handleDatabaseRefreshControlChange\} \/><\/div>/);
+  assert.doesNotMatch(panel, /openSections\.database|Expandir Banco de dados/);
+  assert.match(panel, /databaseRefreshControl\?\.refresh\(\)/);
+  assert.match(panel, /Atualizar painel"\}<\/button>/);
   assert.match(panel, /openSections\.feedback \? <div id="feedback-section-content"[^>]*><FeedbackAdminPanel \/>/);
-  assert.match(panel, /openSections\.workProcesses \? <div id="work-processes-section-content"[^>]*><WorkProcessAdminPanel \/>/);
+  assert.match(panel, /openSections\.workProcesses \? <div id="work-processes-section-content"[^>]*><WorkProcessAdminPanel onRefreshControlChange=\{handleWorkProcessRefreshControlChange\} \/>/);
   assert.match(panel, /id="work-processes"/);
   assert.doesNotMatch(home, /href="\/admin\/(database|feedback)"/);
 });
@@ -64,11 +67,13 @@ test("feedback admin shows the Iris label while retaining the stored beta target
 test("the consolidated docs page links its four sections and returns to access", async () => {
   const page = await read("app/docs/page.tsx");
   const home = await read("app/page.tsx");
+  const header = await read("app/internal-page-header.tsx");
   assert.match(page, /getChatGPTUser\(\)/);
   assert.match(page, /user \? <ActionInstructionsPanel/);
   assert.match(page, /user \? <McpInstructionsPanel/);
   assert.match(page, /chatGPTSignInPath\("\/docs"\)/);
-  assert.match(page, /<a className="back-link" href="\/">← Voltar ao acesso<\/a>/);
+  assert.match(page, /<InternalPageHeader/);
+  assert.match(header, /<a className="internal-page-back-link" href="\/">/);
   for (const section of ["action", "mcp", "terms", "privacy"]) assert.match(page, new RegExp(`id="${section}"`));
   assert.match(home, /href="\/docs">Documentação e políticas/);
   assert.match(home, /href="\/docs#terms"/);
@@ -108,9 +113,9 @@ test("feedback group disclosures use the admin plus/minus toggle pattern", async
   assert.match(panel, /className="panel-heading">INVESTIGAÇÃO/);
   assert.match(panel, /className="panel-heading">REVISÃO/);
   assert.doesNotMatch(panel, /className="data-card"><h3>(Ocorrências por categoria|Nível de fricção observado|Frustrações por analista|Origem do sinal)/);
-  assert.match(panel, /className="feedback-group-toggle"[^>]*aria-expanded=\{expanded === group\.group_id\}/);
+  assert.match(panel, /className="feedback-group-toggle"[^>]*aria-expanded=\{expanded\.has\(group\.group_id\)\}/);
   assert.match(panel, /className="admin-section-toggle" aria-hidden="true"/);
-  assert.match(panel, /expanded === group\.group_id \? "−" : "\+"/);
+  assert.match(panel, /expanded\.has\(group\.group_id\) \? "−" : "\+"/);
 });
 
 test("admin tool metrics show friendly and technical tool names", async () => {

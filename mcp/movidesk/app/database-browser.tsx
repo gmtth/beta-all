@@ -25,7 +25,9 @@ const diagnosticLabels: Record<string, string> = {
 };
 const displayCell = (value: unknown) => value === null || value === undefined ? "—" : typeof value === "boolean" ? value ? "Sim" : "Não" : String(value);
 
-export default function DatabaseBrowser() {
+export type DatabaseBrowserRefreshControl = { refresh: () => void; loading: boolean };
+
+export default function DatabaseBrowser({ onRefreshControlChange }: { onRefreshControlChange: (control: DatabaseBrowserRefreshControl | null) => void }) {
   const [schemaResult, setSchemaResult] = useState<BrowserResponse<DatabaseBrowserSchema>>({ data: null, diagnostic: null });
   const [activeTable, setActiveTable] = useState<DatabaseBrowserTable>("source_system");
   const [page, setPage] = useState<DatabaseBrowserPage | null>(null);
@@ -55,6 +57,14 @@ export default function DatabaseBrowser() {
       if (!controller.signal.aborted) setLoadingSchema(false);
     }
   }, [activeTable]);
+
+  const refreshSchema = useCallback(() => { void loadSchema(); }, [loadSchema]);
+
+  useEffect(() => {
+    onRefreshControlChange({ refresh: refreshSchema, loading: loadingSchema });
+  }, [loadingSchema, onRefreshControlChange, refreshSchema]);
+
+  useEffect(() => () => onRefreshControlChange(null), [onRefreshControlChange]);
 
   const loadPage = useCallback(async (table: DatabasePreviewTable, cursor: string | null, signal: AbortSignal) => {
     setLoadingPage(true);
@@ -105,8 +115,6 @@ export default function DatabaseBrowser() {
   };
 
   return <div className="database-content">
-    <div className="database-access-actions"><button className="refresh-button" type="button" onClick={() => void loadSchema()} disabled={loadingSchema}>{loadingSchema && <LoadingSpinner label="Atualizando estrutura" compact />}{loadingSchema ? "Atualizando…" : "Atualizar estrutura"}</button></div>
-
     <section className="admin-section" aria-labelledby="database-tables-title">
       <div className="section-title"><div><span className="panel-heading">CATÁLOGO</span><h2 id="database-tables-title">Tabelas da base de conhecimento</h2></div></div>
       {loadingSchema && <p className="quiet-message loading-message"><LoadingSpinner label="Carregando estrutura" />Carregando estrutura…</p>}

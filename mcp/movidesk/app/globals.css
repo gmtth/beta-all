@@ -57,6 +57,8 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .admin-shell > .admin-card { margin-inline: auto; }
 .instructions-shell .instructions-card { margin: 28px 0; }
 .instructions-shell .instructions-card { margin-left: auto; margin-right: auto; min-width: 0; }
+.docs-shell { padding-bottom: 0; }
+.docs-shell > .docs-card { margin-bottom: 0; }
 .docs-card { width: min(1040px, 100%); }
 .internal-page-header { margin: 0 22px 26px; padding: 3px 0 23px; border-bottom: 1px solid rgba(255,255,255,.1); }
 .internal-page-header-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 25px; }

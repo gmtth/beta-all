@@ -11,7 +11,7 @@ export default async function DocsPage() {
   const user = await getChatGPTUser();
   const clientSecretConfigured = user ? Boolean(clientSecretFor(GPT_ACTION_CLIENT_ID, process.env)) : false;
 
-  return <main className="shell instructions-shell">
+  return <main className="shell instructions-shell docs-shell">
     <div className="ambient ambient-one" /><div className="ambient ambient-two" />
     <section className="card instructions-card docs-card" aria-labelledby="docs-title">
       <InternalPageHeader eyebrow="GUIAS E POLÍTICAS" title="Documentação da Íris" titleId="docs-title" description="Configuração das integrações, termos de uso e aviso de privacidade em um só lugar." />

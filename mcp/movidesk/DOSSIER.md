@@ -2436,3 +2436,7 @@ A chamada principal da página inicial foi trocada por “Enxergue além do cham
 ### Registro de implementação não publicada — acrônimo e capacidades da Íris na página inicial — 2026-12-08
 
 O texto de apresentação passou a explicar que Íris significa “Inteligência, Rastreabilidade, Investigação e Síntese” e resume suas capacidades: analisar chamados, investigar ocorrências e consultar a base de conhecimento para reunir evidências e indicar próximos passos. A informação sobre acesso individual e permissões foi mantida. A definição do acrônimo foi conferida em `docs/plans/iris-evolution-requirements.md`, §3. Build Vinext e typecheck passaram; testes automatizados não foram executados. Não houve publicação em Homologação; a versão do Site permanece 25 até pedido explícito.
+
+### Registro de implementação não publicada — espaço final da documentação — 2026-12-08
+
+A rota `/docs` agora remove o padding inferior do contêiner e a margem inferior da carta, eliminando o espaço vazio adicional após o conteúdo. O ajuste é restrito à documentação; espaçamento superior, conteúdo, navegação e outras páginas permanecem inalterados. Build Vinext e typecheck passaram; testes automatizados não foram executados. Não houve publicação em Homologação; o Site permanece na versão 25 até pedido explícito do usuário.

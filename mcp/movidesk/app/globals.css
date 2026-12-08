@@ -56,9 +56,16 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .instructions-shell .instructions-card { margin: 28px 0; }
 .instructions-shell .instructions-card { margin-left: auto; margin-right: auto; min-width: 0; }
 .docs-card { width: min(1040px, 100%); }
-.docs-heading { margin: 18px 22px 22px; }
-.docs-heading h1 { margin: 8px 0 10px; color: #f7f4f6; font-size: clamp(34px, 5vw, 54px); line-height: 1; letter-spacing: -.06em; }
-.docs-heading p { max-width: 680px; margin: 0; color: #aaa6ad; font-size: 14px; line-height: 1.6; }
+.internal-page-header { margin: 0 22px 26px; padding: 3px 0 23px; border-bottom: 1px solid rgba(255,255,255,.1); }
+.internal-page-header-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 25px; }
+.internal-page-back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 10px; border: 1px solid rgba(255,255,255,.09); border-radius: 10px; color: #c6c0c6; background: rgba(255,255,255,.025); font-size: 11px; text-decoration: none; transition: border-color .16s ease,background .16s ease,color .16s ease; }
+.internal-page-back-link > span { color: #ffad60; font-size: 15px; line-height: 1; }
+.internal-page-back-link:hover,.internal-page-back-link:focus-visible { border-color: rgba(255,173,96,.38); color: #fff; background: rgba(255,173,96,.07); outline: none; }
+.internal-page-context { padding: 7px 10px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; color: #aaa6ad; background: rgba(255,255,255,.025); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.internal-page-header-copy { max-width: 740px; }
+.internal-page-eyebrow { margin: 0 0 8px; color: #ffad60; font-size: 9px; font-weight: 800; letter-spacing: .16em; }
+.internal-page-header-copy h1 { margin: 0; color: #f7f4f6; font-size: clamp(32px, 5vw, 52px); line-height: 1.02; letter-spacing: -.06em; }
+.internal-page-description { max-width: 680px; margin: 10px 0 0; color: #aaa6ad; font-size: 13px; line-height: 1.6; }
 .docs-nav { position: sticky; z-index: 2; top: 8px; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 22px 26px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: rgba(25,22,29,.94); backdrop-filter: blur(10px); }
 .docs-nav a { padding: 8px 11px; border: 1px solid transparent; border-radius: 8px; color: #c6c0c6; font-size: 11px; text-decoration: none; }
 .docs-nav a:hover,.docs-nav a:focus-visible { border-color: rgba(255,173,96,.28); color: #ffbd78; background: rgba(255,173,96,.08); outline: none; }
@@ -74,7 +81,6 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .docs-legal-section .privacy-content { margin-top: 0; }
 .docs-legal-section .privacy-content h2 { margin-top: 20px; }
 .docs-legal-section .privacy-content h2:first-child { margin-top: 0; }
-.docs-card .internal-brandbar { margin-bottom: 12px; }
 .instructions-content { display: grid; gap: 30px; min-width: 0; }
 .instruction-block { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255,255,255,.035); }
 .instruction-block h2 { margin: 7px 0 8px; color: #f7f4f6; font-size: 19px; letter-spacing: -.03em; }
@@ -140,8 +146,6 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 @media (max-width: 600px) { .copy-grid { grid-template-columns: 1fr; }.schema-heading { flex-direction: column; }.schema-copy { margin-top: 12px; }.instruction-block { padding: 17px; }.tool-row { align-items: start; flex-direction: column; gap: 7px; }.tool-row > span { flex-basis: auto; text-align: left; }.footer-links { flex-direction: column; gap: 10px; } }
 @media (max-width: 600px) { .action-instructions { gap: 14px; }.action-instructions .instruction-block { padding: 15px; }.action-instructions .schema-copy { margin-top: 0; }.action-instructions .schema-heading { align-items: flex-start; gap: 9px; } }
 @media (max-width: 600px) { .mcp-instructions { gap: 14px; }.mcp-instructions .instruction-block { padding: 15px; }.mcp-instructions .schema-copy { margin-top: 0; }.mcp-instructions .schema-heading { align-items: flex-start; gap: 9px; } }
-
-.internal-brandbar { justify-content: flex-start; }
 
 .diagnostic-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-top: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.025); font-size: 11px; }
 .diagnostic-row > span { color: #aaa6ad; }
@@ -222,7 +226,7 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .latency-values { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; white-space: nowrap; }
 .latency-values strong { color: #ffb69f; font-size: 10px; }.latency-values small { color: var(--muted); font-size: 9px; }
 .latency-p95-key { background: rgba(255,128,111,.42); }.latency-p50-key { background: var(--hot); }
-@media (max-width: 700px) { .docs-heading { margin: 14px 0 18px; }.docs-nav { position: static; margin: 0 0 20px; padding: 8px; }.docs-nav a { padding: 7px 8px; font-size: 10px; }.docs-sections { gap: 26px; }.docs-legal-heading h2 { font-size: 21px; } }
+@media (max-width: 700px) { .internal-page-header { margin-inline: 0; margin-bottom: 22px; padding-bottom: 18px; }.internal-page-header-top { margin-bottom: 21px; }.internal-page-header-copy h1 { font-size: clamp(30px, 9vw, 42px); }.internal-page-description { font-size: 12px; }.docs-nav { position: static; margin: 0 0 20px; padding: 8px; }.docs-nav a { padding: 7px 8px; font-size: 10px; }.docs-sections { gap: 26px; }.docs-legal-heading h2 { font-size: 21px; } }
 @media (max-width: 700px) { .telemetry-error-grid,.period-comparison-grid { grid-template-columns: minmax(0, 1fr); } .recent-errors-card { grid-column: auto; } .usage-bar-row { grid-template-columns: minmax(140px, 1.5fr) minmax(30px, 1fr) auto; column-gap: 8px; } .usage-metrics { gap: 3px 7px; font-size: 8px; }.usage-tool-header { gap: 8px; }.usage-tool-header > strong { font-size: 10px; }.usage-error-count { min-width: 39px; font-size: 8px; } .latency-row { grid-template-columns: minmax(150px, 1fr) minmax(40px, 1.3fr); column-gap: 8px; }.latency-tool-header { gap: 8px; }.latency-tool-header > strong { font-size: 8px; }.latency-values { gap: 3px 7px; }.latency-values strong { font-size: 9px; }.latency-values small { font-size: 8px; } }
 
 .loading-indicator { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; vertical-align: middle; }

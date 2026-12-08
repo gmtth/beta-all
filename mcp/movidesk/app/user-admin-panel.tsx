@@ -472,15 +472,14 @@ export default function UserAdminPanel() {
       </div> : <div id="supabase-section-content" hidden />}
     </section>
 
-    <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
-      <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div>
-      {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel /></div> : <div id="feedback-section-content" hidden />}
-    </section>
-
     <section id="work-processes" className={`admin-section admin-section-collapsible${openSections.workProcesses ? " is-open" : ""}`} aria-labelledby="work-processes-title">
       <div className="section-title"><div><span className="panel-heading">PROCESSOS ENSINADOS À ÍRIS</span><h2 id="work-processes-title">Processos de trabalho</h2></div><div className="admin-section-heading-actions"><button className="refresh-button" type="button" disabled={openSections.workProcesses && (workProcessRefreshControl?.loading ?? true)} onClick={() => openSections.workProcesses ? workProcessRefreshControl?.refresh() : toggleSection("workProcesses")}>{openSections.workProcesses && workProcessRefreshControl?.loading && <LoadingSpinner label="Atualizando propostas" compact />}{openSections.workProcesses && workProcessRefreshControl?.loading ? "Atualizando…" : "Atualizar"}</button><button className="admin-section-toggle" type="button" aria-expanded={openSections.workProcesses} aria-controls="work-processes-section-content" aria-label={`${openSections.workProcesses ? "Recolher" : "Expandir"} ${sectionTitles.workProcesses}`} onClick={() => toggleSection("workProcesses")}><span aria-hidden="true">{openSections.workProcesses ? "−" : "+"}</span></button></div></div>
       {openSections.workProcesses ? <div id="work-processes-section-content" className="admin-section-body"><WorkProcessAdminPanel onRefreshControlChange={handleWorkProcessRefreshControlChange} /></div> : <div id="work-processes-section-content" hidden />}
     </section>
 
+    <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
+      <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div>
+      {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel /></div> : <div id="feedback-section-content" hidden />}
+    </section>
   </div>;
 }

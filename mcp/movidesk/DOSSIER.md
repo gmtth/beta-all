@@ -2396,4 +2396,6 @@ O botão “Atualizar” da fila de propostas foi movido para o cabeçalho princ
 
 “Uso e erros” foi movido para a segunda posição da listagem, logo após “Acesso ao MCP”. O componente, estado do acordeão e carga sob demanda das métricas foram mantidos. Build Vinext passou no runtime canônico e no checkout de Homologação; testes não foram executados. Homologação recebeu a versão 16, deployment `appgdep_6b1765ddbbe48191a075bfe08fe9fd42` (`succeeded`), fonte Sites `c9ec784d2eadb555c87f44787cc11ccd1755c180`. Produção permaneceu inalterada.
 
+“Feedback e autodiagnóstico” foi movido para o fim da lista, depois de “Processos de trabalho”. O ID `feedback`, abertura via hash, acordeão e carga sob demanda foram preservados; a mudança é somente de ordem visual. Build Vinext passou no runtime canônico e no checkout de Homologação; testes não foram executados. Homologação recebeu a versão 17, deployment `appgdep_6b1766ca606881919acf548619fe5d33` (`succeeded`), fonte Sites `933063e927f3652fc1954405c1d27d39c37cd7a0`. Produção permaneceu inalterada.
+
 ````

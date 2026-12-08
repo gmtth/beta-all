@@ -150,25 +150,7 @@ export default function UserAdminPanel() {
     } finally { finishRequest("team", controller); }
   }, [beginRequest, finishRequest, notify]);
 
-  useEffect(() => {
-    if (!openSections.team) return;
-    let active = true;
-    queueMicrotask(() => { if (active) void loadUsers(); });
-    return () => { active = false; };
-  }, [openSections.team, loadUsers]);
-
-  useEffect(() => {
-    const section = window.location.hash.slice(1);
-    if (section !== "database" && section !== "feedback" && section !== "work-processes") return;
-    setOpenSections((current) => {
-      const key = section === "work-processes" ? "workProcesses" : section;
-      const next = { ...current, [key]: true };
-      openSectionsRef.current = next;
-      return next;
-    });
-  }, []);
-
-  async function loadOverview() {
+  const loadOverview = useCallback(async () => {
     if (!openSectionsRef.current.supabase) return;
     const controller = beginRequest("supabase");
     try {
@@ -179,7 +161,41 @@ export default function UserAdminPanel() {
     } catch {
       if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, supabase: "Não foi possível carregar os dados do Supabase." })); notify("Não foi possível atualizar o painel Supabase.", "error"); }
     } finally { finishRequest("supabase", controller); }
-  }
+  }, [beginRequest, finishRequest, notify]);
+
+  useEffect(() => {
+    if (!openSections.team) return;
+    let active = true;
+    queueMicrotask(() => { if (active) void loadUsers(); });
+    return () => { active = false; };
+  }, [openSections.team, loadUsers]);
+
+  useEffect(() => {
+    const openHashSection = () => {
+      const section = window.location.hash.slice(1);
+      if (section === "database") {
+        const next = { ...openSectionsRef.current, supabase: true, database: true };
+        openSectionsRef.current = next;
+        setOpenSections(next);
+        void loadOverview();
+        return;
+      }
+      if (section !== "feedback" && section !== "work-processes") return;
+      const key = section === "work-processes" ? "workProcesses" : section;
+      const next = { ...openSectionsRef.current, [key]: true };
+      openSectionsRef.current = next;
+      setOpenSections(next);
+    };
+    openHashSection();
+    window.addEventListener("hashchange", openHashSection);
+    return () => window.removeEventListener("hashchange", openHashSection);
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (!openSections.supabase || !openSections.database || window.location.hash !== "#database") return;
+    const frame = window.requestAnimationFrame(() => document.getElementById("database")?.scrollIntoView({ block: "start" }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [openSections.supabase, openSections.database]);
 
   async function loadToolMetrics() {
     if (!openSectionsRef.current.telemetry) return;
@@ -376,6 +392,10 @@ export default function UserAdminPanel() {
         </div>
       </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda não estão disponíveis. Consulte o diagnóstico acima para identificar o próximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimento…</>}</p>}
       </> : null}
+      <section id="database" className={`admin-section admin-section-collapsible${openSections.database ? " is-open" : ""}`} aria-labelledby="database-title">
+        <div className="section-title"><div><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h2 id="database-title">Banco de dados</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.database} aria-controls="database-section-content" aria-label={`${openSections.database ? "Recolher" : "Expandir"} ${sectionTitles.database}`} onClick={() => toggleSection("database")}><span aria-hidden="true">{openSections.database ? "−" : "+"}</span></button></div>
+        {openSections.database ? <div id="database-section-content" className="admin-section-body"><DatabaseBrowser /></div> : <div id="database-section-content" hidden />}
+      </section>
       </div> : <div id="supabase-section-content" hidden />}
     </section>
 
@@ -449,14 +469,6 @@ export default function UserAdminPanel() {
       </div>}
       </div> : <div id="telemetry-section-content" hidden />}
     </section>
-
-
-
-    <section id="database" className={`admin-section admin-section-collapsible${openSections.database ? " is-open" : ""}`} aria-labelledby="database-title">
-      <div className="section-title"><div><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h2 id="database-title">Banco de dados</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.database} aria-controls="database-section-content" aria-label={`${openSections.database ? "Recolher" : "Expandir"} ${sectionTitles.database}`} onClick={() => toggleSection("database")}><span aria-hidden="true">{openSections.database ? "−" : "+"}</span></button></div>
-      {openSections.database ? <div id="database-section-content" className="admin-section-body"><DatabaseBrowser /></div> : <div id="database-section-content" hidden />}
-    </section>
-
     <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
       <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div>
       {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel /></div> : <div id="feedback-section-content" hidden />}

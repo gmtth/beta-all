@@ -1,6 +1,21 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-07. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-08. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+
+## Revisão das PRs merged #96–#99 — 2026-12-08
+
+Revisei as PRs [#96](https://github.com/gmtth/beta-all/pull/96), [#97](https://github.com/gmtth/beta-all/pull/97), [#98](https://github.com/gmtth/beta-all/pull/98) e [#99](https://github.com/gmtth/beta-all/pull/99). Todas foram integradas em ordem numérica. A #96 remove o snapshot duplicado antigo de `mcp/movidesk/work/oauth-proxy`; a #97 remove seis assets públicos; a #98 remove 15 PNGs legados de skills sem referência; e a #99 reconcilia os dossiers com a publicação Sites v127. Não encontrei perda de comportamento esperado nas remoções: os assets ativos e o wireframe da Íris foram preservados, e as skills continuam apontando para os ícones canônicos.
+
+| PR | Revisão de comportamento |
+|---|---|
+| **#96 — snapshot OAuth duplicado** | Remove 49 arquivos de uma cópia antiga e não referenciada em `mcp/movidesk/work/oauth-proxy`. Nenhum consumidor ativo apontava para a árvore removida; o histórico Git mantém a recuperação. O spike MCP v2 e os dossiers foram mantidos. Merge `e1e84045a81d8cf37bbe43e265a0a500a393799e`. |
+| **#97 — assets públicos não usados** | Remove `beta-logo.svg`, `favicon.png`, `favicon.svg`, `file.svg`, `globe.svg` e `window.svg`; mantém `iris-wireframe.svg`. Os 95 arquivos gerenciados restantes coincidiram byte a byte com a fonte. Build oficial Sites passou; Produção v127 publicou a remoção. Merge `60ec1896beeecadbd78628e4a4a4bbcc4d4888c1`. |
+| **#98 — assets legados das skills** | Remove 15 PNGs redundantes/não referenciados em 13 skills; versões das 13 skills e do plugin foram incrementadas. Manifestos de ícone ativos continuaram apontando para os assets canônicos existentes. CI completa passou: typecheck/build, suítes Node/MCP, testes Chromium, actionlint, scripts multiplataforma e testes/migrations Supabase em banco isolado. Os 10 cenários comportamentais de identidade continuam não avaliados. Merge `b8789b4dc7fcd6c1487f0f61719ca2d5371b5b7d`. |
+| **#99 — reconciliação documental** | Atualiza `mcp/movidesk/DOSSIER.md` e `docs/components/sites.md` para refletir a versão 127 e seus smokes, sem remover registros anteriores. Nenhuma mudança de runtime. CI completa passou; `git diff --check` passou. Merge `8df7244fa13dea33db0cc1b26b0becb0b650896b`. |
+
+**Estado do deploy após #97:** Site MCP Produção público, v127, deployment `appgdep_6b178a69cbdc81919c0bca46764f9c89` (`succeeded`), fonte Sites `0e09467320eb775f98af19b146d722a89fa22b47`, revisão de ambiente 15. Smokes: raiz 307; OAuth/OpenID/protected-resource 200; `POST /mcp/` anônimo 401; wireframe retido 200; seis assets removidos 404. O controle do Sites informa `has_mcp=false`; não houve chamada autenticada de ferramenta nem teste conversacional após deploy.
+
+**Achados de código:** nenhum achado funcional identificado nas remoções. **Verificações:** PRs #96 e #97 sem checks CI configurados; #98 e #99 passaram os sete jobs de CI. Testes locais do plugin passaram 37/37 e seus validadores estruturais passaram. Permanecem fora desta evidência a instalação/sincronização do pacote Web no ChatGPT, validação autenticada do conector MCP e a avaliação comportamental dos dez casos de identidade. Após merge da #99, a busca remota confirmou nenhuma PR aberta.
 
 ## Revisão, merge e publicação da PR #91 — 2026-12-07
 

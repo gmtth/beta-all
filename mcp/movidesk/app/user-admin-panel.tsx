@@ -5,7 +5,7 @@ import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, MAX_ACCESS_TOKEN_LIFETIME_MS, MIN_ACC
 import LoadingSpinner from "./loading-spinner";
 import DatabaseBrowser from "./database-browser";
 import FeedbackAdminPanel from "./feedback-admin-panel";
-import WorkProcessAdminPanel from "./work-process-admin-panel";
+import WorkProcessAdminPanel, { type WorkProcessRefreshControl } from "./work-process-admin-panel";
 
 type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
 type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
@@ -107,6 +107,7 @@ export default function UserAdminPanel() {
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
   const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
+  const [workProcessRefreshControl, setWorkProcessRefreshControl] = useState<WorkProcessRefreshControl | null>(null);
   const openSectionsRef = useRef(openSections);
   const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
@@ -247,6 +248,8 @@ export default function UserAdminPanel() {
     setLoadingSections((current) => ({ ...current, [section]: false }));
     clearSectionData(section);
   }
+
+  const handleWorkProcessRefreshControlChange = useCallback((control: WorkProcessRefreshControl | null) => setWorkProcessRefreshControl(control), []);
 
   useEffect(() => () => { Object.values(requests.current).forEach((controller) => controller?.abort()); }, []);
 
@@ -475,8 +478,8 @@ export default function UserAdminPanel() {
     </section>
 
     <section id="work-processes" className={`admin-section admin-section-collapsible${openSections.workProcesses ? " is-open" : ""}`} aria-labelledby="work-processes-title">
-      <div className="section-title"><div><span className="panel-heading">PROCESSOS ENSINADOS À ÍRIS</span><h2 id="work-processes-title">Processos de trabalho</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.workProcesses} aria-controls="work-processes-section-content" aria-label={`${openSections.workProcesses ? "Recolher" : "Expandir"} ${sectionTitles.workProcesses}`} onClick={() => toggleSection("workProcesses")}><span aria-hidden="true">{openSections.workProcesses ? "−" : "+"}</span></button></div>
-      {openSections.workProcesses ? <div id="work-processes-section-content" className="admin-section-body"><WorkProcessAdminPanel /></div> : <div id="work-processes-section-content" hidden />}
+      <div className="section-title"><div><span className="panel-heading">PROCESSOS ENSINADOS À ÍRIS</span><h2 id="work-processes-title">Processos de trabalho</h2></div><div className="admin-section-heading-actions"><button className="refresh-button" type="button" disabled={openSections.workProcesses && (workProcessRefreshControl?.loading ?? true)} onClick={() => openSections.workProcesses ? workProcessRefreshControl?.refresh() : toggleSection("workProcesses")}>{openSections.workProcesses && workProcessRefreshControl?.loading && <LoadingSpinner label="Atualizando propostas" compact />}{openSections.workProcesses && workProcessRefreshControl?.loading ? "Atualizando…" : "Atualizar"}</button><button className="admin-section-toggle" type="button" aria-expanded={openSections.workProcesses} aria-controls="work-processes-section-content" aria-label={`${openSections.workProcesses ? "Recolher" : "Expandir"} ${sectionTitles.workProcesses}`} onClick={() => toggleSection("workProcesses")}><span aria-hidden="true">{openSections.workProcesses ? "−" : "+"}</span></button></div></div>
+      {openSections.workProcesses ? <div id="work-processes-section-content" className="admin-section-body"><WorkProcessAdminPanel onRefreshControlChange={handleWorkProcessRefreshControlChange} /></div> : <div id="work-processes-section-content" hidden />}
     </section>
 
   </div>;

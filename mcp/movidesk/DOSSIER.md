@@ -2392,4 +2392,6 @@ Na seção Feedback e autodiagnóstico, os grupos agora abrem junto com o painel
 
 Na revisão da apresentação dos grupos, o nome amigável da categoria passou a ser o título quando o rótulo original repetia a chave técnica; a chave continua visível na linha secundária. Homologação foi atualizada para a versão 14 após build Vinext aprovado, deployment `appgdep_6b176376854c8191b74edf2582f0c202` (`succeeded`), fonte Sites `b8364c3ffcd0e53f8e2232424b12cfc28b64e735`. Produção permaneceu inalterada.
 
+O botão “Atualizar” da fila de propostas foi movido para o cabeçalho principal de “Processos de trabalho”, ao lado do controle +/−. A ação atualiza a mesma fila e mantém o estado de carregamento; quando a seção está fechada, o botão a abre para carregar as propostas. Build Vinext passou no runtime canônico e no checkout de Homologação; testes não foram executados. Homologação recebeu a versão 15, deployment `appgdep_6b1764e588448191860f0a50dca471e9` (`succeeded`), fonte Sites `cf9353144b2c21e3c4d592b6a10f27e8b0f5acc4`. Produção permaneceu inalterada.
+
 ````

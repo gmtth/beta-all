@@ -29,6 +29,7 @@ const operationLabels: Record<string, string> = {
 const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(value));
 const editable = (change: Change) => change.operation === "add_item" || change.operation === "update_item";
 const proposalPageSize = 50;
+export type WorkProcessRefreshControl = { refresh: () => void; loading: boolean };
 const draftsForProposals = (proposals: Proposal[]) => Object.fromEntries(proposals.flatMap((proposal) => proposal.changes.filter(editable).map((change) => [change.id, {
   classification: change.classification ?? "internal",
   client_scope_key: clientScopeKeyToLabel(change.client_scope_key),
@@ -42,7 +43,7 @@ async function fetchPendingProposals(offset: number): Promise<Proposal[]> {
   const payload = await response.json() as { data: Proposal[] };
   return payload.data;
 }
-export default function WorkProcessAdminPanel() {
+export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRefreshControlChange: (control: WorkProcessRefreshControl | null) => void }) {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [loading, setLoading] = useState(true);
@@ -61,6 +62,12 @@ export default function WorkProcessAdminPanel() {
       setError(cause instanceof Error ? cause.message : "Falha ao carregar a fila.");
     } finally { setLoading(false); }
   }, []);
+
+  const refresh = useCallback(() => {
+    setLoading(true);
+    setError("");
+    void load();
+  }, [load]);
 
   async function loadMore() {
     if (loadingMore || loading || busy) return;
@@ -92,6 +99,12 @@ export default function WorkProcessAdminPanel() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    onRefreshControlChange({ refresh, loading: loading || loadingMore || Boolean(busy) });
+  }, [busy, loading, loadingMore, onRefreshControlChange, refresh]);
+
+  useEffect(() => () => onRefreshControlChange(null), [onRefreshControlChange]);
 
   function updateDraft(id: string, patch: Partial<Draft>) {
     setDrafts((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
@@ -136,7 +149,7 @@ export default function WorkProcessAdminPanel() {
   }
 
   return <div className="admin-content work-process-admin" aria-busy={loading || loadingMore}>
-    <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div><button className="refresh-button" disabled={loading || loadingMore || Boolean(busy)} onClick={() => { setLoading(true); setError(""); void load(); }}>{loading && <LoadingSpinner label="Atualizando propostas" compact />}{loading ? "Atualizando…" : "Atualizar"}</button></div>
+    <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div></div>
     <p className="section-description">Somente propostas pendentes aparecem aqui. Você pode ajustar classificação e escopo antes de decidir. <strong>Shareable</strong> é geral para todos os clientes; informação específica fica como <strong>internal</strong> e vinculada ao cliente. A aprovação ativa os itens sem apagar versões anteriores.</p>
     {error && <p className="form-message" role="alert">{error}</p>}
     {loading ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando propostas de processo" />Carregando propostas…</p>

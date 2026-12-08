@@ -94,9 +94,9 @@ const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "database" | "feedback" | "workProcesses";
+type AdminSectionKey = "team" | "supabase" | "telemetry" | "feedback" | "workProcesses";
 type SectionRequestKey = AdminSectionKey | "tokenLifetime";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", database: "Banco de dados", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -107,10 +107,10 @@ export default function UserAdminPanel() {
   const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, database: false, feedback: false, workProcesses: false });
+  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, feedback: false, workProcesses: false });
   const [workProcessRefreshControl, setWorkProcessRefreshControl] = useState<WorkProcessRefreshControl | null>(null);
   const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<SectionRequestKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
+  const [loadingSections, setLoadingSections] = useState<Record<SectionRequestKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, feedback: false, workProcesses: false });
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<SectionRequestKey, string>>>({});
   const requests = useRef<Partial<Record<SectionRequestKey, AbortController>>>({});
   const [addingUser, setAddingUser] = useState(false);
@@ -176,10 +176,14 @@ export default function UserAdminPanel() {
     const openHashSection = () => {
       const section = window.location.hash.slice(1);
       if (section === "database") {
-        const next = { ...openSectionsRef.current, supabase: true, database: true };
-        openSectionsRef.current = next;
-        setOpenSections(next);
-        void loadOverview();
+        if (!openSectionsRef.current.supabase) {
+          const next = { ...openSectionsRef.current, supabase: true };
+          openSectionsRef.current = next;
+          setOpenSections(next);
+          void loadOverview();
+        } else {
+          window.requestAnimationFrame(() => document.getElementById("database")?.scrollIntoView({ block: "start" }));
+        }
         return;
       }
       if (section !== "feedback" && section !== "work-processes") return;
@@ -194,10 +198,10 @@ export default function UserAdminPanel() {
   }, [loadOverview]);
 
   useEffect(() => {
-    if (!openSections.supabase || !openSections.database || window.location.hash !== "#database") return;
+    if (!openSections.supabase || window.location.hash !== "#database") return;
     const frame = window.requestAnimationFrame(() => document.getElementById("database")?.scrollIntoView({ block: "start" }));
     return () => window.cancelAnimationFrame(frame);
-  }, [openSections.supabase, openSections.database]);
+  }, [openSections.supabase]);
 
   async function loadToolMetrics() {
     if (!openSectionsRef.current.telemetry) return;
@@ -476,9 +480,9 @@ export default function UserAdminPanel() {
         </div>
       </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda não estão disponíveis. Consulte o diagnóstico acima para identificar o próximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimento…</>}</p>}
       </> : null}
-      <section id="database" className={`admin-section admin-section-collapsible${openSections.database ? " is-open" : ""}`} aria-labelledby="database-title">
-        <div className="section-title"><div><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h2 id="database-title">Banco de dados</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.database} aria-controls="database-section-content" aria-label={`${openSections.database ? "Recolher" : "Expandir"} ${sectionTitles.database}`} onClick={() => toggleSection("database")}><span aria-hidden="true">{openSections.database ? "−" : "+"}</span></button></div>
-        {openSections.database ? <div id="database-section-content" className="admin-section-body"><DatabaseBrowser /></div> : <div id="database-section-content" hidden />}
+      <section id="database" className="database-admin-section" aria-labelledby="database-title">
+        <div className="database-admin-heading"><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h3 id="database-title">Banco de dados</h3></div>
+        <div id="database-section-content"><DatabaseBrowser /></div>
       </section>
       </div> : <div id="supabase-section-content" hidden />}
     </section>

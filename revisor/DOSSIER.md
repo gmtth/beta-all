@@ -2,6 +2,20 @@
 
 Atualizado em 2026-12-08. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão, merge e pacote da PR #101 — limpeza de assets Íris — 2026-12-08
+
+A PR [#101](https://github.com/gmtth/beta-all/pull/101) removeu os 29 assets aprovados sem consumidor ativo. Revisei o head `c5df330aed2378274ca42223abde5e62ac6a39fe` antes de integrar; o diff contém apenas exclusões de arquivos PNG, incrementos de `metadata.version` nas 21 skills tocadas, incremento do plugin `1.0.45`→`1.0.46`, dossiers e reconstrução do pacote Web. A PR foi integrada por squash no commit `bd9fb1ab898cbde3ccb61d110119150aa0107289`.
+
+| Item revisado | Conclusão |
+|---|---|
+| Wireframes pequenos | Removidas 21 cópias locais que não aparecem nos metadados ativos; o wireframe canônico `plugins/iris/assets/iris-brand/iris-wireframe-small.png`, referenciado pelos testes, foi preservado. |
+| `fundo.png` | Removidas sete cópias selecionadas em skills e a cópia `plugins/iris/assets/fundo.png`. Preservado `iris-anl-movidesk-relatorios/assets/fundo.png`, carregado por `render_report.py`; também preservado o asset de Triagem que estava fora da lista aprovada. |
+| Contratos e versões | Caminhos de `icon_small`/`icon_large` nas 22 skills continuam apontando para arquivos existentes. As 21 skills afetadas avançaram exatamente +1; o plugin passou a `1.0.46`. Nenhum código, instrução, roteamento, contrato ou comportamento de runtime foi alterado. Não identifiquei perda funcional no escopo revisado. |
+| Pacote Web | `webver/iris-web.zip` foi reconstruído do commit-fonte `d8cb57d918b3600be53d17ce3c23d02789f67b97`. Os 154 arquivos foram comparados byte a byte com a fonte transformada; SHA-256 `ef587718fbec6bb51869f798b153435c4d0a994efc236f0c2b2e8d00fb40aa3d`. Isso não comprova instalação ou sincronização no cliente Web. |
+| CI | Workflow `Quality checks`, execução `48174308789`, passou nos sete jobs: actionlint, Node/build/typecheck, scripts Windows, spike MCP v2, plugin/roteamento/identidade, Supabase SQL/pgTAP isolado e testes browser admin. Não rodei testes localmente. |
+
+**Limites e efeito externo:** a PR não altera MCP, Sites, banco, dados ou runtime. Nenhuma publicação no Sites nem sincronização do marketplace foi solicitada ou realizada. `git diff --check`, verificação estática de referências e incrementos das versões passaram antes do merge. A PR não deixa perda de comportamento identificada dentro do escopo inspecionado.
+
 ## Revisão das PRs merged #96–#99 — 2026-12-08
 
 Revisei as PRs [#96](https://github.com/gmtth/beta-all/pull/96), [#97](https://github.com/gmtth/beta-all/pull/97), [#98](https://github.com/gmtth/beta-all/pull/98) e [#99](https://github.com/gmtth/beta-all/pull/99). Todas foram integradas em ordem numérica. A #96 remove o snapshot duplicado antigo de `mcp/movidesk/work/oauth-proxy`; a #97 remove seis assets públicos; a #98 remove 15 PNGs legados de skills sem referência; e a #99 reconcilia os dossiers com a publicação Sites v127. Não encontrei perda de comportamento esperado nas remoções: os assets ativos e o wireframe da Íris foram preservados, e as skills continuam apontando para os ícones canônicos.

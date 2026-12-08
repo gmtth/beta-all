@@ -24,14 +24,11 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .instructions-card { width: min(1040px, 100%); }
 .database-card { width: min(1040px, 100%); }
 .database-content { margin-top: 0; }
-.database-access .section-title h1 { margin: 6px 0 0; color: #f7f4f6; font-size: 22px; font-weight: 400; }
-.database-access .refresh-button { margin-left: auto; }
 .database-title-row,.database-detail-heading,.database-preview-heading,.database-pagination { display:flex; align-items:center; justify-content:space-between; gap:16px; }
-.database-access-grid,.database-structure-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin-top:12px; }
-.database-access-grid>div { min-width:0; }
-.database-access-grid h3 { margin:0 0 8px; color:#f7f4f6; font-size:14px; font-weight:500; }
-.database-access-grid .data-card p,.database-detail-heading p,.database-preview-heading p,.database-rpc-list>p { color:#928c96; font-size:12px; line-height:1.6; }
-.database-access-grid p { margin:0; }.database-access-grid code,.database-meta-list code { color:#ffbf84; overflow-wrap:anywhere; }
+.database-access-actions { display:flex; justify-content:flex-end; margin-bottom:16px; }
+.database-structure-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin-top:12px; }
+.database-detail-heading p,.database-preview-heading p,.database-rpc-list>p { color:#928c96; font-size:12px; line-height:1.6; }
+.database-meta-list code { color:#ffbf84; overflow-wrap:anywhere; }
 .database-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:16px; margin-top:18px; align-items:start; }
 .database-table-nav { display:grid; gap:7px; position:sticky; top:18px; }
 .database-table-button { display:grid; gap:5px; padding:12px; text-align:left; border:1px solid var(--line); border-radius:11px; color:var(--ink); background:rgba(255,255,255,.025); cursor:pointer; }
@@ -52,7 +49,7 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .database-preview-table th,.database-preview-table td { max-width:260px; overflow:hidden; text-overflow:ellipsis; }.database-preview-table td { white-space:nowrap; }
 .database-pagination { margin-top:10px; color:#928c96; font-size:10px; }.database-pagination>div { display:flex; gap:8px; }.database-empty { margin:0; padding:15px; }.database-rpc-list { margin-top:20px; padding-top:16px; border-top:1px solid var(--line); }.database-rpc-list>p { margin:7px 0 10px; }.database-alert { display:grid; gap:5px; margin:12px 0; padding:12px; border:1px solid rgba(255,138,36,.3); border-radius:10px; color:#ffba82; background:rgba(255,138,36,.07); font-size:11px; line-height:1.5; }.database-alert button { justify-self:start; }
 @media(max-width:800px) { .database-layout { grid-template-columns:1fr; }.database-table-nav { position:static; grid-template-columns:repeat(2,minmax(0,1fr)); }.database-table-detail { padding:13px; } }
-@media(max-width:600px) { .database-access-grid,.database-structure-grid { grid-template-columns:1fr; }.database-access .section-title { align-items:flex-start; }.database-access .refresh-button { align-self:flex-end; }.database-table-nav { grid-template-columns:1fr 1fr; }.database-meta-list li { grid-template-columns:1fr; }.database-meta-list li>span { grid-column:1; }.database-detail-heading { align-items:flex-start; flex-direction:column; }.database-preview-heading { flex-direction:column; gap:6px; }.database-schema-table th,.database-schema-table td { padding:8px; } }
+@media(max-width:600px) { .database-structure-grid { grid-template-columns:1fr; }.database-table-nav { grid-template-columns:1fr 1fr; }.database-meta-list li { grid-template-columns:1fr; }.database-meta-list li>span { grid-column:1; }.database-detail-heading { align-items:flex-start; flex-direction:column; }.database-preview-heading { flex-direction:column; gap:6px; }.database-schema-table th,.database-schema-table td { padding:8px; } }
 .instructions-shell { display: block; min-height: 100vh; overflow: visible; }
 .admin-shell { display: block; min-height: 100vh; min-height: 100svh; overflow: visible; background: transparent; }
 .admin-shell > .admin-card { margin-inline: auto; }

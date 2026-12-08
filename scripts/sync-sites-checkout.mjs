@@ -16,11 +16,16 @@ const environmentManifests = {
 };
 
 function sameRealPath(left, right) {
-  const normalizedLeft = path.resolve(left);
-  const normalizedRight = path.resolve(right);
-  return process.platform === "win32"
-    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
-    : normalizedLeft === normalizedRight;
+  const normalize = (value) => {
+    const absolutePath = path.resolve(value);
+    if (process.platform !== "win32") return absolutePath;
+    return absolutePath
+      .replace(/^\\\\\?\\UNC\\/i, "\\\\")
+      .replace(/^\\\\\?\\/, "")
+      .replaceAll("/", "\\")
+      .toLowerCase();
+  };
+  return normalize(left) === normalize(right);
 }
 const managedPrefixes = ["app/", "worker/", "config/", "public/", "db/", "drizzle/", "build/"];
 const managedRootFiles = new Set([

@@ -10,8 +10,11 @@ test("the proxy renders its branded access page", async () => {
   const page = await read("app/page.tsx");
   const layout = await read("app/layout.tsx");
   assert.match(page, /Movidesk/);
-  assert.match(page, /A Íris ajuda a equipe a analisar chamados e diagnosticar ocorrências/i);
-  assert.match(layout, /Movidesk \\| Acesso seguro/);
+  assert.match(page, /Enxergue além do chamado\./i);
+  assert.match(page, /Encontre o próximo passo\./i);
+  assert.match(page, /Íris significa Inteligência, Rastreabilidade, Investigação e Síntese/i);
+  assert.match(page, /O acesso é individual e respeita as permissões da sua conta/i);
+  assert.match(layout, /title: "Íris"/);
   assert.match(layout, /iris-wireframe\.svg/);
   assert.ok((await stat(new URL("../public/iris-wireframe.svg", import.meta.url))).size > 0);
   assert.doesNotMatch(page, /codex-preview/);
@@ -27,7 +30,7 @@ test("database and feedback admin pages are consolidated into control panel acco
   assert.doesNotMatch(panel, /openSections\.database|Expandir Banco de dados/);
   assert.match(panel, /databaseRefreshControl\?\.refresh\(\)/);
   assert.match(panel, /Atualizar painel"\}<\/button>/);
-  assert.match(panel, /openSections\.feedback \? <div id="feedback-section-content"[^>]*><FeedbackAdminPanel \/>/);
+  assert.match(panel, /openSections\.feedback \? <div id="feedback-section-content"[^>]*><FeedbackAdminPanel onRefreshControlChange=\{handleFeedbackRefreshControlChange\} \/>/);
   assert.match(panel, /openSections\.workProcesses \? <div id="work-processes-section-content"[^>]*><WorkProcessAdminPanel onRefreshControlChange=\{handleWorkProcessRefreshControlChange\} \/>/);
   assert.match(panel, /id="work-processes"/);
   assert.doesNotMatch(home, /href="\/admin\/(database|feedback)"/);

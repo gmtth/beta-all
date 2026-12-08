@@ -40,7 +40,9 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return (await response.json() as { data: T }).data;
 }
 
-export default function FeedbackAdminPanel() {
+export type FeedbackRefreshControl = { refresh: () => void; loading: boolean };
+
+export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefreshControlChange: (control: FeedbackRefreshControl | null) => void }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [groups, setGroups] = useState<Group[]>([]);
   const [profanity, setProfanity] = useState<Profanity[]>([]);
@@ -107,6 +109,12 @@ export default function FeedbackAdminPanel() {
     };
   }, [load]);
 
+  useEffect(() => {
+    onRefreshControlChange({ refresh: () => { void load(); }, loading });
+  }, [loading, load, onRefreshControlChange]);
+
+  useEffect(() => () => onRefreshControlChange(null), [onRefreshControlChange]);
+
   async function toggleGroup(group: Group) {
     if (expanded.has(group.group_id)) {
       setExpanded((current) => { const next = new Set(current); next.delete(group.group_id); return next; });
@@ -145,7 +153,7 @@ export default function FeedbackAdminPanel() {
 
   return <div className="admin-content feedback-admin" aria-busy={loading}>
     <section className="admin-section">
-      <div className="section-title"><div><span className="panel-heading">PANORAMA</span><h2>Último mês</h2><p className="feedback-summary-note">Contagens de ocorrências observadas, não taxas de frustração.</p></div><button className="refresh-button" disabled={loading} onClick={() => void load()}>{loading && !loadingMore && <LoadingSpinner label="Atualizando painel de feedback" compact />}{loading && !loadingMore ? "Atualizando…" : "Atualizar"}</button></div>
+      <div className="section-title"><div><span className="panel-heading">PANORAMA</span><h2>Último mês</h2><p className="feedback-summary-note">Contagens de ocorrências observadas, não taxas de frustração.</p></div></div>
       {error && <p className="form-message" role="alert">{error}</p>}
       {loading && !summary ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando registros de feedback" />Carregando registros…</p> : summary ? <>
         <div className="metric-grid feedback-metrics">

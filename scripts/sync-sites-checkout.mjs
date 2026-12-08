@@ -14,6 +14,14 @@ const environmentManifests = {
   production: path.join(componentRoot, ".openai", "hosting.json"),
   homolog: path.join(repoRoot, "mcp", "movidesk-environments", "homolog", ".openai", "hosting.json"),
 };
+
+function sameRealPath(left, right) {
+  const normalizedLeft = path.resolve(left);
+  const normalizedRight = path.resolve(right);
+  return process.platform === "win32"
+    ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
+    : normalizedLeft === normalizedRight;
+}
 const managedPrefixes = ["app/", "worker/", "config/", "public/", "db/", "drizzle/", "build/"];
 const managedRootFiles = new Set([
   ".gitignore",
@@ -158,7 +166,7 @@ function main() {
   }
 
   const targetGitRoot = realpathSync(git(targetRoot, ["rev-parse", "--show-toplevel"]).trim());
-  if (targetGitRoot !== targetRoot) {
+  if (!sameRealPath(targetGitRoot, targetRoot)) {
     throw new Error("O caminho informado precisa ser a raiz do checkout Git do Sites.");
   }
 

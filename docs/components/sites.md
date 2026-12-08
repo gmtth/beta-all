@@ -105,3 +105,7 @@ Publicação de Produção em 2026-12-03: PR [#86](https://github.com/gmtth/beta
 ### Homologação, versão 18 — expiração do token dentro do Acesso ao MCP — 2026-12-07
 
 A configuração de validade de access token agora fica diretamente dentro da seção “Acesso ao MCP”, após as contas autorizadas, sem acordeão interno. O campo e a ação de salvar permanecem no lugar e a leitura ocorre junto com a abertura da seção principal. Build passou no runtime canônico e no checkout isolado; a inspeção autenticada confirmou a hierarquia e os controles, sem salvar alterações de configuração. Versão 18, fonte Sites 125a4caf152efdb7438548d63781c3290ea8e6a4, deployment appgdep_6b176913d61081919a920c6dac5de70e (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. O Site está público e independente de Produção. Produção não foi alterada.
+
+### Homologação, versão 19 — cabeçalhos do painel e da documentação — 2026-12-07
+
+O painel e a documentação agora compartilham o mesmo cabeçalho com link de retorno, rótulo de contexto, título e descrição. O Painel de controle ganhou um título geral; os quatro atalhos da documentação foram mantidos. Build Vinext passou no runtime canônico e no checkout isolado; inspeção autenticada confirmou a apresentação nas duas páginas. Versão 19, fonte Sites a36541711ef7553d340c41e88156a73e949e03c7, deployment appgdep_6b176af58d308191a513a941b39523d9 (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.

@@ -94,8 +94,9 @@ const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime" | "database" | "feedback" | "workProcesses";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
+type AdminSectionKey = "team" | "supabase" | "telemetry" | "database" | "feedback" | "workProcesses";
+type SectionRequestKey = AdminSectionKey | "tokenLifetime";
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", database: "Banco de dados", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -106,12 +107,12 @@ export default function UserAdminPanel() {
   const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
+  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, database: false, feedback: false, workProcesses: false });
   const [workProcessRefreshControl, setWorkProcessRefreshControl] = useState<WorkProcessRefreshControl | null>(null);
   const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
-  const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
-  const requests = useRef<Partial<Record<AdminSectionKey, AbortController>>>({});
+  const [loadingSections, setLoadingSections] = useState<Record<SectionRequestKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
+  const [sectionErrors, setSectionErrors] = useState<Partial<Record<SectionRequestKey, string>>>({});
+  const requests = useRef<Partial<Record<SectionRequestKey, AbortController>>>({});
   const [addingUser, setAddingUser] = useState(false);
   const [recentImportsPage, setRecentImportsPage] = useState(0);
 
@@ -123,7 +124,7 @@ export default function UserAdminPanel() {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  const beginRequest = useCallback((section: AdminSectionKey) => {
+  const beginRequest = useCallback((section: SectionRequestKey) => {
     requests.current[section]?.abort();
     const controller = new AbortController();
     requests.current[section] = controller;
@@ -132,7 +133,7 @@ export default function UserAdminPanel() {
     return controller;
   }, []);
 
-  const finishRequest = useCallback((section: AdminSectionKey, controller: AbortController) => {
+  const finishRequest = useCallback((section: SectionRequestKey, controller: AbortController) => {
     if (controller.signal.aborted) return;
     if (requests.current[section] === controller) requests.current[section] = undefined;
     setLoadingSections((current) => ({ ...current, [section]: false }));
@@ -211,8 +212,8 @@ export default function UserAdminPanel() {
     } finally { finishRequest("telemetry", controller); }
   }
 
-  async function loadTokenLifetime() {
-    if (!openSectionsRef.current.tokenLifetime) return;
+  const loadTokenLifetime = useCallback(async () => {
+    if (!openSectionsRef.current.team) return;
     const controller = beginRequest("tokenLifetime");
     try {
       const response = await fetch("/api/admin/token-lifetime", { cache: "no-store", signal: controller.signal });
@@ -222,14 +223,25 @@ export default function UserAdminPanel() {
     } catch {
       if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, tokenLifetime: "Não foi possível carregar a configuração de expiração." })); notify("Não foi possível carregar a configuração de expiração.", "error"); }
     } finally { finishRequest("tokenLifetime", controller); }
-  }
+  }, [beginRequest, finishRequest, notify]);
+
+  useEffect(() => {
+    if (openSections.team) {
+      void loadTokenLifetime();
+      return;
+    }
+    requests.current.tokenLifetime?.abort();
+    requests.current.tokenLifetime = undefined;
+    setLoadingSections((current) => ({ ...current, tokenLifetime: false }));
+    setSectionErrors((current) => ({ ...current, tokenLifetime: undefined }));
+    setTokenLifetimeDraft(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
+  }, [loadTokenLifetime, openSections.team]);
 
   function clearSectionData(section: AdminSectionKey) {
     setSectionErrors((current) => ({ ...current, [section]: undefined }));
     if (section === "team") setUsers([]);
     if (section === "supabase") { setOverview(null); setRecentImportsPage(0); }
     if (section === "telemetry") setToolMetricsResponse(null);
-    if (section === "tokenLifetime") setTokenLifetimeDraft(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   }
 
   function toggleSection(section: AdminSectionKey) {
@@ -240,7 +252,6 @@ export default function UserAdminPanel() {
     if (willOpen) {
       if (section === "supabase") void loadOverview();
       if (section === "telemetry") void loadToolMetrics();
-      if (section === "tokenLifetime") void loadTokenLifetime();
       return;
     }
     requests.current[section]?.abort();
@@ -360,19 +371,19 @@ export default function UserAdminPanel() {
       <form onSubmit={submit} className="user-form"><div className="input-wrap"><span>+</span><input aria-label="E-mail do suporte" type="email" placeholder="analista@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div><button type="submit" disabled={addingUser}>{addingUser && <LoadingSpinner label="Liberando acesso" compact />}{addingUser ? "Liberando…" : "Liberar acesso"}</button></form>
       <div className="user-list"><div className="table-heading"><div><strong>Contas autorizadas</strong><span>{users.length} {users.length === 1 ? "pessoa" : "pessoas"}</span></div><span className="table-label">PAPEL / ESCOPOS / AÇÃO</span></div><div className="user-table">{loadingSections.team && users.length === 0 ? <div className="loading-message team-loading-message"><span className="team-loading-icon"><LoadingSpinner label="Carregando contas autorizadas" /></span><span>Carregando contas…</span></div> : sectionErrors.team ? <div className="empty-state" role="alert">{sectionErrors.team} <button type="button" onClick={() => void loadUsers()}>Tentar novamente</button></div> : users.map((item) => <div className="user-row" key={item.email}><span className="table-avatar">{item.email.slice(0, 1).toUpperCase()}</span><div className="user-info"><strong>{item.email}</strong><span>{item.activeTokenCount} token(s) ativo(s) · expira {dateTime(item.latestTokenExpiry)}</span><div className="user-scope-controls" aria-label={`Permissões de ${item.email}`}><strong>Permissões</strong>{editableScopes.map((scope) => { const enabled = item.enabledScopes.includes(scope); const busyKey = `scope:${item.email}:${scope}`; const saving = busy === busyKey; const description = scopeDescriptions[scope]; return <label className={`scope-toggle${saving ? " is-saving" : ""}`} key={scope} title={description} data-tooltip={description}><input type="checkbox" checked={enabled} disabled={Boolean(busy)} aria-label={`${enabled ? "Desativar" : "Ativar"} ${scope} para ${item.email}`} onChange={(event) => void setScope(item, scope, event.target.checked)} /><span className="scope-name">{scope}</span>{saving ? <LoadingSpinner label={`Salvando ${scope}`} compact /> : null}</label>; })}</div></div><span className={`role-badge ${item.role === "master" ? "role-master" : "role-support"}`}>{item.role === "master" ? "MASTER" : "ANALISTA"}</span><div className="user-actions"><button className="logout-button" type="button" onClick={() => void logout(item)} disabled={Boolean(busy)} aria-label={busy === `logout:${item.email}` ? `Deslogando ${item.email}` : `Deslogar ${item.email}`}>{busy === `logout:${item.email}` && <LoadingSpinner label={`Deslogando ${item.email}`} compact />}Deslogar</button><button className="remove-button" type="button" onClick={() => void remove(item)} disabled={Boolean(busy)} aria-label={busy === `remove:${item.email}` ? `Removendo ${item.email}` : `Remover ${item.email}`}>{busy === `remove:${item.email}` && <LoadingSpinner label={`Removendo ${item.email}`} compact />}Remover</button></div></div>)}{!loadingSections.team && !sectionErrors.team && users.length === 0 ? <div className="empty-state">Nenhuma pessoa autorizada.</div> : null}</div></div>
 
-      <section className={`admin-section admin-section-collapsible${openSections.tokenLifetime ? " is-open" : ""}`} aria-labelledby="token-lifetime-title">
-            <div className="section-title"><div><span className="panel-heading">SEGURANÇA DA SESSÃO</span><h2 id="token-lifetime-title">Expiração do access token</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.tokenLifetime} aria-controls="token-lifetime-section-content" aria-label={`${openSections.tokenLifetime ? "Recolher" : "Expandir"} ${sectionTitles.tokenLifetime}`} onClick={() => toggleSection("tokenLifetime")}><span aria-hidden="true">{openSections.tokenLifetime ? "−" : "+"}</span></button></div>
-            {openSections.tokenLifetime ? <div id="token-lifetime-section-content" className="admin-section-body" aria-busy={loadingSections.tokenLifetime}>
-            {loadingSections.tokenLifetime ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando validade do access token" />Carregando configuração…</p> : sectionErrors.tokenLifetime ? <p className="quiet-message" role="alert">{sectionErrors.tokenLifetime} <button type="button" onClick={() => void loadTokenLifetime()}>Tentar novamente</button></p> : <>
-            <p className="section-description">Define a validade em milissegundos para access tokens novos e renovados. Tokens já emitidos mantêm a expiração atual; refresh tokens continuam com validade própria de até 90 dias.</p>
-            <form onSubmit={saveTokenLifetime} className="user-form">
-              <div className="input-wrap"><input aria-label="Validade do access token em milissegundos" type="number" min={MIN_ACCESS_TOKEN_LIFETIME_MS} max={MAX_ACCESS_TOKEN_LIFETIME_MS} step="1" value={tokenLifetimeDraft} onChange={(event) => setTokenLifetimeDraft(event.target.value)} required /><span aria-hidden="true">ms</span></div>
-              <button type="submit" disabled={savingTokenLifetime}>{savingTokenLifetime && <LoadingSpinner label="Salvando validade" compact />}{savingTokenLifetime ? "Salvando…" : "Salvar validade"}</button>
-            </form>
-            <p className="quiet-message">Limite permitido: {MIN_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} a {MAX_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms. O padrão é {DEFAULT_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms.</p>
-            </>}
-            </div> : <div id="token-lifetime-section-content" hidden />}
-          </section>
+      <div className="token-lifetime-settings" aria-labelledby="token-lifetime-title">
+        <div className="section-title"><div><span className="panel-heading">SEGURANÇA DA SESSÃO</span><h3 id="token-lifetime-title">Expiração do access token</h3></div></div>
+        <div id="token-lifetime-section-content" aria-busy={loadingSections.tokenLifetime}>
+          {loadingSections.tokenLifetime ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando validade do access token" />Carregando configuração…</p> : sectionErrors.tokenLifetime ? <p className="quiet-message" role="alert">{sectionErrors.tokenLifetime} <button type="button" onClick={() => void loadTokenLifetime()}>Tentar novamente</button></p> : <>
+          <p className="section-description">Define a validade em milissegundos para access tokens novos e renovados. Tokens já emitidos mantêm a expiração atual; refresh tokens continuam com validade própria de até 90 dias.</p>
+          <form onSubmit={saveTokenLifetime} className="user-form">
+            <div className="input-wrap"><input aria-label="Validade do access token em milissegundos" type="number" min={MIN_ACCESS_TOKEN_LIFETIME_MS} max={MAX_ACCESS_TOKEN_LIFETIME_MS} step="1" value={tokenLifetimeDraft} onChange={(event) => setTokenLifetimeDraft(event.target.value)} required /><span aria-hidden="true">ms</span></div>
+            <button type="submit" disabled={savingTokenLifetime}>{savingTokenLifetime && <LoadingSpinner label="Salvando validade" compact />}{savingTokenLifetime ? "Salvando…" : "Salvar validade"}</button>
+          </form>
+          <p className="quiet-message">Limite permitido: {MIN_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} a {MAX_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms. O padrão é {DEFAULT_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms.</p>
+          </>}
+        </div>
+      </div>
       </div> : <div id="team-section-content" hidden />}
     </section>
     <section className={`admin-section admin-section-collapsible${openSections.telemetry ? " is-open" : ""}`} aria-labelledby="telemetry-title">

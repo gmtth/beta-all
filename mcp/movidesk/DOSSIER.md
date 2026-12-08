@@ -2430,3 +2430,6 @@ O botão “Atualizar” de “Processos de trabalho” agora só é renderizado
 ### Registro de implementação não publicada — destaque violeta nos hovers — 2026-12-08
 
 Os estados hover/foco do link de retorno, dos controles do acordeão administrativo e dos botões de navegação do catálogo agora usam o violeta da Íris (`#8f34cb`), removendo o laranja residual. As cores semânticas das ações destrutivas foram preservadas. Build Vinext e typecheck passaram; testes automatizados não foram executados. A mudança não foi publicada em Homologação conforme a política vigente; o Site permanece na versão 25 até pedido explícito.
+### Registro de implementação não publicada — novo destaque da página inicial — 2026-12-08
+
+A chamada principal da página inicial foi trocada por “Enxergue além do chamado. Encontre o próximo passo.” para aproximar o texto da marca Íris e da proposta de análise contextual. Build Vinext e typecheck passaram; testes automatizados não foram executados. Não houve publicação em Homologação; a versão do Site permanece 25 até pedido explícito do usuário.

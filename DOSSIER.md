@@ -25,6 +25,8 @@ Referência: 2026-12-07. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Si
 
 **Atualização após a PR #91 (2026-12-07):** PR integrada por squash no commit `131ac92209eac6772b2ec26e88b8d39fd0ea5d1e`; CI da branch final passou nos três jobs. A migration corretiva da RPC foi aplicada e verificada por consulta somente leitura no Supabase Beta de Produção. O runtime foi publicado no Sites v125 com sucesso; os smokes públicos pós-deploy passaram, mas uma chamada MCP autenticada não foi realizada. Evidências e limites nos dossiers [MCP](mcp/movidesk/DOSSIER.md), [Supabase](infra/supabase/DOSSIER.md), [Sites](docs/components/sites.md) e [Revisor](revisor/DOSSIER.md).
 
+**Ampliação de validação pela PR #93 (2026-12-07):** CI run #25 passou nos sete jobs após completar cobertura Node/MCP, spike MCP v2, actionlint, validadores do plugin, Windows, quatro testes Chromium do painel e migrations/SQL lint/18 asserções pgTAP em Supabase efêmero. O catálogo testa no transporte HTTP as 17 ferramentas e scopes publicados. Esses checks não usam fixtures nem executam testes mutáveis na única base Supabase de Produção; validação MCP autenticada no cliente e instalação/sync do marketplace seguem pendentes. Detalhes em [MCP](mcp/movidesk/DOSSIER.md) e [catálogo de smokes](docs/plans/iris-project-smoke-scenarios-v1.md).
+
 ## Decisões transversais vigentes
 
 - `gmtth/beta-all` é o repositório único de trabalho. Componentes têm diretórios e ciclos de validação/publicação próprios; os repositórios antigos são proveniência, não destinos de desenvolvimento.

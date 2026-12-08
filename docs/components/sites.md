@@ -117,3 +117,15 @@ O painel e a documentação agora compartilham o mesmo cabeçalho com link de re
 ### Homologação, versão 21 — atualização conjunta de Supabase e catálogo — 2026-12-07
 
 “Atualizar painel” também recarrega a estrutura do catálogo; o botão separado foi removido e o estado de carregamento cobre as duas consultas. A ação de retry no aviso do catálogo foi mantida. Build Vinext, typecheck e 22 testes de apresentação passaram. A inspeção autenticada confirmou o botão unificado; os dados do catálogo seguem indisponíveis porque faltam variáveis Supabase neste Site. Versão 21, fonte Sites `513957183b8ab5bf2293ed34bd4c20b8eee19407`, deployment `appgdep_6b176f8c6d708191a1c315a1373fe730` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Produção não foi alterada.
+
+### Homologação, versão 22 — atualizar Feedback no cabeçalho — 2026-12-07
+
+“Atualizar” de “Feedback e autodiagnóstico” foi movido para o cabeçalho principal da seção. Build Vinext e typecheck passaram; testes automatizados não foram executados. A inspeção autenticada confirmou a posição e visibilidade do botão. Versão 22, fonte Sites aabce9dc80d00b83b0475e4b2eed7a1240491a6f, deployment appgdep_6b1771dd0f2081919b25661d100b7f50 (succeeded). Produção não foi alterada.
+
+### Homologação, versão 23 — paleta da Íris — 2026-12-08
+
+A paleta passou a usar superfícies mais neutras e acentos violetas/lilases discretos; os estados semânticos de sucesso/erro e a tela de autorização OAuth acompanham seus papéis. Build Vinext, typecheck e build oficial passaram; testes automatizados não foram executados. Inspeção visual autenticada confirmou o painel. Versão 23, fonte Sites eb5ee67144e5f0fa77809b0b6da8399ca7cf1d2e, deployment appgdep_6b177463ad2c8191b7e4355318b2dd6a (succeeded). Produção não foi alterada.
+
+### Homologação, versão 24 — logo da Íris — 2026-12-08
+
+O símbolo existente /iris-wireframe.svg substituiu a etiqueta “ÍRIS MCP” no cabeçalho compartilhado do Painel de controle e da Documentação e foi adicionado ao topo da página inicial e da autorização OAuth. Inspeção visual autenticada confirmou início, painel e documentação; o fluxo OAuth não foi iniciado. Build Vinext e typecheck passaram no runtime canônico e o build oficial passou no checkout isolado; testes automatizados não foram executados. Versão 24, fonte Sites 2fc18de8602b06300dac5afd4748a14b56deaa8c, deployment appgdep_6b1776e669b081918e6b3b6339de91ef (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.

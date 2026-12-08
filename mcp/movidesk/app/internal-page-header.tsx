@@ -11,7 +11,7 @@ export default function InternalPageHeader({ eyebrow, title, titleId, descriptio
       {/* Use a full navigation to restore ChatGPT identity headers on the access page. */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a className="internal-page-back-link" href="/"><span aria-hidden="true">←</span> Voltar ao acesso</a>
-      <span className="internal-page-context">Íris MCP</span>
+      <img className="internal-page-logo" src="/iris-wireframe.svg" alt="Logo da Íris" />
     </div>
     <div className="internal-page-header-copy">
       <p className="internal-page-eyebrow">{eyebrow}</p>

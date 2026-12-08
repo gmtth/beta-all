@@ -320,3 +320,7 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .scope-toggle[data-tooltip]::after { content: attr(data-tooltip); position: absolute; z-index: 40; left: 0; bottom: calc(100% + 7px); display: none; width: max-content; max-width: min(280px, calc(100vw - 48px)); padding: 8px 10px; border: 1px solid rgba(180,101,216,.3); border-radius: 8px; color: #f8f4f0; background: #211a23; box-shadow: 0 8px 24px rgba(0,0,0,.38); font-size: 11px; font-weight: 400; line-height: 1.45; white-space: normal; pointer-events: none; }
 .scope-toggle[data-tooltip]:hover::after,.scope-toggle[data-tooltip]:focus-within::after { display: block; }
 @media (max-width: 760px) { .user-row { align-items: flex-start; flex-wrap: wrap; }.user-info { flex: 1 1 calc(100% - 60px); }.user-row > .role-badge { margin-left: 45px; }.user-actions { margin-left: auto; } }
+.internal-page-logo,.home-brand-logo { display: block; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 0 12px rgba(180,103,216,.2)); }
+.internal-page-logo { width: 40px; height: 40px; }
+.home-brand-logo { width: 44px; height: 44px; }
+@media (max-width: 600px) { .home-brandbar { align-items: center; flex-direction: row; gap: 12px; }.home-brandbar .integration-statuses { justify-content: flex-end; gap: 8px 12px; } }

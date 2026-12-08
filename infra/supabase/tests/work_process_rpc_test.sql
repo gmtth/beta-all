@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(12);
+SELECT extensions.plan(18);
 
 CREATE TEMP TABLE work_process_test_results (
     ordinal integer PRIMARY KEY,
@@ -18,6 +18,9 @@ DECLARE
     v_item_id uuid;
     v_first_update uuid;
     v_stale_update uuid;
+    v_rejected_proposal uuid;
+    v_atomic_proposal uuid;
+    v_retire_proposal uuid;
     v_stale_rejected boolean := false;
 BEGIN
     v_initial := pg_catalog.jsonb_build_object(
@@ -123,6 +126,99 @@ BEGIN
         (SELECT revision.revision_number FROM beta.work_process_item_revision AS revision WHERE revision.item_id = v_item_id AND revision.is_current) = 2,
         'rejected stale update leaves the approved current revision intact'
     );
+
+    v_rejected_proposal := beta.submit_work_process_proposal(
+        pg_catalog.jsonb_build_object(
+            'target_process_id', v_process_id,
+            'idempotency_key', 'b59a0b58-36ba-4105-bfff-72bb1cf15ace',
+            'change_summary', 'Rejected fixture remains auditable',
+            'changes', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+                'operation', 'add_item', 'item_kind', 'rule', 'content', 'rejectedfixturezzq must never be searchable',
+                'classification', 'shareable'
+            ))
+        ), 'pgtap-work-process-user', 'pgtap@example.invalid'
+    );
+    PERFORM beta.review_work_process_proposal(
+        v_rejected_proposal, 'rejected', 'pgtap-reviewer', 'reviewer@example.invalid', 'Rejected by test reviewer'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        11,
+        EXISTS (
+            SELECT 1 FROM beta.work_process_proposal AS proposal
+            JOIN beta.work_process_audit AS audit ON audit.proposal_id = proposal.id
+            WHERE proposal.id = v_rejected_proposal AND proposal.status = 'rejected'
+              AND proposal.decided_by_email = 'reviewer@example.invalid'
+              AND proposal.decision_note = 'Rejected by test reviewer'
+              AND audit.action = 'proposal_rejected' AND audit.actor_user_id = 'pgtap-reviewer'
+        ),
+        'rejection remains in proposal history with reviewer, note, and audit actor'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        12, NOT EXISTS (SELECT 1 FROM beta.search_work_processes('rejectedfixturezzq')),
+        'rejected proposal content never becomes searchable'
+    );
+
+    v_atomic_proposal := beta.submit_work_process_proposal(
+        pg_catalog.jsonb_build_object(
+            'target_process_id', v_process_id,
+            'idempotency_key', 'c61f5a79-f39d-4cbb-a65f-ec5367de6c58',
+            'change_summary', 'Second stale operation rolls back first operation',
+            'changes', pg_catalog.jsonb_build_array(
+                pg_catalog.jsonb_build_object(
+                    'operation', 'update_item', 'target_item_id', v_item_id, 'base_revision_number', 2,
+                    'content', 'clientfixturezzq atomic first update', 'classification', 'internal', 'client_scope_key', 'acme'
+                ),
+                pg_catalog.jsonb_build_object(
+                    'operation', 'update_item', 'target_item_id', v_item_id, 'base_revision_number', 2,
+                    'content', 'clientfixturezzq atomic second stale update', 'classification', 'internal', 'client_scope_key', 'acme'
+                )
+            )
+        ), 'pgtap-work-process-user', 'pgtap@example.invalid'
+    );
+    v_stale_rejected := false;
+    BEGIN
+        PERFORM beta.review_work_process_proposal(v_atomic_proposal, 'approved', 'pgtap-reviewer', 'reviewer@example.invalid');
+    EXCEPTION WHEN SQLSTATE '55000' THEN
+        v_stale_rejected := true;
+    END;
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        13,
+        v_stale_rejected
+        AND (SELECT proposal.status = 'pending' FROM beta.work_process_proposal AS proposal WHERE proposal.id = v_atomic_proposal)
+        AND (SELECT revision.revision_number = 2 AND revision.content = 'clientfixturezzq acme approved revision two'
+             FROM beta.work_process_item_revision AS revision WHERE revision.item_id = v_item_id AND revision.is_current)
+        AND NOT EXISTS (
+            SELECT 1 FROM beta.work_process_audit AS audit
+            WHERE audit.proposal_id = v_atomic_proposal AND audit.action IN ('item_revision_created', 'proposal_approved')
+        ),
+        'failed multi-change approval rolls back prior revisions and audit rows and leaves proposal pending'
+    );
+
+    v_retire_proposal := beta.submit_work_process_proposal(
+        pg_catalog.jsonb_build_object(
+            'target_process_id', v_process_id,
+            'idempotency_key', 'a724c10a-1d8a-4e40-a8d8-c08f73f17b2d',
+            'change_summary', 'Retire current item without deleting history',
+            'changes', pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+                'operation', 'retire_item', 'target_item_id', v_item_id, 'base_revision_number', 2
+            ))
+        ), 'pgtap-work-process-user', 'pgtap@example.invalid'
+    );
+    PERFORM beta.review_work_process_proposal(v_retire_proposal, 'approved', 'pgtap-reviewer', 'reviewer@example.invalid');
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        14,
+        (SELECT current_revision.revision_number = 3 AND current_revision.status = 'retired'
+                AND previous_revision.revision_number = 2 AND previous_revision.content = 'clientfixturezzq acme approved revision two'
+                AND NOT previous_revision.is_current
+         FROM beta.work_process_item_revision AS current_revision
+         JOIN beta.work_process_item_revision AS previous_revision ON previous_revision.item_id = current_revision.item_id
+         WHERE current_revision.item_id = v_item_id AND current_revision.is_current AND previous_revision.revision_number = 2),
+        'retiring an item creates a retired current revision and preserves the prior revision'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        15, NOT EXISTS (SELECT 1 FROM beta.search_work_processes('clientfixturezzq', 'acme') WHERE item_id = v_item_id),
+        'retired current revision is excluded from client-scoped search'
+    );
 END;
 $test$;
 
@@ -131,5 +227,12 @@ FROM pg_temp.work_process_test_results
 ORDER BY ordinal;
 SELECT extensions.ok(NOT pg_catalog.has_function_privilege('anon', 'beta.submit_work_process_proposal(jsonb,text,text)', 'EXECUTE'), 'anon cannot execute proposal writes');
 SELECT extensions.ok(pg_catalog.has_function_privilege('service_role', 'beta.submit_work_process_proposal(jsonb,text,text)', 'EXECUTE'), 'service_role can execute proposal writes');
+SELECT extensions.ok(
+    NOT pg_catalog.has_function_privilege('anon', 'beta.review_work_process_proposal(uuid,text,text,text,text,jsonb)', 'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('authenticated', 'beta.submit_work_process_proposal(jsonb,text,text)', 'EXECUTE')
+    AND NOT pg_catalog.has_function_privilege('authenticated', 'beta.review_work_process_proposal(uuid,text,text,text,text,jsonb)', 'EXECUTE')
+    AND pg_catalog.has_function_privilege('service_role', 'beta.review_work_process_proposal(uuid,text,text,text,text,jsonb)', 'EXECUTE'),
+    'only service_role can submit and review proposals'
+);
 SELECT * FROM extensions.finish();
 ROLLBACK;

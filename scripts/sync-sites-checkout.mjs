@@ -14,6 +14,7 @@ const environmentManifests = {
   production: path.join(componentRoot, ".openai", "hosting.json"),
   homolog: path.join(repoRoot, "mcp", "movidesk-environments", "homolog", ".openai", "hosting.json"),
 };
+
 const managedPrefixes = ["app/", "worker/", "config/", "public/", "db/", "drizzle/", "build/"];
 const managedRootFiles = new Set([
   ".gitignore",
@@ -157,8 +158,8 @@ function main() {
     throw new Error(`O checkout Sites não corresponde ao destino ${targetName}; nenhum arquivo foi alterado.`);
   }
 
-  const targetGitRoot = realpathSync(git(targetRoot, ["rev-parse", "--show-toplevel"]).trim());
-  if (targetGitRoot !== targetRoot) {
+  const targetGitPrefix = git(targetRoot, ["rev-parse", "--show-cdup"]).trim();
+  if (targetGitPrefix) {
     throw new Error("O caminho informado precisa ser a raiz do checkout Git do Sites.");
   }
 

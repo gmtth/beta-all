@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { exposeToolSecuritySchemes } from "../worker/tool-security-schemes";
 import { registerKnowledgeTools, type KnowledgeStore } from "../worker/knowledge-tools";
 import type { ToolSecurityScheme } from "../worker/tool-security-schemes";
+import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
 import { registerFeedbackTools } from "../worker/feedback-tools";
 import { registerWorkProcessTools } from "../worker/work-process-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
@@ -130,4 +134,99 @@ test("tools/list exposes work process tools with their minimum knowledge scopes"
     { name: "work_process_submit_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:write"] }] },
   ]);
   await server.close();
+});
+
+test("full MCP catalog preserves every tool name, minimum scope, and object input schema over Streamable HTTP", async () => {
+  const server = new McpServer({ name: "catalog-contract", version: "1.0.0" });
+  const schemesByTool = new Map<string, ToolSecurityScheme[]>();
+  const instrumented = {
+    registerTool(name: string, config: unknown, handler: (...args: never[]) => Promise<unknown>) {
+      const schemes = (config as { securitySchemes?: ToolSecurityScheme[] }).securitySchemes;
+      if (schemes) schemesByTool.set(name, schemes);
+      server.registerTool(name, config as never, handler as never);
+    },
+  };
+  const denied: OAuthPrincipalAuthorization = { authorized: false, error: "invalid_token" };
+  const resource = "https://catalog.invalid/mcp/";
+  const movidesk: MovideskReader = {
+    getTicket: async () => null,
+    searchTickets: async () => [],
+    searchPeople: async () => [],
+    listServices: async () => [],
+  };
+  const knowledge: KnowledgeStore = {
+    listSources: async () => [],
+    searchRecords: async () => [],
+    importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0 }),
+  };
+  registerMovideskTools(instrumented, movidesk, "synthetic-token");
+  registerKnowledgeTools(instrumented, knowledge, {
+    resource, authorizeRead: async () => denied, authorizeImport: async () => denied, getMovideskTicket: async () => null,
+  });
+  registerWorkProcessTools(instrumented as unknown as McpServer, {} as SupabaseWorkProcessStore, {
+    resource, authorizeRead: async () => denied, authorizeWrite: async () => denied,
+  });
+  registerFeedbackTools(instrumented as unknown as McpServer, {} as SupabaseFeedbackStore, {
+    resource, authorizeWrite: async () => denied,
+  });
+  exposeToolSecuritySchemes(server, schemesByTool);
+
+  const serverTransport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: () => crypto.randomUUID() });
+  await server.connect(serverTransport);
+  const client = new Client({ name: "catalog-contract-client", version: "1.0.0" });
+  let wireCatalog: Array<Record<string, unknown>> | undefined;
+  const clientTransport = new StreamableHTTPClientTransport(new URL(resource), {
+    fetch: async (input, init) => {
+      const response = await serverTransport.handleRequest(new Request(input, init));
+      if (init?.method === "POST") {
+        const body = await response.clone().text();
+        const payloads = body.split("\n").filter((line) => line.startsWith("data: ")).map((line) => JSON.parse(line.slice(6)) as { result?: { tools?: Array<Record<string, unknown>> } });
+        const listed = payloads.find((payload) => payload.result?.tools);
+        if (listed?.result?.tools) wireCatalog = listed.result.tools;
+      }
+      return response;
+    },
+  });
+  await client.connect(clientTransport);
+  try {
+    const catalog = await client.listTools();
+    assert.ok(wireCatalog, "tools/list is returned on the transport");
+    const expectedScopes: Record<string, string[]> = {
+      movidesk_get_ticket: ["movidesk:read"],
+      movidesk_get_ticket_timeline: ["movidesk:read"],
+      movidesk_summarize_ticket: ["movidesk:read"],
+      movidesk_classify_ticket_issue: ["movidesk:read"],
+      movidesk_search_tickets: ["movidesk:read"],
+      movidesk_list_open_tickets: ["movidesk:read"],
+      movidesk_search_ticket_content: ["movidesk:read"],
+      movidesk_find_similar_tickets: ["movidesk:read"],
+      movidesk_detect_recurrent_issues: ["movidesk:read"],
+      movidesk_search_people: ["movidesk:read"],
+      movidesk_list_services: ["movidesk:read"],
+      knowledge_list_sources: ["knowledge:read"],
+      knowledge_search: ["knowledge:read"],
+      knowledge_import_movidesk_ticket: ["movidesk:read", "knowledge:write"],
+      work_process_search: ["knowledge:read"],
+      work_process_submit_proposal: ["knowledge:write"],
+      record_feedback: ["feedback:write"],
+    };
+    assert.equal(catalog.tools.length, 17);
+    assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
+    assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
+    for (const tool of catalog.tools) {
+      const wireTool = wireCatalog.find(({ name }) => name === tool.name);
+      assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);
+      assert.deepEqual(wireTool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
+      assert.equal(tool.inputSchema.type, "object", `${tool.name} input schema remains an object`);
+      assert.ok(typeof tool.description === "string" && tool.description.length > 0, `${tool.name} description is present`);
+    }
+    assert.ok("ticket_id" in (catalog.tools.find(({ name }) => name === "movidesk_get_ticket")!.inputSchema.properties ?? {}));
+    assert.ok("query" in (catalog.tools.find(({ name }) => name === "knowledge_search")!.inputSchema.properties ?? {}));
+    assert.ok("changes" in (catalog.tools.find(({ name }) => name === "work_process_submit_proposal")!.inputSchema.properties ?? {}));
+    assert.ok("context" in (catalog.tools.find(({ name }) => name === "record_feedback")!.inputSchema.properties ?? {}));
+  } finally {
+    await client.close();
+    await serverTransport.close();
+    await server.close();
+  }
 });

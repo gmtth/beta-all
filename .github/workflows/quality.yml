@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +14,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  workflow-lint:
+    name: GitHub Actions workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.26.11"
+          cache: false
+      - run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
   node:
     name: Node tests, build, and typecheck
     runs-on: ubuntu-latest
@@ -32,11 +45,38 @@ jobs:
         working-directory: mcp/movidesk
       - run: node_modules/.bin/tsx --test tests/*.test.ts
         working-directory: mcp/movidesk
-      - run: node_modules/.bin/tsx --test tests/rendered-html.test.mjs
+      - run: node --test tests/*.test.mjs
         working-directory: mcp/movidesk
       - run: npm run validate:semantic-catalog
         working-directory: mcp/movidesk
       - run: node --test scripts/tests/*.test.mjs
+
+  windows-script-tests:
+    name: Cross-platform script regression tests
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+      - run: node --test scripts/tests/sites-sync.test.mjs scripts/tests/windows-env.test.mjs
+
+  mcp-v2-spike:
+    name: MCP v2 spike tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mcp/movidesk/spikes/mcp-v2/package-lock.json
+      - run: npm ci
+        working-directory: mcp/movidesk/spikes/mcp-v2
+      - run: npm test
+        working-directory: mcp/movidesk/spikes/mcp-v2
 
   plugin:
     name: Plugin regression and catalog validation
@@ -76,6 +116,26 @@ jobs:
           supabase db start --workdir infra
       - run: supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
       - run: supabase migration up --local --workdir infra
+      - name: Lint database functions on the isolated local database
+        run: supabase db lint --schema beta,public --fail-on error --workdir infra
       - run: supabase test db --workdir infra
       - if: always()
         run: supabase stop --workdir infra --no-backup
+
+  admin-browser:
+    name: Work-process admin browser regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mcp/movidesk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mcp/movidesk/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:admin-browser

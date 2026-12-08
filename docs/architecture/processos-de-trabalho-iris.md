@@ -1,9 +1,9 @@
 # Processos de trabalho ensinados à Íris
 
-**Estado:** decisões de produto e arquitetura para o MVP, atualizadas em 2026-12-03. Fase 0 concluída; migrations da Fase 1 aplicadas em Produção Supabase e conferidas no catálogo/grants; validação funcional e integração Worker/painel continuam abertas.
+**Estado:** decisões de produto e arquitetura do MVP. A implementação da skill, ferramentas MCP, painel e migrations iniciais foi integrada pelas PRs #85 e #89. A PR #91 corrigiu a aprovação de processos novos; CI/pgTAP passou em banco isolado e o dossier do Revisor registra a migration corretiva aplicada em Produção. Validação autenticada ponta a ponta e avaliação conversacional permanecem pendentes. O schema técnico Supabase continua `beta`.
 **Escopo:** fonte de conhecimento `Processos de trabalho` no Supabase e comportamento da Íris, das skills, do MCP e do painel de controle para construir e consultar essa fonte.
 
-Este documento formaliza as decisões mais recentes e prevalece sobre propostas anteriores de estrutura para processos que incluam arquivos, extração de documentos, pgvector no MVP ou publicação automática. A migration criada a partir daquela proposta foi retirada do escopo e nunca foi aplicada. A busca lexical é a escolha inicial para **toda a base compartilhada da Beta**; pgvector, embeddings e busca semântica/híbrida ficam para um futuro distante, quando houver recursos para isso.
+Este documento formaliza as decisões mais recentes e prevalece sobre propostas anteriores de estrutura para processos que incluam arquivos, extração de documentos, pgvector no MVP ou publicação automática. A migration criada a partir daquela proposta foi retirada do escopo e nunca foi aplicada. A busca lexical é a escolha inicial para **toda a base compartilhada da Íris**; pgvector, embeddings e busca semântica/híbrida ficam para um futuro distante, quando houver recursos para isso.
 
 ## Objetivo
 
@@ -57,7 +57,7 @@ Exemplo que motivou essa direção, sem virar regra fixa: uma correção de rela
 
 | Componente | Responsabilidade |
 |---|---|
-| Skill orquestradora (`beta`) | Reconhecer a intenção e encaminhar aprendizado/consulta à skill especializada; preservar o fluxo normal da conversa |
+| Skill orquestradora (`iris`) | Reconhecer a intenção e encaminhar aprendizado/consulta à skill especializada; preservar o fluxo normal da conversa |
 | Nova skill especializada de processos | Detectar ensinamentos duradouros, consultar itens existentes, relacionar informações, fazer perguntas conversacionais para esclarecer ambiguidades, estruturar e enviar propostas pendentes automaticamente quando houver `knowledge:write`, consultar processos aprovados e explicar respostas ao analista |
 | MCP/backend | Expor ferramentas estreitas de busca, proposta e revisão; autenticar o usuário; validar scopes e papel do painel; validar entradas, executar operações no Supabase e auditar ações |
 | Supabase | Armazenar processos, propostas/revisões, itens de conhecimento, relações, classificações, timestamps e eventos de auditoria; executar a busca textual |
@@ -120,13 +120,13 @@ conversa/ensinamento → busca de contexto existente → esclarecimento, se nece
 
 Usar busca textual do PostgreSQL/Supabase sobre itens atômicos e metadados, com filtros por estado aprovado e classificação. A busca precisa priorizar processos e itens ativos, retornar relações/contexto suficiente à skill e limitar resultados para não despejar a base inteira no prompt.
 
-**pgvector, geração de embeddings e busca semântica/híbrida não fazem parte do MVP de nenhuma fonte da Beta.** Ficam para um futuro distante, condicionado a recursos disponíveis e necessidade demonstrada. A extensão `vector` já instalada no Supabase pode permanecer sem uso; não é necessário removê-la. A primeira versão usa busca lexical PostgreSQL, sem contratar provedor nem criar chave de embeddings.
+**pgvector, geração de embeddings e busca semântica/híbrida não fazem parte do MVP de nenhuma fonte da Íris.** Ficam para um futuro distante, condicionado a recursos disponíveis e necessidade demonstrada. A extensão `vector` já instalada no Supabase pode permanecer sem uso; não é necessário removê-la. A primeira versão usa busca lexical PostgreSQL, sem contratar provedor nem criar chave de embeddings.
 
 ## Limites expressos do MVP
 
 - Sem arquivos binários, buckets de Storage, tabela de anexos de processo, pipeline de extração/OCR ou exportação. Exportação só poderá ser considerada depois, se o usuário pedir backup.
 - Sem aprovação automática pela Íris no MVP; o objetivo futuro definido é delegar à Íris a decisão de aprovar ou recusar, com controles próprios.
-- Sem pgvector ou embeddings em qualquer fonte da Beta no MVP; busca semântica/híbrida fica para o futuro distante.
+- Sem pgvector ou embeddings em qualquer fonte da Íris no MVP; busca semântica/híbrida fica para o futuro distante.
 - Sem transformar automaticamente chamados, cards ou documentos em processos. O aprendizado de `Processos de trabalho` vem do ensinamento dos analistas.
 - Sem consultar ou avaliar tarefas do ClickUp como parte deste MVP. Uma skill separada futura poderá usar o fluxo e os processos aprendidos para reconhecer desvios no fluxo de desenvolvimento e indicar a próxima ação.
 - Sem exclusão automática ou expiração de processo.
@@ -184,7 +184,7 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 
 ### Fase 4 — Criar a skill e conectar a orquestradora
 
-- Criar a skill de Processos de trabalho e roteá-la pela orquestradora Beta para ensinar, complementar, revisar e consultar processos.
+- Criar a skill de Processos de trabalho e roteá-la pela orquestradora Íris para ensinar, complementar, revisar e consultar processos.
 - Antes de propor, buscar o conhecimento relacionado e comparar com o ensinamento novo. Fazer perguntas conversacionais curtas quando houver lacuna material, usando contexto novo e existente; depois da resposta, atualizar a proposta.
 - Não pedir permissão de escrita via MCP e não exigir formulário. Com `knowledge:write`, enviar automaticamente a proposta ao painel. Sem o scope, não chamar a escrita; explicar a limitação sem tentar contorná-la.
 - Não promover dúvidas pontuais, hipóteses ou fatos transitórios a processo duradouro. Não inventar conteúdo para preencher ambiguidades.
@@ -217,7 +217,7 @@ As fases abaixo ordenam o trabalho por dependência. Não se aplica migration ne
 - Classificação `internal`/`shareable` para Documentos administrativos: próximo passo separado, sem alteração nessa fonte durante este MVP.
 - Skill futura de análise do fluxo de desenvolvimento no ClickUp: combinar tarefa/comentários com processos aprendidos para identificar desvios e recomendar próximas ações; não converte cards em processos.
 - Aprovação ou recusa autônoma pela Íris: objetivo futuro definido, dependente de recursos e controles próprios.
-- pgvector, embeddings e busca semântica/híbrida para toda a Beta: futuro distante, condicionado a recursos e necessidade demonstrada.
+- pgvector, embeddings e busca semântica/híbrida para toda a Íris: futuro distante, condicionado a recursos e necessidade demonstrada.
 - Sincronização incremental de Movidesk/ClickUp/documentos, histórico de conversas, backup/restore e monitoramento: trilhas transversais separadas; não ampliar o escopo da fonte de processos sem planejamento próprio.
 
 ## Diretriz de evolução

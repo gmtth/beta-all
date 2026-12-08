@@ -1,6 +1,6 @@
 # Plano de migração da identidade técnica para Íris
 
-- **Estado:** Lotes técnicos 1–2 concluídos localmente; fontes históricas normalizadas sob autorização; Lote 3 implementado localmente em código e regressões, com execução bloqueada por dependências ausentes; reauditoria estática do Lote 4 Supabase registrada em 2026-12-05, sem migration criada/aplicada; validação em cliente e distribuição pendentes
+- **Estado atualizado em 2026-12-07:** identidade técnica integrada pela PR #89 (`main` merge commit `5aa022cea9e2c49ecf60e5462a3704cd657c7a23`); runtime MCP atualizado e publicação v125 registrada pelo Revisor após a PR #91. O schema e os dados Supabase `beta` foram preservados; nenhuma migration de identidade foi criada. A migration corretiva da PR #91 atua numa RPC dentro do schema existente e não muda sua identidade. Instalação/rediscovery do plugin no cliente, sync do marketplace e validação autenticada/comportamental continuam pendentes.
 - **Data:** 2026-12-05
 - **Escopo vigente (2026-12-05):** identidade técnica do plugin/skills e contratos MCP autorizados. O schema e os identificadores persistidos do Supabase permanecem `beta` e estão fora desta migração.
 

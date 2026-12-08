@@ -25,7 +25,9 @@ const diagnosticLabels: Record<string, string> = {
 };
 const displayCell = (value: unknown) => value === null || value === undefined ? "—" : typeof value === "boolean" ? value ? "Sim" : "Não" : String(value);
 
-export default function DatabaseBrowser() {
+export type DatabaseBrowserRefreshControl = { refresh: () => void; loading: boolean };
+
+export default function DatabaseBrowser({ onRefreshControlChange }: { onRefreshControlChange: (control: DatabaseBrowserRefreshControl | null) => void }) {
   const [schemaResult, setSchemaResult] = useState<BrowserResponse<DatabaseBrowserSchema>>({ data: null, diagnostic: null });
   const [activeTable, setActiveTable] = useState<DatabaseBrowserTable>("source_system");
   const [page, setPage] = useState<DatabaseBrowserPage | null>(null);
@@ -55,6 +57,14 @@ export default function DatabaseBrowser() {
       if (!controller.signal.aborted) setLoadingSchema(false);
     }
   }, [activeTable]);
+
+  const refreshSchema = useCallback(() => { void loadSchema(); }, [loadSchema]);
+
+  useEffect(() => {
+    onRefreshControlChange({ refresh: refreshSchema, loading: loadingSchema });
+  }, [loadingSchema, onRefreshControlChange, refreshSchema]);
+
+  useEffect(() => () => onRefreshControlChange(null), [onRefreshControlChange]);
 
   const loadPage = useCallback(async (table: DatabasePreviewTable, cursor: string | null, signal: AbortSignal) => {
     setLoadingPage(true);
@@ -105,14 +115,6 @@ export default function DatabaseBrowser() {
   };
 
   return <div className="database-content">
-    <section className="admin-section database-access" aria-labelledby="database-access-title">
-      <div className="section-title"><div><span className="panel-heading">CONTROLE DE ACESSO</span><h1 id="database-access-title">Site e Supabase</h1></div><button className="refresh-button" type="button" onClick={() => void loadSchema()} disabled={loadingSchema}>{loadingSchema && <LoadingSpinner label="Atualizando estrutura" compact />}{loadingSchema ? "Atualizando…" : "Atualizar estrutura"}</button></div>
-      <div className="database-access-grid">
-        <div><h3>Acesso pelo Site</h3><p>Esta página e suas APIs exigem sessão autenticada do ChatGPT e papel master ativo, validados no servidor pelo D1 do Site. O acesso às ferramentas MCP usa OAuth e scopes próprios, como <code>movidesk:read</code>, <code>knowledge:read</code> e <code>knowledge:write</code>; eles não concedem acesso a esta página administrativa.</p></div>
-        <div><h3>Acesso ao Supabase</h3><p>O Worker chama RPCs específicas com <code>service_role</code>, mantida somente no servidor. Essa chave ignora RLS; por isso, a autorização master no Site e as consultas restritas são obrigatórias. As permissões de schema, tabela, RLS e execução das RPCs aparecem abaixo. Nenhuma credencial ou expressão SQL de política é exibida.</p></div>
-      </div>
-    </section>
-
     <section className="admin-section" aria-labelledby="database-tables-title">
       <div className="section-title"><div><span className="panel-heading">CATÁLOGO</span><h2 id="database-tables-title">Tabelas da base de conhecimento</h2></div></div>
       {loadingSchema && <p className="quiet-message loading-message"><LoadingSpinner label="Carregando estrutura" />Carregando estrutura…</p>}

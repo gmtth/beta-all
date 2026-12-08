@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, MAX_ACCESS_TOKEN_LIFETIME_MS, MIN_ACCESS_TOKEN_LIFETIME_MS } from "./oauth/token-lifetime";
 import LoadingSpinner from "./loading-spinner";
-import DatabaseBrowser from "./database-browser";
-import FeedbackAdminPanel from "./feedback-admin-panel";
-import WorkProcessAdminPanel from "./work-process-admin-panel";
+import DatabaseBrowser, { type DatabaseBrowserRefreshControl } from "./database-browser";
+import FeedbackAdminPanel, { type FeedbackRefreshControl } from "./feedback-admin-panel";
+import WorkProcessAdminPanel, { type WorkProcessRefreshControl } from "./work-process-admin-panel";
 
 type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
 type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
@@ -94,8 +94,9 @@ const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "tokenLifetime" | "database" | "feedback" | "workProcesses";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Equipe Íris", supabase: "Supabase", telemetry: "Uso e erros", tokenLifetime: "Expiração do access token", database: "Banco de dados", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
+type AdminSectionKey = "team" | "supabase" | "telemetry" | "feedback" | "workProcesses";
+type SectionRequestKey = AdminSectionKey | "tokenLifetime";
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -106,11 +107,14 @@ export default function UserAdminPanel() {
   const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
+  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, feedback: false, workProcesses: false });
+  const [workProcessRefreshControl, setWorkProcessRefreshControl] = useState<WorkProcessRefreshControl | null>(null);
+  const [databaseRefreshControl, setDatabaseRefreshControl] = useState<DatabaseBrowserRefreshControl | null>(null);
+  const [feedbackRefreshControl, setFeedbackRefreshControl] = useState<FeedbackRefreshControl | null>(null);
   const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<AdminSectionKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, database: false, feedback: false, workProcesses: false });
-  const [sectionErrors, setSectionErrors] = useState<Partial<Record<AdminSectionKey, string>>>({});
-  const requests = useRef<Partial<Record<AdminSectionKey, AbortController>>>({});
+  const [loadingSections, setLoadingSections] = useState<Record<SectionRequestKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, feedback: false, workProcesses: false });
+  const [sectionErrors, setSectionErrors] = useState<Partial<Record<SectionRequestKey, string>>>({});
+  const requests = useRef<Partial<Record<SectionRequestKey, AbortController>>>({});
   const [addingUser, setAddingUser] = useState(false);
   const [recentImportsPage, setRecentImportsPage] = useState(0);
 
@@ -122,7 +126,7 @@ export default function UserAdminPanel() {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  const beginRequest = useCallback((section: AdminSectionKey) => {
+  const beginRequest = useCallback((section: SectionRequestKey) => {
     requests.current[section]?.abort();
     const controller = new AbortController();
     requests.current[section] = controller;
@@ -131,7 +135,7 @@ export default function UserAdminPanel() {
     return controller;
   }, []);
 
-  const finishRequest = useCallback((section: AdminSectionKey, controller: AbortController) => {
+  const finishRequest = useCallback((section: SectionRequestKey, controller: AbortController) => {
     if (controller.signal.aborted) return;
     if (requests.current[section] === controller) requests.current[section] = undefined;
     setLoadingSections((current) => ({ ...current, [section]: false }));
@@ -150,25 +154,7 @@ export default function UserAdminPanel() {
     } finally { finishRequest("team", controller); }
   }, [beginRequest, finishRequest, notify]);
 
-  useEffect(() => {
-    if (!openSections.team) return;
-    let active = true;
-    queueMicrotask(() => { if (active) void loadUsers(); });
-    return () => { active = false; };
-  }, [openSections.team, loadUsers]);
-
-  useEffect(() => {
-    const section = window.location.hash.slice(1);
-    if (section !== "database" && section !== "feedback" && section !== "work-processes") return;
-    setOpenSections((current) => {
-      const key = section === "work-processes" ? "workProcesses" : section;
-      const next = { ...current, [key]: true };
-      openSectionsRef.current = next;
-      return next;
-    });
-  }, []);
-
-  async function loadOverview() {
+  const loadOverview = useCallback(async () => {
     if (!openSectionsRef.current.supabase) return;
     const controller = beginRequest("supabase");
     try {
@@ -179,7 +165,45 @@ export default function UserAdminPanel() {
     } catch {
       if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, supabase: "Não foi possível carregar os dados do Supabase." })); notify("Não foi possível atualizar o painel Supabase.", "error"); }
     } finally { finishRequest("supabase", controller); }
-  }
+  }, [beginRequest, finishRequest, notify]);
+
+  useEffect(() => {
+    if (!openSections.team) return;
+    let active = true;
+    queueMicrotask(() => { if (active) void loadUsers(); });
+    return () => { active = false; };
+  }, [openSections.team, loadUsers]);
+
+  useEffect(() => {
+    const openHashSection = () => {
+      const section = window.location.hash.slice(1);
+      if (section === "database") {
+        if (!openSectionsRef.current.supabase) {
+          const next = { ...openSectionsRef.current, supabase: true };
+          openSectionsRef.current = next;
+          setOpenSections(next);
+          void loadOverview();
+        } else {
+          window.requestAnimationFrame(() => document.getElementById("database")?.scrollIntoView({ block: "start" }));
+        }
+        return;
+      }
+      if (section !== "feedback" && section !== "work-processes") return;
+      const key = section === "work-processes" ? "workProcesses" : section;
+      const next = { ...openSectionsRef.current, [key]: true };
+      openSectionsRef.current = next;
+      setOpenSections(next);
+    };
+    openHashSection();
+    window.addEventListener("hashchange", openHashSection);
+    return () => window.removeEventListener("hashchange", openHashSection);
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (!openSections.supabase || window.location.hash !== "#database") return;
+    const frame = window.requestAnimationFrame(() => document.getElementById("database")?.scrollIntoView({ block: "start" }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [openSections.supabase]);
 
   async function loadToolMetrics() {
     if (!openSectionsRef.current.telemetry) return;
@@ -194,8 +218,8 @@ export default function UserAdminPanel() {
     } finally { finishRequest("telemetry", controller); }
   }
 
-  async function loadTokenLifetime() {
-    if (!openSectionsRef.current.tokenLifetime) return;
+  const loadTokenLifetime = useCallback(async () => {
+    if (!openSectionsRef.current.team) return;
     const controller = beginRequest("tokenLifetime");
     try {
       const response = await fetch("/api/admin/token-lifetime", { cache: "no-store", signal: controller.signal });
@@ -205,14 +229,25 @@ export default function UserAdminPanel() {
     } catch {
       if (!controller.signal.aborted) { setSectionErrors((current) => ({ ...current, tokenLifetime: "Não foi possível carregar a configuração de expiração." })); notify("Não foi possível carregar a configuração de expiração.", "error"); }
     } finally { finishRequest("tokenLifetime", controller); }
-  }
+  }, [beginRequest, finishRequest, notify]);
+
+  useEffect(() => {
+    if (openSections.team) {
+      void loadTokenLifetime();
+      return;
+    }
+    requests.current.tokenLifetime?.abort();
+    requests.current.tokenLifetime = undefined;
+    setLoadingSections((current) => ({ ...current, tokenLifetime: false }));
+    setSectionErrors((current) => ({ ...current, tokenLifetime: undefined }));
+    setTokenLifetimeDraft(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
+  }, [loadTokenLifetime, openSections.team]);
 
   function clearSectionData(section: AdminSectionKey) {
     setSectionErrors((current) => ({ ...current, [section]: undefined }));
     if (section === "team") setUsers([]);
     if (section === "supabase") { setOverview(null); setRecentImportsPage(0); }
     if (section === "telemetry") setToolMetricsResponse(null);
-    if (section === "tokenLifetime") setTokenLifetimeDraft(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   }
 
   function toggleSection(section: AdminSectionKey) {
@@ -223,7 +258,6 @@ export default function UserAdminPanel() {
     if (willOpen) {
       if (section === "supabase") void loadOverview();
       if (section === "telemetry") void loadToolMetrics();
-      if (section === "tokenLifetime") void loadTokenLifetime();
       return;
     }
     requests.current[section]?.abort();
@@ -231,6 +265,10 @@ export default function UserAdminPanel() {
     setLoadingSections((current) => ({ ...current, [section]: false }));
     clearSectionData(section);
   }
+
+  const handleWorkProcessRefreshControlChange = useCallback((control: WorkProcessRefreshControl | null) => setWorkProcessRefreshControl(control), []);
+  const handleDatabaseRefreshControlChange = useCallback((control: DatabaseBrowserRefreshControl | null) => setDatabaseRefreshControl(control), []);
+  const handleFeedbackRefreshControlChange = useCallback((control: FeedbackRefreshControl | null) => setFeedbackRefreshControl(control), []);
 
   useEffect(() => () => { Object.values(requests.current).forEach((controller) => controller?.abort()); }, []);
 
@@ -335,36 +373,27 @@ export default function UserAdminPanel() {
       <button className="toast-dismiss" type="button" onClick={() => setToast(null)} aria-label="Fechar aviso">×</button>
     </div> : null}
     <section className={`admin-section admin-section-collapsible${openSections.team ? " is-open" : ""}`} aria-labelledby="team-title">
-      <div className="section-title"><div><span className="panel-heading">PERMISSÕES</span><h2 id="team-title">Equipe Íris</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.team} aria-controls="team-section-content" aria-label={`${openSections.team ? "Recolher" : "Expandir"} ${sectionTitles.team}`} onClick={() => toggleSection("team")}><span aria-hidden="true">{openSections.team ? "−" : "+"}</span></button></div>
+      <div className="section-title"><div><span className="panel-heading">PERMISSÕES</span><h2 id="team-title">Acesso ao MCP</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.team} aria-controls="team-section-content" aria-label={`${openSections.team ? "Recolher" : "Expandir"} ${sectionTitles.team}`} onClick={() => toggleSection("team")}><span aria-hidden="true">{openSections.team ? "−" : "+"}</span></button></div>
       {openSections.team ? <div id="team-section-content" className="admin-section-body" aria-busy={loadingSections.team}>
       <p className="section-description">Gerencie separadamente as permissões de cada conta. Desativar um escopo bloqueia seu uso imediatamente; ativar um escopo ausente do token exige reconexão no ChatGPT.</p>
       <form onSubmit={submit} className="user-form"><div className="input-wrap"><span>+</span><input aria-label="E-mail do suporte" type="email" placeholder="analista@empresa.com" value={email} onChange={(event) => setEmail(event.target.value)} required /></div><button type="submit" disabled={addingUser}>{addingUser && <LoadingSpinner label="Liberando acesso" compact />}{addingUser ? "Liberando…" : "Liberar acesso"}</button></form>
       <div className="user-list"><div className="table-heading"><div><strong>Contas autorizadas</strong><span>{users.length} {users.length === 1 ? "pessoa" : "pessoas"}</span></div><span className="table-label">PAPEL / ESCOPOS / AÇÃO</span></div><div className="user-table">{loadingSections.team && users.length === 0 ? <div className="loading-message team-loading-message"><span className="team-loading-icon"><LoadingSpinner label="Carregando contas autorizadas" /></span><span>Carregando contas…</span></div> : sectionErrors.team ? <div className="empty-state" role="alert">{sectionErrors.team} <button type="button" onClick={() => void loadUsers()}>Tentar novamente</button></div> : users.map((item) => <div className="user-row" key={item.email}><span className="table-avatar">{item.email.slice(0, 1).toUpperCase()}</span><div className="user-info"><strong>{item.email}</strong><span>{item.activeTokenCount} token(s) ativo(s) · expira {dateTime(item.latestTokenExpiry)}</span><div className="user-scope-controls" aria-label={`Permissões de ${item.email}`}><strong>Permissões</strong>{editableScopes.map((scope) => { const enabled = item.enabledScopes.includes(scope); const busyKey = `scope:${item.email}:${scope}`; const saving = busy === busyKey; const description = scopeDescriptions[scope]; return <label className={`scope-toggle${saving ? " is-saving" : ""}`} key={scope} title={description} data-tooltip={description}><input type="checkbox" checked={enabled} disabled={Boolean(busy)} aria-label={`${enabled ? "Desativar" : "Ativar"} ${scope} para ${item.email}`} onChange={(event) => void setScope(item, scope, event.target.checked)} /><span className="scope-name">{scope}</span>{saving ? <LoadingSpinner label={`Salvando ${scope}`} compact /> : null}</label>; })}</div></div><span className={`role-badge ${item.role === "master" ? "role-master" : "role-support"}`}>{item.role === "master" ? "MASTER" : "ANALISTA"}</span><div className="user-actions"><button className="logout-button" type="button" onClick={() => void logout(item)} disabled={Boolean(busy)} aria-label={busy === `logout:${item.email}` ? `Deslogando ${item.email}` : `Deslogar ${item.email}`}>{busy === `logout:${item.email}` && <LoadingSpinner label={`Deslogando ${item.email}`} compact />}Deslogar</button><button className="remove-button" type="button" onClick={() => void remove(item)} disabled={Boolean(busy)} aria-label={busy === `remove:${item.email}` ? `Removendo ${item.email}` : `Remover ${item.email}`}>{busy === `remove:${item.email}` && <LoadingSpinner label={`Removendo ${item.email}`} compact />}Remover</button></div></div>)}{!loadingSections.team && !sectionErrors.team && users.length === 0 ? <div className="empty-state">Nenhuma pessoa autorizada.</div> : null}</div></div>
+
+      <div className="token-lifetime-settings" aria-labelledby="token-lifetime-title">
+        <div className="section-title"><div><span className="panel-heading">SEGURANÇA DA SESSÃO</span><h3 id="token-lifetime-title">Expiração do access token</h3></div></div>
+        <div id="token-lifetime-section-content" aria-busy={loadingSections.tokenLifetime}>
+          {loadingSections.tokenLifetime ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando validade do access token" />Carregando configuração…</p> : sectionErrors.tokenLifetime ? <p className="quiet-message" role="alert">{sectionErrors.tokenLifetime} <button type="button" onClick={() => void loadTokenLifetime()}>Tentar novamente</button></p> : <>
+          <p className="section-description">Define a validade em milissegundos para access tokens novos e renovados. Tokens já emitidos mantêm a expiração atual; refresh tokens continuam com validade própria de até 90 dias.</p>
+          <form onSubmit={saveTokenLifetime} className="user-form">
+            <div className="input-wrap"><input aria-label="Validade do access token em milissegundos" type="number" min={MIN_ACCESS_TOKEN_LIFETIME_MS} max={MAX_ACCESS_TOKEN_LIFETIME_MS} step="1" value={tokenLifetimeDraft} onChange={(event) => setTokenLifetimeDraft(event.target.value)} required /><span aria-hidden="true">ms</span></div>
+            <button type="submit" disabled={savingTokenLifetime}>{savingTokenLifetime && <LoadingSpinner label="Salvando validade" compact />}{savingTokenLifetime ? "Salvando…" : "Salvar validade"}</button>
+          </form>
+          <p className="quiet-message">Limite permitido: {MIN_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} a {MAX_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms. O padrão é {DEFAULT_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms.</p>
+          </>}
+        </div>
+      </div>
       </div> : <div id="team-section-content" hidden />}
     </section>
-    <section className={`admin-section admin-section-collapsible${openSections.supabase ? " is-open" : ""}`} aria-labelledby="connection-title">
-      <div className="section-title"><div><span className="panel-heading">CONEXÃO E CONHECIMENTO</span><h2 id="connection-title">Supabase</h2></div><div className="admin-section-actions">{openSections.supabase ? <button className="refresh-button" type="button" onClick={() => void loadOverview()} disabled={loadingSections.supabase}>{loadingSections.supabase && <LoadingSpinner label="Atualizando painel" compact />}{loadingSections.supabase ? "Atualizando…" : "Atualizar painel"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.supabase} aria-controls="supabase-section-content" aria-label={`${openSections.supabase ? "Recolher" : "Expandir"} ${sectionTitles.supabase}`} onClick={() => toggleSection("supabase")}><span aria-hidden="true">{openSections.supabase ? "−" : "+"}</span></button></div></div>
-      {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
-      {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexão e indicadores" />Consultando Supabase…</p> : overview ? <><div className="connection-card">
-        <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
-        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando a base de conhecimento da Íris"}</span></div>
-        <span className="connection-latency">{overview?.connection.latencyMs === null || !overview ? "—" : `${overview.connection.latencyMs} ms`}</span>
-      </div>
-      {overview ? <div className="diagnostic-row"><span>Diagnóstico dos indicadores</span><strong className={overview.knowledge.status === "available" ? "diagnostic-ok" : "diagnostic-attention"}>{knowledgeDiagnostics[overview.knowledge.diagnostic]}</strong></div> : null}
-      {knowledge ? <>
-        <div className="metric-grid"><div className="metric-card"><span>FONTES ATIVAS</span><strong>{knowledge.sources.filter((source) => source.active).length}</strong></div><div className="metric-card"><span>REGISTROS INDEXADOS</span><strong>{knowledge.recordCount.toLocaleString("pt-BR")}</strong></div><div className="metric-card"><span>TRECHOS INDEXADOS</span><strong>{knowledge.chunkCount.toLocaleString("pt-BR")}</strong></div></div>
-        <div className="admin-data-grid">
-          <section className="data-card"><h3>Fontes cadastradas</h3>{knowledge.sources.length ? knowledge.sources.map((source) => <div className="source-row" key={source.id ?? source.code}><div><strong>{source.name ?? source.code ?? "Fonte"}</strong><span>{source.active ? "Ativa" : "Inativa"}</span></div><span>{source.recordCount} registros · {source.chunkCount} trechos</span></div>) : <p className="quiet-message">Nenhuma fonte cadastrada.</p>}</section>
-          <section className="data-card recent-imports-card"><h3>Importações recentes</h3>{recentImports.length ? <>
-            {visibleRecentImports.map((item, index) => <div className="source-row import-row" key={`${item.ticketId}-${item.createdAt}-${recentImportsPage}-${index}`}><div><strong>{item.title ?? `Chamado ${item.ticketId ?? ""}`}</strong><span>Movidesk {item.ticketId ? `· ${item.ticketId}` : ""} · {item.chunkCount} trechos · por {item.actorEmail ?? "analista"}</span></div><span>{dateTime(item.createdAt)}</span></div>)}
-            {recentImportsPageCount > 1 ? <nav className="recent-import-pagination" aria-label="Paginação das importações recentes"><span>Mostrando {recentImportsPage * RECENT_IMPORTS_PAGE_SIZE + 1}–{Math.min((recentImportsPage + 1) * RECENT_IMPORTS_PAGE_SIZE, recentImports.length)} de {recentImports.length} · página {recentImportsPage + 1} de {recentImportsPageCount}</span><div><button type="button" aria-label="Página anterior de importações" onClick={() => setRecentImportsPage((page) => Math.max(0, page - 1))} disabled={recentImportsPage === 0}>Anterior</button><button type="button" aria-label="Próxima página de importações" onClick={() => setRecentImportsPage((page) => Math.min(recentImportsPageCount - 1, page + 1))} disabled={recentImportsPage >= recentImportsPageCount - 1}>Próxima</button></div></nav> : <p className="recent-import-count">Últimas {recentImports.length} importações · máximo de 30</p>}
-          </> : <p className="quiet-message">Nenhuma importação registrada.</p>}</section>
-        </div>
-      </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda não estão disponíveis. Consulte o diagnóstico acima para identificar o próximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimento…</>}</p>}
-      </> : null}
-      </div> : <div id="supabase-section-content" hidden />}
-    </section>
-
     <section className={`admin-section admin-section-collapsible${openSections.telemetry ? " is-open" : ""}`} aria-labelledby="telemetry-title">
       <div className="section-title"><div><span className="panel-heading">ATIVIDADE DO MCP</span><h2 id="telemetry-title">Uso e erros</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.telemetry} aria-controls="telemetry-section-content" aria-label={`${openSections.telemetry ? "Recolher" : "Expandir"} ${sectionTitles.telemetry}`} onClick={() => toggleSection("telemetry")}><span aria-hidden="true">{openSections.telemetry ? "−" : "+"}</span></button></div>
       {openSections.telemetry ? <div id="telemetry-section-content" className="admin-section-body" aria-busy={loadingSections.telemetry}>
@@ -435,35 +464,41 @@ export default function UserAdminPanel() {
       </div>}
       </div> : <div id="telemetry-section-content" hidden />}
     </section>
-
-    <section className={`admin-section admin-section-collapsible${openSections.tokenLifetime ? " is-open" : ""}`} aria-labelledby="token-lifetime-title">
-      <div className="section-title"><div><span className="panel-heading">SEGURANÇA DA SESSÃO</span><h2 id="token-lifetime-title">Expiração do access token</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.tokenLifetime} aria-controls="token-lifetime-section-content" aria-label={`${openSections.tokenLifetime ? "Recolher" : "Expandir"} ${sectionTitles.tokenLifetime}`} onClick={() => toggleSection("tokenLifetime")}><span aria-hidden="true">{openSections.tokenLifetime ? "−" : "+"}</span></button></div>
-      {openSections.tokenLifetime ? <div id="token-lifetime-section-content" className="admin-section-body" aria-busy={loadingSections.tokenLifetime}>
-      {loadingSections.tokenLifetime ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando validade do access token" />Carregando configuração…</p> : sectionErrors.tokenLifetime ? <p className="quiet-message" role="alert">{sectionErrors.tokenLifetime} <button type="button" onClick={() => void loadTokenLifetime()}>Tentar novamente</button></p> : <>
-      <p className="section-description">Define a validade em milissegundos para access tokens novos e renovados. Tokens já emitidos mantêm a expiração atual; refresh tokens continuam com validade própria de até 90 dias.</p>
-      <form onSubmit={saveTokenLifetime} className="user-form">
-        <div className="input-wrap"><input aria-label="Validade do access token em milissegundos" type="number" min={MIN_ACCESS_TOKEN_LIFETIME_MS} max={MAX_ACCESS_TOKEN_LIFETIME_MS} step="1" value={tokenLifetimeDraft} onChange={(event) => setTokenLifetimeDraft(event.target.value)} required /><span aria-hidden="true">ms</span></div>
-        <button type="submit" disabled={savingTokenLifetime}>{savingTokenLifetime && <LoadingSpinner label="Salvando validade" compact />}{savingTokenLifetime ? "Salvando…" : "Salvar validade"}</button>
-      </form>
-      <p className="quiet-message">Limite permitido: {MIN_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} a {MAX_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms. O padrão é {DEFAULT_ACCESS_TOKEN_LIFETIME_MS.toLocaleString("pt-BR")} ms.</p>
-      </>}
-      </div> : <div id="token-lifetime-section-content" hidden />}
-    </section>
-
-    <section id="database" className={`admin-section admin-section-collapsible${openSections.database ? " is-open" : ""}`} aria-labelledby="database-title">
-      <div className="section-title"><div><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h2 id="database-title">Banco de dados</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.database} aria-controls="database-section-content" aria-label={`${openSections.database ? "Recolher" : "Expandir"} ${sectionTitles.database}`} onClick={() => toggleSection("database")}><span aria-hidden="true">{openSections.database ? "−" : "+"}</span></button></div>
-      {openSections.database ? <div id="database-section-content" className="admin-section-body"><DatabaseBrowser /></div> : <div id="database-section-content" hidden />}
-    </section>
-
-    <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
-      <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div>
-      {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel /></div> : <div id="feedback-section-content" hidden />}
+    <section className={`admin-section admin-section-collapsible${openSections.supabase ? " is-open" : ""}`} aria-labelledby="connection-title">
+      <div className="section-title"><div><span className="panel-heading">CONEXÃO E CONHECIMENTO</span><h2 id="connection-title">Supabase</h2></div><div className="admin-section-actions">{openSections.supabase ? <button className="refresh-button" type="button" onClick={() => { void loadOverview(); databaseRefreshControl?.refresh(); }} disabled={loadingSections.supabase || Boolean(databaseRefreshControl?.loading)}>{(loadingSections.supabase || databaseRefreshControl?.loading) && <LoadingSpinner label="Atualizando painel e catálogo" compact />}{loadingSections.supabase || databaseRefreshControl?.loading ? "Atualizando…" : "Atualizar painel"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.supabase} aria-controls="supabase-section-content" aria-label={`${openSections.supabase ? "Recolher" : "Expandir"} ${sectionTitles.supabase}`} onClick={() => toggleSection("supabase")}><span aria-hidden="true">{openSections.supabase ? "−" : "+"}</span></button></div></div>
+      {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
+      {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexão e indicadores" />Consultando Supabase…</p> : overview ? <><div className="connection-card">
+        <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
+        <div className="connection-copy"><strong>{!overview ? "Verificando conexão" : overview.connection.status === "online" ? "Conexão disponível" : "Conexão indisponível"}</strong><span>{overview ? connectionDiagnostics[overview.connection.diagnostic] : "Consultando a base de conhecimento da Íris"}</span></div>
+        <span className="connection-latency">{overview?.connection.latencyMs === null || !overview ? "—" : `${overview.connection.latencyMs} ms`}</span>
+      </div>
+      {overview ? <div className="diagnostic-row"><span>Diagnóstico dos indicadores</span><strong className={overview.knowledge.status === "available" ? "diagnostic-ok" : "diagnostic-attention"}>{knowledgeDiagnostics[overview.knowledge.diagnostic]}</strong></div> : null}
+      {knowledge ? <>
+        <div className="metric-grid"><div className="metric-card"><span>FONTES ATIVAS</span><strong>{knowledge.sources.filter((source) => source.active).length}</strong></div><div className="metric-card"><span>REGISTROS INDEXADOS</span><strong>{knowledge.recordCount.toLocaleString("pt-BR")}</strong></div><div className="metric-card"><span>TRECHOS INDEXADOS</span><strong>{knowledge.chunkCount.toLocaleString("pt-BR")}</strong></div></div>
+        <div className="admin-data-grid">
+          <section className="data-card"><h3>Fontes cadastradas</h3>{knowledge.sources.length ? knowledge.sources.map((source) => <div className="source-row" key={source.id ?? source.code}><div><strong>{source.name ?? source.code ?? "Fonte"}</strong><span>{source.active ? "Ativa" : "Inativa"}</span></div><span>{source.recordCount} registros · {source.chunkCount} trechos</span></div>) : <p className="quiet-message">Nenhuma fonte cadastrada.</p>}</section>
+          <section className="data-card recent-imports-card"><h3>Importações recentes</h3>{recentImports.length ? <>
+            {visibleRecentImports.map((item, index) => <div className="source-row import-row" key={`${item.ticketId}-${item.createdAt}-${recentImportsPage}-${index}`}><div><strong>{item.title ?? `Chamado ${item.ticketId ?? ""}`}</strong><span>Movidesk {item.ticketId ? `· ${item.ticketId}` : ""} · {item.chunkCount} trechos · por {item.actorEmail ?? "analista"}</span></div><span>{dateTime(item.createdAt)}</span></div>)}
+            {recentImportsPageCount > 1 ? <nav className="recent-import-pagination" aria-label="Paginação das importações recentes"><span>Mostrando {recentImportsPage * RECENT_IMPORTS_PAGE_SIZE + 1}–{Math.min((recentImportsPage + 1) * RECENT_IMPORTS_PAGE_SIZE, recentImports.length)} de {recentImports.length} · página {recentImportsPage + 1} de {recentImportsPageCount}</span><div><button type="button" aria-label="Página anterior de importações" onClick={() => setRecentImportsPage((page) => Math.max(0, page - 1))} disabled={recentImportsPage === 0}>Anterior</button><button type="button" aria-label="Próxima página de importações" onClick={() => setRecentImportsPage((page) => Math.min(recentImportsPageCount - 1, page + 1))} disabled={recentImportsPage >= recentImportsPageCount - 1}>Próxima</button></div></nav> : <p className="recent-import-count">Últimas {recentImports.length} importações · máximo de 30</p>}
+          </> : <p className="quiet-message">Nenhuma importação registrada.</p>}</section>
+        </div>
+      </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda não estão disponíveis. Consulte o diagnóstico acima para identificar o próximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimento…</>}</p>}
+      </> : null}
+      <section id="database" className="database-admin-section" aria-labelledby="database-title">
+        <div className="database-admin-heading"><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h3 id="database-title">Banco de dados</h3></div>
+        <div id="database-section-content"><DatabaseBrowser onRefreshControlChange={handleDatabaseRefreshControlChange} /></div>
+      </section>
+      </div> : <div id="supabase-section-content" hidden />}
     </section>
 
     <section id="work-processes" className={`admin-section admin-section-collapsible${openSections.workProcesses ? " is-open" : ""}`} aria-labelledby="work-processes-title">
-      <div className="section-title"><div><span className="panel-heading">PROCESSOS ENSINADOS À ÍRIS</span><h2 id="work-processes-title">Processos de trabalho</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.workProcesses} aria-controls="work-processes-section-content" aria-label={`${openSections.workProcesses ? "Recolher" : "Expandir"} ${sectionTitles.workProcesses}`} onClick={() => toggleSection("workProcesses")}><span aria-hidden="true">{openSections.workProcesses ? "−" : "+"}</span></button></div>
-      {openSections.workProcesses ? <div id="work-processes-section-content" className="admin-section-body"><WorkProcessAdminPanel /></div> : <div id="work-processes-section-content" hidden />}
+      <div className="section-title"><div><span className="panel-heading">PROCESSOS ENSINADOS À ÍRIS</span><h2 id="work-processes-title">Processos de trabalho</h2></div><div className="admin-section-heading-actions">{openSections.workProcesses ? <button className="refresh-button" type="button" disabled={workProcessRefreshControl?.loading ?? true} onClick={() => workProcessRefreshControl?.refresh()}>{workProcessRefreshControl?.loading && <LoadingSpinner label="Atualizando propostas" compact />}{workProcessRefreshControl?.loading ? "Atualizando…" : "Atualizar"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.workProcesses} aria-controls="work-processes-section-content" aria-label={`${openSections.workProcesses ? "Recolher" : "Expandir"} ${sectionTitles.workProcesses}`} onClick={() => toggleSection("workProcesses")}><span aria-hidden="true">{openSections.workProcesses ? "−" : "+"}</span></button></div></div>
+      {openSections.workProcesses ? <div id="work-processes-section-content" className="admin-section-body"><WorkProcessAdminPanel onRefreshControlChange={handleWorkProcessRefreshControlChange} /></div> : <div id="work-processes-section-content" hidden />}
     </section>
 
+    <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
+      <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><div className="admin-section-heading-actions">{openSections.feedback ? <button className="refresh-button" type="button" disabled={feedbackRefreshControl?.loading ?? true} onClick={() => feedbackRefreshControl?.refresh()}>{feedbackRefreshControl?.loading && <LoadingSpinner label="Atualizando painel de feedback" compact />}{feedbackRefreshControl?.loading ? "Atualizando…" : "Atualizar"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div></div>
+      {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel onRefreshControlChange={handleFeedbackRefreshControlChange} /></div> : <div id="feedback-section-content" hidden />}
+    </section>
   </div>;
 }

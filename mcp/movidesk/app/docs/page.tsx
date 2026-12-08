@@ -1,6 +1,7 @@
 import { chatGPTSignInPath, getChatGPTUser } from "../chatgpt-auth";
 import { clientSecretFor, GPT_ACTION_CLIENT_ID } from "../oauth/clients";
 import ActionInstructionsPanel from "../action-instructions-panel";
+import InternalPageHeader from "../internal-page-header";
 import McpInstructionsPanel from "../mcp-instructions-panel";
 import { PrivacyDocument, TermsDocument } from "./legal-documents";
 
@@ -10,15 +11,10 @@ export default async function DocsPage() {
   const user = await getChatGPTUser();
   const clientSecretConfigured = user ? Boolean(clientSecretFor(GPT_ACTION_CLIENT_ID, process.env)) : false;
 
-  return <main className="shell instructions-shell">
+  return <main className="shell instructions-shell docs-shell">
     <div className="ambient ambient-one" /><div className="ambient ambient-two" />
     <section className="card instructions-card docs-card" aria-labelledby="docs-title">
-      <header className="brandbar internal-brandbar">
-        {/* Use a full navigation to restore ChatGPT identity headers on the access page. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className="back-link" href="/">← Voltar ao acesso</a>
-      </header>
-      <div className="docs-heading"><div className="section-kicker">GUIAS E POLÍTICAS</div><h1 id="docs-title">Documentação da Íris</h1><p>Configuração das integrações, termos de uso e aviso de privacidade em um só lugar.</p></div>
+      <InternalPageHeader eyebrow="GUIAS E POLÍTICAS" title="Documentação da Íris" titleId="docs-title" description="Configuração das integrações, termos de uso e aviso de privacidade em um só lugar." />
       <nav className="docs-nav" aria-label="Seções da documentação">
         <a href="#action">GPT Action</a><a href="#mcp">Conector MCP</a><a href="#terms">Termos de Uso</a><a href="#privacy">Privacidade</a>
       </nav>

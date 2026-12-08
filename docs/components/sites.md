@@ -4,9 +4,27 @@ O runtime canônico está em `mcp/movidesk/`, com projetos Sites separados para 
 
 A nomenclatura de marca neste registro foi normalizada para Íris por solicitação do usuário em 2026-12-05. Hosts e IDs são identificadores de infraestrutura preservados; estados abaixo são evidências datadas, não confirmação do estado remoto atual.
 
+**Política atual de publicação:** Homologação só deve receber versão nova após pedido explícito do usuário. Implementação e validação locais, commit, push ou atualização de PR não autorizam publicar. Produção permanece sob autoridade exclusiva do Revisor, conforme os AGENTS do projeto.
+
 **Estado verificado/mais recente registrado em 2026-12-07:** Produção está ativa e pública na versão 125, deployment `appgdep_6b173665b7a08191955c045b0950eb1b` (`succeeded`), URL `https://beta-mcp.thngrns.chatgpt.site`, commit-fonte Sites `c67a5742567406713352a6b1aacdcf12d0843709` e revisão de ambiente 15. O dossier do Revisor registra smokes públicos read-only aprovados; chamada autenticada de ferramenta e teste conversacional pós-deploy não foram realizados. Este estado segue a evidência documentada e não representa nova consulta independente ao Sites nesta atualização documental.
 
 **Baseline de Homologação verificado em 2026-12-03 e estado registrado em 2026-12-07:** versão 9, deployment `appgdep_6b0f73f5f9888191b943ce3427bf9ff5` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`, commit-fonte `d379261bce41e5f806d1ff7d45e52e692184f92f` e revisão de ambiente 1. O inventário anterior de Homologação não continha `MOVIDESK_TOKEN`, `SUPABASE_URL` ou `SUPABASE_SECRET_KEY`; os smokes autenticados dessas integrações dependem de configurar os segredos próprios desse ambiente. A consulta confirmou nomes de variáveis, não validade de valores; segredos não foram registrados. A integração MCP nativa do Sites aparece como `has_mcp: false`; isso não invalida as rotas customizadas do Worker.
+
+**Homologação atualizada em 2026-12-07:** sincronizados os 100 arquivos gerenciados do runtime canônico; nenhum arquivo obsoleto foi removido. A versão 10 foi publicada no projeto `appgprj_6b0979d5f1e081918325fab3e8b962c6`, deployment `appgdep_6b175c78787881918444c755f2039fcb` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`, fonte Sites `9985a3fb24b0acf40f0f1a8363ce0ef750bbd92d`. Build Vinext passou no checkout sincronizado. A inspeção autenticada confirmou a seção “Acesso ao MCP”, as contas carregadas e a configuração de expiração acessível no acordeão aninhado; Produção não foi alterada. GETs HTTP diretos retornaram 403 nos dois hosts (Produção e Homologação) a partir desta máquina, limitando os smokes automatizados; POST `/mcp/` sem sessão retornou 401 com challenge Bearer em ambos.
+
+**Homologação, versão 11 (2026-12-07):** após remover os cartões explicativos “Site e Supabase” de `/admin/database`, a publicação preservou o botão “Atualizar estrutura” e a seção de catálogo. Build Vinext passou; a inspeção autenticada confirmou a mudança visual. O catálogo mostrou o aviso de variáveis Supabase não configuradas neste ambiente, portanto os dados não puderam ser verificados. Deployment `appgdep_6b175eb4d474819182a35f39af2b9922` (`succeeded`), fonte Sites `b2be2c81a5d6396fc397d945b1eb54b8f6fc7fe5`, projeto e URL de Homologação iguais aos da versão 10. Produção permaneceu inalterada.
+
+**Homologação, versão 12 (2026-12-07):** “Banco de dados” foi colocado dentro do acordeão Supabase, abaixo do painel existente. A carga do catálogo continua vinculada à expansão independente do próprio acordeão. O hash `#database` abre ambos e posiciona a página na seção aninhada, preservando o alias `/admin/database`. Build passou e inspeção autenticada confirmou a hierarquia e o atalho. O catálogo ainda informa ausência de variáveis Supabase neste ambiente. Deployment `appgdep_6b176078662c819192a6d631e75a3752` (`succeeded`), fonte Sites `cb6947c0b2c52fbee92af2b1b9c39b642ce2d509`; Produção não foi alterada.
+
+**Homologação, versão 13 (2026-12-07):** a abertura de “Feedback e autodiagnóstico” carrega os detalhes dos grupos visíveis sem exigir expansão individual inicial; cada grupo mantém seu controle de expandir/recolher e todas as ações existentes. Build Vinext passou no runtime canônico e no checkout Sites. Deployment `appgdep_6b1762af73cc81919b96a58cec9011f1` (`succeeded`), fonte Sites `34a3dcb37ba657aa17faf5181db12133c2fedf33`, URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Nenhum teste automatizado foi executado. Produção permaneceu inalterada.
+
+**Homologação, versão 14 (2026-12-07):** títulos dos grupos usam o nome amigável da categoria quando o rótulo original era apenas a chave técnica, que permanece em cinza na linha secundária. Deployment `appgdep_6b176376854c8191b74edf2582f0c202` (`succeeded`), fonte Sites `b8364c3ffcd0e53f8e2232424b12cfc28b64e735`. Produção permaneceu inalterada.
+
+**Homologação, versão 15 (2026-12-07):** “Atualizar” foi movido para o cabeçalho do acordeão “Processos de trabalho”, ao lado do controle de expandir/recolher. O estado de carregamento e a atualização da fila foram preservados; fechado, o acordeão abre ao selecionar Atualizar. Deployment `appgdep_6b1764e588448191860f0a50dca471e9` (`succeeded`), fonte Sites `cf9353144b2c21e3c4d592b6a10f27e8b0f5acc4`. Produção permaneceu inalterada.
+
+**Homologação, versão 16 (2026-12-07):** “Uso e erros” foi movido para logo abaixo de “Acesso ao MCP”. A carga sob demanda, estado do acordeão e conteúdo do painel foram preservados. Build Vinext aprovado; deployment `appgdep_6b1765ddbbe48191a075bfe08fe9fd42` (`succeeded`), fonte Sites `c9ec784d2eadb555c87f44787cc11ccd1755c180`. Produção permaneceu inalterada.
+
+**Homologação, versão 17 (2026-12-07):** “Feedback e autodiagnóstico” foi movido para o fim da listagem, depois de “Processos de trabalho”, mantendo a âncora `#feedback` e o comportamento existente. Build Vinext aprovado; deployment `appgdep_6b1766ca606881919acf548619fe5d33` (`succeeded`), fonte Sites `933063e927f3652fc1954405c1d27d39c37cd7a0`. Produção permaneceu inalterada.
 
 ## Verificações históricas
 
@@ -85,3 +103,35 @@ Publicação de Produção em 2026-12-03: PR [#83](https://github.com/gmtth/beta
 
 
 Publicação de Produção em 2026-12-03: PR [#86](https://github.com/gmtth/beta-all/pull/86) integrada por squash em `main` no commit `04115ca3f3c8bb30048d42f22afd150d8fa3e4f5`. O sincronizador copiou os dois assets do wireframe sem remover arquivos obsoletos; o build Vinext e o empacotamento concluíram. O Site público recebeu a versão 122 no deployment `appgdep_6b11caf0760c8191bcdf0147fea305c8` (`succeeded`), fonte Sites `973ecb1b9518e2f4fdffd36f658db6cabd1f2922`, revisão de ambiente 15. Smokes sem sessão: `/iris-wireframe.svg` 200, SVG transparente de 170×170 contendo o PNG original; discovery OAuth/OpenID/protected-resource 200; `POST /mcp/` sem bearer 401 com challenge para o protected-resource canônico. A audiência pública foi preservada. Não houve chamada autenticada a ferramenta, inspeção visual autenticada, nem sincronização de marketplace/plugin.
+
+### Homologação, versão 18 — expiração do token dentro do Acesso ao MCP — 2026-12-07
+
+A configuração de validade de access token agora fica diretamente dentro da seção “Acesso ao MCP”, após as contas autorizadas, sem acordeão interno. O campo e a ação de salvar permanecem no lugar e a leitura ocorre junto com a abertura da seção principal. Build passou no runtime canônico e no checkout isolado; a inspeção autenticada confirmou a hierarquia e os controles, sem salvar alterações de configuração. Versão 18, fonte Sites 125a4caf152efdb7438548d63781c3290ea8e6a4, deployment appgdep_6b176913d61081919a920c6dac5de70e (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. O Site está público e independente de Produção. Produção não foi alterada.
+
+### Homologação, versão 19 — cabeçalhos do painel e da documentação — 2026-12-07
+
+O painel e a documentação agora compartilham o mesmo cabeçalho com link de retorno, rótulo de contexto, título e descrição. O Painel de controle ganhou um título geral; os quatro atalhos da documentação foram mantidos. Build Vinext passou no runtime canônico e no checkout isolado; inspeção autenticada confirmou a apresentação nas duas páginas. Versão 19, fonte Sites a36541711ef7553d340c41e88156a73e949e03c7, deployment appgdep_6b176af58d308191a513a941b39523d9 (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.
+
+### Homologação, versão 20 — catálogo sem acordeão aninhado — 2026-12-07
+
+“Banco de dados” agora é conteúdo direto da seção Supabase: ao abrir Supabase, o catálogo já carrega abaixo do painel, sem exigir outro clique. “Atualizar estrutura”, a âncora `#database` e o alias legado foram preservados. Build Vinext passou no runtime canônico e no checkout Sites isolado. A inspeção autenticada confirmou a apresentação sem acordeão interno; a consulta ao catálogo continua indisponível neste Site por ausência das variáveis Supabase. Testes automatizados não foram executados. Versão 20, fonte Sites `f1d55b0a96ebfd541b07d29b4faac4b4c7016139`, deployment `appgdep_6b176d9ce2a08191af52908481b599cb` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Produção não foi alterada.
+
+### Homologação, versão 21 — atualização conjunta de Supabase e catálogo — 2026-12-07
+
+“Atualizar painel” também recarrega a estrutura do catálogo; o botão separado foi removido e o estado de carregamento cobre as duas consultas. A ação de retry no aviso do catálogo foi mantida. Build Vinext, typecheck e 22 testes de apresentação passaram. A inspeção autenticada confirmou o botão unificado; os dados do catálogo seguem indisponíveis porque faltam variáveis Supabase neste Site. Versão 21, fonte Sites `513957183b8ab5bf2293ed34bd4c20b8eee19407`, deployment `appgdep_6b176f8c6d708191a1c315a1373fe730` (`succeeded`), URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Produção não foi alterada.
+
+### Homologação, versão 22 — atualizar Feedback no cabeçalho — 2026-12-07
+
+“Atualizar” de “Feedback e autodiagnóstico” foi movido para o cabeçalho principal da seção. Build Vinext e typecheck passaram; testes automatizados não foram executados. A inspeção autenticada confirmou a posição e visibilidade do botão. Versão 22, fonte Sites aabce9dc80d00b83b0475e4b2eed7a1240491a6f, deployment appgdep_6b1771dd0f2081919b25661d100b7f50 (succeeded). Produção não foi alterada.
+
+### Homologação, versão 23 — paleta da Íris — 2026-12-08
+
+A paleta passou a usar superfícies mais neutras e acentos violetas/lilases discretos; os estados semânticos de sucesso/erro e a tela de autorização OAuth acompanham seus papéis. Build Vinext, typecheck e build oficial passaram; testes automatizados não foram executados. Inspeção visual autenticada confirmou o painel. Versão 23, fonte Sites eb5ee67144e5f0fa77809b0b6da8399ca7cf1d2e, deployment appgdep_6b177463ad2c8191b7e4355318b2dd6a (succeeded). Produção não foi alterada.
+
+### Homologação, versão 24 — logo da Íris — 2026-12-08
+
+O símbolo existente /iris-wireframe.svg substituiu a etiqueta “ÍRIS MCP” no cabeçalho compartilhado do Painel de controle e da Documentação e foi adicionado ao topo da página inicial e da autorização OAuth. Inspeção visual autenticada confirmou início, painel e documentação; o fluxo OAuth não foi iniciado. Build Vinext e typecheck passaram no runtime canônico e o build oficial passou no checkout isolado; testes automatizados não foram executados. Versão 24, fonte Sites 2fc18de8602b06300dac5afd4748a14b56deaa8c, deployment appgdep_6b1776e669b081918e6b3b6339de91ef (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.
+
+### Homologação, versão 25 — título da Íris — 2026-12-08
+
+O título das páginas do Site e da autorização OAuth agora é simplesmente “Íris”. Build Vinext e typecheck passaram no runtime canônico; build oficial passou no checkout isolado. Testes automatizados não foram executados. O título publicado foi confirmado no navegador em `/admin/users`. Versão 25, fonte Sites `2ba823fd094182cd54783d2b3b3f8ad31e576fc9`, deployment `appgdep_6b177a6a9c488191b97e80a52c4425b9` (`succeeded`), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.

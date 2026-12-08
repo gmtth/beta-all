@@ -20,6 +20,8 @@ A nomenclatura de marca neste registro foi normalizada para Íris por solicitaç
 
 **Homologação, versão 15 (2026-12-07):** “Atualizar” foi movido para o cabeçalho do acordeão “Processos de trabalho”, ao lado do controle de expandir/recolher. O estado de carregamento e a atualização da fila foram preservados; fechado, o acordeão abre ao selecionar Atualizar. Deployment `appgdep_6b1764e588448191860f0a50dca471e9` (`succeeded`), fonte Sites `cf9353144b2c21e3c4d592b6a10f27e8b0f5acc4`. Produção permaneceu inalterada.
 
+**Homologação, versão 16 (2026-12-07):** “Uso e erros” foi movido para logo abaixo de “Acesso ao MCP”. A carga sob demanda, estado do acordeão e conteúdo do painel foram preservados. Build Vinext aprovado; deployment `appgdep_6b1765ddbbe48191a075bfe08fe9fd42` (`succeeded`), fonte Sites `c9ec784d2eadb555c87f44787cc11ccd1755c180`. Produção permaneceu inalterada.
+
 ## Verificações históricas
 
 Registro de 2026-10-22: `Íris MCP` estava público na versão 112, deployment `appgdep_6ada1a55b3448191b8ded7030c05209e` (`succeeded`), na URL antiga `https://movidesk-oauth-proxy-pkce.thngrns.chatgpt.site`. A PR #34 foi integrada ao `main` no commit `ec09154d9c5ab25b37f7abb2216525afc8a6f407`; a fonte Sites foi sincronizada no commit `b3914d074793e0d13e8fab00c851debbe167dbd7`. A alteração removeu a repetição dos escopos do token na lista de contas e a mensagem redundante `Sem autorização ativa`, preservando o contador, a expiração e os controles individuais de permissões. A audiência pública foi mantida.

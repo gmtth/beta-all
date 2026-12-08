@@ -2394,4 +2394,6 @@ Na revisão da apresentação dos grupos, o nome amigável da categoria passou a
 
 O botão “Atualizar” da fila de propostas foi movido para o cabeçalho principal de “Processos de trabalho”, ao lado do controle +/−. A ação atualiza a mesma fila e mantém o estado de carregamento; quando a seção está fechada, o botão a abre para carregar as propostas. Build Vinext passou no runtime canônico e no checkout de Homologação; testes não foram executados. Homologação recebeu a versão 15, deployment `appgdep_6b1764e588448191860f0a50dca471e9` (`succeeded`), fonte Sites `cf9353144b2c21e3c4d592b6a10f27e8b0f5acc4`. Produção permaneceu inalterada.
 
+“Uso e erros” foi movido para a segunda posição da listagem, logo após “Acesso ao MCP”. O componente, estado do acordeão e carga sob demanda das métricas foram mantidos. Build Vinext passou no runtime canônico e no checkout de Homologação; testes não foram executados. Homologação recebeu a versão 16, deployment `appgdep_6b1765ddbbe48191a075bfe08fe9fd42` (`succeeded`), fonte Sites `c9ec784d2eadb555c87f44787cc11ccd1755c180`. Produção permaneceu inalterada.
+
 ````

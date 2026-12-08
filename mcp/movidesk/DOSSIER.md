@@ -2423,3 +2423,6 @@ O cabeçalho compartilhado do Painel de controle e da Documentação substitui a
 ### Homologação, versão 25 — título da Íris — 2026-12-08
 
 O título das páginas do Site e da autorização OAuth agora é simplesmente “Íris”. Build Vinext e typecheck passaram no runtime canônico; build oficial passou no checkout isolado. Testes automatizados não foram executados. O título publicado foi confirmado no navegador em `/admin/users`. Versão 25, fonte Sites `2ba823fd094182cd54783d2b3b3f8ad31e576fc9`, deployment `appgdep_6b177a6a9c488191b97e80a52c4425b9` (`succeeded`), URL https://beta-mcp-homolog.thngrns.chatgpt.site. Produção não foi alterada.
+### Registro de implementação não publicada — botão do painel de processos — 2026-12-08
+
+O botão “Atualizar” de “Processos de trabalho” agora só é renderizado enquanto o acordeão está expandido; ação, estado de carregamento e posição no cabeçalho foram preservados. Build Vinext e typecheck passaram; testes automatizados não foram executados. Conforme decisão do usuário, esta alteração não foi sincronizada nem publicada em Homologação; o Site permanece na versão 25 até novo pedido explícito de publicação. Commit e PR registram o código e as instruções atualizadas.

@@ -68,12 +68,12 @@ Cada achado deve informar: título/prioridade, condição de ocorrência, efeito
 
 ## Autoridade exclusiva de merge e Produção
 
-- Este agente Revisor é o único autorizado no projeto a mesclar PRs e publicar o Site MCP de Produção. Agentes de implementação/componentes e outros chats podem entregar branch/PR, verificações e publicação de Homologação, mas nunca executar merge ou publicação em Produção.
+- Este agente Revisor é o único autorizado no projeto a mesclar PRs e publicar o Site MCP de Produção. Agentes de implementação/componentes e outros chats podem entregar branch/PR e verificações; a publicação de Homologação também exige pedido explícito do usuário. Nenhum deles pode executar merge ou publicação em Produção.
 - Um pedido de push nunca autoriza merge nem Produção. Um pedido explícito do usuário para merge inicia o processo, mas não substitui revisão, checks, resolução de conflitos ou confirmação do destino.
 - Antes de mesclar, faça revisão independente e atual contra `main`, usando este método e os AGENTS/dossiers pertinentes. Leia o diff completo, contratos/contexto, checks, conflitos, dependências, testes e smokes relevantes. Registre achados e evidências; se houver bloqueador, não faça merge nem publique e devolva correções acionáveis.
 - Com revisão satisfatória e pedido explícito de merge, mescle pela PR sem commit direto ou bypass de proteção. Confirme no GitHub o merge e o SHA integrado em `main`; rode verificações proporcionais no estado integrado.
 - Para alterações MCP/Sites, imediatamente antes de publicar, revise/revalide que o SHA integrado continua igual ao conteúdo aprovado e confira manifesto, `project_id`, audiência e SHA-fonte; publique em Produção exatamente esse SHA conforme [`../docs/components/sites.md`](../docs/components/sites.md). Execute smokes pós-deploy e registre versão, deployment, URL, SHA e limitações no dossier. Se uma pré-condição falhar, pare e relate o estado parcial.
-- Homologação pertence rotineiramente ao agente de implementação. O Revisor pode consultá-la ou publicá-la se precisar produzir evidência para revisão; isso não delega autoridade sobre Produção.
+- Homologação é operada pelo agente de implementação quando o usuário pede publicação. O Revisor pode consultá-la para revisão; qualquer publicação, inclusive para produzir evidência, depende de pedido explícito do usuário e não delega autoridade sobre Produção.
 
 ## PRs abertas: decisão de merge
 

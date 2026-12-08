@@ -35,7 +35,7 @@ Referência: 2026-12-07. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Si
 - A busca cotidiana usa a cópia sincronizada no Supabase; chamadas às fontes externas alimentam sincronização/ingestão e não são requisito para toda consulta. A busca e a ingestão têm capacidades distintas e limites próprios.
 - Telemetria operacional MCP fica no D1 do Sites. Feedback contextual e sinais de frustração/autodiagnóstico ficam no Supabase, com minimização, retenção e controles separados. Não guardar transcrições completas nem raciocínio privado.
 - “Commitado”, “enviado”, “PR aberta”, “mesclado”, “publicado” e “disponível ao cliente” são estados diferentes. O fluxo normativo e os critérios de evidência estão no [`AGENTS.md`](AGENTS.md); detalhes de Sites ficam no documento operacional acima.
-- O runtime MCP Movidesk possui dois destinos Sites separados com código idêntico: implementadores publicam alterações verificadas em Homologação; somente o Revisor, após revisão, pode mesclar PRs e publicar Produção no SHA aprovado e integrado à `main`. Cada ambiente mantém origem OAuth, tokens, permissões e D1 separados; segredos não se replicam automaticamente. O README principal lista endpoints e variáveis; o procedimento está em [`docs/components/sites.md`](docs/components/sites.md).
+- O runtime MCP Movidesk possui dois destinos Sites independentes com código idêntico. Implementadores publicam alterações em Homologação somente após pedido explícito do usuário; somente o Revisor, após revisão, pode mesclar PRs e publicar Produção no SHA aprovado e integrado à `main`. Cada ambiente mantém origem OAuth, tokens, permissões e D1 separados; segredos não se replicam automaticamente. O README principal lista endpoints e variáveis; o procedimento está em [`docs/components/sites.md`](docs/components/sites.md).
 - O Codex pode delegar tarefas independentes a subagentes quando isso trouxer ganho material; as regras de briefing, isolamento de escrita e responsabilidade por integração estão em [`AGENTS.md`](AGENTS.md#coordenação-com-subagentes). Os `AGENTS.md` são instruções por área, não definições que criam agentes.
 
 ## Marcos transversais e proveniência
@@ -104,7 +104,7 @@ O backlog transversal foi reconciliado com os dossiers especializados em 2026-10
 
 ## Governança de integração e Produção (2026-11-27)
 
-Decisão vigente do usuário: somente o agente Revisor pode executar merge de PRs do monorepo e publicar o Site MCP em Produção. O Revisor deve revisar antes de cada merge e, antes da publicação, confirmar o SHA integrado e o destino; pedido de push não autoriza nenhuma dessas ações. Implementadores podem preparar/pushar PRs e publicar alterações validadas em Homologação. Regras normativas em [`AGENTS.md`](AGENTS.md) e procedimento/cobertura em [`revisor/AGENTS.md`](revisor/AGENTS.md) e [`revisor/DOSSIER.md`](revisor/DOSSIER.md). Esta atualização altera documentação local; nenhum merge ou deploy foi realizado.
+Decisão vigente do usuário (atualizada em 2026-12-08): somente o agente Revisor pode executar merge de PRs do monorepo e publicar o Site MCP em Produção. O Revisor deve revisar antes de cada merge e confirmar o SHA integrado e o destino antes da publicação. Homologação só pode ser publicada quando o usuário pedir explicitamente; implementar, validar, commitar, fazer push ou atualizar uma PR não são autorização de deploy. Regras normativas em [`AGENTS.md`](AGENTS.md), [`mcp/movidesk/AGENTS.md`](mcp/movidesk/AGENTS.md) e [`revisor/AGENTS.md`](revisor/AGENTS.md).
 
 
 

@@ -2433,3 +2433,6 @@ Os estados hover/foco do link de retorno, dos controles do acordeão administrat
 ### Registro de implementação não publicada — novo destaque da página inicial — 2026-12-08
 
 A chamada principal da página inicial foi trocada por “Enxergue além do chamado. Encontre o próximo passo.” para aproximar o texto da marca Íris e da proposta de análise contextual. Build Vinext e typecheck passaram; testes automatizados não foram executados. Não houve publicação em Homologação; a versão do Site permanece 25 até pedido explícito do usuário.
+### Registro de implementação não publicada — acrônimo e capacidades da Íris na página inicial — 2026-12-08
+
+O texto de apresentação passou a explicar que Íris significa “Inteligência, Rastreabilidade, Investigação e Síntese” e resume suas capacidades: analisar chamados, investigar ocorrências e consultar a base de conhecimento para reunir evidências e indicar próximos passos. A informação sobre acesso individual e permissões foi mantida. A definição do acrônimo foi conferida em `docs/plans/iris-evolution-requirements.md`, §3. Build Vinext e typecheck passaram; testes automatizados não foram executados. Não houve publicação em Homologação; a versão do Site permanece 25 até pedido explícito.

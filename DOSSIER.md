@@ -23,6 +23,8 @@ Use este dossier para estado e decisões que afetam mais de um componente. Quand
 
 Referência: 2026-12-07. `beta-all` é a fonte de trabalho ativa; plugin, MCP/Sites e Supabase têm fontes canônicas no monorepo. A busca lexical e a ingestão já atravessam MCP e Supabase, mas a conclusão de cada capacidade depende de etapas próprias de código, migration, publicação e smoke. Nesta data foi preparada uma workflow de qualidade com testes do MCP/plugin e pgTAP em Supabase efêmero; a execução no GitHub passou no run #8 (CI do commit `120a1364beffacccfca5e122c3fd041decfb097b`), com os três jobs verdes. Este índice não substitui a leitura de estado atual nem afirma que componentes estão sincronizados só porque uma etapa anterior foi concluída; as dependências abertas estão resumidas em `## Próximos passos` e comprovadas nos dossiers especializados.
 
+**Atualização após a PR #91 (2026-12-07):** PR integrada por squash no commit `131ac92209eac6772b2ec26e88b8d39fd0ea5d1e`; CI da branch final passou nos três jobs. A migration corretiva da RPC foi aplicada e verificada por consulta somente leitura no Supabase Beta de Produção. O runtime foi publicado no Sites v125 com sucesso; os smokes públicos pós-deploy passaram, mas uma chamada MCP autenticada não foi realizada. Evidências e limites nos dossiers [MCP](mcp/movidesk/DOSSIER.md), [Supabase](infra/supabase/DOSSIER.md), [Sites](docs/components/sites.md) e [Revisor](revisor/DOSSIER.md).
+
 ## Decisões transversais vigentes
 
 - `gmtth/beta-all` é o repositório único de trabalho. Componentes têm diretórios e ciclos de validação/publicação próprios; os repositórios antigos são proveniência, não destinos de desenvolvimento.

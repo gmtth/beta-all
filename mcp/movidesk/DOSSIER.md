@@ -2426,3 +2426,7 @@ O título das páginas do Site e da autorização OAuth agora é simplesmente �
 ### Registro de implementação não publicada — botão do painel de processos — 2026-12-08
 
 O botão “Atualizar” de “Processos de trabalho” agora só é renderizado enquanto o acordeão está expandido; ação, estado de carregamento e posição no cabeçalho foram preservados. Build Vinext e typecheck passaram; testes automatizados não foram executados. Conforme decisão do usuário, esta alteração não foi sincronizada nem publicada em Homologação; o Site permanece na versão 25 até novo pedido explícito de publicação. Commit e PR registram o código e as instruções atualizadas.
+
+### Registro de implementação não publicada — destaque violeta nos hovers — 2026-12-08
+
+Os estados hover/foco do link de retorno, dos controles do acordeão administrativo e dos botões de navegação do catálogo agora usam o violeta da Íris (`#8f34cb`), removendo o laranja residual. As cores semânticas das ações destrutivas foram preservadas. Build Vinext e typecheck passaram; testes automatizados não foram executados. A mudança não foi publicada em Homologação conforme a política vigente; o Site permanece na versão 25 até pedido explícito.

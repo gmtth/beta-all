@@ -2,7 +2,7 @@
 name: iris-anl-duvidasfuncionais
 description: Explicar conceitos e funcionamento do CENCIHUB de forma curta, funcional e didática, sem inventar detalhes.
 metadata:
-  version: "7"
+  version: "8"
 ---
 
 ## Protocolo transversal obrigatório

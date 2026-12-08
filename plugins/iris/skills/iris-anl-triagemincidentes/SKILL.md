@@ -2,7 +2,7 @@
 name: iris-anl-triagemincidentes
 description: Triar erros, falhas e divergências isolando sintomas, escopo, evidências e hipóteses sem fechar diagnóstico prematuramente.
 metadata:
-  version: "7"
+  version: "8"
 ---
 
 ## Protocolo transversal obrigatório

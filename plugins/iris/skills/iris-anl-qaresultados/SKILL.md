@@ -2,7 +2,7 @@
 name: iris-anl-qaresultados
 description: No ciclo integrado iniciado após `iris-anl-qatestes` e aceite do usuário, organizar resultados por item, preparar um comentário independente por problema no ClickUp e publicá-lo somente após aprovação explícita do lote exato; encaminhar estados da rodada para atualização do comentário Checklist de testes quando o usuário confirmar o término.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório
@@ -26,10 +26,11 @@ Exemplos:
 - revisar documentação de resultados;
 - criar ou atualizar DOCX de registros de teste quando o usuário pedir explicitamente.
 
-Para manter um registro contínuo de achados de QA em Word vinculado a uma tarefa do ClickUp, use `iris-anl-clickupqarevisao`.
+Quando a solicitação for manter um registro Word contínuo dos erros por tarefa, use `iris-anl-clickupqarevisao`; não crie um segundo documento para o mesmo fluxo.
 
 Não use como primária quando:
 - o objetivo for criar, ampliar ou revisar os testes antes da execução; nesse caso, use `SKILL_QA_TESTES`;
+- o usuário pedir explicitamente um Word contínuo de erros vinculado a uma tarefa, mesmo que o pedido surja durante uma execução integrada; encaminhe esse registro para `iris-anl-clickupqarevisao` com o ID/link, checklist e proveniência, erros e evidências disponíveis. Continue responsável pelos estados/resultados e pelos comentários autorizados do ciclo, sem duplicar o documento Word;
 - o objetivo for descobrir causa, impacto ou diagnóstico de um erro; nesse caso, use `SKILL_TRIAGEM_INCIDENTES`;
 - a pergunta central for determinar qual deveria ser a regra funcional; nesse caso, use `SKILL_REGRAS_NEGOCIO`;
 - o objetivo final já for criar, consolidar ou reescrever um card de desenvolvimento; nesse caso, use `SKILL_GERADOR_CARDS_CLICKUP`.

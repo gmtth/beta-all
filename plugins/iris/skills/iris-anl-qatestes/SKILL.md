@@ -2,7 +2,7 @@
 name: iris-anl-qatestes
 description: Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco e ao escopo informado.
 metadata:
-  version: "10"
+  version: "11"
 ---
 
 ## Protocolo transversal obrigatório
@@ -251,6 +251,12 @@ O uso do ClickUp não elimina a separação das duas camadas. A seleção final 
 
 ### Publicação na tarefa
 Esta é a única escrita desta skill no ClickUp: no ciclo integrado solicitado pelo usuário, apresente primeiro Smoke e Testes estendidos e discuta quais itens entram ou saem. A seleção acordada autoriza somente preparar o comentário candidato. Mostre a tarefa de destino e o conteúdo integral final exatamente no formato de publicação; peça aprovação explícita desse destino e payload antes de escrever. A seleção dos itens ou uma autorização genérica para o ciclo não substitui esse aceite. O aceite vale somente para a tarefa e o conteúdo exibidos; se item, texto ou destino mudar depois da prévia, descarte-o e solicite aprovação da nova versão. Após o aceite, releia imediatamente o status atual e publique um único comentário somente se for exatamente `teste q.a.`, respeitando também a regra de autorização do control plane. Se estiver diferente, indisponível ou ambíguo, não escreva nem avance; informe o estado. Só inicie `iris-anl-qaresultados` após confirmação de sucesso do conector.
+
+## Relação com o registro Word de erros
+
+`iris-anl-qatestes` define ou revisa o checklist; não registra os erros de execução em Word e não inicia esse registro automaticamente. Quando o usuário pedir explicitamente que erros sejam registrados no Word durante ou após o ciclo, a `iris` pode acionar `iris-anl-clickupqarevisao` como skill auxiliar.
+
+Nesse handoff, passe o link/ID da tarefa, o checklist integral selecionado e sua proveniência (comentário mais recente com título exato ou confirmação de publicação recém-concluída; data/ID do comentário quando disponíveis), além dos problemas e evidências já recebidos. Diferencie checklist proposto de checklist publicado. Só informe que o checklist é a versão vigente se a fonte e o estado estiverem confirmados. `iris-anl-clickupqarevisao` usa esse contexto sem reler a tarefa somente quando ele confirma a tarefa e a versão vigente; se faltar identificação/proveniência ou houver sinal de atualização, ela consulta a fonte de novo. O handoff não autoriza escrita no ClickUp nem cria um Word por si só.
 
 O nome do status é sensível à grafia retornada pelo ClickUp: compare literalmente com `teste q.a.`. Releia o status imediatamente antes de cada novo comentário do ciclo, inclusive comentários de problemas em `iris-anl-qaresultados`. A atualização posterior do comentário existente pela `iris-anl-clickupchecklist` não cria comentário novo.
 

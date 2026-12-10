@@ -2,7 +2,7 @@
 name: iris-anl-clickupqarevisao
 description: Inicie ou continue o registro de erros encontrados ao revisar ou testar uma tarefa do ClickUp, mantendo um único documento Word por tarefa e suas evidências. Use mesmo quando o usuário ainda não informou o link ou ID; nesse caso, pergunte pela identificação antes de consultar o ClickUp.
 metadata:
-  version: "1"
+  version: "2"
 ---
 
 # iris-anl-clickupqarevisao
@@ -26,12 +26,13 @@ Ative este fluxo quando o usuário pedir para registrar, documentar ou acompanha
 
 ## Início e atualização do registro
 
-1. Leia a tarefa identificada, incluindo título, descrição, checklist disponível, comentários e threads completos, respeitando paginação. Leia anexos relevantes acessíveis.
-2. Identifique o checklist mais recente aplicável ao teste. Um comentário posterior relatando erro, reteste ou correção não substitui o checklist por si só. Se houver mais de um candidato e não for possível determinar qual rege a revisão, mostre a ambiguidade e pergunte qual usar.
-3. Copie o checklist integralmente para a conversa, preservando texto, ordem, seções e caminhos de menu; informe a data e a localização da fonte quando disponíveis. Reutilize essa mesma versão durante a conversa. Se o usuário apontar uma versão mais nova, releia-a e mostre a cópia atualizada.
-4. Localize o Word da tarefa na pasta `outputs/Prints` do projeto em uso. Continue o documento existente, ou o arquivo fornecido pelo usuário, sem criar cópia paralela. Se ainda não houver documento, crie um DOCX único para a tarefa, identificando-o pelo ID; não crie arquivo vazio antes de haver um achado pronto para registrar. Se a continuação exigir um arquivo que não está acessível, peça que o usuário o anexe ou indique um caminho acessível antes de criar outro.
-5. Se não houver checklist acessível, se a escolha do checklist for materialmente ambígua, ou se faltarem dados essenciais ao registro, peça apenas o que falta. Não invente conteúdo para completar o fluxo.
-6. Depois de registrar ou atualizar, salve o mesmo Word na pasta do projeto, preserve os registros não envolvidos e responda com o link para o arquivo e uma confirmação breve do que foi incluído.
+1. Leia a tarefa principal identificada: título e descrição completos, campos personalizados relevantes, todo o histórico de comentários, respostas em threads e páginas adicionais quando houver paginação. Leia anexos relevantes acessíveis. Se o conector não expuser alguma parte do histórico, informe a lacuna quando ela impedir identificar o checklist.
+2. Na tarefa principal, localize o comentário mais recente cujo título ou primeira linha seja exatamente `Checklist de testes`, ignorando maiúsculas/minúsculas e apenas o marcador Markdown de título. Não escolha um comentário só porque menciona checklist, erro, reteste ou correção. O conteúdo do comentário mais recente com esse título é a lista-fonte, mesmo que existam comentários posteriores sobre execução ou problemas.
+3. Mostre o checklist inteiro, incluindo texto, ordem e marcações, e cite a localização/data da fonte quando disponível. Preserve exatamente a versão selecionada durante a conversa. Se o usuário indicar que existe checklist mais novo, releia o histórico da tarefa e aplique novamente o critério de título exato.
+4. Se não for possível ordenar os comentários, completar a paginação ou distinguir com segurança qual comentário corresponde ao título exato, diga qual parte do histórico faltou e pergunte ao usuário qual checklist usar. Não escolha um checklist de tarefa relacionada. Quando uma tarefa diretamente relacionada constar em `Itens relacionados`, consulte-a apenas se necessário para contexto funcional; ela não é fonte do checklist da tarefa principal. Não siga relações recursivamente.
+5. Localize o Word da tarefa na pasta `outputs/Prints` do projeto em uso. Continue o documento existente, ou o arquivo fornecido pelo usuário, sem criar cópia paralela. Se ainda não houver documento, crie um DOCX único para a tarefa, identificando-o pelo ID; não crie arquivo vazio antes de haver um achado pronto para registrar. Se a continuação exigir um arquivo que não está acessível, peça que o usuário o anexe ou indique um caminho acessível antes de criar outro.
+6. Se não houver checklist acessível, se a seleção estiver materialmente ambígua, ou se faltarem dados essenciais ao registro, peça apenas o que falta. Não invente conteúdo para completar o fluxo.
+7. Depois de registrar ou atualizar, salve o mesmo Word na pasta do projeto, preserve os registros não envolvidos e responda com o link para o arquivo e uma confirmação breve do que foi incluído.
 
 Uma tarefa relacionada pode ser consultada apenas como contexto do comportamento esperado, quando a relação estiver indicada na tarefa principal ou pelo usuário. Não percorra relações recursivamente nem trate um card como prova de que o comportamento atual foi confirmado.
 

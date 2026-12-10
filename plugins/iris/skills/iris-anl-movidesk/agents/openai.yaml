@@ -1,5 +1,5 @@
 interface:
-  display_name: "Movidesk"
+  display_name: "Íris: Movidesk"
   short_description: "Consulta tickets e importa casos autorizados para a base de conhecimento da Íris."
   icon_small: "./assets/iris-movidesk.png"
   icon_large: "./assets/iris-movidesk.png"

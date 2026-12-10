@@ -1,5 +1,5 @@
 interface:
-  display_name: "ClickUp Checklist"
+  display_name: "Íris: ClickUp Checklist"
   short_description: "Sincroniza o checklist comentado do ClickUp com os erros posteriores."
   icon_small: "./assets/iris-clickup.png"
   icon_large: "./assets/iris-clickup.png"

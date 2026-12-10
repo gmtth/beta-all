@@ -1,5 +1,5 @@
 interface:
-  display_name: "Processos de trabalho"
+  display_name: "Íris: Processos de Trabalho"
   short_description: "Ensina e consulta processos"
   icon_small: "./assets/iris-anl.png"
   icon_large: "./assets/iris-anl.png"

@@ -1,5 +1,5 @@
 interface:
-  display_name: "Triagem de incidentes"
+  display_name: "Íris: Triagem de Incidentes"
   short_description: "Isola incidentes e organiza evidências e hipóteses."
   icon_small: "./assets/iris-anl.png"
   icon_large: "./assets/iris-anl.png"

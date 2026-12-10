@@ -1,5 +1,5 @@
 interface:
-  display_name: "QA"
+  display_name: "Íris: QA de Modelagem"
   short_description: "Revisa modelagens e classifica bloqueios, riscos e ambiguidades."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

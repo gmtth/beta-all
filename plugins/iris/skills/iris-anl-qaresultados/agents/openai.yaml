@@ -1,5 +1,5 @@
 interface:
-  display_name: "Resultados QA"
+  display_name: "Íris: Resultados QA"
   short_description: "Organiza resultados de QA com rastreabilidade literal."
   icon_small: "./assets/iris-anl.png"
   icon_large: "./assets/iris-anl.png"

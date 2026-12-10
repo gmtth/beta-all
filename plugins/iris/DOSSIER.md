@@ -9,7 +9,7 @@ Total output lines: 237
 
 A nomenclatura de marca neste dossier foi normalizada para Íris por solicitação do usuário em 2026-12-05. Datas, versões e resultados preservam o contexto histórico; esta edição não confirma sincronização nem estado remoto.
 
-**Manifesto:** `iris`, versão candidata local `1.0.50`
+**Manifesto:** `iris`, versão candidata local `1.0.51`
 
 ## Resumo e escopo
 
@@ -21,7 +21,8 @@ Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se
 
 ## Estado atual
 
-- **Handoff entre checklist, resultados e registro Word (2026-12-10):** `iris-anl-qatestes` cria/revisa o checklist e passa tarefa, checklist integral e proveniência a `iris-anl-clickupqarevisao` somente quando o usuário pedir explicitamente o registro Word. `iris-anl-qaresultados` continua responsável pelos estados e resultados do ciclo integrado; `iris-anl-clickupchecklist` continua responsável por sincronizar o comentário de checklist após confirmação e aprovação. O Word não é iniciado automaticamente. Um handoff confiável evita reler o ClickUp; se a origem ou vigência estiver ausente/desatualizada, a skill de registro resolve novamente o checklist mais recente na tarefa principal.
+- **Handoff entre checklist, resultados e registro Word (2026-12-10):** `iris-anl-qatestes` cria/revisa o checklist e passa tarefa, checklist integral e proveniência a `iris-anl-qaregistro` somente quando o usuário pedir explicitamente o registro Word. `iris-anl-qaresultados` continua responsável pelos estados e resultados do ciclo integrado; `iris-anl-clickupchecklist` continua responsável por sincronizar o comentário de checklist após confirmação e aprovação. O Word não é iniciado automaticamente. Um handoff confiável evita reler o ClickUp; se a origem ou vigência estiver ausente/desatualizada, a skill de registro resolve novamente o checklist mais recente na tarefa principal.
+- **Nomes exibidos das skills (2026-12-10):** `Íris` permanece o nome da orquestradora. Todas as 22 skills especializadas passam a começar com `Íris:`; os nomes após o prefixo foram mantidos ou esclarecidos conforme suas funções. O identificador técnico da skill de registro mudou de `iris-anl-clickupqarevisao` para `iris-anl-qaregistro`, sem mudança de função. Foram atualizadas as referências ativas e incrementadas as revisões das skills especializadas; `iris` passou de `"21"` para `"22"`; manifesto `1.0.50`→`1.0.51`.
 - **Documento e evidências da revisão de QA (2026-12-10):** o DOCX é mínimo e não exige diretório fixo. Imagens e capturas selecionadas de vídeo são incorporadas como figuras inline no parágrafo da evidência, em ordem cronológica, com proporção e tamanho ajustados à área útil. O vídeo é inspecionado para selecionar o menor conjunto de quadros suficiente para demonstrar o erro; não há número fixo nem amostragem esparsa. A skill reabre/verifica o pacote e a posição das mídias quando as ferramentas permitem. Revisões: `iris` `"20"`→`"21"`, `iris-anl-qatestes` `"10"`→`"11"`, `iris-anl-qaresultados` `"9"`→`"10"`, `iris-anl-clickupqarevisao` `"2"`→`"3"`; manifesto `1.0.48`→`1.0.49`. O nome exibido é `QA Funcional`; o ícone e a cor ClickUp permanecem para refletir a integração técnica.
 - **Inserção de evidência DOCX explicitada (2026-12-10):** a skill agora contém procedimento numerado para obter bytes originais, editar cópia de trabalho, inserir a figura inline no ponto entre evidência e comportamento esperado, manter ordem cronológica, dimensionar sem deformar, reabrir/verificar o pacote e deixar pendente se não puder confirmar a inserção. `iris-anl-clickupqarevisao` `"3"`→`"4"`; manifesto `1.0.49`→`1.0.50`. A descrição é normativa; suporte real a edição/renderização DOCX continua dependente das ferramentas disponíveis no cliente.
 
@@ -33,7 +34,7 @@ Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se
 
 - **2026-12-05 — contexto da skill Sites:** o contrato de memória dos clones passou de `BETA_SITES_CONTEXTO.md` para `IRIS_SITES_CONTEXTO.md`, conforme escolha explícita do usuário por troca direta. `iris-mod-sites` avançou de revisão `"7"` para `"8"` e o manifesto do plugin de `1.0.42` para `1.0.43`. Clones que só tenham o arquivo anterior precisarão renomeá-lo manualmente para que a skill leia o contexto; não há fallback automático. Foi adicionada regressão estrutural para o nome novo e ausência do antigo.
 
-- O pacote contém 23 skills: a orquestradora técnica `iris` e 22 skills especializadas ANL/MOD nos prefixos `iris-anl-*` e `iris-mod-*`, incluindo `iris-anl-processostrabalho` e `iris-anl-clickupqarevisao`.
+- O pacote contém 23 skills: a orquestradora técnica `iris` e 22 skills especializadas ANL/MOD nos prefixos `iris-anl-*` e `iris-mod-*`, incluindo `iris-anl-processostrabalho` e `iris-anl-qaregistro`.
 - O manifesto `.codex-plugin/plugin.json` usa `name: iris`, versão candidata local `1.0.47`; o catálogo local tem uma entrada `iris` apontando para `./plugins/iris`. O nome exibido é Íris; `interface.shortDescription` permanece com 29 caracteres e `interface.defaultPrompt` contém três opções.
 - **Lote técnico 1 — pacote e caminho (2026-12-04):** o diretório `plugins/iris/` foi movido para `plugins/iris/`; manifesto, catálogo e referências operacionais ao caminho foram atualizados. O `.mcp.json` manteve os mesmos bytes e endpoint. Nenhuma skill foi renomeada e nenhum sync ou teste no cliente foi executado neste registro.
 - **Lote técnico 2 — IDs e caminhos das skills (2026-12-04):** as 21 pastas e os nomes em `SKILL.md` agora usam `iris`, `iris-anl-*` e `iris-mod-*`; prompts, handoffs, referências, fixtures, validadores e documentação ativa foram atualizados. Cada versão de skill avançou exatamente um número e o patch do plugin passou de `1.0.40` para `1.0.41`. A suíte passou 35/35; os validadores passaram com 21 skills e 26 cenários; o catálogo de identidade segue `10 not_run`/`not_assessed`. A URL MCP, schema e enum Supabase não foram alterados. Importação no cliente e publicação continuam não testadas.
@@ -64,36 +65,37 @@ Este dossier foi reconstruído retroativamente após a consolidação. Baseia-se
 
 ### Nomenclatura técnica e exibida
 
-A orquestradora é a única skill com identificador técnico `iris` e nome exibido `Íris`. As demais usam `iris-anl-identificação` para análise ou `iris-mod-identificação` para modelagem. Quando relacionadas a uma ferramenta, o nome da ferramenta aparece primeiro no identificador e no nome exibido. Nomes exibidos especializados são curtos, não começam por Íris/Íris/ANL/MOD e não usam travessão.
+A orquestradora é a única skill com identificador técnico `iris` e nome exibido `Íris`. As demais usam `iris-anl-identificação` para análise ou `iris-mod-identificação` para modelagem. Todas as skills especializadas começam seu nome exibido com `Íris:`. Quando relacionadas a uma ferramenta, o nome da ferramenta aparece primeiro após esse prefixo e também primeiro na identificação técnica. Nomes exibidos especializados são curtos, não repetem ANL/MOD e não usam travessão.
 
-Dentro do pacote, referências internas usam sempre o identificador técnico: pasta, `name`, títulos de `SKILL.md`, roteamento, handoffs, exemplos de invocação, documentação e validações. O nome exibido de `agents/openai.yaml` fica reservado à interface e a textos voltados ao usuário quando a apresentação visual do nome for relevante. Assim, por exemplo, o título interno é `iris-anl-clickupchecklist`, enquanto o nome de interface é `ClickUp Checklist`.
+Dentro do pacote, referências internas usam sempre o identificador técnico: pasta, `name`, títulos de `SKILL.md`, roteamento, handoffs, exemplos de invocação, documentação e validações. O nome exibido de `agents/openai.yaml` fica reservado à interface e a textos voltados ao usuário quando a apresentação visual do nome for relevante. Assim, por exemplo, o título interno é `iris-anl-clickupchecklist`, enquanto o nome de interface é `Íris: ClickUp Checklist`.
 
-A migração de nomes foi aplicada em 2026-10-20: pastas, frontmatter, roteamento, referências, fixtures, validadores e metadados foram atualizados. Esta tabela preserva o mapeamento anterior para consulta histórica.
+A migração técnica de nomes foi aplicada em 2026-10-20: pastas, frontmatter, roteamento, referências, fixtures, validadores e metadados foram atualizados. A convenção dos nomes exibidos foi atualizada em 2026-12-10; esta tabela preserva o mapeamento anterior e mostra o rótulo vigente.
 
 | Identificador técnico anterior | Identificador técnico vigente | Nome exibido anterior | Nome exibido vigente |
 |---|---|---|---|
 | `iris` | `iris` | Íris | Íris |
-| `iris-anl-duvidas-funcionais` | `iris-anl-duvidasfuncionais` | Íris ANL — Dúvidas funcionais | Dúvidas funcionais |
-| `iris-anl-gerador-cards-clickup` | `iris-anl-clickupgeradorcards` | Íris ANL — Gerador de cards ClickUp | ClickUp Cards |
-| `iris-anl-movidesk` | `iris-anl-movidesk` | Íris ANL — Movidesk | Movidesk |
-| `iris-anl-movidesk-relatorios` | `iris-anl-movidesk-relatorios` | Movidesk Relatórios | Movidesk Relatórios |
-| — | `iris-anl-processostrabalho` | — | Processos de trabalho |
-| `iris-anl-qa-resultados` | `iris-anl-qaresultados` | Íris ANL — QA resultados | Resultados QA |
-| `iris-anl-qa-testes` | `iris-anl-qatestes` | Íris ANL — QA testes funcionais | Testes funcionais |
-| `iris-anl-regras-negocio` | `iris-anl-regrasnegocio` | Íris ANL — Regras de negócio | Regras de negócio |
-| `iris-anl-triagem-incidentes` | `iris-anl-triagemincidentes` | Íris ANL — Triagem de incidentes | Triagem de incidentes |
-| `iris-anl-clickupchecklist` | `iris-anl-clickupchecklist` | Íris CLK Checklist | ClickUp Checklist |
-| `iris-mod-artefatos` | `iris-mod-artefatos` | Íris MOD — Artefatos | Artefatos |
-| `iris-mod-dossie` | `iris-mod-dossie` | Íris MOD — Dossiê | Dossiê |
-| `iris-mod-figma` | `iris-mod-figma` | Íris MOD — Figma | Figma |
-| `iris-mod-fluxos` | `iris-mod-fluxos` | Íris MOD — Fluxos | Fluxos |
-| `iris-mod-fontes` | `iris-mod-fontes` | Íris MOD — Fontes | Fontes |
-| `iris-mod-permissoes` | `iris-mod-permissoes` | Íris MOD — Permissões | Permissões |
-| `iris-mod-processamento` | `iris-mod-processamento` | Íris MOD — Processamento | Processamento |
-| `iris-mod-qa` | `iris-mod-qa` | Íris MOD — QA | QA |
-| `iris-mod-regras` | `iris-mod-regras` | Íris MOD — Regras | Regras |
-| `iris-mod-relatorios` | `iris-mod-relatorios` | Íris MOD — Relatórios | Relatórios |
-| `iris-mod-sites` | `iris-mod-sites` | Íris SIT | Sites |
+| `iris-anl-duvidas-funcionais` | `iris-anl-duvidasfuncionais` | Íris ANL — Dúvidas funcionais | Íris: Dúvidas Funcionais |
+| `iris-anl-gerador-cards-clickup` | `iris-anl-clickupgeradorcards` | Íris ANL — Gerador de cards ClickUp | Íris: ClickUp Cards |
+| `iris-anl-movidesk` | `iris-anl-movidesk` | Íris ANL — Movidesk | Íris: Movidesk |
+| `iris-anl-movidesk-relatorios` | `iris-anl-movidesk-relatorios` | Movidesk Relatórios | Íris: Movidesk Relatórios |
+| — | `iris-anl-processostrabalho` | — | Íris: Processos de Trabalho |
+| `iris-anl-qa-resultados` | `iris-anl-qaresultados` | Íris ANL — QA resultados | Íris: Resultados QA |
+| `iris-anl-qa-testes` | `iris-anl-qatestes` | Íris ANL — QA testes funcionais | Íris: Testes Funcionais |
+| `iris-anl-regras-negocio` | `iris-anl-regrasnegocio` | Íris ANL — Regras de negócio | Íris: Regras de Negócio |
+| `iris-anl-triagem-incidentes` | `iris-anl-triagemincidentes` | Íris ANL — Triagem de incidentes | Íris: Triagem de Incidentes |
+| `iris-anl-clickupchecklist` | `iris-anl-clickupchecklist` | Íris CLK Checklist | Íris: ClickUp Checklist |
+| `iris-anl-clickupqarevisao` | `iris-anl-qaregistro` | QA Funcional | Íris: Registro QA |
+| `iris-mod-artefatos` | `iris-mod-artefatos` | Íris MOD — Artefatos | Íris: Artefatos Funcionais |
+| `iris-mod-dossie` | `iris-mod-dossie` | Íris MOD — Dossiê | Íris: Dossiê MOD |
+| `iris-mod-figma` | `iris-mod-figma` | Íris MOD — Figma | Íris: Figma |
+| `iris-mod-fluxos` | `iris-mod-fluxos` | Íris MOD — Fluxos | Íris: Fluxos de Interface |
+| `iris-mod-fontes` | `iris-mod-fontes` | Íris MOD — Fontes | Íris: Análise de Fontes |
+| `iris-mod-permissoes` | `iris-mod-permissoes` | Íris MOD — Permissões | Íris: Permissões |
+| `iris-mod-processamento` | `iris-mod-processamento` | Íris MOD — Processamento | Íris: Ciclo de Processamento |
+| `iris-mod-qa` | `iris-mod-qa` | Íris MOD — QA | Íris: QA de Modelagem |
+| `iris-mod-regras` | `iris-mod-regras` | Íris MOD — Regras | Íris: Regras Funcionais |
+| `iris-mod-relatorios` | `iris-mod-relatorios` | Íris MOD — Relatórios | Íris: Relatórios Funcionais |
+| `iris-mod-sites` | `iris-mod-sites` | Íris SIT | Íris: Sites |
 
 ### Metadados, identidade visual e dependências
 
@@ -129,7 +131,7 @@ A migração de nomes foi aplicada em 2026-10-20: pastas, frontmatter, roteament
 | Caminho | Responsabilidade |
 |---|---|
 | `skills/iris/` | Entrada, control plane, roteamento e protocolo transversal |
-| `skills/iris-anl-*/` | Dúvidas funcionais, regras, triagem, QA, registro contínuo por tarefa, ClickUp, consultas Movidesk e relatórios executivos Movidesk |
+| `skills/iris-anl-*/` | Dúvidas funcionais, regras, triagem, QA, registro de QA por tarefa, ClickUp, consultas Movidesk e relatórios executivos Movidesk |
 | `skills/iris-mod-*/` | Modelagem de regras, dossiê, fontes, fluxos, permissões, processamento, relatórios, Figma, QA, artefatos e Sites |
 | `references/` | Knowledge Master, integridade e apoio compartilhado |
 | `references/CENCIHUB_KNOWLEDGE_MASTER__2026-10-20__v002.md` | Snapshot vigente, com links internos resolvidos; `v001` preservado |
@@ -141,7 +143,7 @@ A migração de nomes foi aplicada em 2026-10-20: pastas, frontmatter, roteament
 
 O protocolo transversal de evidências, certeza, vigência, handoffs e publicação está em `skills/iris/references/protocolo-evidencias-e-handoffs.md`. A skill `iris` encaminha para módulos especializados e mantém a resposta final; os contratos locais de cada módulo permanecem em seu `SKILL.md` e referências.
 
-As especialidades ANL cobrem dúvidas funcionais, regras de negócio, triagem de incidentes, QA de testes e resultados, registro contínuo de achados em Word por tarefa ClickUp, geração de cards ClickUp, checklist ClickUp, consulta Movidesk e relatórios executivos Movidesk. As especialidades MOD cobrem regras, dossiê, fontes, fluxos, permissões, processamento, modelagem de relatórios, Figma, QA e artefatos. As antigas orquestradoras `iris-anl-router` e `iris-mod` não fazem parte do diretório ativo; seus contratos foram incorporados à skill `iris`, e cópias de auditoria são mantidas fora do pacote ativo.
+As especialidades ANL cobrem dúvidas funcionais, regras de negócio, triagem de incidentes, QA de testes e resultados, registro contínuo de QA em Word por tarefa, geração de cards ClickUp, checklist ClickUp, consulta Movidesk e relatórios executivos Movidesk. As especialidades MOD cobrem regras, dossiê, fontes, fluxos, permissões, processamento, modelagem de relatórios, Figma, QA e artefatos. As antigas orquestradoras `iris-anl-router` e `iris-mod` não fazem parte do diretório ativo; seus contratos foram incorporados à skill `iris`, e cópias de auditoria são mantidas fora do pacote ativo.
 
 ## Contratos de responsabilidade das skills
 
@@ -153,8 +155,8 @@ O contrato entre as skills tem duas camadas. A skill `iris` é a única orquestr
 | `iris-anl-regrasnegocio` | Explicar regras funcionais confirmadas, condições, dependências, exceções e efeitos. | Não derivar regra geral somente de ticket ou de bug histórico. |
 | `iris-anl-triagemincidentes` | Isolar sintomas, escopo, reprodução, impacto e evidências ao triar incidentes. | Não fechar causa sem evidência, prometer correção ou tratar precedente como diagnóstico atual. |
 | `iris-anl-qatestes` | Criar/revisar checklists funcionais e conduzir a etapa de definição do ciclo integrado de QA. | Não executa testes nem cria Word de erros automaticamente; passa checklist integral com proveniência à skill de registro somente quando o usuário pedir esse documento. |
-| `iris-anl-qaresultados` | Organizar resultados, evidências e estados de uma execução integrada iniciada por `iris-anl-qatestes`. | Não cria regra nem card automaticamente; publicação segue aprovação. Um registro Word contínuo por tarefa pertence a `iris-anl-clickupqarevisao`. |
-| `iris-anl-clickupqarevisao` | A pedido do usuário, manter um DOCX simples por tarefa para erros de QA, com imagens e quadros de vídeo incorporados junto à evidência. | Exige tarefa inequívoca; reutiliza handoff vigente de `iris-anl-qatestes` ou resolve o checklist mais recente. Lê ClickUp, mas não escreve nele, não define testes, não altera os estados do ciclo e não diagnostica causa. |
+| `iris-anl-qaresultados` | Organizar resultados, evidências e estados de uma execução integrada iniciada por `iris-anl-qatestes`. | Não cria regra nem card automaticamente; publicação segue aprovação. Um registro Word contínuo por tarefa pertence a `iris-anl-qaregistro`. |
+| `iris-anl-qaregistro` | A pedido do usuário, manter um DOCX simples por tarefa para erros de QA, com imagens e quadros de vídeo incorporados junto à evidência. | Exige tarefa inequívoca; reutiliza handoff vigente de `iris-anl-qatestes` ou resolve o checklist mais recente. Lê ClickUp como fonte da tarefa/checklist, mas não escreve nele, não define testes, não altera os estados do ciclo e não diagnostica causa. |
 | `iris-anl-clickupgeradorcards` | Criar, consolidar e revisar cards ClickUp com contexto funcional e rastreabilidade para desenvolvimento. | Não assumir o contrato de checklist nem converter hipótese ou histórico em causa/regra confirmada. |
 | `iris-anl-clickupchecklist` | Atualizar apenas o comentário-alvo “Checklist de testes” no ClickUp, segundo o contrato de rodada informado. | Não criar checklist nem alterar tarefa, comentário ou conteúdo fora do alvo autorizado; seguir os gates de seleção, confirmação e validação da skill. |
 | `iris-anl-movidesk` | Consultar e sintetizar chamados reais; importar chamados selecionados para a base interna somente mediante pedido explícito. | Consultas não alteram chamados. Importação não muda a origem e não transforma correspondência textual em prova de causa. |
@@ -182,6 +184,7 @@ Mudanças comportamentais e de redação devem ser generalizáveis para todo o d
 
 | Data/marco | Alteração ou evidência | Fonte e limite |
 |---|---|---|
+| 2026-12-10, prefixo visual e identificação da skill de registro | Todas as 22 skills especializadas passaram a exibir nomes iniciados por `Íris:`; a orquestradora manteve `Íris`. A skill de registro foi renomeada de `iris-anl-clickupqarevisao` para `iris-anl-qaregistro`; as referências ativas foram atualizadas. As 22 skills especializadas avançaram uma revisão, `iris` `"21"`→`"22"`, e o manifesto `1.0.50`→`1.0.51`. | `validate_iris_anl_skills.py` (23 skills, 23 links canônicos, 5 marcadores de identidade, zero erros); `validate_iris_routing_cases.py` (30 casos, 21 skills primárias, 2 transições, zero erros); `validate_iris_identity_cases.py` (10 casos `not_run`, gate `not_assessed`); `git diff --check` passou. Histórico de decisões anteriores mantém o slug antigo para rastreabilidade; comportamento no cliente não foi avaliado. |
 | 2026-12-10, procedimento explícito de mídia DOCX | Acrescentado fluxo numerado obrigatório para incorporar bytes originais como imagem inline no parágrafo correto, preservar proporção, revisar cópia editada e manter pendente quando não for possível validar. Skill `iris-anl-clickupqarevisao` `"3"`→`"4"`; plugin `1.0.49`→`1.0.50`. | Revisão manual do procedimento e `git diff --check`; sem teste de cliente ou renderização real de DOCX. |
 | 2026-12-10, contrato entre checklist, resultados e Word de QA | Formalizada a separação: `iris-anl-qatestes` planeja/revisa testes; `iris-anl-qaresultados` organiza estados e resultados do ciclo integrado; `iris-anl-clickupqarevisao` registra um Word somente sob pedido explícito. `iris` passa de `"20"`→`"21"`, `iris-anl-qatestes` de `"10"`→`"11"`, `iris-anl-qaresultados` de `"9"`→`"10"`, `iris-anl-clickupqarevisao` de `"2"`→`"3"`; plugin `1.0.48`→`1.0.49`. O handoff do checklist transmite lista integral e proveniência; caminho fixo de saída removido; imagens/vídeo descritos como mídia inline e quadros cronológicos suficientes. Nome exibido `QA Funcional`. | Revisão manual das quatro skills, metadados e dossier; `git diff --check`. Não foram adicionados nem executados testes; integração ClickUp e renderização/inspeção no cliente pendentes. |
 | 2026-12-10, critério de seleção do checklist na revisão de QA | Alinhada a seleção ao critério já usado por `iris-anl-qatestes`: comentário mais recente da tarefa principal com título exato `Checklist de testes`, paginação e threads completas, distinção de comentários posteriores e proibição de usar checklist de tarefa relacionada. `iris-anl-clickupqarevisao` `"1"`→`"2"`; plugin `1.0.47`→`1.0.48`. | Comparação documental das seções `Checklist existente e resultados anteriores` de `iris-anl-qatestes` e início do fluxo de `iris-anl-clickupqarevisao`; sem teste comportamental ou consulta ao ClickUp. |
@@ -248,7 +251,7 @@ Os itens estão ordenados por prioridade. **P1**: resolver divergências de dire
 | P1 | Revisar descrições de ativação no frontmatter | Pendente; auditoria original cobriu 20 skills | Em 26/11, foram conferidas as 21 descrições: 13 continuam acima de 300 caracteres — `iris-anl-clickupchecklist`, `iris-anl-qaresultados`, `iris-mod-artefatos`, `iris-mod-dossie`, `iris-mod-figma`, `iris-mod-fluxos`, `iris-mod-fontes`, `iris-mod-permissoes`, `iris-mod-processamento`, `iris-mod-qa`, `iris-mod-regras`, `iris-mod-relatorios` e `iris-mod-sites`. `iris-anl-movidesk-relatorios` tem 181 caracteres. Propor mudanças com riscos de subativação/sobre-ativação e validar roteamento antes de editar. |
 | P1 | Avaliar fronteira de leitura e escrita em `iris-anl-movidesk` | Pendente | Comparar consulta/síntese, uso direto das Actions e importação persistente para Supabase. Verificar se referências são suficientes ou se a importação merece skill independente por gatilho, escopo OAuth, confirmação e risco de escrita. Não duplicar MCP nem alterar autorização sem plano aprovado. |
 | P1 | Revisar fronteira e handoffs do ciclo de QA | Pendente | Comparar `iris-anl-qatestes`, `iris-anl-qaresultados` e `iris-anl-clickupchecklist`: criação de testes, publicação, interpretação da execução, comentário de resultados e atualização de checklist. Considerar mudanças somente se reduzirem ambiguidade sem misturar contratos. |
-| P1 | Validar o handoff e o DOCX de QA no cliente | Pendente | Em sessão com ClickUp, vídeo/imagens e suporte a Word, conferir que `iris-anl-qatestes` só encaminha o checklist com tarefa e proveniência confirmadas quando o usuário pede o Word; resultados integrados continuam em `iris-anl-qaresultados`; a `iris-anl-clickupqarevisao` reutiliza handoff atual ou busca novamente quando incompleto. Verificar extração de quadros suficientes e cronológicos, inserção inline, proporção, posição, reabertura e renderização; confirmar somente leitura no ClickUp e continuidade de um documento por tarefa. |
+| P1 | Validar o handoff e o DOCX de QA no cliente | Pendente | Em sessão com ClickUp, vídeo/imagens e suporte a Word, conferir que `iris-anl-qatestes` só encaminha o checklist com tarefa e proveniência confirmadas quando o usuário pede o Word; resultados integrados continuam em `iris-anl-qaresultados`; `iris-anl-qaregistro` reutiliza handoff atual ou busca novamente quando incompleto. Verificar extração de quadros suficientes e cronológicos, inserção inline, proporção, posição, reabertura e renderização; confirmar somente leitura no ClickUp e continuidade de um documento por tarefa. |
 | P1 | Validação em cliente da aprovação conversacional ClickUp | Pendente; contrato e testes estruturais das três skills implementados | Em ambiente suportado, avaliar publicação inicial e atualização de checklist: exibir destino e payload integral; exigir aceite explícito; confirmar que recusa, ausência de aceite, alteração do payload/alvo ou status diferente de `teste q.a.` bloqueiam a escrita. Confirmar que o aceite só vale para a prévia correspondente. Nove cenários estruturais cobrem Íris, QA Testes e Checklist, mas não substituem a avaliação no cliente. Não alegar proteção transacional nem prevenção de chamadas diretas ao conector. |
 | P1 | Homologar os rótulos públicos Íris no cliente | Pendente; matriz e relatórios locais prontos, sem sync | Em clientes suportados, confirmar nome exibido e prompt, atualizar para o candidato `1.0.38`, testar `$iris`, cartão “Skills acionadas”, MCP/OAuth e permissões e executar rollback se houver falha. Instalação/atualização, renderização e coexistência seguem `not_run`; não afirmar migração publicada antes de sincronização e smoke. Rótulo de consentimento OAuth continua avaliação própria. |
 | P1 | Retestar pontos parciais da avaliação de respostas | Pendente após os ajustes de plugin/skills | Reexecutar as perguntas 1, 8 e 11: confirmar busca/citação no caso 1; seleção do precedente direto registrado na avaliação no caso 8; e abstenção que não interprete status offline como causa, solicitando dados discriminantes no caso 11. Depois, ampliar a amostra para diagnóstico interativo e cobertura além dos 11 casos. |

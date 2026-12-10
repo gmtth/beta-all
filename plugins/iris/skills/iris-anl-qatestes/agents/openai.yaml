@@ -1,5 +1,5 @@
 interface:
-  display_name: "Testes funcionais"
+  display_name: "Íris: Testes Funcionais"
   short_description: "Cria smoke tests e cobertura funcional de regressão."
   icon_small: "./assets/iris-anl.png"
   icon_large: "./assets/iris-anl.png"

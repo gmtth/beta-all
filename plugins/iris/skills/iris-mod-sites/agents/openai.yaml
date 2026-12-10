@@ -1,5 +1,5 @@
 interface:
-  display_name: "Sites"
+  display_name: "Íris: Sites"
   short_description: "Cria clones visuais e funcionais isolados do CENCIHUB."
   brand_color: "#168DE4"
   icon_small: "./assets/iris-sites.png"

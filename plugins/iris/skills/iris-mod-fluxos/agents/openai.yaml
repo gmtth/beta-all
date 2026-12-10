@@ -1,5 +1,5 @@
 interface:
-  display_name: "Fluxos"
+  display_name: "Íris: Fluxos de Interface"
   short_description: "Analisa fluxos de telas, navegação e estados funcionais."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

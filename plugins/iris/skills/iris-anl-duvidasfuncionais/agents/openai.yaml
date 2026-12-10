@@ -1,5 +1,5 @@
 interface:
-  display_name: "Dúvidas funcionais"
+  display_name: "Íris: Dúvidas Funcionais"
   short_description: "Explica conceitos e fluxos do CENCIHUB."
   icon_small: "./assets/iris-anl.png"
   icon_large: "./assets/iris-anl.png"

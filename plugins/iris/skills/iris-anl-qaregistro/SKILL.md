@@ -1,11 +1,11 @@
 ---
-name: iris-anl-clickupqarevisao
+name: iris-anl-qaregistro
 description: Inicie ou continue o registro de erros encontrados ao revisar ou testar uma tarefa do ClickUp, mantendo um único documento Word por tarefa e suas evidências. Use mesmo quando o usuário ainda não informou o link ou ID; nesse caso, pergunte pela identificação antes de consultar o ClickUp.
 metadata:
-  version: "4"
+  version: "5"
 ---
 
-# iris-anl-clickupqarevisao
+# iris-anl-qaregistro
 
 Antes de responder quando invocada diretamente, aplique o [protocolo transversal da Íris](../iris/references/protocolo-evidencias-e-handoffs.md). Se chamada por `iris`, considere-o já carregado e complemente com este contrato.
 

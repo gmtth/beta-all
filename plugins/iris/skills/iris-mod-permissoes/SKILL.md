@@ -2,7 +2,7 @@
 name: iris-mod-permissoes
 description: Analisar permissões e segurança funcional na família Íris MOD. Usar em modelagens com autenticação, autorização, papéis, senha, biometria, RFID, dados sensíveis, ações administrativas, alteração por terceiro, acesso entre empresas ou necessidade de diferenciar interface e backend. Retornar riscos e regras confirmadas sem inventar papéis, permissões ou arquitetura.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório

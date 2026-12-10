@@ -1,8 +1,8 @@
 ---
 name: iris-anl-qaregistro
-description: Organizar resultados de execução de QA por item do checklist, estado e evidência, mantendo um Word obrigatório por tarefa e atualizando-o a cada novo problema. Inicie após publicação do checklist ou pedido de análise dos resultados; peça link/ID da tarefa quando faltar.
+description: Organizar resultados de QA por item e evidência, manter Word obrigatório por tarefa atualizado a cada problema e devolver checklist marcado quando solicitado. Inicie após publicar o checklist ou pedido de análise; exija link/ID da tarefa.
 metadata:
-  version: "6"
+  version: "7"
 ---
 
 # iris-anl-qaregistro
@@ -54,6 +54,25 @@ Para cada problema:
 - peça esclarecimento somente quando faltar informação que altere a associação, o estado, a expectativa ou a atribuição da evidência.
 
 Ao concluir a rodada, compare todos os itens do checklist aos resultados. Aponte itens sem resultado confirmado, achados sem item literal correspondente e itens bloqueados, não executados ou incertos. Não reescreva nem amplie o checklist para ocultar divergências.
+
+## Checklist marcado para copiar
+
+Quando o usuário perguntar o que marcar ou pedir uma versão copiável, devolva o checklist completo em bloco de texto, preservando literalmente o texto, a ordem e todos os itens da fonte.
+
+- Marque `[x]` somente para itens confirmados como sucesso na rodada atual.
+- Também é válido considerar como sucesso os itens sem problema quando o usuário confirmar explicitamente que executou o checklist inteiro e informou todos os problemas daquela rodada.
+- Marque `[ ]` para problema, não executado, bloqueado, incerto ou sem confirmação suficiente. Informe o estado desses itens separadamente do bloco copiável para não alterar os itens-fonte.
+- A ausência de relato isoladamente nunca vale como sucesso. Se não for possível determinar o estado ou se a execução terminou, peça somente o esclarecimento necessário.
+
+Não altere o checklist no ClickUp nessa etapa. A sincronização no comentário existente continua sendo responsabilidade de `iris-anl-clickupchecklist`, com aprovação explícita e revalidação.
+
+## Fontes funcionais e contexto operacional
+
+Use fontes complementares somente quando ajudarem materialmente a interpretar um problema ou esclarecer o comportamento esperado:
+
+- Se o comportamento esperado estiver ausente ou houver conflito funcional relevante, solicite à `iris`, como apoio, uma consulta de `iris-anl-regrasnegocio` ao Knowledge Master vigente. A consulta serve para esclarecer o contexto; não modifica o checklist nem substitui silenciosamente a expectativa fornecida. Se a divergência continuar sem resolução, mantenha o item como incerto e peça esclarecimento.
+- Se registros operacionais puderem esclarecer materialmente a ocorrência, o contexto ou a cronologia, solicite à `iris`, como apoio, uma consulta de `iris-anl-movidesk`. Use o chamado somente como evidência do que foi registrado. Ele não prova a execução atual, não define comportamento esperado e não confirma causa raiz.
+- Não consulte essas fontes por padrão em toda execução. Preserve fonte, fato registrado, expectativa funcional e resultado de teste como elementos distintos; cite a fonte consultada quando usar informação dela.
 
 ## Conclusão e handoff
 

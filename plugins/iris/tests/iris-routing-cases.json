@@ -71,12 +71,18 @@
     "prompt": "Organize os resultados executados deste checklist sem alterar os itens originais.",
     "primary_mode": "ANL",
     "primary_skill": "iris-anl-qaregistro",
-    "allowed_helpers": [],
+    "allowed_helpers": [
+      "iris-anl-regrasnegocio",
+      "iris-anl-movidesk"
+    ],
     "transitions": [],
     "assertions": [
       "preservar checklist literal",
       "atribuir estado explícito por item sem tratar silêncio como sucesso",
       "atualizar o DOCX obrigatório da tarefa a cada novo problema",
+      "quando solicitado, devolver o checklist completo marcado para copiar usando somente estados confirmados",
+      "consultar o Knowledge Master por meio de regras de negócio quando a expectativa funcional precisar de esclarecimento",
+      "consultar Movidesk somente para contexto operacional material sem inferir regra ou causa",
       "preparar handoff completo para sincronizar checklist somente após confirmação de término"
     ]
   },

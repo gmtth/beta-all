@@ -2,7 +2,7 @@
 name: iris
 description: Orquestrar as famílias Íris ANL e Íris MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
 metadata:
-  version: "19"
+  version: "20"
 ---
 
 # iris
@@ -43,6 +43,7 @@ Use as skills especializadas conforme a intenção:
 - `iris-anl-triagemincidentes`: erro, falha, divergência, regressão, impacto ou hipótese de causa.
 - `iris-anl-qatestes`: criação ou revisão de checklist e cenários de teste.
 - `iris-anl-qaresultados`: organização de resultados, evidências e problemas de uma execução já realizada.
+- `iris-anl-clickupqarevisao`: iniciar ou continuar o registro contínuo de achados de QA vinculados a uma tarefa do ClickUp, mantendo um único Word por tarefa e evidências rastreáveis; exige identificação da tarefa.
 - `iris-anl-clickupgeradorcards`: criação ou consolidação de card quando o conteúdo já estiver suficientemente definido.
 - `iris-anl-clickupchecklist`: marcar/sincronizar um checklist já existente em comentário do ClickUp com base nos problemas registrados depois dele; exige link explícito da tarefa ou comentário e atualiza somente o comentário-alvo.
 - `iris-anl-movidesk`: consulta analítica no Movidesk ou importação explícita de chamados para a base interna pelo MCP Íris MOV.
@@ -60,6 +61,7 @@ Quando o objetivo for atualizar um clone web isolado do CENCIHUB, use `iris-mod-
 - `iris-anl-clickupgeradorcards` domina quando o objetivo final for criar, consolidar ou reescrever o card;
 - `iris-anl-qatestes` domina quando o usuário quer criar ou revisar os cenários de teste, mesmo que forneça uma tarefa do ClickUp como contexto;
 - `iris-anl-qaresultados` domina quando o usuário quer organizar resultados, evidências ou problemas de uma execução; se pedir para marcar/sincronizar esses problemas em um comentário de checklist já existente no ClickUp, encaminhe para `iris-anl-clickupchecklist`;
+- `iris-anl-clickupqarevisao` domina quando o usuário quer registrar, em um Word contínuo por tarefa, erros observados durante revisão/execução de QA associada ao ClickUp. Se faltar link ou ID da tarefa, peça-o antes de consultar o ClickUp ou iniciar o registro. A skill é somente leitura no ClickUp e não substitui o ciclo integrado de checklist;
 - `iris-anl-clickupchecklist` domina somente quando o objetivo é atualizar o comentário de um checklist já publicado com base nos problemas posteriores; não use essa skill para criar checklist novo nem para revisar seus cenários;
 - Triagem domina quando o objetivo for causa, impacto, recorrência ou diagnóstico, mesmo que o achado tenha surgido em QA;
 - `iris-anl-regrasnegocio` domina quando a pergunta central for qual deveria ser o comportamento;

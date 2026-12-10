@@ -2,7 +2,7 @@
 name: iris-anl-qaresultados
 description: No ciclo integrado iniciado após `iris-anl-qatestes` e aceite do usuário, organizar resultados por item, preparar um comentário independente por problema no ClickUp e publicá-lo somente após aprovação explícita do lote exato; encaminhar estados da rodada para atualização do comentário Checklist de testes quando o usuário confirmar o término.
 metadata:
-  version: "8"
+  version: "9"
 ---
 
 ## Protocolo transversal obrigatório
@@ -25,6 +25,8 @@ Exemplos:
 - comparar checklist e registros de QA;
 - revisar documentação de resultados;
 - criar ou atualizar DOCX de registros de teste quando o usuário pedir explicitamente.
+
+Para manter um registro contínuo de achados de QA em Word vinculado a uma tarefa do ClickUp, use `iris-anl-clickupqarevisao`.
 
 Não use como primária quando:
 - o objetivo for criar, ampliar ou revisar os testes antes da execução; nesse caso, use `SKILL_QA_TESTES`;

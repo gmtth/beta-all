@@ -54,7 +54,7 @@ class ClickUpWriteApprovalTests(unittest.TestCase):
         self.assertLess(approval, status)
         self.assertLess(status, write)
         self.assertIn("descarte-o", section)
-        self.assertIn("Só inicie `iris-anl-qaresultados` após confirmação de sucesso", section)
+        self.assertIn("Só inicie `iris-anl-qaregistro` após confirmação de sucesso", section)
 
     def test_iris_requires_full_preview_explicit_payload_approval_and_fresh_status(self):
         section = self.iris.split("### Ciclo integrado de QA", 1)[1].split("\n### ", 1)[0]

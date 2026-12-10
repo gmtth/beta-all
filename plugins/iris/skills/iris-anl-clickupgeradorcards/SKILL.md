@@ -2,7 +2,7 @@
 name: iris-anl-clickupgeradorcards
 description: Criar, consolidar e revisar cards do ClickUp com análise funcional, rastreabilidade e solicitação clara para desenvolvimento.
 metadata:
-  version: "10"
+  version: "11"
 ---
 
 ## Protocolo transversal obrigatório
@@ -659,7 +659,7 @@ Não gerar checklist de testes automaticamente.
 
 O card deve deixar contexto suficiente para `SKILL_QA_TESTES` produzir smoke, regressão e cobertura funcional posteriormente.
 
-Quando o checklist já tiver sido executado e o usuário quiser apenas organizar problemas, evidências ou marcação dos itens, a intenção pertence a `SKILL_QA_RESULTADOS`.
+Quando o checklist já tiver sido executado e o usuário quiser organizar problemas, evidências ou estados dos itens, a intenção pertence a `iris-anl-qaregistro`.
 
 Quando um achado de QA já estiver organizado e o usuário pedir explicitamente que ele vire card de correção, esta skill passa a ser a primária e pode usar o registro de QA como fonte do cenário.
 
@@ -745,7 +745,7 @@ Fluxo entre skills:
 2. `SKILL_GERADOR_CARDS_CLICKUP`, quando o objetivo for registrar a demanda;
 3. `SKILL_QA_TESTES`, quando o usuário pedir validações ou checklist;
 4. execução manual do QA;
-5. `SKILL_QA_RESULTADOS`, quando o usuário quiser organizar os resultados;
+5. `iris-anl-qaregistro`, quando o usuário quiser organizar os resultados de QA;
 6. `SKILL_GERADOR_CARDS_CLICKUP` novamente, somente se um achado consolidado precisar virar card de correção.
 
 Não transforme automaticamente resultado de QA em card.

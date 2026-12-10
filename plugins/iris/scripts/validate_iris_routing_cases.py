@@ -80,7 +80,7 @@ def main(root: Path) -> int:
         "iris-anl-regrasnegocio",
         "iris-anl-triagemincidentes",
         "iris-anl-qatestes",
-        "iris-anl-qaresultados",
+        "iris-anl-qaregistro",
         "iris-anl-clickupgeradorcards",
         "iris-anl-clickupchecklist",
         "iris-anl-movidesk",

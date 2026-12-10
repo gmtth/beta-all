@@ -17,7 +17,7 @@ def expected_visual(skill_name: str) -> tuple[str, str]:
         return "iris-filled.png", "#69548E"
     if skill_name == "iris-anl-processostrabalho":
         return "iris-anl.png", "#C01E27"
-    if skill_name.startswith("iris-anl-clickup"):
+    if skill_name.startswith("iris-anl-clickup") or skill_name == "iris-anl-qaregistro":
         return "iris-clickup.png", "#BE18F1"
     if skill_name.startswith("iris-anl-movidesk"):
         return "iris-movidesk.png", "#FF2A28"

@@ -1,10 +1,10 @@
 interface:
   display_name: "Íris: Registro QA"
-  short_description: "Registra achados de QA em Word por tarefa."
+  short_description: "Organiza execução de QA e registra problemas em Word."
   icon_small: "./assets/iris-clickup.png"
   icon_large: "./assets/iris-clickup.png"
   brand_color: "#BE18F1"
-  default_prompt: "Use $iris-anl-qaregistro para registrar os erros de QA em Word na tarefa identificada."
+  default_prompt: "Use $iris-anl-qaregistro para organizar esta execução de QA e manter o Word da tarefa atualizado."
 
 policy:
   allow_implicit_invocation: false

@@ -13,7 +13,7 @@ Este projeto empacota a Íris em um único plugin do Codex. A entrada técnica a
 ## Arquitetura ativa
 
 - `skills/iris/`: única orquestradora automática e control plane.
-- `skills/iris-anl-*`: módulos de análise funcional, QA, ClickUp, Movidesk e Processos de trabalho.
+- `skills/iris-anl-*`: módulos de análise funcional, QA, registro de revisão de QA por tarefa, ClickUp, Movidesk e Processos de trabalho.
 - `skills/iris-anl-clickupchecklist/`: sincronização controlada de checklist comentado do ClickUp.
 - `skills/iris-mod-*`: módulos especializados de modelagem funcional.
 - `skills/iris-mod-sites/`: materialização de clone web isolado do CENCIHUB.
@@ -57,7 +57,7 @@ As antigas orquestradoras `iris-anl-router` e `iris-mod` não fazem parte da pas
 - Identificadores técnicos das skills especializadas seguem `iris-anl-identificação` ou `iris-mod-identificação`: use `anl` para análise e `mod` para modelagem. Quando a skill for ligada a uma ferramenta, escreva primeiro o nome da ferramenta dentro da identificação, por exemplo `iris-anl-movidesk`, `iris-anl-clickupchecklist`, `iris-anl-clickupgeradorcards`, `iris-mod-figma` e `iris-mod-sites`.
 - Mantenha os identificadores técnicos estáveis entre a pasta da skill e o `name` em `SKILL.md`. Se um identificador técnico mudar, atualize no mesmo conjunto o roteamento e os handoffs da orquestradora, referências textuais, `agents/openai.yaml`, testes/fixtures e documentação. Preserve o nome antigo apenas onde for necessário registrar compatibilidade ou histórico.
 - Em conteúdo interno do pacote, use sempre o identificador técnico (`iris-anl-*`, `iris-mod-*` ou `iris`) ao referenciar uma skill, inclusive em títulos de `SKILL.md`, roteamento, handoffs, exemplos de invocação, documentação e validações. Use `display_name`/nome exibido apenas em metadados de interface ou quando o texto for deliberadamente voltado ao usuário e a identidade visual for relevante. Não use o nome exibido como substituto do identificador em contratos internos.
-- O nome exibido da orquestradora é `Íris`; seu identificador técnico e invocação permanecem `iris` e `$iris`. As demais skills não devem começar com `Íris`, `ANL` ou `MOD`, nem usar travessão no nome exibido. Se forem relacionadas a uma ferramenta, escreva o nome da ferramenta primeiro também no nome exibido, por exemplo `ClickUp Cards` e `ClickUp Checklist`. Prefira nomes curtos e explicativos de duas palavras; use até três quando necessário para clareza.
+- O nome exibido da orquestradora é `Íris`; seu identificador técnico e invocação permanecem `iris` e `$iris`. Todas as skills especializadas devem começar o nome exibido com `Íris:`; depois do prefixo, use nome curto e explicativo, sem `ANL`, `MOD` ou travessão. Se forem relacionadas a uma ferramenta, escreva o nome da ferramenta primeiro após `Íris:`, por exemplo `Íris: ClickUp Cards` e `Íris: ClickUp Checklist`. Prefira nomes de duas palavras após o prefixo; use até três quando necessário para clareza.
 - Mudar apenas o nome exibido em `agents/openai.yaml` não altera o identificador técnico nem exige renomear a pasta ou atualizar chamadas. Essa alteração ainda deve ser refletida no dossier e nos artefatos de publicação pertinentes.
 - Uma padronização de nomes existentes deve ser feita como migração coordenada: atualizar identificadores e referências juntos, rodar os validadores de skills e roteamento e revisar o pacote. Não renomear skills como efeito colateral de uma mudança apenas de nomes exibidos.
 

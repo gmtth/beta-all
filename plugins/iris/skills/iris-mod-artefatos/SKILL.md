@@ -2,7 +2,7 @@
 name: iris-mod-artefatos
 description: Transformar modelagem funcional já consolidada da família Íris MOD em artefatos finais sem alterar regras. Usar quando a @iris solicitar materialização ou quando o usuário fornecer texto final/base documental ou declarar explicitamente que o conteúdo está aprovado, consolidado ou pronto para materialização. Aplicar a gramática documental CENCIHUB, composição macro→micro, voz normativa, padrão visual Íris MOD e validação visual do DOCX. Não consolidar regra de negócio, não persistir Dossiê e não incorporar especialidades de outras Skills.
 metadata:
-  version: "10"
+  version: "11"
 ---
 
 ## Protocolo transversal obrigatório

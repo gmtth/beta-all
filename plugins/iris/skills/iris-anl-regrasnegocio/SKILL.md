@@ -2,7 +2,7 @@
 name: iris-anl-regrasnegocio
 description: Explicar regras funcionais confirmadas, suas condições, dependências, exceções e efeitos, sem inventar comportamento.
 metadata:
-  version: "8"
+  version: "9"
 ---
 
 ## Protocolo transversal obrigatório

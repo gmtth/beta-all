@@ -1,5 +1,5 @@
 interface:
-  display_name: "ClickUp Cards"
+  display_name: "Íris: ClickUp Cards"
   short_description: "Cria cards ClickUp com análise funcional rastreável."
   icon_small: "./assets/iris-clickup.png"
   icon_large: "./assets/iris-clickup.png"

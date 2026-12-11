@@ -1,5 +1,5 @@
 interface:
-  display_name: "Permissões"
+  display_name: "Íris: Permissões"
   short_description: "Analisa permissões, autorização e segurança funcional."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

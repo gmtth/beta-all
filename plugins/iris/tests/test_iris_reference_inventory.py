@@ -111,7 +111,7 @@ class IrisReferenceInventoryTests(unittest.TestCase):
         plugin_agents = (REPO_ROOT / "plugins/iris/AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("O nome exibido da orquestradora é `Íris`", plugin_agents)
         self.assertIn("identificador técnico e invocação permanecem `iris` e `$iris`", plugin_agents)
-        self.assertIn("As demais skills não devem começar com `Íris`", plugin_agents)
+        self.assertIn("Todas as skills especializadas devem começar o nome exibido com `Íris:`", plugin_agents)
         plugin_dossier = (REPO_ROOT / "plugins/iris/DOSSIER.md").read_text(encoding="utf-8")
         self.assertIn("identificador técnico `iris` e nome exibido `Íris`", plugin_dossier)
         protocol = (REPO_ROOT / "plugins/iris/skills/iris/references/protocolo-evidencias-e-handoffs.md").read_text(encoding="utf-8")

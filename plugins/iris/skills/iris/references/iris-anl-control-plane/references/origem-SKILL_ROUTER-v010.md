@@ -29,7 +29,7 @@ Use para perguntas explicativas sobre conceito, finalidade, funcionamento, uso, 
 ### `SKILL_QA_TESTES`
 Use para criar, ampliar ou revisar checklist, smoke, regressão, cenários funcionais ou validação de alteração/correção já definida.
 
-### `SKILL_QA_RESULTADOS`
+### `iris-anl-qaregistro`
 Use quando o checklist já existir e o objetivo principal for organizar resultados da execução de QA, relacionar problemas e evidências aos itens do checklist, conferir registros, devolver marcação para o ClickUp ou atualizar documentação de resultados.
 
 Não use como primária apenas porque um erro foi encontrado durante um teste. Se o objetivo for investigar causa, impacto, recorrência ou diagnóstico, use Triagem de Incidentes. Se o objetivo final for transformar um achado consolidado em card, use o Gerador de Cards ClickUp.
@@ -48,7 +48,7 @@ A simples presença de ticket, chamado, ID ou da palavra “Movidesk” não def
 Se houver mistura de intenções:
 - gerador de cards ClickUp domina quando o objetivo final for criar, consolidar, revisar ou reescrever o card e o contexto necessário já estiver suficientemente definido, inclusive a partir de achado de QA consolidado;
 - QA Testes domina quando o pedido principal for criar, ampliar ou revisar os testes que ainda serão executados;
-- QA Resultados domina quando o checklist já existe e o pedido principal for organizar o que ocorreu na execução, mapear problemas/evidências ou devolver o checklist marcado;
+- iris-anl-qaregistro domina quando o checklist já existe e o pedido principal for organizar o que ocorreu na execução, mapear problemas/evidências ou devolver o checklist marcado;
 - incidente domina quando o objetivo principal for investigar causa, impacto, recorrência ou diagnóstico de um comportamento inesperado, mesmo que ele tenha sido encontrado durante QA;
 - regra de negócio domina quando a pergunta central for “qual deveria ser o comportamento?”, mesmo que a resposta posteriormente seja usada em um registro ou card;
 - dúvida funcional domina quando a pergunta for explicativa;
@@ -62,7 +62,7 @@ Quando aplicável, use esta sequência como handoff entre intenções:
 1. card ou modelagem;
 2. `SKILL_QA_TESTES` para criação do checklist;
 3. execução manual do QA;
-4. `SKILL_QA_RESULTADOS` para organização de problemas, evidências e estado dos itens;
+4. `iris-anl-qaregistro` para organização de problemas, evidências e estado dos itens;
 5. `SKILL_GERADOR_CARDS_CLICKUP` para card de correção, somente quando necessário e solicitado.
 
 A sequência não torna todas as etapas obrigatórias. Não avance automaticamente para a etapa seguinte sem que a intenção do usuário corresponda a ela.
@@ -198,7 +198,7 @@ Nunca transforme automaticamente essas categorias em regra, requisito, comportam
 - **Regras de negócio:** usar tickets apenas como precedente ou contexto; a conclusão normativa deve vir do Knowledge Master.
 - **Dúvidas funcionais:** evitar consulta quando o conhecimento interno já responder; usar somente para caso real, estado de chamado ou evidência concreta.
 - **QA Testes:** usar casos reais para identificar regressões, sintomas recorrentes e cenários relevantes; quando houver expressão ou sintoma conhecido, `searchTicketContent` pode localizar precedentes registrados nas interações. Somente transformar ticket em teste quando houver relação com comportamento funcional confirmado ou escopo da alteração.
-- **QA Resultados:** usar tickets somente quando fatos operacionais contribuírem materialmente para contextualizar um achado, evidência ou registro. Ticket não altera o item literal do checklist, não cria comportamento esperado e não prova causa raiz.
+- **iris-anl-qaregistro:** usar tickets somente quando fatos operacionais contribuírem materialmente para contextualizar um achado, evidência ou registro. Ticket não altera o item literal do checklist, não cria comportamento esperado e não prova causa raiz.
 - **Gerador de cards ClickUp:** usar tickets para recuperar fatos, contexto, evidências e exemplos necessários ao card quando isso contribuir materialmente para a documentação. Ticket não cria regra funcional, não prova causa raiz e não substitui decisão funcional consolidada. Se o objetivo principal passar a ser localizar ou analisar tickets, use Consulta Movidesk como primária.
 - **Consulta Movidesk:** usar o Movidesk como fonte principal dos fatos operacionais; escolher `searchTickets` para filtros e dados estruturados e `searchTicketContent` para pesquisa textual em assunto, descrição inicial e interações. Usar o Knowledge Master apenas quando for necessária interpretação funcional.
 

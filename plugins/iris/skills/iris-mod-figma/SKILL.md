@@ -2,7 +2,7 @@
 name: iris-mod-figma
 description: Inspecionar e revisar consistência visual no Figma para a família Íris MOD. Usar em criação ou alteração de telas, comparação entre modelagem e interface, componentes, tabelas, filtros, modais, toasts, tooltips, tags, estados e referências de views. Preservar padrões visuais reais sem inventar regra funcional.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório

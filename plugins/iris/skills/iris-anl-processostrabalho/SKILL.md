@@ -2,7 +2,7 @@
 name: iris-anl-processostrabalho
 description: Consultar processos de trabalho aprovados e transformar ensinamentos duradouros dos analistas em propostas estruturadas, esclarecendo ambiguidades e respeitando escopo e classificação por cliente.
 metadata:
-  version: "2"
+  version: "3"
 ---
 
 ## Protocolo transversal obrigatório

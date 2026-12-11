@@ -2,7 +2,7 @@
 name: iris-anl-qatestes
 description: Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco e ao escopo informado.
 metadata:
-  version: "10"
+  version: "14"
 ---
 
 ## Protocolo transversal obrigatório
@@ -24,7 +24,7 @@ Use quando o usuário pedir:
 
 Não use como primária quando o objetivo for descobrir a causa de um erro. Nesse caso, a intenção é de triagem de incidente.
 
-Não use como primária quando o checklist já existir e o objetivo for organizar problemas encontrados, evidências, resultados de execução ou devolver o checklist marcado para o ClickUp. Nesse caso, use `SKILL_QA_RESULTADOS`.
+Não use como primária quando o checklist já existir e o objetivo for organizar problemas encontrados, evidências, resultados de execução ou devolver o checklist marcado para o ClickUp. Nesse caso, use `iris-anl-qaregistro`.
 
 ## Objetivo
 Transformar o comportamento esperado e o escopo informado em testes funcionais claros, executáveis e proporcionais ao risco.
@@ -250,9 +250,15 @@ Quando o usuário indicar que o checklist será publicado, comentado ou copiado 
 O uso do ClickUp não elimina a separação das duas camadas. A seleção final de itens é feita com o usuário antes de qualquer publicação.
 
 ### Publicação na tarefa
-Esta é a única escrita desta skill no ClickUp: no ciclo integrado solicitado pelo usuário, apresente primeiro Smoke e Testes estendidos e discuta quais itens entram ou saem. A seleção acordada autoriza somente preparar o comentário candidato. Mostre a tarefa de destino e o conteúdo integral final exatamente no formato de publicação; peça aprovação explícita desse destino e payload antes de escrever. A seleção dos itens ou uma autorização genérica para o ciclo não substitui esse aceite. O aceite vale somente para a tarefa e o conteúdo exibidos; se item, texto ou destino mudar depois da prévia, descarte-o e solicite aprovação da nova versão. Após o aceite, releia imediatamente o status atual e publique um único comentário somente se for exatamente `teste q.a.`, respeitando também a regra de autorização do control plane. Se estiver diferente, indisponível ou ambíguo, não escreva nem avance; informe o estado. Só inicie `iris-anl-qaresultados` após confirmação de sucesso do conector.
+Esta é a única escrita desta skill no ClickUp: no ciclo integrado solicitado pelo usuário, apresente primeiro Smoke e Testes estendidos e discuta quais itens entram ou saem. A seleção acordada autoriza somente preparar o comentário candidato. Mostre a tarefa de destino e o conteúdo integral final exatamente no formato de publicação; peça aprovação explícita desse destino e payload antes de escrever. A seleção dos itens ou uma autorização genérica para o ciclo não substitui esse aceite. O aceite vale somente para a tarefa e o conteúdo exibidos; se item, texto ou destino mudar depois da prévia, descarte-o e solicite aprovação da nova versão. Após o aceite, releia imediatamente o status atual e publique um único comentário somente se for exatamente `teste q.a.`, respeitando também a regra de autorização do control plane. Se estiver diferente, indisponível ou ambíguo, não escreva nem avance; informe o estado. Só inicie `iris-anl-qaregistro` após confirmação de sucesso do conector.
 
-O nome do status é sensível à grafia retornada pelo ClickUp: compare literalmente com `teste q.a.`. Releia o status imediatamente antes de cada novo comentário do ciclo, inclusive comentários de problemas em `iris-anl-qaresultados`. A atualização posterior do comentário existente pela `iris-anl-clickupchecklist` não cria comentário novo.
+## Relação com o acompanhamento de resultados e o registro Word
+
+`iris-anl-qatestes` define ou revisa o checklist; depois que o comentário definitivo for publicado com sucesso, a `iris` inicia automaticamente `iris-anl-qaregistro` para acompanhar os resultados e manter o Word obrigatório da tarefa. Não é necessário pedido separado para criar ou atualizar esse documento.
+
+Nesse handoff, passe o link/ID da tarefa, o checklist integral selecionado e sua proveniência (comentário mais recente com título exato ou confirmação de publicação recém-concluída; data/ID do comentário quando disponíveis), além dos problemas e evidências já recebidos. Diferencie checklist proposto de checklist publicado. Só informe que o checklist é a versão vigente se a fonte e o estado estiverem confirmados. `iris-anl-qaregistro` usa esse contexto sem reler a tarefa somente quando ele confirma a tarefa e a versão vigente; se faltar identificação/proveniência ou houver sinal de atualização, ela consulta a fonte de novo. O handoff não autoriza escrita adicional no ClickUp. `iris-anl-qaregistro` localiza ou cria o DOCX da tarefa e o atualiza a cada novo problema relatado.
+
+O nome do status é sensível à grafia retornada pelo ClickUp: compare literalmente com `teste q.a.`. Releia o status imediatamente antes de publicar ou atualizar um comentário do checklist. Problemas registrados no Word por `iris-anl-qaregistro` não são comentários no ClickUp. A atualização posterior do comentário existente pela `iris-anl-clickupchecklist` não cria comentário novo.
 
 Nunca altere descrição, campos, status, checklist nativo ou outras partes da tarefa. Se o retorno da publicação for incerto, leia os comentários antes de tentar novamente.
 
@@ -298,9 +304,9 @@ Se o usuário pedir explicitamente:
 - revisão de checklist já criado pelo usuário → preserve o estilo, o nível de objetividade e o tamanho aproximado do checklist recebido, apontando apenas lacunas materialmente relevantes.
 
 ## Handoff após a execução
-A criação do checklist termina na definição dos testes. A organização do que ocorreu durante a execução pertence a `SKILL_QA_RESULTADOS`.
+A criação do checklist termina na definição dos testes. A organização do que ocorreu durante a execução pertence a `iris-anl-qaregistro`.
 
-No ciclo integrado, `iris-anl-qaresultados` começa automaticamente somente depois que o comentário definitivo `Checklist de testes` for publicado com sucesso e passar pela trava de status. Não pergunte novamente se pode iniciar essa etapa. O acompanhamento não significa que os testes foram executados. Passe o checklist escolhido, ID da tarefa e identificador da execução.
+No ciclo integrado, `iris-anl-qaregistro` começa automaticamente somente depois que o comentário definitivo `Checklist de testes` for publicado com sucesso e passar pela trava de status. Não pergunte novamente se pode iniciar essa etapa. O acompanhamento não significa que os testes foram executados. Passe o checklist escolhido, ID da tarefa, proveniência e identificador da execução. A skill de registro mantém o Word obrigatório por tarefa e o atualiza a cada problema novo.
 
 Se o usuário pedir apenas um checklist isolado, entregue as duas camadas sem iniciar publicação ou acompanhamento.
 

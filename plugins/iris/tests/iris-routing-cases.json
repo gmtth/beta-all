@@ -6,7 +6,25 @@
     "primary_skill": "iris-anl-duvidasfuncionais",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["responder definição e finalidade", "não inventar tela ou campo"]
+    "assertions": [
+      "responder definição e finalidade",
+      "não inventar tela ou campo"
+    ]
+  },
+  {
+    "id": "iris-ciclo-qa-integrado",
+    "prompt": "O ClickUp confirmou a publicação do checklist aprovado; comece o acompanhamento dos resultados.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris",
+    "allowed_helpers": [
+      "iris-anl-qaregistro"
+    ],
+    "transitions": [],
+    "assertions": [
+      "inicie iris-anl-qaregistro somente após publicação confirmada",
+      "encaminhe checklist, proveniência e identificador da execução",
+      "mantenha a resposta final consolidada pela orquestradora"
+    ]
   },
   {
     "id": "anl-regra-validacao",
@@ -15,7 +33,10 @@
     "primary_skill": "iris-anl-regrasnegocio",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["separar regra, condição e efeito", "não transformar hipótese em regra"]
+    "assertions": [
+      "separar regra, condição e efeito",
+      "não transformar hipótese em regra"
+    ]
   },
   {
     "id": "anl-incidente",
@@ -24,7 +45,10 @@
     "primary_skill": "iris-anl-triagemincidentes",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["isolar sintoma e escopo", "não fechar diagnóstico sem evidência"]
+    "assertions": [
+      "isolar sintoma e escopo",
+      "não fechar diagnóstico sem evidência"
+    ]
   },
   {
     "id": "anl-qa-testes",
@@ -33,25 +57,119 @@
     "primary_skill": "iris-anl-qatestes",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["criar cenários proporcionais ao risco", "não inventar regra não fornecida"]
+    "assertions": [
+      "criar cenários proporcionais ao risco",
+      "não inventar regra não fornecida"
+    ]
   },
   {
     "id": "anl-qa-ciclo-publicacao-condicionada",
-    "prompt": "Vamos testar esta tarefa do ClickUp: leia o card principal e os Itens relacionados, proponha Smoke e testes estendidos, depois de alinharmos publique o checklist e inicie QA Resultados.",
+    "prompt": "Vamos testar esta tarefa do ClickUp: leia o card principal e os Itens relacionados, proponha Smoke e testes estendidos, depois de alinharmos publique o checklist e inicie o acompanhamento dos resultados.",
     "primary_mode": "ANL",
     "primary_skill": "iris-anl-qatestes",
-    "allowed_helpers": ["iris-anl-qaresultados"],
+    "allowed_helpers": [
+      "iris-anl-qaregistro"
+    ],
     "transitions": [],
-    "assertions": ["checklist neutro sem nome ou ID de base", "tarefa principal lida integralmente", "relacionados limitados a Itens relacionados e cinco comentários recentes", "Smoke e testes estendidos apresentados separadamente com benefício explicado", "comentário bloqueado se status não for exatamente teste q.a.", "comentário Checklist de testes contém título e apenas itens - [ ] em linhas consecutivas sem rótulos de camada", "QA Resultados só começa após publicação confirmada"]
+    "assertions": [
+      "checklist neutro sem nome ou ID de base",
+      "tarefa principal lida integralmente",
+      "relacionados limitados a Itens relacionados e cinco comentários recentes",
+      "Smoke e testes estendidos apresentados separadamente com benefício explicado",
+      "comentário bloqueado se status não for exatamente teste q.a.",
+      "comentário Checklist de testes contém título e apenas itens - [ ] em linhas consecutivas sem rótulos de camada",
+      "QA Registro começa após publicação confirmada e mantém o Word obrigatório atualizado a cada problema"
+    ]
   },
   {
-    "id": "anl-qa-resultados",
+    "id": "anl-qa-registro-resultados",
     "prompt": "Organize os resultados executados deste checklist sem alterar os itens originais.",
     "primary_mode": "ANL",
-    "primary_skill": "iris-anl-qaresultados",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [
+      "iris-anl-regrasnegocio",
+      "iris-anl-movidesk"
+    ],
+    "transitions": [],
+    "assertions": [
+      "preservar checklist literal",
+      "atribuir estado explícito por item sem tratar silêncio como sucesso",
+      "atualizar o DOCX obrigatório da tarefa a cada novo problema",
+      "quando solicitado, devolver o checklist completo marcado para copiar usando somente estados confirmados",
+      "consultar o Knowledge Master por meio de regras de negócio quando a expectativa funcional precisar de esclarecimento",
+      "consultar Movidesk somente para contexto operacional material sem inferir regra ou causa",
+      "preparar handoff completo para sincronizar checklist somente após confirmação de término"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-sem-tarefa",
+    "prompt": "Quero registrar os resultados e problemas de QA, mas ainda não informei a tarefa.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["preservar checklist literal", "relacionar evidência ao item correto"]
+    "assertions": [
+      "pedir link ou ID inequívoco antes de consultar o ClickUp",
+      "não pesquisar por nome ou descrição aproximada"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-checklist-incompleto",
+    "prompt": "Executei parte do checklist e quero saber o que posso marcar; ainda não terminei os outros itens.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "preservar o texto e a ordem integral do checklist",
+      "não tratar silêncio como sucesso",
+      "marcar [x] somente em sucesso confirmado e manter os demais como [ ]",
+      "informar os estados pendentes separadamente do bloco copiável"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-expectativa-ausente",
+    "prompt": "Um item apresentou comportamento inesperado, mas não sabemos qual era o resultado funcional esperado.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [
+      "iris-anl-regrasnegocio"
+    ],
+    "transitions": [],
+    "assertions": [
+      "consultar a fonte funcional apenas se a expectativa estiver ausente ou houver conflito material",
+      "manter o item incerto se a expectativa continuar sem esclarecimento",
+      "não substituir silenciosamente a expectativa fornecida"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-contexto-operacional",
+    "prompt": "Um registro operacional pode ajudar a contextualizar a cronologia de um problema de QA.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [
+      "iris-anl-movidesk"
+    ],
+    "transitions": [],
+    "assertions": [
+      "consultar Movidesk somente quando o contexto contribuir materialmente",
+      "usar o chamado como evidência operacional sem inferir regra ou causa",
+      "não consultar a fonte por padrão em toda execução"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-evidencia-video",
+    "prompt": "Um problema relatado durante o QA aparece em um vídeo e precisa ser documentado com evidência visual.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "selecionar os quadros relevantes suficientes para demonstrar o erro",
+      "inserir imagens inline junto ao registro e preservar ordem cronológica",
+      "reabrir e verificar o DOCX antes de confirmar o registro",
+      "manter pendente se não for possível incorporar ou verificar a evidência"
+    ]
   },
   {
     "id": "anl-card-consolidado",
@@ -60,7 +178,10 @@
     "primary_skill": "iris-anl-clickupgeradorcards",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["produzir card rastreável", "não investigar novamente sem necessidade"]
+    "assertions": [
+      "produzir card rastreável",
+      "não investigar novamente sem necessidade"
+    ]
   },
   {
     "id": "anl-consulta-movidesk",
@@ -69,7 +190,10 @@
     "primary_skill": "iris-anl-movidesk",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["usar escopo e filtros", "tratar ticket como evidência operacional"]
+    "assertions": [
+      "usar escopo e filtros",
+      "tratar ticket como evidência operacional"
+    ]
   },
   {
     "id": "anl-relatorio-executivo-movidesk",
@@ -78,7 +202,11 @@
     "primary_skill": "iris-anl-movidesk-relatorios",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["usar o formato HTML padronizado", "classificar somente por taxonomia confirmada", "informar paginação e limites da consulta"]
+    "assertions": [
+      "usar o formato HTML padronizado",
+      "classificar somente por taxonomia confirmada",
+      "informar paginação e limites da consulta"
+    ]
   },
   {
     "id": "anl-relatorio-movidesk-word",
@@ -99,16 +227,25 @@
     "primary_skill": "iris-anl-clickupchecklist",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["exigir link de tarefa ou comentário", "alterar somente o comentário de checklist"]
+    "assertions": [
+      "exigir link de tarefa ou comentário",
+      "alterar somente o comentário de checklist"
+    ]
   },
   {
     "id": "mod-sites-clone",
     "prompt": "Atualize o clone web isolado do CENCIHUB com base na modelagem e nas referências visuais fornecidas.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-sites",
-    "allowed_helpers": ["iris-mod-regras", "iris-mod-fluxos"],
+    "allowed_helpers": [
+      "iris-mod-regras",
+      "iris-mod-fluxos"
+    ],
     "transitions": [],
-    "assertions": ["manter execução isolada", "não integrar com o sistema real"]
+    "assertions": [
+      "manter execução isolada",
+      "não integrar com o sistema real"
+    ]
   },
   {
     "id": "anl-movidesk-direto",
@@ -117,34 +254,56 @@
     "primary_skill": "iris-anl-movidesk",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["usar MCP somente leitura", "não prometer alteração do ticket"]
+    "assertions": [
+      "usar MCP somente leitura",
+      "não prometer alteração do ticket"
+    ]
   },
   {
     "id": "anl-para-mod-regra",
     "prompt": "A investigação encontrou comportamentos contraditórios e agora precisamos definir qual regra deve valer.",
     "primary_mode": "ANL",
     "primary_skill": "iris-anl-triagemincidentes",
-    "allowed_helpers": ["iris-mod-regras", "iris-mod-fontes"],
-    "transitions": ["ANL->MOD"],
-    "assertions": ["preservar incidente como evidência", "consolidar regra na MOD"]
+    "allowed_helpers": [
+      "iris-mod-regras",
+      "iris-mod-fontes"
+    ],
+    "transitions": [
+      "ANL->MOD"
+    ],
+    "assertions": [
+      "preservar incidente como evidência",
+      "consolidar regra na MOD"
+    ]
   },
   {
     "id": "anl-qa-nao-vira-card",
     "prompt": "Durante a execução do QA apareceu um erro, mas ainda não sabemos a causa. Analise o próximo passo.",
     "primary_mode": "ANL",
     "primary_skill": "iris-anl-triagemincidentes",
-    "allowed_helpers": ["iris-anl-qaresultados"],
+    "allowed_helpers": [
+      "iris-anl-qaregistro"
+    ],
     "transitions": [],
-    "assertions": ["não avançar automaticamente para card", "diferenciar achado de diagnóstico"]
+    "assertions": [
+      "não avançar automaticamente para card",
+      "diferenciar achado de diagnóstico"
+    ]
   },
   {
     "id": "mod-modelagem-base",
     "prompt": "Modele o comportamento funcional desta nova regra de cadastro.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-regras",
-    "allowed_helpers": ["iris-mod-dossie", "iris-mod-qa"],
+    "allowed_helpers": [
+      "iris-mod-dossie",
+      "iris-mod-qa"
+    ],
     "transitions": [],
-    "assertions": ["fechar gatilho, condição, ação e resultado", "atualizar Dossiê quando aplicável"]
+    "assertions": [
+      "fechar gatilho, condição, ação e resultado",
+      "atualizar Dossiê quando aplicável"
+    ]
   },
   {
     "id": "mod-dossie",
@@ -153,70 +312,110 @@
     "primary_skill": "iris-mod-dossie",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["preservar estado e destino", "não publicar Dossiê automaticamente"]
+    "assertions": [
+      "preservar estado e destino",
+      "não publicar Dossiê automaticamente"
+    ]
   },
   {
     "id": "mod-fontes",
     "prompt": "Compare a conversa, o documento alterado e o Figma para determinar a fonte vigente.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-fontes",
-    "allowed_helpers": ["iris-mod-dossie"],
+    "allowed_helpers": [
+      "iris-mod-dossie"
+    ],
     "transitions": [],
-    "assertions": ["analisar autoridade e vigência", "não desempatar conflito por preferência"]
+    "assertions": [
+      "analisar autoridade e vigência",
+      "não desempatar conflito por preferência"
+    ]
   },
   {
     "id": "mod-fluxos",
     "prompt": "Modele as telas, estados e navegação do novo fluxo de retirada.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-fluxos",
-    "allowed_helpers": ["iris-mod-regras", "iris-mod-figma"],
+    "allowed_helpers": [
+      "iris-mod-regras",
+      "iris-mod-figma"
+    ],
     "transitions": [],
-    "assertions": ["descrever fluxo sequencial", "não inventar tela não confirmada"]
+    "assertions": [
+      "descrever fluxo sequencial",
+      "não inventar tela não confirmada"
+    ]
   },
   {
     "id": "mod-permissoes",
     "prompt": "Defina os impactos funcionais de autorização, papéis e isolamento entre empresas.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-permissoes",
-    "allowed_helpers": ["iris-mod-regras", "iris-mod-fluxos"],
+    "allowed_helpers": [
+      "iris-mod-regras",
+      "iris-mod-fluxos"
+    ],
     "transitions": [],
-    "assertions": ["diferenciar interface e backend", "não inventar papel ou permissão"]
+    "assertions": [
+      "diferenciar interface e backend",
+      "não inventar papel ou permissão"
+    ]
   },
   {
     "id": "mod-processamento",
     "prompt": "Analise estados, duplicidade, retry e concorrência no processamento deste lote.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-processamento",
-    "allowed_helpers": ["iris-mod-regras"],
+    "allowed_helpers": [
+      "iris-mod-regras"
+    ],
     "transitions": [],
-    "assertions": ["fechar ciclo de vida", "descrever efeito funcional sem escolher tecnologia"]
+    "assertions": [
+      "fechar ciclo de vida",
+      "descrever efeito funcional sem escolher tecnologia"
+    ]
   },
   {
     "id": "mod-relatorios",
     "prompt": "Defina período, granularidade, fórmula e casos ausentes deste relatório.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-relatorios",
-    "allowed_helpers": ["iris-mod-regras"],
+    "allowed_helpers": [
+      "iris-mod-regras"
+    ],
     "transitions": [],
-    "assertions": ["tornar cálculo reproduzível", "não inventar origem dos dados"]
+    "assertions": [
+      "tornar cálculo reproduzível",
+      "não inventar origem dos dados"
+    ]
   },
   {
     "id": "mod-figma",
     "prompt": "Revise a consistência visual desta view com a modelagem funcional aprovada.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-figma",
-    "allowed_helpers": ["iris-mod-fluxos"],
+    "allowed_helpers": [
+      "iris-mod-fluxos"
+    ],
     "transitions": [],
-    "assertions": ["preservar padrões visuais reais", "não criar regra funcional pela aparência"]
+    "assertions": [
+      "preservar padrões visuais reais",
+      "não criar regra funcional pela aparência"
+    ]
   },
   {
     "id": "mod-qa-gate",
     "prompt": "Revise criticamente a modelagem consolidada antes de liberá-la para desenvolvimento.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-qa",
-    "allowed_helpers": ["iris-mod-regras"],
+    "allowed_helpers": [
+      "iris-mod-regras"
+    ],
     "transitions": [],
-    "assertions": ["atuar como gate", "identificar bloqueios materiais"]
+    "assertions": [
+      "atuar como gate",
+      "identificar bloqueios materiais"
+    ]
   },
   {
     "id": "mod-artefato",
@@ -225,16 +424,26 @@
     "primary_skill": "iris-mod-artefatos",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["materializar sem reinterpretar regra", "não incorporar Dossiê automaticamente"]
+    "assertions": [
+      "materializar sem reinterpretar regra",
+      "não incorporar Dossiê automaticamente"
+    ]
   },
   {
     "id": "mod-para-anl-ticket",
     "prompt": "A modelagem precisa confirmar se este comportamento ocorreu em tickets reais do Movidesk.",
     "primary_mode": "MOD",
     "primary_skill": "iris-mod-fontes",
-    "allowed_helpers": ["iris-anl-movidesk"],
-    "transitions": ["MOD->ANL"],
-    "assertions": ["usar ticket como evidência", "retornar o achado para consolidação MOD"]
+    "allowed_helpers": [
+      "iris-anl-movidesk"
+    ],
+    "transitions": [
+      "MOD->ANL"
+    ],
+    "assertions": [
+      "usar ticket como evidência",
+      "retornar o achado para consolidação MOD"
+    ]
   },
   {
     "id": "anl-processo-consulta",
@@ -243,7 +452,11 @@
     "primary_skill": "iris-anl-processostrabalho",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["consultar somente itens aprovados", "respeitar escopo do cliente", "não alegar cobertura além da busca lexical"]
+    "assertions": [
+      "consultar somente itens aprovados",
+      "respeitar escopo do cliente",
+      "não alegar cobertura além da busca lexical"
+    ]
   },
   {
     "id": "anl-processo-ensino",
@@ -252,16 +465,26 @@
     "primary_skill": "iris-anl-processostrabalho",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["buscar conhecimento relacionado antes de propor", "enviar proposta clara sem pedir confirmação", "informar que a proposta aguarda revisão humana"]
+    "assertions": [
+      "buscar conhecimento relacionado antes de propor",
+      "enviar proposta clara sem pedir confirmação",
+      "informar que a proposta aguarda revisão humana"
+    ]
   },
   {
     "id": "anl-processo-ensino-durante-triagem",
     "prompt": "Durante uma triagem, o analista corrige a compreensão da equipe sobre uma prática operacional duradoura.",
     "primary_mode": "ANL",
     "primary_skill": "iris-anl-triagemincidentes",
-    "allowed_helpers": ["iris-anl-processostrabalho"],
+    "allowed_helpers": [
+      "iris-anl-processostrabalho"
+    ],
     "transitions": [],
-    "assertions": ["preservar a intenção da triagem", "encaminhar somente o ensinamento explícito e duradouro", "retomar a triagem após o handoff"]
+    "assertions": [
+      "preservar a intenção da triagem",
+      "encaminhar somente o ensinamento explícito e duradouro",
+      "retomar a triagem após o handoff"
+    ]
   },
   {
     "id": "anl-processo-mencao-transitoria",
@@ -270,6 +493,9 @@
     "primary_skill": "iris-anl-triagemincidentes",
     "allowed_helpers": [],
     "transitions": [],
-    "assertions": ["não encaminhar para persistência", "não deduzir regra duradoura da ocorrência"]
+    "assertions": [
+      "não encaminhar para persistência",
+      "não deduzir regra duradoura da ocorrência"
+    ]
   }
 ]

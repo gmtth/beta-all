@@ -2,7 +2,7 @@
 name: iris-anl-clickupchecklist
 description: Após o usuário confirmar que uma rodada de QA terminou, atualizar somente o comentário mais recente intitulado exatamente “Checklist de testes” no ClickUp, usando o identificador Execução QA e o estado informado de cada item. Manter pendentes itens com problema, não executados, bloqueados ou incertos e concluir somente itens confirmados como sucesso na rodada atual. Exigir tarefa, rodada e estados claros; nunca criar checklist nem alterar outro conteúdo.
 metadata:
-  version: "11"
+  version: "13"
 ---
 
 # iris-anl-clickupchecklist
@@ -11,7 +11,7 @@ Antes de executar ou responder quando invocada diretamente, aplique o [protocolo
 
 ## Objetivo
 
-Atualizar somente um comentário de checklist no ClickUp com base nos problemas registrados depois dele. Tratar todo o restante do ClickUp como somente leitura.
+Atualizar somente um comentário de checklist no ClickUp com base no handoff completo e autoritativo de `iris-anl-qaregistro`. Tratar todo o restante do ClickUp como somente leitura.
 
 ## Regra de autorização
 
@@ -51,18 +51,20 @@ Usar somente operações de leitura para descobrir e analisar conteúdo. A únic
 
 Nunca editar um comentário diferente do comentário-alvo determinado acima.
 
-## Janela de análise
+## Fonte dos resultados e janela de análise
 
-- Considerar somente comentários posteriores ao comentário-alvo que tenham o mesmo identificador `Execução QA` recebido no handoff.
+- Usar como fonte autoritativa o handoff de `iris-anl-qaregistro`: tarefa, checklist integral, identificador `Execução QA`, confirmação de término e estado explícito de cada item. O handoff deve preservar o vínculo literal de cada estado ao checklist e distinguir sucesso, problema, não executado, bloqueado e incerto.
+- Não exigir comentários de problema no ClickUp para atualizar o checklist. `iris-anl-qaregistro` registra problemas no Word obrigatório e não cria comentários de problema.
+- Considerar comentários posteriores ao checklist apenas como evidência complementar quando estiverem acessíveis e forem identificados pelo mesmo `Execução QA` ou explicitamente reconciliados no handoff. Eles não substituem estados ausentes no handoff nem contradizem silenciosamente sua fonte autoritativa; em conflito material, parar e pedir esclarecimento.
 - Ignorar comentários anteriores ao checklist.
 - Ignorar o próprio checklist como fonte de erro.
 - Ignorar comentários de rodadas anteriores. Comentários sem identificador são legados e só podem ser tratados como parte da rodada atual se a Íris os identificar expressamente no handoff; caso contrário, não os usar para alterar estados.
 - Comentários automáticos, mudanças de status, lembretes e mensagens administrativas não desmarcam itens, a menos que citem explicitamente um item do checklist como problema funcional.
-- Paginar os comentários até cobrir todos os comentários posteriores ao checklist; não assumir que a primeira página é completa.
+- Paginar o histórico necessário para identificar o comentário mais recente de checklist; não exigir uma busca completa dos comentários posteriores se o handoff já trouxer todos os estados.
 
 ## Como identificar o item citado em um comentário de problema
 
-Para comentários estruturados do novo fluxo, usar como fonte autoritativa os campos `Execução QA` e `Item do checklist`. O identificador deve corresponder à rodada recebida no handoff, e o item deve corresponder literalmente a um item do checklist. Para registros legados explicitamente indicados como atuais por `iris`, aplicar os padrões abaixo.
+Para comentários estruturados complementares, usar os campos `Execução QA` e `Item do checklist` para verificar a correspondência literal com o checklist. O estado confirmado no handoff permanece autoritativo. Para registros legados explicitamente indicados como atuais por `iris`, aplicar os padrões abaixo.
 
 Reconhecer estes padrões:
 
@@ -109,7 +111,7 @@ Aplicar a mesma regra à seção `MENUS` quando ela existir.
 
 ### Itens bloqueados por um erro anterior
 
-Não marcar automaticamente como concluído um item que claramente não pôde ser executado por causa de um erro citado em comentário posterior. Exemplo: se a modal de importação não abre, manter pendentes tanto o teste de importação válida quanto o teste de arquivo inválido quando este segundo cenário não pôde ser alcançado.
+Não marcar automaticamente como concluído um item que o handoff identifique como diretamente bloqueado por um problema anterior.
 
 Usar esse bloqueio somente quando a impossibilidade de teste for direta e inequívoca; não inventar dependências.
 
@@ -137,9 +139,9 @@ Usar esse bloqueio somente quando a impossibilidade de teste for direta e inequ�
 2. Resolver a tarefa correspondente.
 3. Ler todos os comentários necessários, paginando quando houver mais resultados.
 4. Identificar o comentário-alvo conforme as regras acima.
-5. Separar somente os comentários posteriores ao checklist que pertençam à rodada indicada no handoff.
-6. Extrair os itens citados no início dos comentários de problema.
-7. Cruzar esses itens com todas as linhas marcáveis do checklist, inclusive a seção `MENUS`.
+5. Aplicar os estados explícitos do handoff completo a todas as linhas marcáveis do checklist, inclusive a seção `MENUS`.
+6. Consultar comentários posteriores somente como evidência complementar da rodada indicada; resolver qualquer divergência material antes de preparar a edição.
+7. Cruzar cada estado do handoff com o texto literal dos itens do checklist.
 8. Detectar cenários diretamente bloqueados por erros anteriores.
 9. Gerar uma versão completa do mesmo comentário, preservando conteúdo e ordem, alterando apenas os estados `[x]`/`[ ]` e eventuais itens explicitamente autorizados pelo usuário.
 10. Mostrar a tarefa, o comentário-alvo e o texto integral de substituição; pedir aprovação explícita do payload exato antes de editar. A confirmação de término da rodada autoriza a preparação, mas não substitui esse aceite.
@@ -154,8 +156,8 @@ Usar esse bloqueio somente quando a impossibilidade de teste for direta e inequ�
 Antes de atualizar o comentário, conferir:
 
 - o ID do comentário-alvo é o checklist correto;
-- nenhum comentário posterior relevante ficou de fora por paginação;
-- todo item estruturado corresponde literalmente ao item do checklist e todo comentário usado pertence à rodada atual;
+- o handoff contém o estado de cada item e ele corresponde literalmente ao checklist;
+- toda evidência complementar usada pertence à rodada atual;
 - a seção `MENUS`, se existir, também foi cruzada;
 - itens sem erro não foram desmarcados sem motivo;
 - itens com erro não ficaram marcados como concluídos;
@@ -173,10 +175,9 @@ Usuário:
 
 Comportamento esperado:
 - localizar o último comentário `Checklist de testes`;
-- ler apenas os comentários posteriores;
-- detectar, por exemplo, `- Produtos`, `- Papéis` ou `Ação de edição respeita a permissão do usuário.` no começo dos comentários de erro;
-- deixar esses itens como `- [ ]`;
-- deixar como `- [x]` os itens sem erro posterior e efetivamente testáveis;
+- usar os estados explícitos do handoff completo de `iris-anl-qaregistro`;
+- deixar como `- [ ]` os itens com problema, não executados, bloqueados ou incertos;
+- deixar como `- [x]` somente os itens confirmados como sucesso na rodada atual;
 - editar somente o comentário do checklist;
 - não alterar mais nada no card.
 

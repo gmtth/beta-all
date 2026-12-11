@@ -1,5 +1,5 @@
 interface:
-  display_name: "Movidesk Relatórios"
+  display_name: "Íris: Movidesk Relatórios"
   short_description: "Gera relatórios executivos do Movidesk em HTML."
   icon_small: "./assets/iris-movidesk.png"
   icon_large: "./assets/iris-movidesk.png"

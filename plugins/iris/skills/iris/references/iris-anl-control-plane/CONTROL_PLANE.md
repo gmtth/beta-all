@@ -29,9 +29,9 @@ Use para perguntas explicativas sobre conceito, finalidade, funcionamento, uso, 
 Use para criar, ampliar ou revisar checklist, smoke, regressão, cenários funcionais ou validação de alteração/correção já definida.
 Em um ciclo de QA de tarefa, é sempre a primeira etapa. Leia integralmente a tarefa principal e consulte apenas os cards em `Itens relacionados`, de forma breve: título, descrição, causa, solução e cinco comentários recentes. Mostre o checklist mais recente e os problemas da execução mais recente identificável; apresente Smoke e Testes estendidos separadamente, explique o benefício dos estendidos e discuta com o usuário quais itens serão publicados. Mantenha o checklist neutro, sem nomes ou IDs de bases/clientes.
 
-### `iris-anl-qaresultados`
-Use quando o checklist já existir e o objetivo principal for organizar resultados da execução de QA, relacionar problemas e evidências aos itens do checklist, conferir registros, devolver marcação para o ClickUp ou atualizar documentação de resultados.
-No ciclo integrado, só inicie após o comentário definitivo do checklist ter sido publicado com sucesso. Para comentários no ClickUp, prepare um comentário independente por problema, mostre o destino e o lote exato, e publique apenas após aprovação explícita desse conteúdo e confirmação imediata de que o status da tarefa continua exatamente `teste q.a.`.
+### `iris-anl-qaregistro`
+Use quando o checklist já existir e o objetivo principal for organizar resultados da execução de QA, relacionar problemas e evidências aos itens do checklist, devolver uma marcação copiável ou sincronizar o checklist após o encerramento.
+Mantenha um DOCX obrigatório por tarefa e atualize-o a cada problema novo. Quando o comportamento esperado precisar de esclarecimento, consulte `iris-anl-regrasnegocio` e o Knowledge Master como fonte funcional complementar. Quando chamados puderem contribuir materialmente para entender a ocorrência, consulte `iris-anl-movidesk` apenas como evidência operacional. Não crie comentários de problema no ClickUp; a sincronização final ocorre somente em `iris-anl-clickupchecklist`, com o handoff completo e os gates de aprovação dessa skill.
 
 ### `iris-anl-clickupchecklist`
 Use ao receber a confirmação explícita do usuário de que a execução terminou, para atualizar somente o comentário mais recente intitulado `Checklist de testes`, usando o identificador e o estado da execução atual. Exija confirmação de execução completa antes de marcar como sucesso itens sem problema.
@@ -52,8 +52,8 @@ A simples presença de ticket, chamado, ID ou da palavra “Movidesk” não def
 Se houver mistura de intenções:
 - `iris-anl-clickupgeradorcards` domina quando o objetivo final for criar, consolidar, revisar ou reescrever o card e o contexto necessário já estiver suficientemente definido, inclusive a partir de achado de QA consolidado;
 - `iris-anl-qatestes` domina e roda primeiro em um ciclo de QA de tarefa, inclusive quando existe checklist publicado; apresenta Smoke e Testes estendidos e discute a seleção com o usuário;
-- após a seleção, comentário novo só pode ser criado com status atual exatamente `teste q.a.`; publicação confirmada do checklist inicia `iris-anl-qaresultados` automaticamente, sem nova pergunta de aceite;
-- `iris-anl-qaresultados` organiza o que ocorreu na execução e prepara comentários, mas só publica o lote exato após aprovação explícita do usuário e nova checagem do status `teste q.a.`;
+- após a seleção, comentário novo só pode ser criado com status atual exatamente `teste q.a.`; publicação confirmada do checklist inicia `iris-anl-qaregistro` automaticamente, sem nova pergunta de aceite;
+- `iris-anl-qaregistro` organiza o que ocorreu na execução, atualiza o Word obrigatório a cada novo problema e não cria comentários de problema no ClickUp;
 - `iris-anl-clickupchecklist` atualiza o comentário existente `Checklist de testes` após o usuário declarar que a execução terminou; não cria cenários nem comentários de problema;
 - incidente domina quando o objetivo principal for investigar causa, impacto, recorrência ou diagnóstico de um comportamento inesperado, mesmo que ele tenha sido encontrado durante QA;
 - regra de negócio domina quando a pergunta central for “qual deveria ser o comportamento?”, mesmo que a resposta posteriormente seja usada em um registro ou card;
@@ -68,16 +68,16 @@ Quando aplicável, use esta sequência como handoff entre intenções:
 1. card ou modelagem;
 2. `iris-anl-qatestes` para criação do checklist;
 3. execução manual do QA;
-4. `iris-anl-qaresultados` para organização de problemas, evidências e estado dos itens;
+4. `iris-anl-qaregistro` para organização de problemas, evidências, estados e atualização obrigatória do Word;
 5. `iris-anl-clickupgeradorcards` para card de correção, somente quando necessário e solicitado.
 
-A sequência não torna todas as etapas obrigatórias. Não avance automaticamente para a etapa seguinte sem que a intenção do usuário corresponda a ela.
+A sequência não torna todas as etapas obrigatórias. No ciclo integrado de QA, porém, iniciar o registro após a publicação do checklist é parte automática do fluxo; isso não presume que testes já foram executados.
 
 No ciclo integrado de QA:
 1. `iris-anl-qatestes` lê por completo a tarefa principal; para cards em `Itens relacionados`, lê apenas título, descrição, causa, solução e cinco comentários recentes. Mostra o checklist anterior/problemas recentes, apresenta Smoke e Testes estendidos e conversa sobre seleção; não cita nomes/IDs de base no checklist.
 2. Após a seleção final, relê o status. Se não for exatamente `teste q.a.` ou estiver indisponível/ambíguo, bloqueia todo comentário novo e interrompe o handoff. Se estiver correto, publica um comentário sempre neste formato: `**Checklist de testes**`, uma linha em branco e os itens escolhidos, cada um em linha própria no formato `- [ ] <teste>`. Não inclui rótulos Smoke/Testes estendidos nem explicações. Em atualizações de execução, preserva esse título e estrutura, alterando somente as caixas para `- [ ]` ou `- [x]` conforme o resultado confirmado.
-3. A confirmação da publicação inicia `iris-anl-qaresultados` automaticamente; isso não presume que os testes ocorreram. `iris-anl-qaresultados` registra estados e prepara comentários exatos, um por problema. Só publica após aprovação explícita do lote e nova checagem do status `teste q.a.`.
-4. Ao usuário declarar o fim da execução, a Íris entrega à `iris-anl-clickupchecklist` o ID da tarefa, o checklist e o identificador/estado da execução; se execução completa ou estado de itens não estiver claro, pergunta antes de atualizar.
+3. A confirmação da publicação inicia `iris-anl-qaregistro` automaticamente; isso não presume que os testes ocorreram. Ele registra estados e atualiza o Word da tarefa a cada problema novo, sem criar comentários de problema no ClickUp.
+4. Ao usuário declarar o fim da execução, a Íris entrega à `iris-anl-clickupchecklist` o ID da tarefa, checklist integral e proveniência, identificador `Execução QA`, confirmação de término e estado de cada item. Esse handoff é a fonte autoritativa; se a execução completa ou qualquer estado não estiver claro, pergunta antes de atualizar.
 
 ## Guided prompting
 A skill primária decide se é necessário perguntar.
@@ -210,7 +210,7 @@ Nunca transforme automaticamente essas categorias em regra, requisito, comportam
 - **`iris-anl-regrasnegocio`:** usar tickets apenas como precedente ou contexto; a conclusão normativa deve vir do Knowledge Master.
 - **`iris-anl-duvidasfuncionais`:** evitar consulta quando o conhecimento interno já responder; usar somente para caso real, estado de chamado ou evidência concreta.
 - **`iris-anl-qatestes`:** usar casos reais para identificar regressões, sintomas recorrentes e cenários relevantes; quando houver expressão ou sintoma conhecido, `searchTicketContent` pode localizar precedentes registrados nas interações. Somente transformar ticket em teste quando houver relação com comportamento funcional confirmado ou escopo da alteração.
-- **`iris-anl-qaresultados`:** usar tickets somente quando fatos operacionais contribuírem materialmente para contextualizar um achado, evidência ou registro. Ticket não altera o item literal do checklist, não cria comportamento esperado e não prova causa raiz.
+- **`iris-anl-qaregistro`:** usar `iris-anl-regrasnegocio`/Knowledge Master quando necessário para esclarecer expectativa funcional; usar `iris-anl-movidesk` somente quando fatos de chamados contribuírem materialmente para contextualizar ocorrência, evidência ou cronologia. Ticket não altera o item literal do checklist, não cria comportamento esperado e não prova causa raiz.
 - **`iris-anl-clickupgeradorcards`:** usar tickets para recuperar fatos, contexto, evidências e exemplos necessários ao card quando isso contribuir materialmente para a documentação. Ticket não cria regra funcional, não prova causa raiz e não substitui decisão funcional consolidada. Se o objetivo principal passar a ser localizar ou analisar tickets, use `iris-anl-movidesk` como primária.
 - **`iris-anl-movidesk`:** usar o Movidesk como fonte principal dos fatos operacionais; escolher `searchTickets` para filtros e dados estruturados e `searchTicketContent` para pesquisa textual em assunto, descrição inicial e interações. Usar o Knowledge Master apenas quando for necessária interpretação funcional.
 
@@ -235,7 +235,6 @@ Regra de autorização: negar por padrão toda ação de escrita no ClickUp. Exe
 
 Exceções estritas no ciclo integrado de QA:
 - `iris-anl-qatestes` pode criar um único comentário `Checklist de testes` após o usuário fechar a seleção dos itens e somente se o status atual for exatamente `teste q.a.`;
-- `iris-anl-qaresultados` pode criar comentários de nível superior, um por problema, somente depois de mostrar a tarefa de destino e o texto exato de todo o lote, receber aprovação explícita do usuário e confirmar imediatamente o status `teste q.a.`;
 - `iris-anl-clickupchecklist` pode editar somente o comentário-alvo `Checklist de testes` após confirmação do usuário de que a execução terminou e quando o estado atual de cada item estiver determinado.
 
 Nenhuma dessas exceções autoriza outras alterações no ClickUp.
@@ -258,7 +257,7 @@ Nunca:
 - criar card;
 - editar descrição;
 - alterar status, prioridade, responsável, campo ou data;
-- comentar fora do fluxo e da autorização explícitos de `iris-anl-qaresultados`;
+- criar comentários de problema no ClickUp; o registro de problemas ocorre no Word, e a única sincronização posterior é a atualização aprovada do comentário de checklist;
 - anexar;
 - mover;
 - excluir;

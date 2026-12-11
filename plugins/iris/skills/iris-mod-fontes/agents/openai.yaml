@@ -1,5 +1,5 @@
 interface:
-  display_name: "Fontes"
+  display_name: "Íris: Análise de Fontes"
   short_description: "Prioriza e compara fontes, versões, ClickUp e documentos sem decidir regra funcional."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

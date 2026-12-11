@@ -138,7 +138,7 @@ jobs:
           version: 3.5.0
       - run: npm ci
         working-directory: mcp/movidesk
-      - name: Start disposable Supabase services with beta schema exposed
+      - name: Prepare the disposable database before starting PostgREST
         shell: bash
         run: |
           cp infra/supabase/config.toml "$RUNNER_TEMP/supabase-config.toml"
@@ -151,10 +151,14 @@ jobs:
           [db.migrations]
           enabled = false
           EOF
+          supabase db start --workdir infra
+          supabase db query --local --workdir infra --file supabase/ci/prepare_postgrest_schema.sql
           if ! supabase start --workdir infra >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
             sed -E '/(anon|service_role|secret|key|password|token)/Id' "$RUNNER_TEMP/supabase-start.log" >&2
             exit 1
           fi
+      - name: Verify the bootstrap schema survived the full stack startup
+        run: supabase db query --local --workdir infra --file supabase/ci/verify_postgrest_schema.sql
       - name: Apply migrations to the disposable database
         run: |
           supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql

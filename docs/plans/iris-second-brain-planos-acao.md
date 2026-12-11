@@ -2,6 +2,8 @@
 
 Planejamento de 11/12/2026 · referência de produto [Íris como second brain](iris-second-brain.md) · decisão funcional [aprendizado proativo](../architecture/processos-de-trabalho-iris.md#consulta-e-construção-de-contexto)
 
+O [roteiro executável](iris-second-brain-roteiro-executavel.md) detalha os passos, dependências, verificações e evidências de cada frente.
+
 ## Resultado esperado
 
 Quatro analistas usam a Íris para consultar processos e precedentes. Diante de uma lacuna relevante num processo, a Íris pergunta como funciona, usa a resposta na conversa e encaminha um ensinamento duradouro claro para revisão. Uma pessoa autorizada aprova e outro analista recupera a orientação vigente num novo chat. Exceções por cliente, autoria e histórico precisam funcionar durante todo o ciclo.

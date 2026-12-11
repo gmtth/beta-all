@@ -2,6 +2,23 @@
 
 Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão da PR aberta #103 — estrutura e contratos das skills Íris — 2026-12-11
+
+Revisei a PR [#103](https://github.com/gmtth/beta-all/pull/103), head 5dd629fd9d62c2bc028b9d16d7017c461fffd745, contra a main 204d9c40b786d4007b0e6e7e12d7f0f5ab5703d1. A solicitação recebida mencionava a #105, inexistente no repositório (GitHub 404); a #103 foi revisada por ser a PR aberta mais recente, sem autorização para mesclá-la. A PR está aberta, pronta para revisão (não draft), com 22 arquivos, 547 adições e 450 remoções.
+
+**Achado P2 — regra de prioridade do ClickUp foi alterada:** em iris-anl-clickupgeradorcards/SKILL.md, o critério anterior classificava explicitamente erro 500 e relatório que não gera como urgentes. A nova redação limita urgência a indisponibilidade relevante ou falha que interrompa resultado operacional crítico e passa a incluir risco de entrega indevida. Isso pode reduzir a prioridade de falhas 500/relatórios e elevar riscos ainda não materializados. A avaliação editorial da própria PR afirma que as regras de prioridade foram preservadas, mas o diff muda esse mapeamento. Reconciliar a regra com o manual/contrato vigente ou registrar uma decisão explícita de mudança antes de integrar.
+
+As outras extrações examinadas preservam os critérios centrais nos caminhos condicionais: a orientação por tipo de demanda foi movida para duas referências; o ciclo de ClickUp de QA Testes e o procedimento de mídia em DOCX foram movidos para referências carregadas sob condição, mantendo no arquivo principal os gates essenciais. A skill de checklist conserva autorização, correspondência e limite de escrita. Não encontrei outra perda demonstrável no diff. As alterações de skills e roteamento continuam sem avaliação semântica no cliente; os testes estruturais não demonstram que o modelo carregará cada referência ou acionará as skills corretamente.
+
+| Verificação | Resultado |
+|---|---|
+| CI | Quality checks #87 (run 48772422732) concluiu os sete jobs com sucesso no head revisado. |
+| Branch | Base atual 204d9c4; branch 1 commit à frente e 1 atrás da main (merge-base d35b054). GitHub reportou mergeable: true. |
+| Testes e semântica | A descrição da PR reporta 74 testes Python e validadores estruturais aprovados. Não executei testes nesta revisão. Renderização/sincronização do marketplace e comportamento semântico no cliente não foram verificados. |
+| Escopo | Plugin 1.0.56→1.0.68; alterações documentais, skills, referências e testes estruturais; sem runtime MCP, schema Supabase ou dados. |
+
+**Recomendação:** não mesclar a #103 até reconciliar o critério de prioridade e atualizar/revalidar a branch após a decisão. Esta revisão não mesclou nem alterou a PR.
+
 ## Revisão da PR aberta #100 — proposta do second brain compartilhado — 2026-12-11
 
 Revisei a PR [#100](https://github.com/gmtth/beta-all/pull/100), head `375f44539f0b987bafc145e2723eab7c89e107a8`, contra a `main` atual `d35b0544dcb429cf8ef21dd292df702c6f9fadec`. A PR permanece aberta e em rascunho; contém somente `DOSSIER.md` e a nova proposta `docs/plans/iris-second-brain.md`, sem alteração de runtime, código, schema ou dados.

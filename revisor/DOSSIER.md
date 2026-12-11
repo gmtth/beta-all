@@ -1,6 +1,19 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-10. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+
+## Revisão da PR aberta #100 — proposta do second brain compartilhado — 2026-12-11
+
+Revisei a PR [#100](https://github.com/gmtth/beta-all/pull/100), head `375f44539f0b987bafc145e2723eab7c89e107a8`, contra a `main` atual `d35b0544dcb429cf8ef21dd292df702c6f9fadec`. A PR permanece aberta e em rascunho; contém somente `DOSSIER.md` e a nova proposta `docs/plans/iris-second-brain.md`, sem alteração de runtime, código, schema ou dados.
+
+| Aspecto | Revisão |
+|---|---|
+| Comportamento esperado | A proposta organiza em um plano os contratos já decididos de Processos de trabalho: proposta pendente, decisão humana, versão vigente, isolamento por cliente e referência à evidência. Não encontrei perda de comportamento implementado no diff documental. |
+| Base documental | O dossier raiz registra o piloto como prioridade transversal e aponta para o plano e catálogo de smokes. O texto separa o MVP de busca lexical das evoluções futuras de sincronização e conhecimento consolidado, em linha com a arquitetura consultada. |
+| Risco a esclarecer antes do piloto integrado | O plano fala em exemplos sintéticos/dados isolados e em validar no cliente. O `AGENTS.md` atual proíbe fixtures e escritas de teste na única base Supabase de Produção e prevê instância efêmera na CI. O plano também menciona um ambiente isolado no piloto. Antes de executar, explicitar como o ciclo autenticado do cliente será demonstrado sem confundir a base efêmera dos testes com Produção, e sem inserir dados de teste na base real. |
+| Checks e atualidade | O workflow `Quality checks` #70 concluiu com sucesso no head da PR. Não há status checks combinados registrados para esse SHA. A branch divergiu da `main`: 1 commit exclusivo e 5 commits atrás; GitHub reporta `mergeable: false`. |
+
+**Recomendação:** manter em rascunho enquanto a proposta do piloto esclarecer o limite de ambiente/dados e atualizar/reconciliar a branch com a `main`; não está pronta para merge. Não executei testes nesta revisão. Revisei os links internos citados e confirmei a existência das referências canônicas consultadas.
 
 ## Reavaliação, correção documental e merge da PR #102 — 2026-12-10
 

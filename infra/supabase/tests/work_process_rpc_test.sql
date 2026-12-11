@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(18);
+SELECT extensions.plan(19);
 
 CREATE TEMP TABLE work_process_test_results (
     ordinal integer PRIMARY KEY,
@@ -26,7 +26,6 @@ BEGIN
     v_initial := pg_catalog.jsonb_build_object(
         'idempotency_key', 'f006a171-0c67-4dcc-a605-d9c2008138e1',
         'proposed_process_title', 'RPC isolation fixture',
-        'proposed_process_summary', 'Ephemeral transaction-local test fixture',
         'change_summary', 'Create test revisions',
         'changes', pg_catalog.jsonb_build_array(
             pg_catalog.jsonb_build_object('operation', 'add_item', 'item_kind', 'rule', 'content', 'globalfixturezzq universal process rule', 'classification', 'shareable'),
@@ -56,6 +55,14 @@ BEGIN
     INSERT INTO pg_temp.work_process_test_results VALUES (
         3, v_stale_rejected,
         'reusing an idempotency key with a different payload is rejected'
+    );
+
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        16,
+        (SELECT process_summary = ''
+         FROM beta.list_work_process_proposals('pending', 100, 0)
+         WHERE proposal_id = v_proposal_id),
+        'pending new-process proposal without a summary returns an empty summary'
     );
 
     PERFORM beta.review_work_process_proposal(v_proposal_id, 'approved', 'pgtap-reviewer', 'reviewer@example.invalid');

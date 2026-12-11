@@ -143,9 +143,10 @@ jobs:
           BETA_WORK_PROCESS_INTEGRATION: "1"
         shell: bash
         run: |
+          repository_root="$PWD"
           cleanup() {
-            supabase stop --workdir infra --no-backup || true
-            cp "$RUNNER_TEMP/supabase-config.toml" infra/supabase/config.toml
+            supabase stop --workdir "$repository_root/infra" --no-backup || true
+            cp "$RUNNER_TEMP/supabase-config.toml" "$repository_root/infra/supabase/config.toml"
           }
           cp infra/supabase/config.toml "$RUNNER_TEMP/supabase-config.toml"
           trap cleanup EXIT

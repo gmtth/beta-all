@@ -96,7 +96,9 @@ test("MCP proposals persist through local PostgREST and become shared only after
       }
 
       const pending = await store.listProposals("pending", 20, 0);
-      assert.ok(pending.some(({ proposalId }) => proposalId === submittedValue.proposal_id));
+      const pendingProposal = pending.find(({ proposalId }) => proposalId === submittedValue.proposal_id);
+      assert.ok(pendingProposal);
+      assert.equal(pendingProposal.processSummary, "");
       await store.reviewProposal(submittedValue.proposal_id, "approved", reviewer.userId, reviewer.email, "Approved in disposable integration test.", []);
 
       const analystBAfterApproval = await connectAnalyst(analystB.userId, analystB.email);

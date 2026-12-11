@@ -2,13 +2,29 @@
 
 Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão e merge da PR #105 — guardrails de autoria de skills — 2026-12-11
+
+Revisei a PR [#105](https://github.com/gmtth/beta-all/pull/105), head `5286c3cf13b64f6d071dc4b8fdaebff469fc6538`, contra a `main` `34773863c25b8c6dde502732d75510df057b69ff`. O diff continha três arquivos: `plugins/iris/AGENTS.md`, `plugins/iris/DOSSIER.md` e `.codex-plugin/plugin.json`. A alteração formaliza o contrato mínimo a descrever ao revisar skills, reforça o protocolo transversal de comunicação e define autorização explícita, delimitada e documentada para exceções aos guardrails. A versão do plugin avança de `1.0.69` para `1.0.70`; nenhuma skill nem comportamento de runtime foi alterado.
+
+Não encontrei contradição com os guardrails existentes: exceções não podem sobrepor instruções superiores, segurança ou controles de acesso; a aprovação se limita ao escopo descrito. Os novos requisitos de leitura e documentação remetem a fontes já existentes, incluindo o protocolo `skills/iris/references/protocolo-evidencias-e-handoffs.md`. O dossier descreve a decisão e preserva sua proveniência.
+
+| Verificação | Resultado |
+|---|---|
+| Checks da PR | Os sete checks do head `5286c3c` concluíram com `SUCCESS`. |
+| Base e mergeabilidade | Base da PR `34773863c25b8c6dde502732d75510df057b69ff`; GitHub reportou `MERGEABLE`. `git diff --check` passou. |
+| Validação declarada | A PR informa `python -m json.tool plugins/iris/.codex-plugin/plugin.json`; não executei testes localmente. |
+| Merge | Mesclada por squash em 2026-12-11. SHA `f02d012d2b6859449a635262a01c5c878de6f3ed`, confirmado em `origin/main`. |
+| Limites | Revisão documental/metadados; sem avaliação semântica das skills no cliente e sem publicação do Site. |
+
+**Conclusão:** revisão satisfatória, sem perdas ou bloqueios identificados no diff. O merge foi executado pelo Revisor após o pedido explícito do usuário.
+
 ## Revalidação pós-merge da PR #103 e estado das PRs abertas — 2026-12-11
 
 A PR [#103](https://github.com/gmtth/beta-all/pull/103) foi integrada por squash após a revisão inicial, com head final f9ae009a56ef7ff6673dd5dc4a8c330d18b6760f e SHA em main 61e37802d726d0b7bfca5c714e9b1c415caeb413. Revisei o delta final da prioridade urgente: a skill agora usa critérios gerais para indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada e risco de entrega indevida; um teste estrutural exige essas categorias. O achado P2 registrado no snapshot inicial está resolvido no head integrado. O workflow Quality checks #91 (run 48778713096) passou nos sete jobs.
 
 | PR aberta | Estado e revisão | Recomendação |
 |---|---|---|
-| [#104](https://github.com/gmtth/beta-all/pull/104) | Altera somente este dossier; o head e427b0e está um commit atrás da main integrada e o GitHub informa mergeable. O workflow #93 passou. A descrição ainda afirma que a #103 não foi mesclada, o que está desatualizado. O texto também registra aprovação do usuário para a correção, cuja origem não consegui confirmar no histórico consultado nesta revisão. | Não integrar como está; corrigir a descrição e confirmar a proveniência da aprovação. O registro pode ser atualizado diretamente pelo Revisor conforme a exceção vigente. |
+| [#104](https://github.com/gmtth/beta-all/pull/104) | Permanece aberta; head `e427b0e3976e0f27dd15c1873c3ed42f795403e8`, baseado na `main` `632f2b5`; a main avançou desde então com o registro da #103 e o merge da #105. O head altera somente este dossier; os sete checks observados passaram, mas a API informou `mergeable: UNKNOWN` nesta consulta. A aprovação do usuário para a regra genérica da #103 foi confirmada nesta conversa. | Não integrar sem reconciliar contra a main atual: seu registro da #103 foi parcialmente superado pelo resumo integrado na main. O estado de autorização não é mais pendente; esta revisão não atualizou nem fechou a #104. |
 | [#100](https://github.com/gmtth/beta-all/pull/100) | Continua em rascunho e não mergeável, sem atualização desde a revisão anterior. A proposta continua útil como plano, mas precisa ser reconciliada com a main e esclarecer como o piloto isolará dados no cliente sem confundir CI efêmera com a única base Supabase de Produção. | Manter em rascunho; não integrar antes da atualização e do esclarecimento operacional. |
 
 **Limites da revisão:** os testes locais 75/75 e validadores estruturais constam na descrição/dossier da #103; não os executei nesta revalidação. O cliente ChatGPT, sincronização do marketplace e comportamento semântico das skills continuam não verificados. Nenhum runtime, migration ou dado foi alterado/publicado nesta rodada.

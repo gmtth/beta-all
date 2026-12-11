@@ -76,6 +76,7 @@ def main(root: Path) -> int:
                     errors.append(f"{label}: invalid transition {transition!r}")
 
     required = {
+        "iris",
         "iris-anl-duvidasfuncionais",
         "iris-anl-regrasnegocio",
         "iris-anl-triagemincidentes",

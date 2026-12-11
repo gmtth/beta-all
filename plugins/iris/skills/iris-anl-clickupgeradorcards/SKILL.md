@@ -2,7 +2,7 @@
 name: iris-anl-clickupgeradorcards
 description: Criar, consolidar e revisar cards do ClickUp com análise funcional, rastreabilidade e solicitação clara para desenvolvimento.
 metadata:
-  version: "11"
+  version: "12"
 ---
 
 ## Protocolo transversal obrigatório

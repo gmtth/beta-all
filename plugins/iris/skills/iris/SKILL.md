@@ -2,7 +2,7 @@
 name: iris
 description: Orquestrar as famílias Íris ANL e Íris MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
 metadata:
-  version: "24"
+  version: "25"
 ---
 
 # iris

@@ -12,6 +12,21 @@
     ]
   },
   {
+    "id": "iris-ciclo-qa-integrado",
+    "prompt": "O ClickUp confirmou a publicação do checklist aprovado; comece o acompanhamento dos resultados.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris",
+    "allowed_helpers": [
+      "iris-anl-qaregistro"
+    ],
+    "transitions": [],
+    "assertions": [
+      "inicie iris-anl-qaregistro somente após publicação confirmada",
+      "encaminhe checklist, proveniência e identificador da execução",
+      "mantenha a resposta final consolidada pela orquestradora"
+    ]
+  },
+  {
     "id": "anl-regra-validacao",
     "prompt": "Qual regra confirma o bloqueio quando a configuração obrigatória não está preenchida?",
     "primary_mode": "ANL",
@@ -84,6 +99,76 @@
       "consultar o Knowledge Master por meio de regras de negócio quando a expectativa funcional precisar de esclarecimento",
       "consultar Movidesk somente para contexto operacional material sem inferir regra ou causa",
       "preparar handoff completo para sincronizar checklist somente após confirmação de término"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-sem-tarefa",
+    "prompt": "Quero registrar os resultados e problemas de QA, mas ainda não informei a tarefa.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "pedir link ou ID inequívoco antes de consultar o ClickUp",
+      "não pesquisar por nome ou descrição aproximada"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-checklist-incompleto",
+    "prompt": "Executei parte do checklist e quero saber o que posso marcar; ainda não terminei os outros itens.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "preservar o texto e a ordem integral do checklist",
+      "não tratar silêncio como sucesso",
+      "marcar [x] somente em sucesso confirmado e manter os demais como [ ]",
+      "informar os estados pendentes separadamente do bloco copiável"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-expectativa-ausente",
+    "prompt": "Um item apresentou comportamento inesperado, mas não sabemos qual era o resultado funcional esperado.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [
+      "iris-anl-regrasnegocio"
+    ],
+    "transitions": [],
+    "assertions": [
+      "consultar a fonte funcional apenas se a expectativa estiver ausente ou houver conflito material",
+      "manter o item incerto se a expectativa continuar sem esclarecimento",
+      "não substituir silenciosamente a expectativa fornecida"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-contexto-operacional",
+    "prompt": "Um registro operacional pode ajudar a contextualizar a cronologia de um problema de QA.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [
+      "iris-anl-movidesk"
+    ],
+    "transitions": [],
+    "assertions": [
+      "consultar Movidesk somente quando o contexto contribuir materialmente",
+      "usar o chamado como evidência operacional sem inferir regra ou causa",
+      "não consultar a fonte por padrão em toda execução"
+    ]
+  },
+  {
+    "id": "anl-qa-registro-evidencia-video",
+    "prompt": "Um problema relatado durante o QA aparece em um vídeo e precisa ser documentado com evidência visual.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-qaregistro",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "selecionar os quadros relevantes suficientes para demonstrar o erro",
+      "inserir imagens inline junto ao registro e preservar ordem cronológica",
+      "reabrir e verificar o DOCX antes de confirmar o registro",
+      "manter pendente se não for possível incorporar ou verificar a evidência"
     ]
   },
   {

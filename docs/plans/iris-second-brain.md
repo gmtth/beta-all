@@ -119,11 +119,13 @@ Os testes de escrita usam instância efêmera isolada conforme as regras do repo
 
 ## Ordem de entrega proposta
 
+**Decisão de escopo de 11/12/2026:** o MVP contempla a memória compartilhada, sua validação entre analistas e a avaliação da busca com as fontes já disponíveis. A sincronização contínua de Movidesk, ClickUp e documentos administrativos e a consolidação de padrões de diagnóstico a partir de vários chamados ficam como próximos passos futuros, fora do MVP.
+
 | Prioridade | Entrega | Uso comprovado para avançar |
 |---|---|---|
 | **1. Validar a memória compartilhada existente** | Verificar pacote e ferramentas expostos no cliente, contas de teste, permissões, painel e possibilidade de usar dados isolados. Executar o ciclo completo sobre um único processo. Corrigir apenas bloqueios comprovados desse ciclo na etapa de implementação. | Um analista ensina, ocorre decisão humana e outro analista recupera a versão aprovada com escopo correto. |
 | **2. Melhorar o diagnóstico com a base atual** | Selecionar casos com sintomas reais representativos e referências autorizadas, aplicar a busca textual e avaliar perguntas de esclarecimento, ordem dos resultados e citações. Consultar ClickUp e documentos pelos meios existentes e dentro do acesso concedido quando ajudarem. | A equipe mede quantas perguntas encontram evidência aplicável e consegue rastrear os acertos, ausências e conclusões indevidas. |
-| **3. Manter fontes atualizadas** | Projetar a sincronização incremental primeiro para um recorte do Movidesk. Estender a ClickUp e documentos após validar contratos de origem, acesso, atualização e retirada. | Atualizações e revogações reais deixam o índice coerente, com retomada após falha, controle de acesso e trilha de conferência. |
-| **4. Consolidar aprendizados recorrentes** | Projetar propostas de padrões com evidência por afirmação e revisão humana. Vincular mudanças das fontes à fila de revisão. | Um padrão aprovado pode ser encontrado por sintomas, traz os casos que o sustentam e volta para revisão quando a evidência muda. |
+| **3. Manter fontes atualizadas — futuro, fora do MVP** | Projetar a sincronização incremental primeiro para um recorte do Movidesk. Estender a ClickUp e documentos após validar contratos de origem, acesso, atualização e retirada. | Atualizações e revogações reais deixam o índice coerente, com retomada após falha, controle de acesso e trilha de conferência. |
+| **4. Consolidar aprendizados recorrentes — futuro, fora do MVP** | Projetar propostas de padrões com evidência por afirmação e revisão humana. Vincular mudanças das fontes à fila de revisão. | Um padrão aprovado pode ser encontrado por sintomas, traz os casos que o sustentam e volta para revisão quando a evidência muda. |
 
 O próximo trabalho é a primeira linha da tabela. A proposta assume um piloto interno, com o processo de passagem de turno como candidato inicial. Antes das fases seguintes, ainda será preciso definir o responsável pela cadência da fila, o recorte inicial da sincronização e os critérios editoriais que fazem um conjunto de casos elegível a padrão validado. A primeira fase pode começar sem decidir esses pontos.

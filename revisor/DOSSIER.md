@@ -13,7 +13,7 @@ As outras extrações examinadas preservam os critérios centrais nos caminhos c
 | Verificação | Resultado |
 |---|---|
 | CI | Os sete checks consultados no estado remoto atual concluíram com `SUCCESS`. |
-| Branch | Head `5dd629f`; base atual `632f2b5`. GitHub reportou `mergeable: CLEAN`. |
+| Branch | Head `5dd629f`; base atual `632f2b5`. GitHub reportou `mergeable: MERGEABLE`. |
 | Testes e semântica | A descrição da PR reporta 74 testes Python e validadores estruturais aprovados. Não executei testes nesta revisão. Renderização/sincronização do marketplace e comportamento semântico no cliente não foram verificados. |
 | Escopo | Plugin 1.0.56→1.0.68; alterações documentais, skills, referências e testes estruturais; sem runtime MCP, schema Supabase ou dados. |
 
@@ -25,7 +25,7 @@ Revalidei o achado contra o head exato `5dd629fd9d62c2bc028b9d16d7017c461fffd745
 
 | Verificação atual | Resultado |
 |---|---|
-| Estado remoto | PR aberta, head conferido; `mergeable: CLEAN`. |
+| Estado remoto | PR aberta, head conferido; `mergeable: MERGEABLE`. |
 | Checks | Os sete checks exigidos consultados no GitHub estão `SUCCESS`; nenhum check pendente ou falho no momento da consulta. |
 | Revisão do diff | 22 arquivos; escopo plugin/skills. O achado de prioridade permanece; não identifiquei outra perda demonstrável nos contratos/referências examinados. |
 | Testes nesta revisão | Não executei testes, conforme a regra do Revisor; os resultados locais reportados pela PR não foram repetidos. |

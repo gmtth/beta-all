@@ -141,7 +141,6 @@ jobs:
       - name: Run the shared-work-process integration against disposable Supabase
         env:
           BETA_WORK_PROCESS_INTEGRATION: "1"
-          SUPABASE_URL: https://beta-test.supabase.co
         shell: bash
         run: |
           cleanup() {
@@ -168,10 +167,11 @@ jobs:
           supabase db query --local --workdir infra --file supabase/ci/verify_postgrest_schema.sql
           supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
           supabase migration up --local --workdir infra
-          eval "$(supabase status --workdir infra -o env)"
+          eval "$(supabase status --workdir infra --env)"
           export SUPABASE_LOCAL_API_URL="http://127.0.0.1:54321"
           : "${SERVICE_ROLE_KEY:?supabase status did not return SERVICE_ROLE_KEY}"
           export SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY"
+          export SUPABASE_URL="https://beta-test.supabase.co"
           cd mcp/movidesk
           node_modules/.bin/tsx --test tests/work-process-integration.test.ts
 

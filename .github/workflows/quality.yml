@@ -138,11 +138,18 @@ jobs:
           version: 3.5.0
       - run: npm ci
         working-directory: mcp/movidesk
-      - name: Prepare the disposable database before starting PostgREST
+      - name: Run the shared-work-process integration against disposable Supabase
+        env:
+          BETA_WORK_PROCESS_INTEGRATION: "1"
+          SUPABASE_URL: https://beta-test.supabase.co
         shell: bash
         run: |
+          cleanup() {
+            supabase stop --workdir infra --no-backup || true
+            cp "$RUNNER_TEMP/supabase-config.toml" infra/supabase/config.toml
+          }
           cp infra/supabase/config.toml "$RUNNER_TEMP/supabase-config.toml"
-          trap 'cp "$RUNNER_TEMP/supabase-config.toml" infra/supabase/config.toml' EXIT
+          trap cleanup EXIT
           cat >> infra/supabase/config.toml <<'EOF'
 
           [api]
@@ -158,26 +165,15 @@ jobs:
             sed -E '/(anon|service_role|secret|key|password|token)/Id' "$RUNNER_TEMP/supabase-start.log" >&2
             exit 1
           fi
-      - name: Verify the bootstrap schema survived the full stack startup
-        run: supabase db query --local --workdir infra --file supabase/ci/verify_postgrest_schema.sql
-      - name: Apply migrations to the disposable database
-        run: |
+          supabase db query --local --workdir infra --file supabase/ci/verify_postgrest_schema.sql
           supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
           supabase migration up --local --workdir infra
-      - name: Exercise MCP proposals, approval, shared search, versions, and client scope
-        env:
-          BETA_WORK_PROCESS_INTEGRATION: "1"
-          SUPABASE_URL: https://beta-test.supabase.co
-        shell: bash
-        run: |
           eval "$(supabase status --workdir infra -o env)"
           export SUPABASE_LOCAL_API_URL="http://127.0.0.1:54321"
           : "${SERVICE_ROLE_KEY:?supabase status did not return SERVICE_ROLE_KEY}"
           export SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY"
           cd mcp/movidesk
           node_modules/.bin/tsx --test tests/work-process-integration.test.ts
-      - if: always()
-        run: supabase stop --workdir infra --no-backup
 
   admin-browser:
     name: Work-process admin browser regression tests

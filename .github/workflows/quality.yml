@@ -170,7 +170,13 @@ jobs:
         shell: bash
         run: |
           eval "$(supabase status --workdir infra -o env)"
+          : "${API_URL:?supabase status did not return API_URL}"
+          case "$API_URL" in
+            http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "Supabase API_URL is not loopback; refusing integration test." >&2; exit 1 ;;
+          esac
           export SUPABASE_LOCAL_API_URL="$API_URL"
+          : "${SERVICE_ROLE_KEY:?supabase status did not return SERVICE_ROLE_KEY}"
           export SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY"
           cd mcp/movidesk
           node_modules/.bin/tsx --test tests/work-process-integration.test.ts

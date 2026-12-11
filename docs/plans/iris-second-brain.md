@@ -61,6 +61,8 @@ Para reduzir atrito no início, a mesma fila reúne os ensinamentos de Processos
 
 ### Consultar e diagnosticar
 
+Quando a consulta de um processo trouxer uma orientação incompleta para a necessidade do analista, a Íris deve reconhecer a etapa ou condição que falta e perguntar proativamente como ela funciona. Ao receber uma orientação duradoura clara, incorpora a resposta à tarefa e prepara uma proposta pendente para revisão humana, seguindo a [decisão de aprendizado proativo](../architecture/processos-de-trabalho-iris.md#consulta-e-construção-de-contexto). A ausência de resultado na busca lexical exige reformulação pertinente antes de indicar que a informação não foi localizada. Falhas de acesso ou de gravação são comunicadas conforme o ocorrido.
+
 1. Identifica o objetivo da pergunta e, quando material, confirma cliente, máquina ou modelo, versão do sistema, componente e o contexto que separa as hipóteses. Aceita descrições em linguagem natural, inclusive sem código de erro.
 2. Busca primeiro na fonte adequada ao objetivo. Para procedimento, busca itens vigentes e documentos oficiais quando pertinentes. Para incidente, busca precedentes e a evidência disponível sobre a versão ou equipamento. Quando as palavras do usuário divergem da fonte, refaz a busca textual com termos e nomes alternativos pertinentes.
 3. Aplica classificação e escopo antes de enviar conteúdo ao modelo. Entre candidatos permitidos, prioriza compatibilidade com o contexto, força da evidência, confirmação de resolução e vigência. Apresenta o trecho ou a referência acessível de cada fonte relevante.
@@ -105,6 +107,8 @@ Começar com a **passagem de um chamado de máquina para o próximo turno** como
 | Teste de aceite | Resultado esperado |
 |---|---|
 | Ensinar com uma condição ambígua | A Íris pergunta pela condição que muda a regra e grava a proposta somente depois de esclarecer o conteúdo. |
+| Consulta encontra processo incompleto | A Íris identifica a lacuna ligada à pergunta, solicita ao analista a orientação faltante e, com resposta clara e permissão, envia a mudança como proposta pendente. Outra conta só encontra o conteúdo como orientação vigente após aprovação. |
+| Busca vazia, falha de acesso ou resposta desconhecida | A Íris refina a busca vazia com termos pertinentes, diferencia indisponibilidade e falta de acesso, e explica a limitação se o analista não souber responder. Não confirma gravação que não ocorreu. |
 | Ensinar com permissão e consultar antes da decisão | A proposta aparece pendente com o autor correto. A consulta geral ainda reflete apenas o conteúdo vigente. |
 | Aprovar e consultar com outra conta em chat novo | Uma pergunta formulada com outras palavras recupera a orientação vigente e permite identificar sua referência. |
 | Corrigir e aprovar uma segunda versão | A orientação atual usa a nova revisão. O painel conserva a anterior e as decisões associadas. |

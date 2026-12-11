@@ -10,24 +10,24 @@ O escopo inclui memória de processos, pergunta proativa, revisão humana, recup
 - [ ] **G02** Identificar um responsável de escrita por arquivo. Listar contratos compartilhados entre plugin, MCP, banco e painel antes das alterações. Uma mudança de contrato é combinada entre as frentes que a consomem.
 - [ ] **G03** Montar registro comum de execução com ID da tarefa, responsável, estado, dependências, SHA, ambiente, comandos, resultado e link para evidência. Dados reais, segredos e conversas completas não entram nos registros.
 - [ ] **G04** Preparar os cenários sintéticos de processo geral, clientes fictícios A e B, exceção, revisão e rejeição. Estabelecer uma conta proponente, uma aprovadora e uma leitora com suas permissões; uma mesma conta autorizada pode exercer papéis compatíveis com a regra de autoaprovação vigente.
-- [ ] **G05** Verificar se a conexão escolhida para o piloto expõe busca e proposta. Em 11/12/2026, uma busca autenticada de processo retornou zero itens sem erro; esta evidência cobre apenas aquela chamada. Conferir versão e capacidades novamente na execução.
+- [x] **G05 — ferramentas MCP expostas nesta sessão (11/12/2026)** A lista de ferramentas acessível nesta sessão inclui `work_process_search` e `work_process_submit_proposal`, com scopes documentados `knowledge:read` e `knowledge:write`. Isso confirma exposição das operações no contexto atual, mas não valida o OAuth de cada analista, execução autenticada, gravação ou aprovação. Em 11/12/2026, uma busca autenticada anterior retornou zero itens sem erro; essa chamada isolada não comprova o ciclo ponta a ponta.
 - [ ] **G06** Identificar como ligar cliente, MCP, painel e instância efêmera de banco isolada para os testes mutáveis. A base Supabase do projeto é única e de Produção. Se o circuito isolado completo não estiver disponível, executar as partes independentes e registrar exatamente a integração pendente, sem usar fixtures na base real.
 
 ## A — Plugin e conversa
 
 **Entrada.** Decisão funcional, contratos MCP existentes, cenários G04 e protocolo de comunicação.
 
-- [ ] **A01** Ler a skill de processos, a orquestradora, o protocolo comum, testes de roteamento, instruções e dossier do plugin. Mapear os pontos onde a Íris já busca, pergunta, propõe e informa falhas.
-- [ ] **A02** Definir cenários observáveis para processo completo, processo parcial, nenhum resultado, termos diferentes, resposta incerta, conflito, resposta pontual e recusa do analista. Definir em cada caso a próxima ação e o resultado esperado.
-- [ ] **A03** Definir como detectar uma lacuna em relação à tarefa e ao contexto recebido. Perguntar pelo detalhe que altera a orientação sem afirmar que conhece todas as etapas do processo.
+- [x] **A01** Revisados skill de processos, orquestradora, protocolo comum, roteamento, instruções, dossier do plugin e contratos das ferramentas MCP existentes. O fluxo atual já consulta, refina a busca lexical e envia propostas pendentes; a lacuna da primeira fatia era perguntar proativamente quando o conhecimento aprovado fosse insuficiente para a tarefa em curso.
+- [x] **A02** Critérios sintéticos definidos para consulta completa/escopada, busca vazia e termos diferentes, insuficiência, conflito, ambiguidade, resposta reutilizável ou pontual e recusa do analista em [`tests/processos-trabalho-acceptance.md`](../../plugins/iris/tests/processos-trabalho-acceptance.md). Cada cenário registra a próxima ação esperada.
+- [x] **A03** A skill delimita a lacuna em relação à tarefa e ao contexto recebido e pergunta pelo detalhe que pode mudar a orientação, sem afirmar que conhece o processo inteiro.
 - [ ] **A04** Tratar busca vazia com reformulação pertinente. Diferenciar resultado vazio de acesso negado, fonte indisponível e resposta truncada. Dizer o que foi localizado e o que ainda precisa de esclarecimento.
-- [ ] **A05** Orientar a pergunta proativa em linguagem natural, uma questão material por vez, preservando a tarefa principal e permitindo que o analista não saiba ou não queira responder.
-- [ ] **A06** Incorporar a resposta ao atendimento em curso. Identificar se é ensinamento duradouro, caso pontual, hipótese ou informação ambígua. Não criar regra a partir de suposição.
-- [ ] **A07** Para ensinamento duradouro claro, consultar o conteúdo aprovado pertinente, identificar inclusão, complemento, alteração, exceção ou conflito e preparar somente a mudança necessária. Usar a revisão-base correta e perguntar sobre cliente quando esse detalhe mudar a aplicação.
+- [x] **A05** A pergunta proativa é específica, uma questão por vez, ligada a uma lacuna que pode mudar a orientação; a resposta pode ser desconhecida ou recusada sem insistência.
+- [x] **A06** A resposta é incorporada à tarefa atual como informação fornecida pelo analista, distinguindo-a de orientação compartilhada aprovada; hipótese e resposta incerta não viram regra.
+- [x] **A07** Um delta só é proposto como memória compartilhada quando a orientação é clara e explicitamente duradoura, preservando busca relacionada, classificação e escopo de cliente já definidos.
 - [ ] **A08** Com escrita autorizada, enviar a proposta pelo contrato existente e comunicar pendência somente após sucesso. Em erro ou permissão ausente, comunicar o estado real. Manter aprovação humana e escopo por cliente.
-- [ ] **A09** Atualizar instruções de skill e roteamento nos pontos necessários, mantendo exemplos sintéticos nos testes. Ajustar versões das skills e do manifesto quando exigido pelas regras do plugin.
-- [ ] **A10** Rodar suíte Python e validadores de skills, roteamento e identidade conforme `plugins/iris/AGENTS.md`. Executar os cenários comportamentais no cliente assim que houver circuito de teste. Registrar evidências e pendências no dossier do plugin.
-- [ ] **A11** Entregar PR da frente com escopo, alterações, testes, limitações e contrato necessário para E.
+- [x] **A09** Atualizados o contrato da skill, os cenários sintéticos de roteamento e aceitação e os contadores da skill/plugin. A cobertura comportamental completa e a integração no cliente continuam em A02/A10.
+- [ ] **A10** Validação local executada: suíte Python (75/75), validadores de skills (22), roteamento (37) e identidade (10 `not_run`, gate `not_assessed`) sem erros. Permanecem pendentes os cenários comportamentais no cliente e o ciclo autenticado integrado; registrar evidências e limites no dossier do plugin ao executar.
+- [x] **A11** PR draft [#106](https://github.com/gmtth/beta-all/pull/106) aberta com escopo do MVP, primeira fatia, testes, limites e frentes dependentes do MCP, painel/Site e Supabase.
 
 **Concluído quando.** Testes estruturais passam, e no cliente a Íris pergunta sobre lacuna real, recebe ensinamento claro e envia proposta pendente corretamente. Cenários de falha, ambiguidade e cliente são observados.
 

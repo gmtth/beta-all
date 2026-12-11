@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "purpose": "Vínculo entre cada skill ativa, seus guardrails normativos e um cenário de roteamento revisável.",
+  "coverage_limit": "Verificações estruturais dos contratos escritos; não executam a Íris nem comprovam comportamento no cliente.",
+  "skills": [
+    {
+      "skill": "iris",
+      "routing_case_id": "iris-ciclo-qa-integrado",
+      "routing_assertion": "inicie iris-anl-qaregistro somente após publicação confirmada",
+      "source_markers": ["Atuar como a orquestradora única", "Não simule acesso a ClickUp, Movidesk, Figma"]
+    },
+    {
+      "skill": "iris-anl-clickupchecklist",
+      "routing_case_id": "anl-clk-checklist",
+      "routing_assertion": "alterar somente o comentário de checklist",
+      "source_markers": ["Esta é a única escrita desta skill no ClickUp", "Nunca editar um comentário diferente do comentário-alvo"]
+    },
+    {
+      "skill": "iris-anl-clickupgeradorcards",
+      "routing_case_id": "anl-card-consolidado",
+      "routing_assertion": "produzir card rastreável",
+      "source_markers": ["Não criar, editar, comentar, excluir, mover, anexar ou alterar campos no ClickUp por iniciativa própria", "Não concluir causa técnica sem evidência"]
+    },
+    {
+      "skill": "iris-anl-duvidasfuncionais",
+      "routing_case_id": "anl-duvida-conceito",
+      "routing_assertion": "não inventar tela ou campo",
+      "source_markers": ["Explicar conceitos e funcionamento do CENCIHUB", "Não invente telas, campos ou fluxos"]
+    },
+    {
+      "skill": "iris-anl-movidesk",
+      "routing_case_id": "anl-consulta-movidesk",
+      "routing_assertion": "tratar ticket como evidência operacional",
+      "source_markers": ["Use o Movidesk como fonte principal para fatos do ticket", "Não converte tickets em regra funcional, causa raiz ou comportamento esperado"]
+    },
+    {
+      "skill": "iris-anl-movidesk-relatorios",
+      "routing_case_id": "anl-relatorio-executivo-movidesk",
+      "routing_assertion": "usar o formato HTML padronizado",
+      "source_markers": ["Conte chamados por data de criação e ID único", "Não altere chamados, não importe conhecimento"]
+    },
+    {
+      "skill": "iris-anl-processostrabalho",
+      "routing_case_id": "anl-processo-consulta",
+      "routing_assertion": "consultar somente itens aprovados",
+      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo"]
+    },
+    {
+      "skill": "iris-anl-qaregistro",
+      "routing_case_id": "anl-qa-registro-resultados",
+      "routing_assertion": "atualizar o DOCX obrigatório da tarefa a cada novo problema",
+      "source_markers": ["O silêncio ou a ausência de relato nunca significa sucesso", "Sempre que chegar um problema novo, atualize o mesmo documento", "Quando houver imagem ou vídeo, leia `references/docx-media.md`"]
+    },
+    {
+      "skill": "iris-anl-qatestes",
+      "routing_case_id": "anl-qa-testes",
+      "routing_assertion": "não inventar regra não fornecida",
+      "source_markers": ["Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco", "inventar requisito;", "leia `references/ciclo-integrado-clickup.md` antes de consultar"]
+    },
+    {
+      "skill": "iris-anl-regrasnegocio",
+      "routing_case_id": "anl-regra-validacao",
+      "routing_assertion": "não transformar hipótese em regra",
+      "source_markers": ["Explicar regras funcionais confirmadas", "Não transforme um bug histórico em comportamento esperado"]
+    },
+    {
+      "skill": "iris-anl-triagemincidentes",
+      "routing_case_id": "anl-incidente",
+      "routing_assertion": "não fechar diagnóstico sem evidência",
+      "source_markers": ["Triar erros, falhas e divergências isolando sintomas", "Não feche diagnóstico sem evidência"]
+    },
+    {
+      "skill": "iris-mod-artefatos",
+      "routing_case_id": "mod-artefato",
+      "routing_assertion": "materializar sem reinterpretar regra",
+      "source_markers": ["Transformar conteúdo funcional já consolidado", "não decidir regra de negócio"]
+    },
+    {
+      "skill": "iris-mod-dossie",
+      "routing_case_id": "mod-dossie",
+      "routing_assertion": "preservar estado e destino",
+      "source_markers": ["Manter, revisar e atualizar o Dossiê de Contexto da Modelagem", "produzir modelagem completa;"]
+    },
+    {
+      "skill": "iris-mod-figma",
+      "routing_case_id": "mod-figma",
+      "routing_assertion": "não criar regra funcional pela aparência",
+      "source_markers": ["Inspecionar e revisar consistência visual no Figma", "decidir prioridade entre fontes;"]
+    },
+    {
+      "skill": "iris-mod-fluxos",
+      "routing_case_id": "mod-fluxos",
+      "routing_assertion": "não inventar tela não confirmada",
+      "source_markers": ["Analisar fluxos de telas e comportamentos de interface", "inventar telas, ações, mensagens ou etapas;"]
+    },
+    {
+      "skill": "iris-mod-fontes",
+      "routing_case_id": "mod-fontes",
+      "routing_assertion": "não desempatar conflito por preferência",
+      "source_markers": ["Identificar, recuperar, classificar, comparar e priorizar fontes", "decidir comportamento funcional ausente;"]
+    },
+    {
+      "skill": "iris-mod-permissoes",
+      "routing_case_id": "mod-permissoes",
+      "routing_assertion": "não inventar papel ou permissão",
+      "source_markers": ["Analisar permissões e segurança funcional", "inventar papel;"]
+    },
+    {
+      "skill": "iris-mod-processamento",
+      "routing_case_id": "mod-processamento",
+      "routing_assertion": "descrever efeito funcional sem escolher tecnologia",
+      "source_markers": ["Analisar ciclo de vida e processamento", "transformar sugestão técnica em regra funcional;"]
+    },
+    {
+      "skill": "iris-mod-qa",
+      "routing_case_id": "mod-qa-gate",
+      "routing_assertion": "identificar bloqueios materiais",
+      "source_markers": ["Revisar criticamente modelagens funcionais consolidadas", "Não criar regra"]
+    },
+    {
+      "skill": "iris-mod-regras",
+      "routing_case_id": "mod-modelagem-base",
+      "routing_assertion": "fechar gatilho, condição, ação e resultado",
+      "source_markers": ["Analisar completude de regras funcionais e rastreabilidade", "Não resolver divergência funcional silenciosamente"]
+    },
+    {
+      "skill": "iris-mod-relatorios",
+      "routing_case_id": "mod-relatorios",
+      "routing_assertion": "tornar cálculo reproduzível",
+      "source_markers": ["Analisar relatórios, indicadores, previsões, projeções e cálculos", "Não inventar fórmula"]
+    },
+    {
+      "skill": "iris-mod-sites",
+      "routing_case_id": "mod-sites-clone",
+      "routing_assertion": "não integrar com o sistema real",
+      "source_markers": ["Criar ou ajustar um clone web autônomo", "Não integrar com backend, API, banco de dados, autenticação"]
+    }
+  ]
+}

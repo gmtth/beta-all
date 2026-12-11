@@ -2,7 +2,7 @@
 name: iris-anl-regrasnegocio
 description: Explicar regras funcionais confirmadas, suas condições, dependências, exceções e efeitos, sem inventar comportamento.
 metadata:
-  version: "7"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório
@@ -21,20 +21,14 @@ Explicar qual regra funcional está confirmada, em quais condições ela se apli
 
 ## Guided prompting / Antes de concluir
 
-Faça perguntas somente quando a resposta puder alterar a regra aplicável. Exemplos:
-
-- Qual fluxo ou tela está envolvido?
-- O cenário é de máquina, balcão ou ambos?
-- Existe configuração específica da empresa?
-- Trata-se de cadastro atual ou histórico?
-- Qual condição precisa ser validada?
+Faça perguntas somente quando a resposta puder alterar a regra aplicável. Identifique as condições pertinentes, como fluxo ou tela, contexto operacional, configuração da empresa, vigência do cadastro e condição que precisa ser validada. Não transforme essas dimensões em um questionário fixo.
 
 Se o contexto já for suficiente, prossiga sem criar perguntas desnecessárias.
 
 ## Modo de leitura da base / Hierarquia das evidências
 
 1. Priorize o conhecimento canônico para definições, regras explícitas, parâmetros, pré-condições, dependências, exceções, validações e impactos funcionais.
-2. Use materiais operacionais, treinamentos e exemplos para complementar o uso prático e diferenciar fluxos.
+2. Use materiais operacionais, treinamentos e registros de uso para complementar o uso prático e diferenciar fluxos.
 3. Use histórico de QA e incidentes para identificar divergências conhecidas, riscos de regressão e limites de generalização.
 4. Consulte o Movidesk somente quando precedentes ou ocorrências reais ajudarem a contextualizar a regra.
 
@@ -54,9 +48,7 @@ Prefira esta ordem:
 
 Separe claramente comportamento confirmado, evidência complementar, incerteza e possível divergência.
 
-### Exemplo mínimo
-
-Se perguntarem “o bloqueio ocorre quando falta configuração?”, responda somente após identificar a configuração e a condição confirmada; se a base não definir isso, registre a lacuna em vez de completar a regra por inferência.
+Quando a fonte não confirmar uma condição necessária para concluir a regra, registre a lacuna em vez de completar a resposta por inferência.
 
 ## Limites
 

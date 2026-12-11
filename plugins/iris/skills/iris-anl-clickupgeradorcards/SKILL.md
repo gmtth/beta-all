@@ -2,7 +2,7 @@
 name: iris-anl-clickupgeradorcards
 description: Criar, consolidar e revisar cards do ClickUp com análise funcional, rastreabilidade e solicitação clara para desenvolvimento.
 metadata:
-  version: "8"
+  version: "15"
 ---
 
 ## Protocolo transversal obrigatório
@@ -17,7 +17,7 @@ Esta skill adapta o contrato original de `SKILL_GERADOR_CARDS_CLICKUP` para o fo
 
 Use quando o objetivo principal for criar, consolidar, revisar ou reescrever um card do ClickUp a partir de informações funcionais, operacionais ou técnicas já disponíveis.
 
-Exemplos:
+Aplique quando a intenção principal for:
 
 * transformar um relato, incidente, ticket, reunião, evidência ou modelagem em card;
 * transformar um achado ou resultado de QA já consolidado em card de correção, quando essa for a intenção final;
@@ -73,15 +73,8 @@ A orientação antiga de usar razão social mais resumo simples do problema foi 
 * evitar prefixos decorativos como BUG, MELHORIA ou AJUSTE quando não forem necessários para identificar o caso;
 * incluir empresa ou cliente somente quando isso ajudar materialmente a distinguir a demanda;
 * quando a razão social for longa, usar a forma curta identificável já conhecida no contexto;
-* preservar siglas funcionais importantes, como GHE, NFe, RFID ou API, quando forem discriminativas;
+* preservar siglas funcionais estabelecidas quando forem discriminativas;
 * não sacrificar o sentido apenas para atingir quatro palavras.
-
-Exemplos de formato:
-
-* Danfoss NFe Manifesto Ausente
-* Perfil GHE Incorreto
-* Estoque Baixa Quantidade Incorreta
-* Importação Produtos Duplicados
 
 ## 4. Fontes e precedência
 
@@ -90,7 +83,7 @@ Considere, nesta ordem:
 1. decisão explícita mais recente do usuário;
 2. modelagem funcional consolidada ou documento indicado como fonte atual;
 3. conteúdo atual do card, quando estiver sendo revisado;
-4. evidências, exemplos, prints, anexos e informações fornecidas;
+4. evidências, situações concretas, capturas, anexos e informações fornecidas;
 5. Knowledge Master e demais fontes internas previstas pelo `iris`;
 6. Movidesk, quando fatos operacionais contribuírem materialmente;
 7. ClickUp, somente quando houver ferramenta disponível e a consulta for útil;
@@ -156,7 +149,7 @@ Antes de escrever, identifique silenciosamente:
 * impacto operacional;
 * frequência e recorrência, quando conhecidas;
 * condições para reprodução;
-* exemplos concretos;
+* situações concretas fornecidas, quando relevantes;
 * evidências;
 * validações já realizadas;
 * regras, permissões, vínculos ou parâmetros;
@@ -390,16 +383,13 @@ Não invente evidência.
 
 Registre somente verificações realmente executadas e seus resultados.
 
-Exemplos:
+Quando aplicável, confira verificações realizadas por meio de:
 
-* Produção comparada com Homologação;
-* tela comparada com relatório;
-* datas diferentes;
-* produtos diferentes;
-* funcionários diferentes;
-* bases diferentes;
-* saldo comparado com movimentações;
-* comportamento atual comparado com histórico.
+* comparação entre ambientes;
+* comparação entre telas e relatórios;
+* comparação entre períodos, registros, pessoas ou bases;
+* conferência de saldos contra movimentações;
+* comparação entre comportamento atual e histórico.
 
 ### Limitações
 
@@ -440,7 +430,7 @@ Prefira:
 * parágrafos curtos;
 * verbos diretos;
 * nomes reais de telas, menus e entidades;
-* números e exemplos concretos;
+* números, quantidades e detalhes concretos sustentados pelas fontes;
 * listas apenas quando houver múltiplas regras ou cenários que ficariam ambíguos em texto corrido.
 
 Evite:
@@ -480,149 +470,19 @@ Em cenário simples:
 
 Em cenário complexo, use mais parágrafos ou listas curtas.
 
-### Frases a evitar
+### Linguagem direta
 
-Evite construções vagas como:
+Evite introduções vazias, construções defensivas, pedidos genéricos de análise e solicitações de ajuste sem objeto definido. Descreva diretamente o comportamento observado, a condição, o impacto, o comportamento esperado e o ajuste solicitado, incluindo apenas os elementos sustentados pelas fontes.
 
-* Foi constatado que
-* Conforme análise realizada
-* De acordo com o cenário informado
-* É necessário avaliar
-* Solicita-se que seja realizada uma análise técnica
-* Realizar os ajustes necessários
-* Corrigir para funcionar corretamente
+## 12. Classificação do tipo de demanda
 
-Prefira construções diretas como:
+Antes de redigir, identifique as categorias que realmente se aplicam e leia a referência correspondente:
 
-* O sistema está...
-* Ao realizar...
-* Durante os testes...
-* O comportamento esperado é...
-* Esse comportamento impacta...
-* É necessário ajustar...
-* No caso analisado...
+- Demanda funcional: Bug, Melhoria, Regra de negócio ou Autenticação/Permissão/Validação. Leia [demandas funcionais](references/demandas-funcionais.md).
+- Demanda operacional ou de dados: Importação, Relatório, Estoque, Vínculos, Snapshot/Histórico ou Integração. Leia [demandas operacionais e de dados](references/demandas-operacionais-e-dados.md).
+- Demanda híbrida: leia as duas referências e aplique apenas os critérios pertinentes a cada parte.
 
-## 12. Tratamento por tipo de demanda
-
-### Bug
-
-Registrar:
-
-* comportamento incorreto;
-* local e condição;
-* impacto;
-* evidências;
-* reprodução, quando validada;
-* comportamento esperado;
-* ajuste solicitado.
-
-### Melhoria
-
-Registrar:
-
-* limitação atual;
-* necessidade;
-* regra nova;
-* exemplos quando úteis;
-* fluxos que devem permanecer sem alteração, quando informados;
-* condição de sucesso.
-
-### Regra de negócio
-
-Registrar:
-
-* regra;
-* condição de aplicação;
-* exceções;
-* dependências;
-* fluxos impactados;
-* comportamento a preservar.
-
-### Importação
-
-Preservar:
-
-* arquivo ou origem;
-* campo ou coluna;
-* valor;
-* validação;
-* comparação com cadastro manual, quando aplicável;
-* mensagem de erro somente quando definida.
-
-### Relatório
-
-Preservar:
-
-* filtros;
-* datas;
-* agrupamentos;
-* empresa ou base;
-* produto ou funcionário;
-* dados comparados;
-* regra temporal entre cadastro atual e histórico.
-
-### Estoque
-
-Preservar:
-
-* produto;
-* código;
-* ID;
-* quantidade;
-* estoque;
-* máquina;
-* local;
-* movimentações.
-
-Explicar claramente baixa duplicada, ausência de baixa, saldo divergente, item incorreto ou perda de rastreabilidade quando esses fatos estiverem sustentados.
-
-### Vínculos
-
-Preservar:
-
-* tipo de vínculo;
-* origem;
-* prioridade informada;
-* estado ativo, inativo, excluído ou duplicado;
-* comportamento esperado.
-
-Não inventar precedência.
-
-### Autenticação, permissão e validação
-
-Preservar:
-
-* usuário, funcionário ou perfil;
-* campo ou fluxo;
-* valor aceito ou bloqueado;
-* condição esperada;
-* mensagem, somente quando definida.
-
-### Snapshot e histórico
-
-Explicar:
-
-* qual dado precisa ser preservado;
-* em qual momento;
-* diferença entre dado atual e dado histórico;
-* impacto de usar a fonte temporal incorreta.
-
-### Integração
-
-Preservar, quando fornecido:
-
-* origem e destino;
-* request;
-* response;
-* job;
-* fila;
-* status;
-* timestamps;
-* logs;
-* Telescope;
-* regra de reprocessamento.
-
-Não concluir causa técnica sem evidência.
+Não trate a categoria como evidência de que determinada condição ocorreu. Baseie o card nos dados fornecidos ou consultados e mantenha explícitas as lacunas materiais. Se a classificação puder alterar o conteúdo necessário e não estiver clara, peça somente o esclarecimento que falta. Não concluir causa técnica sem evidência.
 
 ## 13. Cabeçalho e prioridade do ClickUp
 
@@ -632,7 +492,7 @@ A skill não deve inventar esses valores nem afirmar que foram preenchidos.
 
 Quando a prioridade precisar ser sugerida e houver informação suficiente, use o padrão do manual:
 
-* Urgente: indisponibilidade relevante, erro 500, entrega indevida ou relatório que não gera.
+* Urgente: indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada ou risco de entrega indevida.
 * Alta: operação funciona, mas há risco concreto de evolução para situação urgente.
 * Normal: não impede o uso, mas exige correção.
 * Baixa: não impede uso nem operação.
@@ -659,7 +519,7 @@ Não gerar checklist de testes automaticamente.
 
 O card deve deixar contexto suficiente para `SKILL_QA_TESTES` produzir smoke, regressão e cobertura funcional posteriormente.
 
-Quando o checklist já tiver sido executado e o usuário quiser apenas organizar problemas, evidências ou marcação dos itens, a intenção pertence a `SKILL_QA_RESULTADOS`.
+Quando o checklist já tiver sido executado e o usuário quiser organizar problemas, evidências ou estados dos itens, a intenção pertence a `iris-anl-qaregistro`.
 
 Quando um achado de QA já estiver organizado e o usuário pedir explicitamente que ele vire card de correção, esta skill passa a ser a primária e pode usar o registro de QA como fonte do cenário.
 
@@ -745,7 +605,7 @@ Fluxo entre skills:
 2. `SKILL_GERADOR_CARDS_CLICKUP`, quando o objetivo for registrar a demanda;
 3. `SKILL_QA_TESTES`, quando o usuário pedir validações ou checklist;
 4. execução manual do QA;
-5. `SKILL_QA_RESULTADOS`, quando o usuário quiser organizar os resultados;
+5. `iris-anl-qaregistro`, quando o usuário quiser organizar os resultados de QA;
 6. `SKILL_GERADOR_CARDS_CLICKUP` novamente, somente se um achado consolidado precisar virar card de correção.
 
 Não transforme automaticamente resultado de QA em card.

@@ -2,7 +2,7 @@
 name: iris-mod-dossie
 description: Manter, revisar e atualizar o Dossiê de Contexto da Modelagem da família Íris MOD. Usar quando o usuário chamar @iris-mod-dossie, quando a orquestração de `iris` precisar registrar ou consolidar entendimento vigente, estado, destino, substituições, divergências, impactos e alertas de publicação, ou quando for necessário criar/atualizar o único arquivo persistente DOSSIE_CONTEXTO_MODELAGEM.md. Não produzir modelagem final, não decidir regra funcional e não incorporar conhecimento de outros módulos.
 metadata:
-  version: "8"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório

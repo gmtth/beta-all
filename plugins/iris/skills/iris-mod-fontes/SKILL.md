@@ -1,8 +1,8 @@
 ---
 name: iris-mod-fontes
-description: Analisar e comparar fontes da família Íris, incluindo conversa, arquivos, documentos, ClickUp, comentários, reuniões, transcrições, prints, Figma e versões alteradas. Usar quando o usuário acionar @iris-mod-fontes ou quando uma modelagem exigir determinar fonte principal, prioridade, recência pelo conteúdo, divergências, regras substituídas, comportamento atual versus futuro e pontos não confirmados. Operar em leitura e devolver evidências a `iris` sem persistir Dossiê, decidir regra funcional, alterar fontes, gerar artefatos ou assumir especialidades de outros módulos.
+description: Identificar e comparar fontes, versões e decisões para rastrear prioridade, vigência e divergências em uma modelagem. Usar quando uma resposta depender de localizar a fonte aplicável ou determinar o que está atual, futuro, histórico ou não confirmado. Devolver evidências à `iris` sem decidir a regra funcional.
 metadata:
-  version: "8"
+  version: "11"
 ---
 
 ## Protocolo transversal obrigatório

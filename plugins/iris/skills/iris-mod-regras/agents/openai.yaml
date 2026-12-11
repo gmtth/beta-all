@@ -1,5 +1,5 @@
 interface:
-  display_name: "Regras"
+  display_name: "Íris: Regras Funcionais"
   short_description: "Analisa completude de regras funcionais e rastreabilidade sem gerar a modelagem final."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

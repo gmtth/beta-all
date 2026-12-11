@@ -1,5 +1,5 @@
 interface:
-  display_name: "Processamento"
+  display_name: "Íris: Ciclo de Processamento"
   short_description: "Analisa ciclo de vida, estados e processamento funcional."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

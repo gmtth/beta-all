@@ -19,7 +19,7 @@ Use quando o usuário pedir:
 
 Não use como primária quando o objetivo for descobrir a causa de um erro. Nesse caso, a intenção é de triagem de incidente.
 
-Não use como primária quando o checklist já existir e o objetivo for organizar problemas encontrados, evidências, resultados de execução ou devolver o checklist marcado para o ClickUp. Nesse caso, use `SKILL_QA_RESULTADOS`.
+Não use como primária quando o checklist já existir e o objetivo for organizar problemas encontrados, evidências, resultados de execução ou devolver o checklist marcado para o ClickUp. Nesse caso, use `iris-anl-qaregistro`.
 
 ## Objetivo
 Transformar o comportamento esperado e o escopo informado em testes funcionais claros, executáveis e proporcionais ao risco.
@@ -244,7 +244,7 @@ Se o usuário pedir explicitamente:
 - revisão de checklist já criado pelo usuário → preserve o estilo, o nível de objetividade e o tamanho aproximado do checklist recebido, apontando apenas lacunas materialmente relevantes.
 
 ## Handoff após a execução
-A criação do checklist termina na definição dos testes. A organização do que ocorreu durante a execução pertence a `SKILL_QA_RESULTADOS`.
+A criação do checklist termina na definição dos testes. A organização do que ocorreu durante a execução pertence a `iris-anl-qaregistro`.
 
 Depois de gerar um checklist, quando houver perspectiva de execução e o usuário não tiver pedido somente o artefato puro, pode incluir uma única sugestão curta e opcional de próximo passo, por exemplo:
 

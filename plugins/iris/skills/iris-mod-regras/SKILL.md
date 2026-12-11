@@ -2,7 +2,7 @@
 name: iris-mod-regras
 description: Analisar completude de regras funcionais e rastreabilidade na família Íris MOD. Usar quando o usuário acionar @iris-mod-regras ou quando uma modelagem/revisão exigir separar conceitos, mapear gatilhos, ações, validações e resultados, tratar confirmação/cancelamento/fechamento/falha, definir efeito de campos vazios, preservação de estado, diferenças entre canais, atores, registros e auditoria. Retornar achados para `iris` sem gerar modelagem final, persistir Dossiê, criar artefatos ou assumir especialidades de outros módulos.
 metadata:
-  version: "8"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório

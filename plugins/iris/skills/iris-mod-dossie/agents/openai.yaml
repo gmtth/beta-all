@@ -1,5 +1,5 @@
 interface:
-  display_name: "Dossiê"
+  display_name: "Íris: Dossiê MOD"
   short_description: "Mantém o contexto vigente, estados, destinos e persistência do Dossiê."
   brand_color: "#E3DB0B"
   icon_small: "./assets/iris-mod.png"

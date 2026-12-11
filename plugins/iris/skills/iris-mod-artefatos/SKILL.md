@@ -1,8 +1,8 @@
 ---
 name: iris-mod-artefatos
-description: Transformar modelagem funcional já consolidada da família Íris MOD em artefatos finais sem alterar regras. Usar quando a @iris solicitar materialização ou quando o usuário fornecer texto final/base documental ou declarar explicitamente que o conteúdo está aprovado, consolidado ou pronto para materialização. Aplicar a gramática documental CENCIHUB, composição macro→micro, voz normativa, padrão visual Íris MOD e validação visual do DOCX. Não consolidar regra de negócio, não persistir Dossiê e não incorporar especialidades de outras Skills.
+description: Materializar conteúdo funcional consolidado pela `iris` em DOCX, Markdown ou outro artefato solicitado. Usar quando a `iris` fizer o handoff para materialização ou quando o usuário fornecer conteúdo ou arquivo-base explicitamente aprovado ou final. Encaminhar à `iris` pedidos que ainda exijam decisão funcional.
 metadata:
-  version: "9"
+  version: "13"
 ---
 
 ## Protocolo transversal obrigatório
@@ -87,7 +87,7 @@ Não criar perguntas por precaução documental. Só devolver ou solicitar conso
 9. Renderizar o DOCX.
 10. Revisar visualmente todas as páginas.
 11. Corrigir paginação, quebras, sobreposição, corte, repetição de cabeçalho, alinhamento ou espaçamento antes da entrega.
-12. Renderizar novamente após qualquer correção.
+12. Aplicar o gate detalhado em `references/regressao-e-validacao.md`, renderizando novamente após correções.
 13. Entregar o artefato sem inserir conteúdo de bastidor ou contexto não publicável.
 
 ## Fluxo de atualização de DOCX existente
@@ -98,137 +98,28 @@ Quando o usuário fornecer um arquivo-base e pedir alteração:
 2. Preservar alterações, imagens, tabelas, cabeçalho e estrutura que não estejam no escopo da mudança.
 3. Modificar somente o conteúdo necessário.
 4. Não reconstruir o documento do zero quando isso puder apagar trabalho do usuário.
-5. Renderizar e revisar todas as páginas após a alteração.
+5. Aplicar o gate de conteúdo, estrutura e renderização em `references/regressao-e-validacao.md`.
 6. Não reintroduzir conteúdo substituído apenas por existir em versão anterior.
 
-## Gramática documental
+## Gramática, voz e representação
 
-### Macro para micro
+Para compor DOCX, consultar as referências obrigatórias de gramática, voz, representação por objeto e escolha entre tabelas, listas e parágrafos. Elas são a fonte canônica dos critérios editoriais detalhados. Aplicar somente as estruturas sustentadas pelo conteúdo consolidado, sem forçar títulos, formatos ou seções.
 
-Preferir a ordem lógica:
-
-1. cenário atual;
-2. objetivo e escopo;
-3. conceitos e regras centrais;
-4. regras comuns;
-5. aplicação específica;
-6. cálculos, ciclos ou fluxos;
-7. interface;
-8. processamento;
-9. permissões;
-10. rastreabilidade;
-11. exemplos e validações.
-
-Não forçar todos os títulos. A estrutura deverá seguir o objeto funcional.
-
-### Função dos parágrafos
-
-Usar parágrafos curtos e funcionais para:
-
-- introduzir regra;
-- explicar condição;
-- definir resultado;
-- declarar restrição;
-- explicar exceção;
-- conectar um bloco ao seguinte.
-
-Evitar parágrafo longo que misture gatilho, regra, exceção, cálculo e resultado.
-
-### Voz
-
-Preferir construções como:
-
-- `O sistema deverá...`
-- `Ao acessar...`
-- `Ao selecionar...`
-- `Ao clicar...`
-- `Quando...`
-- `Caso...`
-- `Não deverá...`
-
-Preservar vocabulário do domínio já consolidado. Não substituir termos por sinônimos apenas por estilo.
-
-## Tabelas, listas e parágrafos
-
-Usar tabela quando houver comparação estrutural entre itens ou quando a leitura depender de alinhamento entre colunas.
-
-Usar lista quando houver sequência curta de condições, regras ou resultados sem necessidade de comparação tabular.
-
-Usar parágrafo quando uma regra puder ser entendida de forma linear e completa.
-
-Não transformar todo o documento em tabela.
-
-Não envolver o corpo da modelagem em tabela/célula externa. A tabela de metadados do topo e tabelas funcionais internas permanecem permitidas e deverão ser usadas quando aplicáveis.
+Manter o corpo da modelagem no fluxo normal do documento; não o envolver em tabela ou célula externa. As tabelas funcionais e de metadados previstas nas referências continuam permitidas.
 
 ## Padrão visual do DOCX
 
-Aplicar o padrão consolidado nas referências, incluindo quando aplicável:
-
-- página A4;
-- margens compatíveis com o padrão CENCIHUB;
-- cabeçalho institucional;
-- logomarca institucional quando prevista;
-- tabela de metadados no topo;
-- Calibri 12 como base;
-- títulos discretos em negrito;
-- preto e branco como padrão;
-- tabelas simples, funcionais e sem ornamentação;
-- largura de colunas proporcional ao conteúdo;
-- repetição de cabeçalho em tabelas longas;
-- controle de quebra de linha e paginação;
-- espaçamento consistente;
-- sem capa, sumário ou decoração quando não solicitados.
-
-O corpo textual deverá permanecer no fluxo normal do documento para garantir paginação previsível e compatibilidade com tabelas longas.
+Para DOCX novo, aplicar `references/especificacao-visual-docx.md` como padrão canônico. Em atualização de arquivo-base, preservar o estilo e a estrutura existentes conforme o escopo solicitado, sem substituir o padrão do usuário por preferência editorial.
 
 ## Gerador DOCX
 
-Usar `scripts/build_modelagem_docx.py` quando:
+Usar `scripts/build_modelagem_docx.py` somente para DOCX novo quando a entrada atender ao contrato JSON de `references/contrato-json-docx.md` e não for necessário preservar estrutura ou alterações de um arquivo-base. O script materializa o contrato; não interpreta, resume, completa nem reorganiza regras.
 
-- o documento for novo;
-- a entrada puder ser organizada no contrato JSON previsto;
-- não houver necessidade de preservar alterações específicas de um arquivo-base.
-
-Não usar o script para editar arquivo existente quando a reconstrução puder apagar conteúdo que o usuário deseja manter.
-
-O gerador apenas materializa o contrato JSON consolidado. Não interpretar, resumir, completar ou reorganizar regra funcional durante a geração.
-
-Após gerar:
-
-1. renderizar;
-2. revisar todas as páginas;
-3. confirmar tabela de metadados, incluindo a regressão prioritária descrita nas referências;
-4. confirmar títulos;
-5. confirmar tabelas;
-6. confirmar quebras;
-7. confirmar imagens;
-8. confirmar ausência de sobreposição;
-9. confirmar repetição de cabeçalho em tabela longa;
-10. confirmar que não existe quadro externo envolvendo todo o corpo;
-11. corrigir defeitos observáveis;
-12. renderizar novamente após correção.
+Para entradas incompatíveis ou arquivos existentes, editar por um fluxo que preserve o conteúdo fora do escopo. Aplicar o gate de entrega e as verificações de `references/regressao-e-validacao.md` antes de entregar.
 
 ## Outros artefatos
 
-### Markdown ou texto para copiar
-
-Manter a mesma estrutura funcional e a mesma voz, sem simular detalhes visuais exclusivos do DOCX.
-
-### Fluxograma
-
-Representar somente fluxo já confirmado. Não criar etapa para tornar o diagrama esteticamente completo.
-
-### Checklist de QA
-
-Derivar pontos verificáveis da modelagem consolidada. Não produzir plano completo de testes nem substituir o QA funcional da família Íris MOD.
-
-### Resumo
-
-Condensar somente quando esse for o artefato solicitado e sem alterar condições, exceções ou resultados essenciais.
-
-### Comparação
-
-Materializar comparação já consolidada, separando explicitamente versão vigente, diferença e impacto sem decidir regra ausente.
+Quando a saída for Markdown, texto para copiar, resumo, comparação, fluxograma ou checklist, consultar `references/outros-artefatos.md`. Representar somente conteúdo consolidado e preservar regras, condições e limites; não decidir regra ausente nem substituir QA funcional por um checklist documental.
 
 ## Saída para `iris`
 
@@ -246,18 +137,7 @@ Não devolver interpretação funcional nova.
 
 ## Validação e regressão
 
-Para alteração do gerador, da gramática ou da especificação visual:
-
-1. criar exemplos neutros que representem arquétipos distintos;
-2. gerar DOCX sem usar modelagens históricas como entrada;
-3. renderizar;
-4. comparar estrutura, voz, tabelas, cabeçalho, bloco de metadados, paginação e layout com a gramática consolidada;
-5. corrigir a Skill ou o gerador, e não o documento individual, quando o problema for sistemático;
-6. repetir até não haver regressão material.
-
-Tratar o bloco de metadados como componente de regressão visual prioritária. Preservar seu posicionamento atual e somente corrigi-lo quando a renderização demonstrar defeito observável.
-
-Não armazenar os DOCXs históricos de referência dentro da Skill.
+Antes de entregar DOCX, executar as verificações de conteúdo, estrutura e renderização de `references/regressao-e-validacao.md`. Corrigir defeitos sistemáticos na skill ou no gerador, não apenas no documento resultante. Não armazenar DOCXs históricos de referência dentro da skill.
 
 ## Fronteiras com outros módulos
 

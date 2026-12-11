@@ -1,6 +1,109 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-08. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+
+## Revisão e merge da PR #105 — guardrails de autoria de skills — 2026-12-11
+
+Revisei a PR [#105](https://github.com/gmtth/beta-all/pull/105), head `5286c3cf13b64f6d071dc4b8fdaebff469fc6538`, contra a `main` `34773863c25b8c6dde502732d75510df057b69ff`. O diff continha três arquivos: `plugins/iris/AGENTS.md`, `plugins/iris/DOSSIER.md` e `.codex-plugin/plugin.json`. A alteração formaliza o contrato mínimo a descrever ao revisar skills, reforça o protocolo transversal de comunicação e define autorização explícita, delimitada e documentada para exceções aos guardrails. A versão do plugin avança de `1.0.69` para `1.0.70`; nenhuma skill nem comportamento de runtime foi alterado.
+
+Não encontrei contradição com os guardrails existentes: exceções não podem sobrepor instruções superiores, segurança ou controles de acesso; a aprovação se limita ao escopo descrito. Os novos requisitos de leitura e documentação remetem a fontes já existentes, incluindo o protocolo `skills/iris/references/protocolo-evidencias-e-handoffs.md`. O dossier descreve a decisão e preserva sua proveniência.
+
+| Verificação | Resultado |
+|---|---|
+| Checks da PR | Os sete checks do head `5286c3c` concluíram com `SUCCESS`. |
+| Base e mergeabilidade | Base da PR `34773863c25b8c6dde502732d75510df057b69ff`; GitHub reportou `MERGEABLE`. `git diff --check` passou. |
+| Validação declarada | A PR informa `python -m json.tool plugins/iris/.codex-plugin/plugin.json`; não executei testes localmente. |
+| Merge | Mesclada por squash em 2026-12-11. SHA `f02d012d2b6859449a635262a01c5c878de6f3ed`, confirmado em `origin/main`. |
+| Limites | Revisão documental/metadados; sem avaliação semântica das skills no cliente e sem publicação do Site. |
+
+**Conclusão:** revisão satisfatória, sem perdas ou bloqueios identificados no diff. O merge foi executado pelo Revisor após o pedido explícito do usuário.
+
+## Revalidação pós-merge da PR #103 e estado das PRs abertas — 2026-12-11
+
+A PR [#103](https://github.com/gmtth/beta-all/pull/103) foi integrada por squash após a revisão inicial, com head final f9ae009a56ef7ff6673dd5dc4a8c330d18b6760f e SHA em main 61e37802d726d0b7bfca5c714e9b1c415caeb413. Revisei o delta final da prioridade urgente: a skill agora usa critérios gerais para indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada e risco de entrega indevida; um teste estrutural exige essas categorias. O achado P2 registrado no snapshot inicial está resolvido no head integrado. O workflow Quality checks #91 (run 48778713096) passou nos sete jobs.
+
+| PR aberta | Estado e revisão | Recomendação |
+|---|---|---|
+| [#104](https://github.com/gmtth/beta-all/pull/104) | Permanece aberta; head `e427b0e3976e0f27dd15c1873c3ed42f795403e8`, baseado na `main` `632f2b5`; a main avançou desde então com o registro da #103 e o merge da #105. O head altera somente este dossier; os sete checks observados passaram, mas a API informou `mergeable: UNKNOWN` nesta consulta. A aprovação do usuário para a regra genérica da #103 foi confirmada nesta conversa. | Não integrar sem reconciliar contra a main atual: seu registro da #103 foi parcialmente superado pelo resumo integrado na main. O estado de autorização não é mais pendente; esta revisão não atualizou nem fechou a #104. |
+| [#100](https://github.com/gmtth/beta-all/pull/100) | Continua em rascunho e não mergeável, sem atualização desde a revisão anterior. A proposta continua útil como plano, mas precisa ser reconciliada com a main e esclarecer como o piloto isolará dados no cliente sem confundir CI efêmera com a única base Supabase de Produção. | Manter em rascunho; não integrar antes da atualização e do esclarecimento operacional. |
+
+**Limites da revisão:** os testes locais 75/75 e validadores estruturais constam na descrição/dossier da #103; não os executei nesta revalidação. O cliente ChatGPT, sincronização do marketplace e comportamento semântico das skills continuam não verificados. Nenhum runtime, migration ou dado foi alterado/publicado nesta rodada.
+
+## Revisão da PR aberta #103 — estrutura e contratos das skills Íris — 2026-12-11
+
+Revisei a PR [#103](https://github.com/gmtth/beta-all/pull/103), head 5dd629fd9d62c2bc028b9d16d7017c461fffd745, contra a main 204d9c40b786d4007b0e6e7e12d7f0f5ab5703d1. A solicitação recebida mencionava a #105, inexistente no repositório (GitHub 404); a #103 foi revisada por ser a PR aberta mais recente, sem autorização para mesclá-la. A PR está aberta, pronta para revisão (não draft), com 22 arquivos, 547 adições e 450 remoções.
+
+**Achado P2 — regra de prioridade do ClickUp foi alterada:** em iris-anl-clickupgeradorcards/SKILL.md, o critério anterior classificava explicitamente erro 500 e relatório que não gera como urgentes. A nova redação limita urgência a indisponibilidade relevante ou falha que interrompa resultado operacional crítico e passa a incluir risco de entrega indevida. Isso pode reduzir a prioridade de falhas 500/relatórios e elevar riscos ainda não materializados. A avaliação editorial da própria PR afirma que as regras de prioridade foram preservadas, mas o diff muda esse mapeamento. Reconciliar a regra com o manual/contrato vigente ou registrar uma decisão explícita de mudança antes de integrar.
+
+As outras extrações examinadas preservam os critérios centrais nos caminhos condicionais: a orientação por tipo de demanda foi movida para duas referências; o ciclo de ClickUp de QA Testes e o procedimento de mídia em DOCX foram movidos para referências carregadas sob condição, mantendo no arquivo principal os gates essenciais. A skill de checklist conserva autorização, correspondência e limite de escrita. Não encontrei outra perda demonstrável no diff. As alterações de skills e roteamento continuam sem avaliação semântica no cliente; os testes estruturais não demonstram que o modelo carregará cada referência ou acionará as skills corretamente.
+
+| Verificação | Resultado |
+|---|---|
+| CI | Quality checks #87 (run 48772422732) concluiu os sete jobs com sucesso no head revisado. |
+| Branch | Base atual 204d9c4; branch 1 commit à frente e 1 atrás da main (merge-base d35b054). GitHub reportou mergeable: true. |
+| Testes e semântica | A descrição da PR reporta 74 testes Python e validadores estruturais aprovados. Não executei testes nesta revisão. Renderização/sincronização do marketplace e comportamento semântico no cliente não foram verificados. |
+| Escopo | Plugin 1.0.56→1.0.68; alterações documentais, skills, referências e testes estruturais; sem runtime MCP, schema Supabase ou dados. |
+
+**Recomendação:** não mesclar a #103 até reconciliar o critério de prioridade e atualizar/revalidar a branch após a decisão. Esta revisão não mesclou nem alterou a PR.
+
+## Revisão da PR aberta #100 — proposta do second brain compartilhado — 2026-12-11
+
+Revisei a PR [#100](https://github.com/gmtth/beta-all/pull/100), head `375f44539f0b987bafc145e2723eab7c89e107a8`, contra a `main` atual `d35b0544dcb429cf8ef21dd292df702c6f9fadec`. A PR permanece aberta e em rascunho; contém somente `DOSSIER.md` e a nova proposta `docs/plans/iris-second-brain.md`, sem alteração de runtime, código, schema ou dados.
+
+| Aspecto | Revisão |
+|---|---|
+| Comportamento esperado | A proposta organiza em um plano os contratos já decididos de Processos de trabalho: proposta pendente, decisão humana, versão vigente, isolamento por cliente e referência à evidência. Não encontrei perda de comportamento implementado no diff documental. |
+| Base documental | O dossier raiz registra o piloto como prioridade transversal e aponta para o plano e catálogo de smokes. O texto separa o MVP de busca lexical das evoluções futuras de sincronização e conhecimento consolidado, em linha com a arquitetura consultada. |
+| Risco a esclarecer antes do piloto integrado | O plano fala em exemplos sintéticos/dados isolados e em validar no cliente. O `AGENTS.md` atual proíbe fixtures e escritas de teste na única base Supabase de Produção e prevê instância efêmera na CI. O plano também menciona um ambiente isolado no piloto. Antes de executar, explicitar como o ciclo autenticado do cliente será demonstrado sem confundir a base efêmera dos testes com Produção, e sem inserir dados de teste na base real. |
+| Checks e atualidade | O workflow `Quality checks` #70 concluiu com sucesso no head da PR. Não há status checks combinados registrados para esse SHA. A branch divergiu da `main`: 1 commit exclusivo e 5 commits atrás; GitHub reporta `mergeable: false`. |
+
+**Recomendação:** manter em rascunho enquanto a proposta do piloto esclarecer o limite de ambiente/dados e atualizar/reconciliar a branch com a `main`; não está pronta para merge. Não executei testes nesta revisão. Revisei os links internos citados e confirmei a existência das referências canônicas consultadas.
+
+## Reavaliação, correção documental e merge da PR #102 — 2026-12-10
+
+Após o parecer inicial, o usuário confirmou que a remoção completa da skill aposentada sem arquivo em `skill-history` foi solicitada e que a ausência de comentários individuais de problema no ClickUp é o comportamento esperado. Esses dois pontos deixaram de ser bloqueios. A cópia antiga continua recuperável pelo histórico Git; o pacote atual mantém apenas o fluxo substituto em `iris-anl-qaregistro`.
+
+Ajustei o `plugins/iris/DOSSIER.md` na branch para refletir o manifesto `1.0.56`, registrar a decisão explícita de aposentadoria e corrigir a contagem para 21 skills especializadas (22 no total com a orquestradora). A descrição da PR foi atualizada com as versões, cobertura e limitações do head real. Revalidei os próximos passos: não restam itens ativos que referenciem `iris-anl-qaresultados`; as menções remanescentes são históricas.
+
+A PR [#102](https://github.com/gmtth/beta-all/pull/102) foi atualizada para o head `f39dac8fdf9d7efde728077293eb98465d17d22d` e mesclada por squash no commit `ea1d2c54fa265455bdaeb5d2d70590b4c67d4256`.
+
+| Verificação final | Resultado |
+|---|---|
+| Suíte Python do plugin | 71/71 passaram localmente no head final. |
+| Skills e roteamento | 22 skills/22 links; 36 cenários, 22 skills primárias e duas transições, sem erros. |
+| Identidade | Validação estrutural passou; 10 avaliações comportamentais permanecem `not_run`, gate `not_assessed`. |
+| GitHub Actions | Execução `Quality checks` #83 passou nos sete jobs no head final. |
+| Limites | Não foram testados DOCX no cliente, consultas reais ao ClickUp/Knowledge Master/Movidesk, nem comportamento conversacional. Nenhuma migration, publicação Sites ou sincronização marketplace ocorreu. `docs/plans/iris-evolution.md` ficou fora da PR. |
+
+**Reconciliação do primeiro parecer:** o arquivo histórico ausente e a remoção de comentários foram decisões deliberadas do usuário; a descrição da PR e a linha de versão do dossier foram corrigidas. A alegação inicial de itens de backlog ativos referindo a skill aposentada não se confirmou na rechecagem; a lista ativa já apontava ao `iris-anl-qaregistro`.
+
+## Primeira revisão da PR #102 — snapshot do head cba7542 — 2026-12-10
+
+Este é o parecer do primeiro snapshot, head `cba7542ba4de6ab90e0da38c7bb52374aa98d4c9`, comparado à `main` `eac18e1dd82e76865303562d258bedff9299eeef`. Naquele momento a PR estava aberta e não foi mesclada. As clarificações do usuário e a reavaliação do novo head, incluindo o merge, estão registradas na seção imediatamente acima; portanto, as conclusões iniciais abaixo são históricas.
+
+**Achados que bloqueiam a integração:**
+
+- **P1 — arquivo de histórico prometido ausente:** a descrição diz que `iris-anl-qaresultados` foi arquivada em `plugins/iris/references/skill-history/`, mas o head final não contém esse diretório. O commit intermediário `d3537a5` moveu o `SKILL.md`, metadados, asset e referência de origem para lá; o commit `cba7542` removeu os cinco arquivos do arquivo. O histórico Git ainda permite recuperação, mas a cópia documental prometida não está preservada na árvore final.
+- **P1 — mudança funcional sem decisão reconciliada:** a skill aposentada podia criar um comentário independente por problema no ClickUp, condicionado ao status `teste q.a.`, prévia exata e aprovação explícita; `iris-anl-qaregistro` proíbe essa escrita e exige registro DOCX. A PR descreve essa nova fronteira, mas ela remove uma capacidade que existia no contrato vigente da `main`. Sem decisão explícita registrada para substituir esse comportamento ou preservação do fluxo anterior, não é possível afirmar que não houve perda de comportamento esperado.
+- **P2 — dossier e descrição desatualizados:** o manifesto final está em `1.0.56`, mas uma linha de estado do dossier ainda dizia `1.0.52`; a descrição da PR reportava `1.0.53`, 30 cenários e 21 skills primárias. Os validadores do head reportam 36 cenários e 22 primárias. A alegação inicial de backlog ativo ligado à skill aposentada estava incorreta: a rechecagem confirmou que os próximos passos já apontavam para `iris-anl-qaregistro`.
+
+**Verificações:** no worktree do head, `python -m unittest discover -s tests -v` passou 71/71; `validate_iris_anl_skills.py` passou com 22 skills e 22 links; `validate_iris_routing_cases.py` passou com 36 casos, 22 skills primárias e duas transições; `validate_iris_identity_cases.py` passou estruturalmente, mantendo 10 casos `not_run` e gate `not_assessed`; `git diff --check` passou. A execução `Quality checks` `48700244379` passou nos sete jobs. Não validei criação/renderização DOCX, consultas reais ao ClickUp/Knowledge Master/Movidesk nem comportamento conversacional no cliente.
+
+**Decisão inicial, supersedida:** não mesclar naquele snapshot enquanto as intenções e discrepâncias não fossem esclarecidas. O usuário confirmou que a remoção integral sem cópia arquivada e a descontinuação de comentários individuais eram intencionais; as divergências documentais foram corrigidas antes do merge, conforme a seção de reavaliação.
+
+## Revisão, merge e pacote da PR #101 — limpeza de assets Íris — 2026-12-08
+
+A PR [#101](https://github.com/gmtth/beta-all/pull/101) removeu os 29 assets aprovados sem consumidor ativo. Revisei o head `c5df330aed2378274ca42223abde5e62ac6a39fe` antes de integrar; o diff contém apenas exclusões de arquivos PNG, incrementos de `metadata.version` nas 21 skills tocadas, incremento do plugin `1.0.45`→`1.0.46`, dossiers e reconstrução do pacote Web. A PR foi integrada por squash no commit `bd9fb1ab898cbde3ccb61d110119150aa0107289`.
+
+| Item revisado | Conclusão |
+|---|---|
+| Wireframes pequenos | Removidas 21 cópias locais que não aparecem nos metadados ativos; o wireframe canônico `plugins/iris/assets/iris-brand/iris-wireframe-small.png`, referenciado pelos testes, foi preservado. |
+| `fundo.png` | Removidas sete cópias selecionadas em skills e a cópia `plugins/iris/assets/fundo.png`. Preservado `iris-anl-movidesk-relatorios/assets/fundo.png`, carregado por `render_report.py`; também preservado o asset de Triagem que estava fora da lista aprovada. |
+| Contratos e versões | Caminhos de `icon_small`/`icon_large` nas 22 skills continuam apontando para arquivos existentes. As 21 skills afetadas avançaram exatamente +1; o plugin passou a `1.0.46`. Nenhum código, instrução, roteamento, contrato ou comportamento de runtime foi alterado. Não identifiquei perda funcional no escopo revisado. |
+| Pacote Web | `webver/iris-web.zip` foi reconstruído do commit-fonte `d8cb57d918b3600be53d17ce3c23d02789f67b97`. Os 154 arquivos foram comparados byte a byte com a fonte transformada; SHA-256 `ef587718fbec6bb51869f798b153435c4d0a994efc236f0c2b2e8d00fb40aa3d`. Isso não comprova instalação ou sincronização no cliente Web. |
+| CI | Workflow `Quality checks`, execução `48174308789`, passou nos sete jobs: actionlint, Node/build/typecheck, scripts Windows, spike MCP v2, plugin/roteamento/identidade, Supabase SQL/pgTAP isolado e testes browser admin. Não rodei testes localmente. |
+
+**Limites e efeito externo:** a PR não altera MCP, Sites, banco, dados ou runtime. Nenhuma publicação no Sites nem sincronização do marketplace foi solicitada ou realizada. `git diff --check`, verificação estática de referências e incrementos das versões passaram antes do merge. A PR não deixa perda de comportamento identificada dentro do escopo inspecionado.
 
 ## Revisão das PRs merged #96–#99 — 2026-12-08
 

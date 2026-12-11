@@ -1,5 +1,5 @@
 interface:
-  display_name: "Regras de negócio"
+  display_name: "Íris: Regras de Negócio"
   short_description: "Analisa regras funcionais e condições de aplicação."
   icon_small: "./assets/iris-anl.png"
   icon_large: "./assets/iris-anl.png"

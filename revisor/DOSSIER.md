@@ -2,6 +2,20 @@
 
 Atualizado em 2026-12-08. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão da PR #102 — registro de resultados de QA — 2026-12-10
+
+Revisei a PR [#102](https://github.com/gmtth/beta-all/pull/102), head `cba7542ba4de6ab90e0da38c7bb52374aa98d4c9`, contra a `main` `eac18e1dd82e76865303562d258bedff9299eeef`. GitHub reporta `mergeable: true`; a PR permanece aberta e não foi mesclada nesta revisão.
+
+**Achados que bloqueiam a integração:**
+
+- **P1 — arquivo de histórico prometido ausente:** a descrição diz que `iris-anl-qaresultados` foi arquivada em `plugins/iris/references/skill-history/`, mas o head final não contém esse diretório. O commit intermediário `d3537a5` moveu o `SKILL.md`, metadados, asset e referência de origem para lá; o commit `cba7542` removeu os cinco arquivos do arquivo. O histórico Git ainda permite recuperação, mas a cópia documental prometida não está preservada na árvore final.
+- **P1 — mudança funcional sem decisão reconciliada:** a skill aposentada podia criar um comentário independente por problema no ClickUp, condicionado ao status `teste q.a.`, prévia exata e aprovação explícita; `iris-anl-qaregistro` proíbe essa escrita e exige registro DOCX. A PR descreve essa nova fronteira, mas ela remove uma capacidade que existia no contrato vigente da `main`. Sem decisão explícita registrada para substituir esse comportamento ou preservação do fluxo anterior, não é possível afirmar que não houve perda de comportamento esperado.
+- **P2 — dossier e descrição desatualizados:** o manifesto final está em `1.0.56`, mas uma linha de estado do dossier ainda diz `1.0.52`; a descrição da PR reporta `1.0.53`, 30 cenários e 21 skills primárias. Os validadores executados no head atual reportam 36 cenários e 22 primárias. O backlog do dossier também mantém itens P1/P2 referenciando a skill aposentada.
+
+**Verificações:** no worktree do head, `python -m unittest discover -s tests -v` passou 71/71; `validate_iris_anl_skills.py` passou com 22 skills e 22 links; `validate_iris_routing_cases.py` passou com 36 casos, 22 skills primárias e duas transições; `validate_iris_identity_cases.py` passou estruturalmente, mantendo 10 casos `not_run` e gate `not_assessed`; `git diff --check` passou. A execução `Quality checks` `48700244379` passou nos sete jobs. Não validei criação/renderização DOCX, consultas reais ao ClickUp/Knowledge Master/Movidesk nem comportamento conversacional no cliente.
+
+**Decisão:** não mesclar até reconciliar a preservação do arquivo histórico, confirmar/substituir formalmente a capacidade de comentários por problema e atualizar dossier/descrição para refletirem o head final. Não alterei a branch nem publiquei review/comentário no GitHub.
+
 ## Revisão, merge e pacote da PR #101 — limpeza de assets Íris — 2026-12-08
 
 A PR [#101](https://github.com/gmtth/beta-all/pull/101) removeu os 29 assets aprovados sem consumidor ativo. Revisei o head `c5df330aed2378274ca42223abde5e62ac6a39fe` antes de integrar; o diff contém apenas exclusões de arquivos PNG, incrementos de `metadata.version` nas 21 skills tocadas, incremento do plugin `1.0.45`→`1.0.46`, dossiers e reconstrução do pacote Web. A PR foi integrada por squash no commit `bd9fb1ab898cbde3ccb61d110119150aa0107289`.

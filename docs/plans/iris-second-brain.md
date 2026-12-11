@@ -123,6 +123,8 @@ Os testes de escrita usam instância efêmera isolada conforme as regras do repo
 
 ## Ordem de entrega proposta
 
+As frentes por componente, as dependências e os critérios de conclusão estão detalhados nos [planos de ação do MVP](iris-second-brain-planos-acao.md).
+
 **Decisão de escopo de 11/12/2026:** o MVP contempla a memória compartilhada, sua validação entre analistas e a avaliação da busca com as fontes já disponíveis. A sincronização contínua de Movidesk, ClickUp e documentos administrativos e a consolidação de padrões de diagnóstico a partir de vários chamados ficam como próximos passos futuros, fora do MVP.
 
 | Prioridade | Entrega | Uso comprovado para avançar |

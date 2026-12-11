@@ -160,6 +160,7 @@ jobs:
           EOF
           supabase db start --workdir infra
           supabase db query --local --workdir infra --file supabase/ci/prepare_postgrest_schema.sql
+          supabase stop --workdir infra
           if ! supabase start --workdir infra >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
             sed -E '/(anon|service_role|secret|key|password|token)/Id' "$RUNNER_TEMP/supabase-start.log" >&2
             exit 1
@@ -167,7 +168,7 @@ jobs:
           supabase db query --local --workdir infra --file supabase/ci/verify_postgrest_schema.sql
           supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
           supabase migration up --local --workdir infra
-          eval "$(supabase status --workdir infra --env)"
+          eval "$(supabase status --workdir infra -o env)"
           export SUPABASE_LOCAL_API_URL="http://127.0.0.1:54321"
           : "${SERVICE_ROLE_KEY:?supabase status did not return SERVICE_ROLE_KEY}"
           export SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY"

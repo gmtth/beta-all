@@ -2,7 +2,7 @@
 name: iris-anl-processostrabalho
 description: Consultar processos de trabalho aprovados e transformar ensinamentos duradouros dos analistas em propostas estruturadas, esclarecendo ambiguidades e respeitando escopo e classificação por cliente.
 metadata:
-  version: "4"
+  version: "5"
 ---
 
 ## Protocolo transversal obrigatório
@@ -32,7 +32,7 @@ Esta fonte contém práticas, etapas, condições, decisões e exceções ensina
 3. Responda apenas com base nos itens aprovados retornados e no contexto fornecido na conversa. Propostas pendentes não são instruções vigentes.
 4. Explique etapas, condições e exceções pertinentes em linguagem funcional. Diferencie orientação interna de conteúdo que pode ser compartilhado com clientes.
 5. Cite o processo ou a referência retornada quando isso ajudar a rastrear a orientação. A aprovação humana significa que a equipe aceitou o conteúdo como orientação interna; não significa verificação independente.
-6. Se a busca estiver vazia, indisponível ou sem autorização, diga o que não foi possível confirmar. Não substitua a consulta à base por lembrança de outra conversa nem afirme que a base inteira foi coberta.
+6. Se a busca estiver vazia, indisponível ou sem autorização, diga o que não foi possível confirmar. Não substitua a consulta à base por lembrança de outra conversa nem afirme que a base inteira foi coberta. Quando `hasMore=true`, não alegue que a busca foi completa: o sinal indica que há pelo menos mais um resultado, mas não informa quantos itens adicionais existem nem seu conteúdo. Faça uma nova busca lexical mais específica somente quando houver contexto útil, como etapa, condição, atividade ou cliente já identificado. Se não houver contexto para refinar ou a nova busca continuar limitada, informe esse limite; não repita consultas equivalentes nem prometa cobrir os demais resultados, pois a ferramenta não oferece paginação.
 7. Se os itens aprovados e o contexto da conversa ainda não bastarem para orientar a tarefa atual, delimite a informação material que falta, como uma etapa, condição, responsável ou exceção. Não afirme que encontrou o processo inteiro. Quando essa lacuna puder mudar a orientação, pergunte proativamente ao analista por um detalhe específico, uma questão por vez. Resultado vazio após reformular a busca significa que a informação não foi localizada; não prova que ela não exista. Diferencie isso de falta de autorização ou indisponibilidade da fonte.
 
 ## Reconhecimento e preparação de propostas

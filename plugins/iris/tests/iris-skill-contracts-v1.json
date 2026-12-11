@@ -49,13 +49,13 @@
       "skill": "iris-anl-qaregistro",
       "routing_case_id": "anl-qa-registro-resultados",
       "routing_assertion": "atualizar o DOCX obrigatório da tarefa a cada novo problema",
-      "source_markers": ["O silêncio ou a ausência de relato nunca significa sucesso", "Sempre que chegar um problema novo, atualize o mesmo documento"]
+      "source_markers": ["O silêncio ou a ausência de relato nunca significa sucesso", "Sempre que chegar um problema novo, atualize o mesmo documento", "Quando houver imagem ou vídeo, leia `references/docx-media.md`"]
     },
     {
       "skill": "iris-anl-qatestes",
       "routing_case_id": "anl-qa-testes",
       "routing_assertion": "não inventar regra não fornecida",
-      "source_markers": ["Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco", "inventar requisito;"]
+      "source_markers": ["Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco", "inventar requisito;", "leia `references/ciclo-integrado-clickup.md` antes de consultar"]
     },
     {
       "skill": "iris-anl-regrasnegocio",
@@ -73,7 +73,7 @@
       "skill": "iris-mod-artefatos",
       "routing_case_id": "mod-artefato",
       "routing_assertion": "materializar sem reinterpretar regra",
-      "source_markers": ["Transformar conteúdo funcional já consolidado", "Não consolidar regra de negócio"]
+      "source_markers": ["Transformar conteúdo funcional já consolidado", "não decidir regra de negócio"]
     },
     {
       "skill": "iris-mod-dossie",
@@ -97,7 +97,7 @@
       "skill": "iris-mod-fontes",
       "routing_case_id": "mod-fontes",
       "routing_assertion": "não desempatar conflito por preferência",
-      "source_markers": ["Analisar e comparar fontes da família Íris", "decidir comportamento funcional ausente;"]
+      "source_markers": ["Identificar, recuperar, classificar, comparar e priorizar fontes", "decidir comportamento funcional ausente;"]
     },
     {
       "skill": "iris-mod-permissoes",

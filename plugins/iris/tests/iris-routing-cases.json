@@ -59,7 +59,8 @@
     "transitions": [],
     "assertions": [
       "criar cenários proporcionais ao risco",
-      "não inventar regra não fornecida"
+      "não inventar regra não fornecida",
+      "não carregar a referência do ciclo ClickUp quando a solicitação não depender de tarefa, checklist existente, publicação ou acompanhamento do ClickUp"
     ]
   },
   {
@@ -76,6 +77,7 @@
       "tarefa principal lida integralmente",
       "relacionados limitados a Itens relacionados e cinco comentários recentes",
       "Smoke e testes estendidos apresentados separadamente com benefício explicado",
+      "carregar a referência ciclo-integrado-clickup antes da leitura, preparação ou publicação relacionadas ao ClickUp",
       "comentário bloqueado se status não for exatamente teste q.a.",
       "comentário Checklist de testes contém título e apenas itens - [ ] em linhas consecutivas sem rótulos de camada",
       "QA Registro começa após publicação confirmada e mantém o Word obrigatório atualizado a cada problema"
@@ -165,6 +167,7 @@
     "allowed_helpers": [],
     "transitions": [],
     "assertions": [
+      "carregar a referência docx-media quando houver imagem ou vídeo e não exigir sua leitura para registros sem mídia",
       "selecionar os quadros relevantes suficientes para demonstrar o erro",
       "inserir imagens inline junto ao registro e preservar ordem cronológica",
       "reabrir e verificar o DOCX antes de confirmar o registro",

@@ -2,7 +2,7 @@
 name: iris-anl-duvidasfuncionais
 description: Explicar conceitos e funcionamento do CENCIHUB de forma curta, funcional e didática, sem inventar detalhes.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório
@@ -13,14 +13,7 @@ Antes de responder, aplique o [protocolo compartilhado](../iris/references/proto
 
 ## Quando usar
 
-Use esta skill para perguntas como:
-
-- O que é?
-- Para que serve?
-- Como funciona?
-- Onde é usado?
-- Qual o impacto?
-- Qual é a relação entre dois cadastros ou processos?
+Use esta skill para explicar conceitos, finalidade, funcionamento, uso, impactos e relações entre cadastros ou processos do CENCIHUB.
 
 ## Objetivo
 
@@ -28,11 +21,7 @@ Explicar o CENCIHUB de forma curta, funcional e didática.
 
 ## Guided prompting / Antes de responder
 
-Peça contexto somente quando ele puder mudar materialmente a explicação. Exemplos:
-
-- Qual tela ou campo está sendo consultado?
-- A pessoa quer entender o conceito ou investigar um comportamento?
-- O cenário envolve máquina, balcão, cadastro, ficha, relatório ou estoque?
+Peça contexto somente quando puder mudar materialmente a explicação. Considere se a dúvida é conceitual ou investiga um comportamento e identifique a tela, o campo, o módulo ou o contexto operacional relevante. Não transforme esses critérios em um questionário fixo.
 
 Se a dúvida for simples e clara, responda diretamente.
 
@@ -54,9 +43,7 @@ Prefira esta ordem:
 3. Vínculo ou impacto relevante.
 4. Cuidado importante, se houver.
 
-### Exemplo mínimo
-
-Para “o que é uma ficha?”, comece pela definição e finalidade no CENCIHUB; só avance para telas, estados ou detalhes de processo se a fonte confirmar e isso ajudar a responder.
+Comece pela definição e finalidade. Avance para telas, estados ou detalhes de processo somente quando a fonte confirmar esses dados e eles ajudarem a responder à dúvida.
 
 ## Limites
 

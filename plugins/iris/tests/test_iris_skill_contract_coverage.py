@@ -37,6 +37,85 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
         self.assertEqual(self.contracts["version"], 1)
         self.assertTrue(self.contracts["coverage_limit"])
 
+    def test_clickup_card_demand_guides_are_routed_to_conditional_references(self):
+        skill_dir = SKILLS_ROOT / "iris-anl-clickupgeradorcards"
+        main = (skill_dir / "SKILL.md").read_text(encoding="utf-8").casefold()
+        groups = {
+            "references/demandas-funcionais.md": [
+                "bug", "melhoria", "regra de negócio",
+                "autenticação, permissão e validação",
+            ],
+            "references/demandas-operacionais-e-dados.md": [
+                "importação", "relatório", "estoque", "vínculos",
+                "snapshot e histórico", "integração",
+            ],
+        }
+        self.assertIn("demanda híbrida", main)
+        self.assertIn("leia as duas referências", main)
+        for relative_path, categories in groups.items():
+            path = skill_dir / relative_path
+            self.assertTrue(path.is_file(), f"missing reference {relative_path}")
+            self.assertIn(relative_path.casefold(), main)
+            reference = path.read_text(encoding="utf-8").casefold()
+            for category in categories:
+                with self.subTest(category=category, reference=relative_path):
+                    self.assertEqual(reference.count(f"## {category}"), 1)
+
+    def test_artifact_editorial_rules_have_canonical_reference_links(self):
+        skill_dir = SKILLS_ROOT / "iris-mod-artefatos"
+        main = (skill_dir / "SKILL.md").read_text(encoding="utf-8").casefold()
+        canonical_rules = {
+            "references/gramatica-documental.md": "documental cencihub",
+            "references/voz-e-redacao.md": "linguagem normativa".casefold(),
+            "references/padroes-por-objeto.md": "não define regra de negócio".casefold(),
+            "references/tabelas-listas-paragrafos.md": "comparação por coluna".casefold(),
+            "references/especificacao-visual-docx.md": "tamanho: a4".casefold(),
+            "references/contrato-json-docx.md": "json".casefold(),
+            "references/outros-artefatos.md": "fluxograma".casefold(),
+            "references/regressao-e-validacao.md": "renderizar todas as páginas".casefold(),
+        }
+        for relative_path, marker in canonical_rules.items():
+            path = skill_dir / relative_path
+            with self.subTest(reference=relative_path):
+                self.assertTrue(path.is_file(), f"missing canonical reference {relative_path}")
+                self.assertIn(relative_path.casefold(), main)
+                self.assertIn(marker, path.read_text(encoding="utf-8").casefold())
+
+        self.assertNotIn("calibri 12 como base", main)
+        self.assertNotIn("## gramática documental", main)
+        self.assertIn("preservar o estilo e a estrutura existentes", main)
+        self.assertIn("não o envolver em tabela ou célula externa", main)
+
+    def test_qa_tests_routes_clickup_context_conditionally_and_preserves_write_gates(self):
+        skill_dir = SKILLS_ROOT / "iris-anl-qatestes"
+        main = (skill_dir / "SKILL.md").read_text(encoding="utf-8").casefold()
+        reference_path = "references/ciclo-integrado-clickup.md"
+        reference_file = skill_dir / reference_path
+        self.assertTrue(reference_file.is_file())
+        self.assertIn(reference_path.casefold(), main)
+        self.assertIn("sem tarefa, checklist existente", main)
+        self.assertIn("não carregue essa referência", main)
+        for gate in (
+            "aprovação explícita vinculada a ambos",
+            "releia imediatamente o status atual e publique um único comentário somente se for exatamente `teste q.a.`",
+            "só inicie `iris-anl-qaregistro` após confirmação de sucesso do conector",
+        ):
+            self.assertIn(gate, main)
+
+        reference = reference_file.read_text(encoding="utf-8").casefold()
+        for marker in (
+            "tarefa principal",
+            "itens relacionados",
+            "checklist de testes",
+            "execução qa",
+            "conteúdo integral final",
+            "teste q.a.",
+            "word obrigatório",
+            "identificador da execução",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, reference)
+
 
 def _make_skill_case_test(entry):
     def test_skill_contract_links_to_routing_case(self):

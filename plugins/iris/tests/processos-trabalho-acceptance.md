@@ -18,6 +18,20 @@ Estes cenários sintéticos verificam o contrato da skill sem inserir chamados, 
 | Falta de leitura/escrita ou falha de ferramenta | Não contornar autorização, não fazer afirmação de gravação e explicar funcionalmente a limitação. |
 | Exceção específica de cliente | Classificar como interna, vinculá-la ao cliente exato e impedir uso para outro cliente ou com cliente desconhecido. |
 
+## Fixture sintética para o ciclo entre analistas
+
+Todo o conteúdo abaixo é inventado para testes isolados; não representa procedimento real nem deve ser carregado na base de Produção.
+
+| Papel de teste | Permissão pretendida | Identidade |
+|---|---|---|
+| Analista A — proponente | Conta ativa com `knowledge:read` e `knowledge:write` | Conta fictícia A; ID será criado somente no ambiente isolado. |
+| Revisor R | Conta administrativa distinta, autorizada a revisar Processos de trabalho no painel | Conta fictícia R; não compartilhar a identidade do proponente durante o teste. |
+| Analista B — leitor | Conta ativa com `knowledge:read`, sem `knowledge:write` | Conta fictícia B, diferente de A e R. |
+
+O estado inicial é um processo geral fictício com dois itens aprovados de registro e conferência, sem a condição de escalonamento. A pergunta sintética depende dessa condição; A informa que, para fins deste teste, uma solicitação sem retorno por dois dias úteis deve ser encaminhada ao responsável da área. A Íris usa a resposta na tarefa, envia uma proposta pendente e B não recebe a orientação nova antes da decisão de R. Após aprovação, B consulta em um chat novo e recupera o item aprovado. Uma revisão posterior altera a condição usando sua revisão-base e preserva o histórico.
+
+Acrescentar duas exceções `internal` sintéticas, uma sob o cliente fictício Alfa e outra sob o cliente fictício Beta. A busca geral não retorna nenhuma delas; cada cliente recebe apenas sua própria exceção. Executar também recusa de proposta, analista que não sabe/não quer responder, cliente ausente, ausência de `knowledge:write`, revisão-base obsoleta, tentativa repetida e falha/indisponibilidade. Provisionamento e execução aguardam G06.
+
 ## Estado desta avaliação
 
 - Critérios definidos; nenhuma execução semântica no cliente foi realizada.

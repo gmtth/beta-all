@@ -26,7 +26,7 @@ O escopo inclui memória de processos, pergunta proativa, revisão humana, recup
 - [x] **A07** Um delta só é proposto como memória compartilhada quando a orientação é clara e explicitamente duradoura, preservando busca relacionada, classificação e escopo de cliente já definidos.
 - [ ] **A08** Com escrita autorizada, enviar a proposta pelo contrato existente e comunicar pendência somente após sucesso. Em erro ou permissão ausente, comunicar o estado real. Manter aprovação humana e escopo por cliente.
 - [x] **A09** Atualizados o contrato da skill, os cenários sintéticos de roteamento e aceitação e os contadores da skill/plugin. A cobertura comportamental completa e a integração no cliente continuam em A02/A10.
-- [ ] **A10** Suíte Python local passou (75/75); validadores de skills (22), roteamento (37), identidade estrutural (10 `not_run`, gate `not_assessed`) e JSON passaram. CI anterior do MCP passou em 7/7 jobs, mas a CI do commit atual que inclui a skill ainda não terminou. Semântica no cliente e ciclo autenticado entre analistas permanecem pendentes.
+- [x] **A10 — validação estrutural deste incremento (11/12/2026)** Suíte Python local passou (75/75); validadores de skills (22), roteamento (37), identidade estrutural (10 `not_run`, gate `not_assessed`) e JSON passaram. CI run `48842638551` passou em 7/7 jobs para o commit `6c4e787`. Semântica no cliente e ciclo autenticado entre analistas permanecem pendentes na integração da Fase 1.
 - [x] **A11** PR draft [#106](https://github.com/gmtth/beta-all/pull/106) aberta com escopo do MVP, primeira fatia, testes, limites e frentes dependentes do MCP, painel/Site e Supabase.
 
 **Concluído quando.** Testes estruturais passam, e no cliente a Íris pergunta sobre lacuna real, recebe ensinamento claro e envia proposta pendente corretamente. Cenários de falha, ambiguidade e cliente são observados.
@@ -43,7 +43,7 @@ O escopo inclui memória de processos, pergunta proativa, revisão humana, recup
 - [ ] **B06** Reproduzir falhas de busca com as consultas e dados de D. Para cada caso, registrar onde o conteúdo foi perdido, se na cópia, tokenização, consulta, filtro ou ordenação.
 - [ ] **B07** Corrigir apenas defeitos evidenciados na camada responsável e acrescentar regressão específica. Preservar nomes de ferramentas, limites e metadados usados pelos clientes, salvo mudança de contrato justificada.
 - [x] **B08 — validação do contrato hasMore (11/12/2026)** CI `48839434647` passou em 7/7 jobs. Os testes MCP incluem autorização positiva/negativa, scope e cliente, vazio/abaixo/no limite, lookahead e `hasMore` via smoke Streamable HTTP. A suíte local segue não executada por dependência ausente.
-- [ ] **B09** Atualizar dossier MCP e PR da frente com comandos, SHA, contrato e limitações.
+- [x] **B09 — registro da etapa hasMore** Dossiers e descrição da PR #106 atualizados com o contrato, resultados, SHA e limites locais/CI.
 
 **Concluído quando.** Leitura e proposta funcionam com identidade e escopo verificados, falhas são distinguíveis, exceções respeitam cliente e teste integrado comprova o contrato.
 

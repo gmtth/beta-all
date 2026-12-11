@@ -2,7 +2,7 @@
 name: iris-anl-clickupgeradorcards
 description: Criar, consolidar e revisar cards do ClickUp com análise funcional, rastreabilidade e solicitação clara para desenvolvimento.
 metadata:
-  version: "14"
+  version: "15"
 ---
 
 ## Protocolo transversal obrigatório
@@ -492,7 +492,7 @@ A skill não deve inventar esses valores nem afirmar que foram preenchidos.
 
 Quando a prioridade precisar ser sugerida e houver informação suficiente, use o padrão do manual:
 
-* Urgente: indisponibilidade relevante, risco de entrega indevida ou falha que interrompa um resultado operacional crítico.
+* Urgente: indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada ou risco de entrega indevida.
 * Alta: operação funciona, mas há risco concreto de evolução para situação urgente.
 * Normal: não impede o uso, mas exige correção.
 * Baixa: não impede uso nem operação.

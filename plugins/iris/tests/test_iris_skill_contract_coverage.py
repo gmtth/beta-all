@@ -61,6 +61,20 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
                 with self.subTest(category=category, reference=relative_path):
                     self.assertEqual(reference.count(f"## {category}"), 1)
 
+    def test_clickup_card_urgent_priority_covers_general_system_and_operation_failures(self):
+        skill = (SKILLS_ROOT / "iris-anl-clickupgeradorcards" / "SKILL.md").read_text(
+            encoding="utf-8"
+        ).casefold()
+        urgent_rule = next(
+            line for line in skill.splitlines() if line.strip().startswith("* urgente:")
+        )
+        self.assertIn("indisponibilidade relevante", urgent_rule)
+        self.assertIn("falha grave do sistema", urgent_rule)
+        self.assertIn("impossibilidade de concluir a operação solicitada", urgent_rule)
+        self.assertIn("risco de entrega indevida", urgent_rule)
+        self.assertNotIn("erro 500", urgent_rule)
+        self.assertNotIn("relatório que não gera", urgent_rule)
+
     def test_artifact_editorial_rules_have_canonical_reference_links(self):
         skill_dir = SKILLS_ROOT / "iris-mod-artefatos"
         main = (skill_dir / "SKILL.md").read_text(encoding="utf-8").casefold()

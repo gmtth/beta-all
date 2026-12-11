@@ -1,20 +1,38 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-08. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-10. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
-## Revisão da PR #102 — registro de resultados de QA — 2026-12-10
+## Reavaliação, correção documental e merge da PR #102 — 2026-12-10
 
-Revisei a PR [#102](https://github.com/gmtth/beta-all/pull/102), head `cba7542ba4de6ab90e0da38c7bb52374aa98d4c9`, contra a `main` `eac18e1dd82e76865303562d258bedff9299eeef`. GitHub reporta `mergeable: true`; a PR permanece aberta e não foi mesclada nesta revisão.
+Após o parecer inicial, o usuário confirmou que a remoção completa da skill aposentada sem arquivo em `skill-history` foi solicitada e que a ausência de comentários individuais de problema no ClickUp é o comportamento esperado. Esses dois pontos deixaram de ser bloqueios. A cópia antiga continua recuperável pelo histórico Git; o pacote atual mantém apenas o fluxo substituto em `iris-anl-qaregistro`.
+
+Ajustei o `plugins/iris/DOSSIER.md` na branch para refletir o manifesto `1.0.56`, registrar a decisão explícita de aposentadoria e corrigir a contagem para 21 skills especializadas (22 no total com a orquestradora). A descrição da PR foi atualizada com as versões, cobertura e limitações do head real. Revalidei os próximos passos: não restam itens ativos que referenciem `iris-anl-qaresultados`; as menções remanescentes são históricas.
+
+A PR [#102](https://github.com/gmtth/beta-all/pull/102) foi atualizada para o head `f39dac8fdf9d7efde728077293eb98465d17d22d` e mesclada por squash no commit `ea1d2c54fa265455bdaeb5d2d70590b4c67d4256`.
+
+| Verificação final | Resultado |
+|---|---|
+| Suíte Python do plugin | 71/71 passaram localmente no head final. |
+| Skills e roteamento | 22 skills/22 links; 36 cenários, 22 skills primárias e duas transições, sem erros. |
+| Identidade | Validação estrutural passou; 10 avaliações comportamentais permanecem `not_run`, gate `not_assessed`. |
+| GitHub Actions | Execução `Quality checks` #83 passou nos sete jobs no head final. |
+| Limites | Não foram testados DOCX no cliente, consultas reais ao ClickUp/Knowledge Master/Movidesk, nem comportamento conversacional. Nenhuma migration, publicação Sites ou sincronização marketplace ocorreu. `docs/plans/iris-evolution.md` ficou fora da PR. |
+
+**Reconciliação do primeiro parecer:** o arquivo histórico ausente e a remoção de comentários foram decisões deliberadas do usuário; a descrição da PR e a linha de versão do dossier foram corrigidas. A alegação inicial de itens de backlog ativos referindo a skill aposentada não se confirmou na rechecagem; a lista ativa já apontava ao `iris-anl-qaregistro`.
+
+## Primeira revisão da PR #102 — snapshot do head cba7542 — 2026-12-10
+
+Este é o parecer do primeiro snapshot, head `cba7542ba4de6ab90e0da38c7bb52374aa98d4c9`, comparado à `main` `eac18e1dd82e76865303562d258bedff9299eeef`. Naquele momento a PR estava aberta e não foi mesclada. As clarificações do usuário e a reavaliação do novo head, incluindo o merge, estão registradas na seção imediatamente acima; portanto, as conclusões iniciais abaixo são históricas.
 
 **Achados que bloqueiam a integração:**
 
 - **P1 — arquivo de histórico prometido ausente:** a descrição diz que `iris-anl-qaresultados` foi arquivada em `plugins/iris/references/skill-history/`, mas o head final não contém esse diretório. O commit intermediário `d3537a5` moveu o `SKILL.md`, metadados, asset e referência de origem para lá; o commit `cba7542` removeu os cinco arquivos do arquivo. O histórico Git ainda permite recuperação, mas a cópia documental prometida não está preservada na árvore final.
 - **P1 — mudança funcional sem decisão reconciliada:** a skill aposentada podia criar um comentário independente por problema no ClickUp, condicionado ao status `teste q.a.`, prévia exata e aprovação explícita; `iris-anl-qaregistro` proíbe essa escrita e exige registro DOCX. A PR descreve essa nova fronteira, mas ela remove uma capacidade que existia no contrato vigente da `main`. Sem decisão explícita registrada para substituir esse comportamento ou preservação do fluxo anterior, não é possível afirmar que não houve perda de comportamento esperado.
-- **P2 — dossier e descrição desatualizados:** o manifesto final está em `1.0.56`, mas uma linha de estado do dossier ainda diz `1.0.52`; a descrição da PR reporta `1.0.53`, 30 cenários e 21 skills primárias. Os validadores executados no head atual reportam 36 cenários e 22 primárias. O backlog do dossier também mantém itens P1/P2 referenciando a skill aposentada.
+- **P2 — dossier e descrição desatualizados:** o manifesto final está em `1.0.56`, mas uma linha de estado do dossier ainda dizia `1.0.52`; a descrição da PR reportava `1.0.53`, 30 cenários e 21 skills primárias. Os validadores do head reportam 36 cenários e 22 primárias. A alegação inicial de backlog ativo ligado à skill aposentada estava incorreta: a rechecagem confirmou que os próximos passos já apontavam para `iris-anl-qaregistro`.
 
 **Verificações:** no worktree do head, `python -m unittest discover -s tests -v` passou 71/71; `validate_iris_anl_skills.py` passou com 22 skills e 22 links; `validate_iris_routing_cases.py` passou com 36 casos, 22 skills primárias e duas transições; `validate_iris_identity_cases.py` passou estruturalmente, mantendo 10 casos `not_run` e gate `not_assessed`; `git diff --check` passou. A execução `Quality checks` `48700244379` passou nos sete jobs. Não validei criação/renderização DOCX, consultas reais ao ClickUp/Knowledge Master/Movidesk nem comportamento conversacional no cliente.
 
-**Decisão:** não mesclar até reconciliar a preservação do arquivo histórico, confirmar/substituir formalmente a capacidade de comentários por problema e atualizar dossier/descrição para refletirem o head final. Não alterei a branch nem publiquei review/comentário no GitHub.
+**Decisão inicial, supersedida:** não mesclar naquele snapshot enquanto as intenções e discrepâncias não fossem esclarecidas. O usuário confirmou que a remoção integral sem cópia arquivada e a descontinuação de comentários individuais eram intencionais; as divergências documentais foram corrigidas antes do merge, conforme a seção de reavaliação.
 
 ## Revisão, merge e pacote da PR #101 — limpeza de assets Íris — 2026-12-08
 

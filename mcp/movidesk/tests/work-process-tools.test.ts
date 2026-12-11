@@ -34,7 +34,7 @@ async function invoke(tool: RegisteredTool, args: unknown): Promise<ToolResult> 
   return await tool.handler(args) as ToolResult;
 }
 
-test("work_process_search requires knowledge:read and scopes results to the normalized client", async () => {
+test("work_process_search requires knowledge:read, scopes the client, and requests one lookahead result", async () => {
   let received: { query: string; clientScopeKey: string | null; limit: number } | undefined;
   const tools = setup({ search: async (query, clientScopeKey, limit) => {
     received = { query, clientScopeKey, limit };
@@ -49,7 +49,7 @@ test("work_process_search requires knowledge:read and scopes results to the norm
   assert.equal(tool.config.annotations.readOnlyHint, true);
 
   const result = await invoke(tool, { query: "  fluxo de entrega  ", client: "Thyssenkrupp do Brasil", limit: 3 });
-  assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "vthyssenkrupp-s-vdo-s-vbrasil", limit: 3 });
+  assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "vthyssenkrupp-s-vdo-s-vbrasil", limit: 4 });
   assert.deepEqual(result.structuredContent, {
     results: [{
       processId, processTitle: "Processo de trabalho", itemId, itemKind: "exception", revisionNumber: 2,
@@ -57,7 +57,40 @@ test("work_process_search requires knowledge:read and scopes results to the norm
       approvedAt: "2026-12-03T12:00:00.000Z",
     }],
     returned: 1,
+    hasMore: false,
   });
+});
+
+test("work_process_search returns only the requested limit and signals when approved results continue", async () => {
+  let fetchedLimit = 0;
+  const tools = setup({ search: async (_query, _clientScopeKey, limit) => {
+    fetchedLimit = limit;
+    return Array.from({ length: limit }, (_, index) => ({
+      processId, processTitle: "Processo de trabalho", itemId: `${index}`.padStart(36, "2"), itemKind: "step", revisionNumber: 1,
+      content: `Etapa ${index + 1}.`, classification: "internal" as const, clientSpecific: false,
+      approvedAt: "2026-12-03T12:00:00.000Z",
+    }));
+  } });
+  const result = await invoke(tools.get("work_process_search")!, { query: "processo geral", limit: 2 });
+  assert.equal(fetchedLimit, 3);
+  assert.equal(result.structuredContent.results.length, 2);
+  assert.equal(result.structuredContent.returned, 2);
+  assert.equal(result.structuredContent.hasMore, true);
+  assert.match(result.content[0].text, /há mais resultados/);
+});
+
+test("work_process_search reports no more results for empty, shorter, or exact-limit pages", async () => {
+  const oneResult = {
+    processId, processTitle: "Processo de trabalho", itemId, itemKind: "step", revisionNumber: 1,
+    content: "Uma etapa.", classification: "internal" as const, clientSpecific: false,
+    approvedAt: "2026-12-03T12:00:00.000Z",
+  };
+  for (const results of [[], [oneResult], [oneResult, { ...oneResult, itemId: "44444444-4444-4444-8444-444444444444" }]]) {
+    const tools = setup({ search: async () => results });
+    const result = await invoke(tools.get("work_process_search")!, { query: "processo geral", limit: 2 });
+    assert.equal(result.structuredContent.hasMore, false);
+    assert.equal(result.structuredContent.returned, results.length);
+  }
 });
 
 test("work_process_search fails closed without knowledge:read and does not query the store", async () => {

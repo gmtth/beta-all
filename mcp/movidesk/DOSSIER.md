@@ -114,6 +114,7 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 
 ## Próximos passos
 
+- **Second brain — sinalização do limite de busca (2026-12-11):** alteração local em revisão para `work_process_search` solicitar um resultado de lookahead, devolver até o limite informado e expor `hasMore` quando há mais resultados aprovados. Testes unitários cobrem busca vazia, quantidade abaixo/no limite, truncamento, cliente e scope. A execução local ainda depende de `tsx`; a instalação lockfile-only (`npm ci`) foi interrompida sem completar e sem mudança rastreada. CI e integração da sinalização à skill seguem pendentes. Não publicado.
 - **Concluído em 2026-12-07:** a workflow `.github/workflows/quality.yml` passou no run #8 para o commit `120a1364beffacccfca5e122c3fd041decfb097b`, cobrindo typecheck, build, testes MCP, validadores do plugin e pgTAP em Supabase efêmero.
 - Substituir a inicialização de schema D1 por migrations versionadas somente após planejar compatibilidade e estratégia operacional de implantação; até lá, o bootstrap OAuth roda uma vez por binding e retém o seed idempotente de contas master em cada chamada.
 

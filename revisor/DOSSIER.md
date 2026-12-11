@@ -2,6 +2,17 @@
 
 Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revalidação pós-merge da PR #103 e estado das PRs abertas — 2026-12-11
+
+A PR [#103](https://github.com/gmtth/beta-all/pull/103) foi integrada por squash após a revisão inicial, com head final f9ae009a56ef7ff6673dd5dc4a8c330d18b6760f e SHA em main 61e37802d726d0b7bfca5c714e9b1c415caeb413. Revisei o delta final da prioridade urgente: a skill agora usa critérios gerais para indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada e risco de entrega indevida; um teste estrutural exige essas categorias. O achado P2 registrado no snapshot inicial está resolvido no head integrado. O workflow Quality checks #91 (run 48778713096) passou nos sete jobs.
+
+| PR aberta | Estado e revisão | Recomendação |
+|---|---|---|
+| [#104](https://github.com/gmtth/beta-all/pull/104) | Altera somente este dossier; o head e427b0e está um commit atrás da main integrada e o GitHub informa mergeable. O workflow #93 passou. A descrição ainda afirma que a #103 não foi mesclada, o que está desatualizado. O texto também registra aprovação do usuário para a correção, cuja origem não consegui confirmar no histórico consultado nesta revisão. | Não integrar como está; corrigir a descrição e confirmar a proveniência da aprovação. O registro pode ser atualizado diretamente pelo Revisor conforme a exceção vigente. |
+| [#100](https://github.com/gmtth/beta-all/pull/100) | Continua em rascunho e não mergeável, sem atualização desde a revisão anterior. A proposta continua útil como plano, mas precisa ser reconciliada com a main e esclarecer como o piloto isolará dados no cliente sem confundir CI efêmera com a única base Supabase de Produção. | Manter em rascunho; não integrar antes da atualização e do esclarecimento operacional. |
+
+**Limites da revisão:** os testes locais 75/75 e validadores estruturais constam na descrição/dossier da #103; não os executei nesta revalidação. O cliente ChatGPT, sincronização do marketplace e comportamento semântico das skills continuam não verificados. Nenhum runtime, migration ou dado foi alterado/publicado nesta rodada.
+
 ## Revisão da PR aberta #103 — estrutura e contratos das skills Íris — 2026-12-11
 
 Revisei a PR [#103](https://github.com/gmtth/beta-all/pull/103), head 5dd629fd9d62c2bc028b9d16d7017c461fffd745, contra a main 204d9c40b786d4007b0e6e7e12d7f0f5ab5703d1. A solicitação recebida mencionava a #105, inexistente no repositório (GitHub 404); a #103 foi revisada por ser a PR aberta mais recente, sem autorização para mesclá-la. A PR está aberta, pronta para revisão (não draft), com 22 arquivos, 547 adições e 450 remoções.

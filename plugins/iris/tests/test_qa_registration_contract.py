@@ -11,6 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 QAREGISTRO = ROOT / "skills" / "iris-anl-qaregistro" / "SKILL.md"
+QAREGISTRO_MEDIA = ROOT / "skills" / "iris-anl-qaregistro" / "references" / "docx-media.md"
 QATESTES = ROOT / "skills" / "iris-anl-qatestes" / "SKILL.md"
 CHECKLIST = ROOT / "skills" / "iris-anl-clickupchecklist" / "SKILL.md"
 ROUTING_CASES = ROOT / "tests" / "iris-routing-cases.json"
@@ -27,6 +28,7 @@ class QARegistrationContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.qaregistro = QAREGISTRO.read_text(encoding="utf-8")
+        cls.qaregistro_media = QAREGISTRO_MEDIA.read_text(encoding="utf-8")
         cls.qatestes = QATESTES.read_text(encoding="utf-8")
         cls.checklist = CHECKLIST.read_text(encoding="utf-8")
         cls.routing_cases = json.loads(ROUTING_CASES.read_text(encoding="utf-8"))
@@ -93,15 +95,18 @@ class QARegistrationContractTests(unittest.TestCase):
 
     def test_video_and_image_evidence_is_embedded_inline_and_verified(self):
         media = section(self.qaregistro, "## Evidências e arquivos")
-        procedure = section(self.qaregistro, "### Procedimento obrigatório para inserir mídia no DOCX")
+        procedure = section(self.qaregistro_media, "## Procedimento obrigatório para inserir mídia no DOCX")
         self.assertIn("imagens distintas", media.lower())
         self.assertIn("vídeos acessíveis", media)
-        self.assertIn("ordem cronológica", media)
+        self.assertIn("references/docx-media.md", media)
+        self.assertIn("não carregue essa referência em registros sem mídia", media.lower())
+        self.assertIn("ordem cronológica", procedure)
         self.assertIn("`wp:inline`", procedure)
         self.assertIn("`wp:anchor`", procedure)
         self.assertIn("`r:embed`", procedure)
         self.assertIn("reabra", procedure.lower())
         self.assertIn("mantenha o registro pendente", procedure)
+        self.assertIn("mantenha o registro pendente", media.lower())
 
     def test_clickup_write_is_handed_off_only_after_completion(self):
         handoff = section(self.qaregistro, "## Conclusão e handoff")

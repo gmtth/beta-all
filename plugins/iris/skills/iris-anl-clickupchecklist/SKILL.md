@@ -2,7 +2,7 @@
 name: iris-anl-clickupchecklist
 description: Após o usuário confirmar que uma rodada de QA terminou, atualizar somente o comentário mais recente intitulado exatamente “Checklist de testes” no ClickUp, usando o identificador Execução QA e o estado informado de cada item. Manter pendentes itens com problema, não executados, bloqueados ou incertos e concluir somente itens confirmados como sucesso na rodada atual. Exigir tarefa, rodada e estados claros; nunca criar checklist nem alterar outro conteúdo.
 metadata:
-  version: "13"
+  version: "14"
 ---
 
 # iris-anl-clickupchecklist
@@ -66,23 +66,7 @@ Nunca editar um comentário diferente do comentário-alvo determinado acima.
 
 Para comentários estruturados complementares, usar os campos `Execução QA` e `Item do checklist` para verificar a correspondência literal com o checklist. O estado confirmado no handoff permanece autoritativo. Para registros legados explicitamente indicados como atuais por `iris`, aplicar os padrões abaixo.
 
-Reconhecer estes padrões:
-
-1. Item direto sem prefixo:
-   `Ação de edição respeita a permissão do usuário.`
-
-2. Item com hífen:
-   `- Produtos`
-
-3. Múltiplos itens no começo:
-   `- Usuários`
-   `- Papéis`
-
-4. Seção seguida de itens:
-   `Estoques`
-   `- Gerenciador de Estoque`
-   `- Manifesto`
-   `- Consulta Estoque`
+Reconhecer itens citados no início do comentário, individualmente ou em grupo, em linhas diretas ou listas, com ou sem um título de seção. Remover apenas marcadores de lista durante a comparação e exigir correspondência com itens reais do checklist legado.
 
 Extrair como itens citados as linhas iniciais que correspondam semanticamente ou textualmente a itens existentes no checklist legado. Remover apenas marcadores de lista como `-`, `*`, `[ ]` ou `[x]` para fazer a comparação; preservar o texto real do checklist na edição.
 
@@ -91,7 +75,7 @@ Extrair como itens citados as linhas iniciais que correspondam semanticamente ou
 - Comparar sem diferenciar maiúsculas/minúsculas.
 - Para comentários estruturados com `Item do checklist`, exigir correspondência literal após remover apenas espaços externos; não usar correspondência semântica ou por palavras soltas.
 - Normalizar espaços repetidos e variações simples de travessão/hífen.
-- Aceitar pequenas variações evidentes de grafia, pluralização ou capitalização quando não houver ambiguidade, por exemplo `Máquina` ↔ `Máquinas` e `Produto x Perfil GHE` ↔ `Produto x perfil — GHE`.
+- Aceitar pequenas variações evidentes de grafia, pluralização ou capitalização somente quando não houver ambiguidade.
 - Não inferir um item por palavras soltas no corpo descritivo do comentário quando ele não estiver citado no bloco inicial.
 - Se o comentário citar vários itens no começo, desmarcar todos os correspondentes.
 - Se um comentário iniciar com um item de teste global em vez de nome de menu, aplicar ao item global correspondente.
@@ -168,16 +152,7 @@ Antes de atualizar o comentário, conferir:
 
 Se houver ambiguidade real entre dois itens com nomes parecidos, não escolher arbitrariamente: manter ambos como estavam e informar a ambiguidade ao usuário.
 
-## Exemplo de uso
+## Fluxo após o handoff
 
-Usuário:
-`@iris-anl-clickupchecklist https://app.clickup.com/t/31046217/86aj43ca9`
-
-Comportamento esperado:
-- localizar o último comentário `Checklist de testes`;
-- usar os estados explícitos do handoff completo de `iris-anl-qaregistro`;
-- deixar como `- [ ]` os itens com problema, não executados, bloqueados ou incertos;
-- deixar como `- [x]` somente os itens confirmados como sucesso na rodada atual;
-- editar somente o comentário do checklist;
-- não alterar mais nada no card.
+Na invocação direta, exija a tarefa e os estados explícitos da rodada. Quando acionada após `iris-anl-qaregistro`, use o handoff completo como fonte autoritativa. Localize o comentário-alvo e aplique a regra de marcação, a autorização e a validação antes da escrita. Se tarefa, rodada, estados ou aprovação estiverem ausentes, não faça a mutação. Limite a alteração ao comentário de checklist definido neste contrato.
 

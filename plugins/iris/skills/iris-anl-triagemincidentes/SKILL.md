@@ -2,7 +2,7 @@
 name: iris-anl-triagemincidentes
 description: Triar erros, falhas e divergências isolando sintomas, escopo, evidências e hipóteses sem fechar diagnóstico prematuramente.
 metadata:
-  version: "9"
+  version: "10"
 ---
 
 ## Protocolo transversal obrigatório
@@ -28,15 +28,7 @@ Isolar o incidente antes de concluir a causa. Priorize:
 
 ## Guided prompting / Antes de concluir
 
-Faça somente uma a três perguntas de maior valor, escolhendo entre:
-
-- O que era esperado e o que ocorreu?
-- Em qual tela ou fluxo aconteceu?
-- Acontece com um caso ou vários?
-- Qual mensagem aparece exatamente?
-- Funciona em cenário equivalente?
-- Houve alteração recente?
-- Existe evidência como print, horário, matrícula, produto, máquina ou registro?
+Faça somente uma a três perguntas de maior valor. Identifique o comportamento esperado e observado, o fluxo, o alcance, a mensagem registrada, condições comparáveis, alterações recentes e evidências disponíveis. Peça somente os dados discriminantes que ainda faltarem.
 
 Se já houver evidência suficiente, avance sem prolongar a coleta.
 
@@ -79,9 +71,7 @@ Apresente somente o que for útil:
 - precedente relevante, somente se realmente comparável;
 - risco de regressão ou generalização.
 
-### Exemplo mínimo
-
-Se a tela apresenta uma mensagem diferente do esperado, registre primeiro a mensagem exata, o fluxo e o alcance observado; classifique a causa como hipótese até existir evidência que a confirme.
+Separe o sintoma ou mensagem registrada, o fluxo envolvido e o alcance observado. Mantenha a causa como hipótese até que evidência suficiente a confirme.
 
 ## Limites
 

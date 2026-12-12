@@ -1,6 +1,6 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-12. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
 ## Revisão final e merge da PR #100 — second brain compartilhado — 2026-12-11
 
@@ -48,6 +48,26 @@ As outras extrações examinadas preservam os critérios centrais nos caminhos c
 | Escopo | Plugin 1.0.56→1.0.68; alterações documentais, skills, referências e testes estruturais; sem runtime MCP, schema Supabase ou dados. |
 
 **Recomendação:** não mesclar a #103 até reconciliar o critério de prioridade e atualizar/revalidar a branch após a decisão. Esta revisão não mesclou nem alterou a PR.
+
+### Revalidação, resolução e merge — registro detalhado preservado da PR #104 — 2026-12-11
+
+Na primeira revisão, comparei a prioridade da skill ao manual canônico `plugins/iris/references/Qualidade Técnica - Cards Clickup.pdf`, página 1, que define Urgente incluindo sistema/máquina fora do ar, erro 500, entrega indevida e relatório que não gera. O head inicial não preservava claramente todas essas categorias em linguagem geral, por isso registrei o achado P2 e recomendei não integrar antes da reconciliação.
+
+Após o usuário aprovar a correção, revisei o head `f9ae009a56ef7ff6673dd5dc4a8c330d18b6760f` contra a `main` `632f2b50827b93bba0e7a3ac4884bef637453a76`. Em `plugins/iris/skills/iris-anl-clickupgeradorcards/SKILL.md`, a regra passou a cobrir indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada e risco de entrega indevida, sem inserir exemplos ou casos específicos na skill. A nova regressão estrutural em `plugins/iris/tests/test_iris_skill_contract_coverage.py` exige essas categorias genéricas e verifica que a regra não reintroduza os exemplos concretos. Considerei o achado P2 resolvido; não identifiquei outro bloqueador no diff atualizado.
+
+| Verificação final | Resultado |
+|---|---|
+| Checks | Os sete checks do head `f9ae009` concluíram com `SUCCESS`. |
+| Mergeabilidade | GitHub reportou `MERGEABLE`; a PR foi integrada por squash. |
+| Testes do Revisor | Não executei testes; a suíte local `75/75` e os validadores são resultados reportados pelo autor no dossier/PR, não reproduzidos nesta revisão. A regressão nova é estrutural e não substitui avaliação semântica no cliente. |
+| Merge | PR [#103](https://github.com/gmtth/beta-all/pull/103) mesclada em 2026-12-11; SHA integrado `61e37802d726d0b7bfca5c714e9b1c415caeb413`, confirmado como `origin/main`. |
+| Escopo | Plugin e skills; nenhum Site publicado. `docs/plans/iris-evolution.md` permaneceu fora do escopo e intacto. |
+
+**Conclusão:** a regra genérica aprovada reconcilia o critério de prioridade sem devolver exemplos específicos à skill. A revisão permaneceu limitada ao diff, contratos, manual canônico, checks e resultados reportados; não avaliei comportamento em runtime do cliente nem rodei testes localmente.
+
+### Encerramento da PR documental #104 — 2026-12-12
+
+A PR [#104](https://github.com/gmtth/beta-all/pull/104) foi fechada sem merge por ser um registro rotineiro de revisão que deveria ter sido commitado diretamente neste dossier, conforme `revisor/AGENTS.md`. Seu conteúdo útil exclusivo — fonte canônica, critérios que resolveram o P2, evidência dos checks e limites de validação — foi preservado acima; o resumo pós-merge já existente no início deste dossier também foi mantido. A descrição desatualizada da PR dizia que #103 não havia sido integrada. Não alterei a branch, o código do produto ou qualquer outra PR.
 
 ## Revisão da PR aberta #100 — proposta do second brain compartilhado — 2026-12-11
 

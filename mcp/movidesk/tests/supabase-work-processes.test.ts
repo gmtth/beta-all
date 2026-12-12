@@ -45,7 +45,7 @@ type CapturedRequest = { url: string; init: RequestInit };
 function configure(payload: unknown, status = 200) {
   const calls: CapturedRequest[] = [];
   process.env.SUPABASE_URL = "https://beta-test.supabase.co";
-  process.env.SUPABASE_SECRET_KEY = "test-secret-not-real";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_test-only";
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url: String(input), init: init ?? {} });
     return new Response(JSON.stringify(payload), { status, headers: { "Content-Type": "application/json" } });
@@ -72,7 +72,8 @@ test("search sends the scoped beta RPC request and validates normalized database
     const results = await store.search("atendimento", null, 8);
     assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/search_work_processes");
     assert.equal(new Headers(calls[0].init.headers).get("Content-Profile"), "beta");
-    assert.equal(new Headers(calls[0].init.headers).get("apikey"), "test-secret-not-real");
+    assert.equal(new Headers(calls[0].init.headers).get("apikey"), "sb_secret_test-only");
+    assert.equal(new Headers(calls[0].init.headers).get("Authorization"), null);
     assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_query: "atendimento", p_client_scope_key: null, p_limit: 8 });
     assert.equal(results[0].processTitle, "Processo de trabalho");
     assert.equal(results[0].approvedAt, "2026-12-03T12:00:00.000Z");

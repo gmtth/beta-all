@@ -1,3 +1,5 @@
+import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
+
 export type WorkProcessSearchResult = {
   processId: string;
   processTitle: string;
@@ -118,8 +120,7 @@ export class SupabaseWorkProcessStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",

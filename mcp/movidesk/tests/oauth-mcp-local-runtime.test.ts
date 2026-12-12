@@ -13,6 +13,9 @@ const ANALYST_ID = "synthetic-oauth-analyst-1";
 const ANALYST_EMAIL = "oauth-analyst@synthetic.invalid";
 const MCP_CLIENT_ID = "movidesk-mcp-app";
 const KNOWLEDGE_READ_SCOPE = "knowledge:read";
+const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
+const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
+const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
 
 type LocalRuntime = {
   authorizeGet(request: Request): Promise<Response>;
@@ -95,7 +98,7 @@ async function connectClient(runtime: LocalRuntime, accessToken: string) {
   };
 }
 
-test("production OAuth and MCP handlers run in isolated Node runtime with D1 and deny all outbound fetches", async (t) => {
+test("production OAuth and MCP handlers use isolated D1, allow only the exact synthetic RPC, and block other outbound fetches", async (t) => {
   const miniflare = new Miniflare({
     name: "iris-oauth-mcp-node-test",
     modules: true,
@@ -108,6 +111,8 @@ test("production OAuth and MCP handlers run in isolated Node runtime with D1 and
   const originalSupabaseUrl = process.env.SUPABASE_URL;
   const originalSupabaseKey = process.env.SUPABASE_SECRET_KEY;
   const outboundAttempts: string[] = [];
+  const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
+  const blockedFetchAttempts: string[] = [];
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -120,9 +125,38 @@ test("production OAuth and MCP handlers run in isolated Node runtime with D1 and
     });
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SECRET_KEY;
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      outboundAttempts.push(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
-      throw new Error("Outbound network is disabled by this test.");
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url);
+      const label = `${request.method} ${url.href}`;
+      outboundAttempts.push(label);
+      if (url.origin !== TEST_SUPABASE_URL || url.pathname !== SEARCH_RPC_PATH || url.search !== "" || request.method !== "POST") {
+        blockedFetchAttempts.push(label);
+        throw new Error("Outbound network is disabled by this test except for the exact synthetic search RPC.");
+      }
+      assert.equal(request.headers.get("apikey"), TEST_SUPABASE_KEY);
+      assert.equal(request.headers.get("authorization"), `Bearer ${TEST_SUPABASE_KEY}`);
+      assert.equal(request.headers.get("content-profile"), "beta");
+      const payload = await request.json();
+      allowedRpcRequests.push({ url: url.href, method: request.method, payload });
+      const query = (payload as { p_query?: unknown }).p_query;
+      assert.equal(query, "procedimento de calibração compartilhado");
+      const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
+      assert.equal(clientScope, null);
+      const limit = (payload as { p_limit?: unknown }).p_limit;
+      assert.equal(limit, 9);
+
+      return Response.json([{
+        process_id: "11111111-1111-4111-8111-111111111111",
+        process_title: "Processo de trabalho",
+        item_id: "22222222-2222-4222-8222-222222222222",
+        item_kind: "procedure",
+        revision_number: 3,
+        content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+        classification: "shareable",
+        client_specific: false,
+        approved_at: "2026-12-10T15:30:00.000Z",
+      }]);
     }) as typeof fetch;
     const runtime = await loadProductionHandlers();
 
@@ -204,6 +238,47 @@ test("production OAuth and MCP handlers run in isolated Node runtime with D1 and
         assert.match(JSON.stringify(result.content), /indisponível ou não configurada/);
       } finally { await session.close(); }
       assert.deepEqual(outboundAttempts, []);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("authorized search maps the general RPC row and preserves its provenance", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      try {
+        const session = await connectClient(runtime, tokenBody.access_token!);
+        try {
+          const result = await session.client.callTool({
+            name: "work_process_search",
+            arguments: { query: "procedimento de calibração compartilhado" },
+          });
+          assert.equal(result.isError, undefined, JSON.stringify(result));
+          assert.deepEqual(result.structuredContent, {
+            results: [{
+              processId: "11111111-1111-4111-8111-111111111111",
+              processTitle: "Processo de trabalho",
+              itemId: "22222222-2222-4222-8222-222222222222",
+              itemKind: "procedure",
+              revisionNumber: 3,
+              content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+              classification: "shareable",
+              clientSpecific: false,
+              approvedAt: "2026-12-10T15:30:00.000Z",
+            }],
+            returned: 1,
+            hasMore: false,
+          });
+        } finally { await session.close(); }
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+      assert.deepEqual(allowedRpcRequests, [{
+        url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        method: "POST",
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+      }]);
+      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
+      assert.deepEqual(blockedFetchAttempts, []);
     });
 
     await t.test("invalid token yields invalid_token challenge metadata before outbound access", async () => {
@@ -216,7 +291,8 @@ test("production OAuth and MCP handlers run in isolated Node runtime with D1 and
         assert.match(challenges[0], /error="invalid_token"/);
         assert.match(challenges[0], /resource_metadata=/);
       } finally { await session.close(); }
-      assert.deepEqual(outboundAttempts, []);
+      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
+      assert.deepEqual(blockedFetchAttempts, []);
     });
   } finally {
     globalThis.fetch = originalFetch;

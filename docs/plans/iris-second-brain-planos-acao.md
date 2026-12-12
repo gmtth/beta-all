@@ -1,6 +1,6 @@
 # Planos de ação do MVP — Íris como second brain
 
-Planejamento de 11/12/2026 · referência de produto [Íris como second brain](iris-second-brain.md) · decisão funcional [aprendizado proativo](../architecture/processos-de-trabalho-iris.md#consulta-e-construção-de-contexto)
+Planejamento iniciado em 11/12/2026 e atualizado em 12/12/2026 · referência de produto [Íris como second brain](iris-second-brain.md) · decisão funcional [aprendizado proativo](../architecture/processos-de-trabalho-iris.md#consulta-e-construção-de-contexto)
 
 O [roteiro executável](iris-second-brain-roteiro-executavel.md) detalha os passos, dependências, verificações e evidências de cada frente.
 
@@ -8,7 +8,7 @@ O [roteiro executável](iris-second-brain-roteiro-executavel.md) detalha os pass
 
 Quatro analistas usam a Íris para consultar processos e precedentes. Diante de uma lacuna relevante num processo, a Íris pergunta como funciona, usa a resposta na conversa e encaminha um ensinamento duradouro claro para revisão. Uma pessoa autorizada aprova e outro analista recupera a orientação vigente num novo chat. Exceções por cliente, autoria e histórico precisam funcionar durante todo o ciclo.
 
-O MVP também avalia e melhora a busca lexical de chamados com as fontes atualmente disponíveis. Sincronização contínua de Movidesk, ClickUp e documentos administrativos e consolidação de padrões de diagnóstico a partir de vários chamados ficam fora do MVP, conforme decisão de 11/12/2026. A busca semântica/híbrida permanece adiada conforme a decisão vigente.
+O MVP também avalia e melhora a busca lexical de chamados com as fontes atualmente disponíveis. A orquestradora deve saber encaminhar perguntas às fontes disponíveis e autorizadas — Processos de trabalho, documentos administrativos, Movidesk e ClickUp — e cruzar evidências quando forem complementares; não precisa consultar todas em toda pergunta. Sincronização contínua de Movidesk, ClickUp e documentos administrativos e consolidação de padrões de diagnóstico a partir de vários chamados ficam fora do MVP, conforme decisão de 11/12/2026. A busca semântica/híbrida permanece adiada conforme a decisão vigente.
 
 ## Coordenação das frentes
 
@@ -37,13 +37,13 @@ flowchart LR
 
 **Objetivo.** A Íris encontra orientação aprovada, identifica uma lacuna material e consegue aprender com a resposta do analista.
 
-1. Ler o protocolo comum, a skill `iris-anl-processostrabalho`, o roteamento da `iris` e seus testes. Mapear o comportamento já existente antes de modificar instruções.
+1. Ler o protocolo comum, a skill `iris-anl-processostrabalho`, o roteamento da `iris` e seus testes. Mapear o comportamento já existente antes de modificar instruções. Tornar explícito no roteamento da orquestradora quando consultar Processos de trabalho, documentos administrativos, Movidesk ou ClickUp, e quando cruzar evidências entre as fontes acessíveis e autorizadas.
 2. Definir o que falta em relação à pergunta recebida. Ao obter busca vazia, tentar termos pertinentes alternativos e informar o limite da busca. Se houver parte do processo, explicar o que foi encontrado e perguntar objetivamente pela etapa, condição, responsabilidade ou exceção necessária.
 3. Se a resposta trouxer ensinamento duradouro, consultar novamente itens relacionados quando necessário, distinguir novo item, complemento e conflito, respeitar cliente e classificação e encaminhar uma proposta pendente via contrato existente. Usar a informação na conversa sem apresentá-la como orientação já aprovada. Se não souber, não puder responder ou a busca/gravação falhar, comunicar o estado real.
 4. Acrescentar cenários comportamentais com base nos requisitos, revisar roteamento e invocação direta e atualizar as versões do pacote e das skills efetivamente alteradas conforme as regras do plugin.
 5. Executar os validadores de skill e roteamento e a suíte pertinente. Avaliar os cenários conversacionais no cliente compatível quando a versão estiver disponível.
 
-**Critério de conclusão.** Cenários cobrem processo incompleto, busca vazia com reformulação, esclarecimento, ensinamento pontual ou incerto, conflito, falta de permissão, gravação falha e aprovação humana. O teste no cliente demonstra a pergunta proativa e a proposta pendente. Evidência separa testes estruturais de comportamento observado.
+**Critério de conclusão.** Cenários cobrem roteamento e cruzamento de evidências entre fontes pertinentes, processo incompleto, busca vazia com reformulação, esclarecimento, ensinamento pontual ou incerto, conflito, falta de permissão, gravação falha e aprovação humana. O teste no cliente demonstra a pergunta proativa, a proposta pendente e a resposta baseada em fontes cruzadas com referências rastreáveis. Evidência separa testes estruturais de comportamento observado.
 
 **Arquivos de partida.** `plugins/iris/skills/iris-anl-processostrabalho/SKILL.md`, `plugins/iris/skills/iris/`, `plugins/iris/tests/processos-trabalho-acceptance.md`, manifesto e dossier do plugin. As alterações exatas dependem da investigação.
 

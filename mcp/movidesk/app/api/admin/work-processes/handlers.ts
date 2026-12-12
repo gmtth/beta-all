@@ -1,4 +1,4 @@
-import { WorkProcessStoreError, type WorkProcessProposalAdminRow, type SupabaseWorkProcessStore } from "../../../../worker/supabase-work-processes";
+import { WorkProcessProposalConflictError, WorkProcessStoreError, type WorkProcessProposalAdminRow, type SupabaseWorkProcessStore } from "../../../../worker/supabase-work-processes";
 import { isClientScopeKey } from "../../../client-scope-key";
 
 export type WorkProcessRouteDependencies = {
@@ -86,5 +86,8 @@ export async function reviewWorkProcessProposal(request: Request, deps: WorkProc
       edits,
     );
     return privateJson({ decision: value.decision, proposal_id: value.proposal_id });
-  } catch (error) { return unavailable(error); }
+  } catch (error) {
+    if (error instanceof WorkProcessProposalConflictError) return privateJson({ error: "proposal_state_changed" }, 409);
+    return unavailable(error);
+  }
 }

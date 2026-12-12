@@ -82,6 +82,23 @@ test("edits classification before approval and refreshes the queue", async ({ pa
   });
 });
 
+test("explains a changed proposal state without reporting a database outage", async ({ page }) => {
+  await page.route("**/api/admin/work-processes**", async (route) => {
+    if (route.request().method() === "POST") {
+      return route.fulfill({ status: 409, json: { error: "proposal_state_changed" } });
+    }
+    return route.fulfill({ json: { data: [makeProposal(1)] } });
+  });
+
+  await page.goto("/");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Aprovar e ativar" }).click();
+  await expect(page.getByRole("alert")).toContainText("mudou desde o carregamento");
+  await expect(page.getByRole("alert")).toContainText("revise novamente");
+  await expect(page.getByRole("alert")).not.toContainText("disponibilidade da base");
+  await expect(page.getByRole("heading", { name: "Processo sintético 1" })).toBeVisible();
+});
+
 test("canceling rejection sends no decision; confirming it records the rejection", async ({ page }) => {
   let postBody: Record<string, unknown> | undefined;
   await page.route("**/api/admin/work-processes**", async (route) => {

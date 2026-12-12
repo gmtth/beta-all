@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { clientScopeKeyToLabel, normalizeClientScopeKey } from "../app/client-scope-key";
 import {
   SupabaseWorkProcessStore,
+  WorkProcessProposalConflictError,
   WorkProcessStoreError,
   type WorkProcessProposalInput,
 } from "../worker/supabase-work-processes";
@@ -140,6 +141,42 @@ test("database errors are categorized without exposing raw response bodies", asy
       (error: unknown) => error instanceof WorkProcessStoreError
         && error.diagnostic === "rpc_unavailable"
         && !error.message.includes("private database details"),
+    );
+  } finally { restore(); }
+});
+
+test("review maps only the structured stale-state code to a safe proposal conflict", async () => {
+  const calls = configure({ code: "55000", message: "private outdated revision details" }, 400);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().reviewProposal(proposalId, "approved", "master-1", "master@example.test", null, []),
+      (error: unknown) => error instanceof WorkProcessProposalConflictError
+        && !error.message.includes("private outdated revision details"),
+    );
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/review_work_process_proposal");
+  } finally { restore(); }
+});
+
+test("review keeps non-conflict database errors categorized as unavailable", async () => {
+  configure({ code: "XX000", message: "private database detail" }, 500);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().reviewProposal(proposalId, "approved", "master-1", "master@example.test", null, []),
+      (error: unknown) => error instanceof WorkProcessStoreError
+        && error.diagnostic === "rpc_unavailable"
+        && !error.message.includes("private database detail"),
+    );
+  } finally { restore(); }
+});
+
+test("the proposal conflict code is not reclassified for unrelated RPCs", async () => {
+  configure({ code: "55000", message: "private search-side detail" }, 400);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().search("processo geral", null, 8),
+      (error: unknown) => error instanceof WorkProcessStoreError
+        && error.diagnostic === "rpc_unavailable"
+        && !(error instanceof WorkProcessProposalConflictError),
     );
   } finally { restore(); }
 });

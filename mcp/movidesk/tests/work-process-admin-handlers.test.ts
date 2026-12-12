@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { getWorkProcessProposals, reviewWorkProcessProposal, type WorkProcessRouteDependencies } from "../app/api/admin/work-processes/handlers";
-import { WorkProcessStoreError } from "../worker/supabase-work-processes";
+import { WorkProcessProposalConflictError, WorkProcessStoreError } from "../worker/supabase-work-processes";
 
 const proposalId = "00000000-0000-4000-8000-000000000001";
 const changeId = "00000000-0000-4000-8000-000000000002";
@@ -126,4 +126,19 @@ test("work-process admin POST reports safe diagnostics when the store is unavail
   }), unexpected.deps);
   assert.equal(safeResponse.status, 503);
   assert.deepEqual(await safeResponse.json(), { error: "work_process_store_unavailable", diagnostic: "rpc_unavailable" });
+});
+
+test("work-process admin POST returns a safe conflict when the proposal state changed", async () => {
+  const { deps } = routeDeps({
+    store: () => ({
+      listProposals: async () => [],
+      reviewProposal: async () => { throw new WorkProcessProposalConflictError(); },
+    }),
+  });
+  const response = await reviewWorkProcessProposal(new Request("https://site.test/api/admin/work-processes", {
+    method: "POST",
+    body: JSON.stringify({ proposal_id: proposalId, decision: "approved", classification_edits: [] }),
+  }), deps);
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "proposal_state_changed" });
 });

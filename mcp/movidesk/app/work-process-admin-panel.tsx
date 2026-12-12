@@ -141,7 +141,11 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ proposal_id: proposal.proposalId, decision, decision_note: null, classification_edits: classificationEdits }),
       });
-      if (!response.ok) throw new Error(response.status === 503 ? "Não foi possível registrar a decisão; confira a disponibilidade da base." : "A proposta mudou ou não pôde ser decidida. Atualize a fila e tente novamente.");
+      if (!response.ok) throw new Error(response.status === 409
+        ? "Esta proposta ou o processo relacionado mudou desde o carregamento. Atualize a fila e revise novamente antes de decidir."
+        : response.status === 503
+          ? "Não foi possível registrar a decisão; confira a disponibilidade da base."
+          : "A proposta não pôde ser decidida. Atualize a fila e tente novamente.");
       setLoading(true);
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao registrar a decisão."); }

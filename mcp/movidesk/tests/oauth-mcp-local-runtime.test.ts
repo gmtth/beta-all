@@ -13,9 +13,12 @@ const ANALYST_ID = "synthetic-oauth-analyst-1";
 const ANALYST_EMAIL = "oauth-analyst@synthetic.invalid";
 const MCP_CLIENT_ID = "movidesk-mcp-app";
 const KNOWLEDGE_READ_SCOPE = "knowledge:read";
+const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
 const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
 const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
+const SUBMIT_RPC_PATH = "/rest/v1/rpc/submit_work_process_proposal";
+const PROPOSAL_ID = "33333333-3333-4333-8333-333333333333";
 
 type LocalWorker = {
   fetch(request: Request, env: Record<string, unknown>, context: {
@@ -145,6 +148,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
     await database.prepare("INSERT INTO oauth_users (email, role, active, created_at) VALUES (?, 'support', 1, ?)")
       .bind(ANALYST_EMAIL, Date.now()).run();
+    await database.prepare("CREATE TABLE oauth_user_scopes (user_email TEXT NOT NULL, scope TEXT NOT NULL, enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)), updated_at INTEGER NOT NULL, PRIMARY KEY (user_email, scope))").run();
+    await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
+      .bind(ANALYST_EMAIL, KNOWLEDGE_WRITE_SCOPE, Date.now()).run();
     (globalThis as typeof globalThis & { __irisLocalRuntimeEnv?: unknown }).__irisLocalRuntimeEnv = { DB: database };
     (globalThis as typeof globalThis & { __irisLocalRuntimeHeaders?: Headers }).__irisLocalRuntimeHeaders = new Headers({
       "oai-authenticated-user-id": ANALYST_ID,
@@ -157,33 +163,35 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const url = new URL(request.url);
       const label = `${request.method} ${url.href}`;
       outboundAttempts.push(label);
-      if (url.origin !== TEST_SUPABASE_URL || url.pathname !== SEARCH_RPC_PATH || url.search !== "" || request.method !== "POST") {
+      if (url.origin !== TEST_SUPABASE_URL || ![SEARCH_RPC_PATH, SUBMIT_RPC_PATH].includes(url.pathname) || url.search !== "" || request.method !== "POST") {
         blockedFetchAttempts.push(label);
-        throw new Error("Outbound network is disabled by this test except for the exact synthetic search RPC.");
+        throw new Error("Outbound network is disabled by this test except for the exact synthetic work-process RPCs.");
       }
       assert.equal(request.headers.get("apikey"), TEST_SUPABASE_KEY);
       assert.equal(request.headers.get("authorization"), `Bearer ${TEST_SUPABASE_KEY}`);
       assert.equal(request.headers.get("content-profile"), "beta");
       const payload = await request.json();
       allowedRpcRequests.push({ url: url.href, method: request.method, payload });
-      const query = (payload as { p_query?: unknown }).p_query;
-      assert.equal(query, "procedimento de calibração compartilhado");
-      const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
-      assert.equal(clientScope, null);
-      const limit = (payload as { p_limit?: unknown }).p_limit;
-      assert.equal(limit, 9);
-
-      return Response.json([{
-        process_id: "11111111-1111-4111-8111-111111111111",
-        process_title: "Processo de trabalho",
-        item_id: "22222222-2222-4222-8222-222222222222",
-        item_kind: "procedure",
-        revision_number: 3,
-        content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
-        classification: "shareable",
-        client_specific: false,
-        approved_at: "2026-12-10T15:30:00.000Z",
-      }]);
+      if (url.pathname === SEARCH_RPC_PATH) {
+        const query = (payload as { p_query?: unknown }).p_query;
+        assert.equal(query, "procedimento de calibração compartilhado");
+        const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
+        assert.equal(clientScope, null);
+        const limit = (payload as { p_limit?: unknown }).p_limit;
+        assert.equal(limit, 9);
+        return Response.json([{
+          process_id: "11111111-1111-4111-8111-111111111111",
+          process_title: "Processo de trabalho",
+          item_id: "22222222-2222-4222-8222-222222222222",
+          item_kind: "procedure",
+          revision_number: 3,
+          content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+          classification: "shareable",
+          client_specific: false,
+          approved_at: "2026-12-10T15:30:00.000Z",
+        }]);
+      }
+      return Response.json(PROPOSAL_ID);
     }) as typeof fetch;
     const runtime = await loadProductionWorker();
     const pendingTasks: Promise<unknown>[] = [];
@@ -205,7 +213,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     authorizationUrl.searchParams.set("response_type", "code");
     authorizationUrl.searchParams.set("redirect_uri", REDIRECT_URI);
     authorizationUrl.searchParams.set("state", "synthetic-oauth-state");
-    authorizationUrl.searchParams.set("scope", KNOWLEDGE_READ_SCOPE);
+    authorizationUrl.searchParams.set("scope", `${KNOWLEDGE_READ_SCOPE} ${KNOWLEDGE_WRITE_SCOPE}`);
     authorizationUrl.searchParams.set("code_challenge", challenge);
     authorizationUrl.searchParams.set("code_challenge_method", "S256");
     authorizationUrl.searchParams.set("resource", RESOURCE);
@@ -258,13 +266,15 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.match(response?.headers.get("www-authenticate") ?? "", /resource_metadata="http:\/\/127\.0\.0\.1:43123\/\.well-known\/oauth-protected-resource"/);
     });
 
-    await t.test("tools/list advertises work_process_search with its minimum scope", async () => {
+    await t.test("tools/list advertises minimum scopes for process search and proposal submission", async () => {
       const session = await connectClient(dispatch, tokenBody.access_token!);
       try {
         const listed = await session.client.listTools();
         assert.ok(listed.tools.find((tool) => tool.name === "work_process_search"));
         const wireSearch = session.wireTools().find((tool) => tool.name === "work_process_search");
         assert.deepEqual(wireSearch?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]);
+        const wireSubmit = session.wireTools().find((tool) => tool.name === "work_process_submit_proposal");
+        assert.deepEqual(wireSubmit?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]);
       } finally { await session.close(); }
     });
 
@@ -319,6 +329,41 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
+    await t.test("OAuth-authorized analyst submits a pending proposal with server-derived authorship", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      try {
+        const session = await connectClient(dispatch, tokenBody.access_token!);
+        try {
+          const result = await session.client.callTool({
+            name: "work_process_submit_proposal",
+            arguments: {
+              proposed_process_title: "Procedimento de calibração",
+              change_summary: "Registrar etapa de medição antes do ciclo.",
+              idempotency_key: "44444444-4444-4444-8444-444444444444",
+              changes: [{ operation: "add_item", item_kind: "step", content: "Registre o desvio medido antes de iniciar o ciclo de calibração.", classification: "shareable" }],
+            },
+          });
+          assert.equal(result.isError, undefined, JSON.stringify(result));
+          assert.deepEqual(result.structuredContent, { submitted: true, proposal_id: PROPOSAL_ID, status: "pending" });
+          assert.match(JSON.stringify(result.content), /aguarda decisão humana/);
+          assert.deepEqual(allowedRpcRequests.find(({ url }) => url.endsWith(SUBMIT_RPC_PATH))?.payload, {
+            p_proposal: {
+              proposed_process_title: "Procedimento de calibração",
+              change_summary: "Registrar etapa de medição antes do ciclo.",
+              idempotency_key: "44444444-4444-4444-8444-444444444444",
+              changes: [{ operation: "add_item", item_kind: "step", content: "Registre o desvio medido antes de iniciar o ciclo de calibração.", classification: "shareable", client_scope_key: null }],
+            },
+            p_actor_user_id: ANALYST_ID,
+            p_actor_email: ANALYST_EMAIL,
+          });
+        } finally { await session.close(); }
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+    });
+
     await t.test("invalid token yields invalid_token challenge metadata before outbound access", async () => {
       const session = await connectClient(dispatch, `${tokenBody.access_token}invalid`);
       try {
@@ -329,7 +374,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.match(challenges[0], /error="invalid_token"/);
         assert.match(challenges[0], /resource_metadata=/);
       } finally { await session.close(); }
-      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
+      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`]);
       assert.deepEqual(blockedFetchAttempts, []);
     });
   } finally {

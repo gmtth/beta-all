@@ -41,9 +41,17 @@
     },
     {
       "skill": "iris-anl-processostrabalho",
-      "routing_case_id": "anl-processo-consulta",
-      "routing_assertion": "consultar somente itens aprovados",
-      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação"]
+      "routing_checks": [
+        {
+          "case_id": "anl-processo-consulta",
+          "assertion": "consultar somente itens aprovados"
+        },
+        {
+          "case_id": "anl-processo-lacuna-proativa",
+          "assertion": "aceitar a recusa ou o desconhecimento sem enviar proposta"
+        }
+      ],
+      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação", "se o analista não souber ou não quiser responder"]
     },
     {
       "skill": "iris-anl-qaregistro",

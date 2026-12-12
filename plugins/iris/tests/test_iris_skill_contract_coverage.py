@@ -133,10 +133,17 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
 
 def _make_skill_case_test(entry):
     def test_skill_contract_links_to_routing_case(self):
-        case = self.cases_by_id.get(entry["routing_case_id"])
-        self.assertIsNotNone(case, f"missing routing case {entry['routing_case_id']}")
-        self.assertEqual(case["primary_skill"], entry["skill"])
-        self.assertIn(entry["routing_assertion"], " ".join(case["assertions"]))
+        routing_checks = entry.get("routing_checks")
+        if routing_checks is None:
+            routing_checks = [
+                {"case_id": entry["routing_case_id"], "assertion": entry["routing_assertion"]},
+            ]
+        for check in routing_checks:
+            with self.subTest(case_id=check["case_id"]):
+                case = self.cases_by_id.get(check["case_id"])
+                self.assertIsNotNone(case, f"missing routing case {check['case_id']}")
+                self.assertEqual(case["primary_skill"], entry["skill"])
+                self.assertIn(check["assertion"], " ".join(case["assertions"]))
         text = (SKILLS_ROOT / entry["skill"] / "SKILL.md").read_text(encoding="utf-8")
         normalized = re.sub(r"\s+", " ", text).casefold()
         for marker in entry["source_markers"]:

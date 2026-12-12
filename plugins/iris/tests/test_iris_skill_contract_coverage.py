@@ -83,7 +83,7 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
             "quando a conta autenticada tiver `knowledge:write`",
             "informe funcionalmente que foi enviada para revisão humana",
             "se o envio falhar, informe que a proposta não foi enviada",
-            "não afirme que algo foi registrado",
+            "nem afirme que algo foi registrado",
             "não declare sucesso parcial",
         ):
             with self.subTest(marker=marker):
@@ -170,7 +170,8 @@ def _make_skill_case_test(entry):
             with self.subTest(case_id=check["case_id"]):
                 case = self.cases_by_id.get(check["case_id"])
                 self.assertIsNotNone(case, f"missing routing case {check['case_id']}")
-                self.assertEqual(case["primary_skill"], entry["skill"])
+                expected_primary_skill = check.get("primary_skill", entry["skill"])
+                self.assertEqual(case["primary_skill"], expected_primary_skill)
                 self.assertIn(check["assertion"], " ".join(case["assertions"]))
         text = (SKILLS_ROOT / entry["skill"] / "SKILL.md").read_text(encoding="utf-8")
         normalized = re.sub(r"\s+", " ", text).casefold()

@@ -12,14 +12,17 @@
         },
         {
           "case_id": "anl-cruzamento-fontes",
+          "primary_skill": "iris-anl-triagemincidentes",
           "assertion": "cruzar evidências complementares e citar cada origem separadamente"
         },
         {
           "case_id": "anl-cruzamento-fontes",
+          "primary_skill": "iris-anl-triagemincidentes",
           "assertion": "consultar ClickUp em leitura transversal se a evidência for material, o conector estiver disponível e autorizado, mesmo quando a skill primária não listar a consulta"
         },
         {
           "case_id": "anl-fontes-nao-necessarias",
+          "primary_skill": "iris-anl-duvidasfuncionais",
           "assertion": "não consultar Movidesk ou ClickUp quando não contribuírem materialmente"
         }
       ],
@@ -75,7 +78,7 @@
           "assertion": "aceitar a recusa ou o desconhecimento sem enviar proposta"
         }
       ],
-      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação", "se o analista não souber ou não quiser responder", "quando a conta autenticada tiver `knowledge:write`", "Informe funcionalmente que foi enviada para revisão humana", "Se o envio falhar, informe que a proposta não foi enviada", "não afirme que algo foi registrado"]
+      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação", "se o analista não souber ou não quiser responder", "quando a conta autenticada tiver `knowledge:write`", "Informe funcionalmente que foi enviada para revisão humana", "Se o envio falhar, informe que a proposta não foi enviada", "não contorne o bloqueio nem afirme que algo foi registrado"]
     },
     {
       "skill": "iris-anl-qaregistro",

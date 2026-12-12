@@ -170,6 +170,7 @@ Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ati
 ### Relato comum de entrega e evidências
 
 - Comece pelo resultado observável e informe os arquivos/superfícies alterados, a mudança de comportamento e os invariantes preservados que importam para o pedido.
+- Em toda resposta que trate da evolução do projeto ou de suas fases, inclua no mínimo quatro itens, nesta ordem e com uma frase curta cada: **Fase** (fase e frente atuais), **Feito** (avanço desta etapa), **Próximo** (ação seguinte) e **Falta** (quantidade de gates/entregas restantes, conforme o dossier ou roteiro vigente). Esse formato é obrigatório mesmo quando houver outros detalhes; não omita o quanto falta nem invente contagem ou percentual quando o total não puder ser confirmado — nesse caso, declare que a contagem não está definida.
 - Separe evidências por etapa: verificações executadas e seus resultados; commit e push; PR e merge; publicação; disponibilidade ao usuário. Use `confirmado`, `parcial`, `não verificado` ou `não aplicável`; não deduza um estado a partir do anterior. “Disponível ao cliente” exige comprovação da conexão/manifesto consumido e um smoke da operação relevante.
 - Indique limitações, riscos e rollback quando forem relevantes. Não liste arquivos deliberadamente não alterados em toda entrega; faça isso quando a delimitação evitar uma ambiguidade importante.
 - Guias de componente podem acrescentar evidências próprias (por exemplo, contrato MCP, manifesto, migração ou smoke), sem repetir este protocolo geral.

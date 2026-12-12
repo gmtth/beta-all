@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
-import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, IRIS_TERMS_VERSION, clientSecretFor, FEEDBACK_WRITE_SCOPE, GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, oauthClient, permissionLabelForScopes, OAUTH_SCOPE, OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, SUPPORTED_RESOURCE_SCOPES, validRedirectForClient, validateAuthorizationRequest, oauthTokenFailure, type OAuthTokenFailure } from "./clients";
+import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, IRIS_TERMS_VERSION, clientSecretFor, FEEDBACK_WRITE_SCOPE, GPT_ACTION_CLIENT_ID, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, oauthClient, permissionLabelForScopes, OAUTH_SCOPE, OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, SUPPORTED_RESOURCE_SCOPES, validRedirectForClient, validateAuthorizationRequest, oauthTokenFailure } from "./clients";
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS } from "./token-lifetime";
 import { validToolDuration, validToolHttpStatus } from "../tool-telemetry-math";
 import { areUserScopesEnabled } from "./user-scopes";
 import { ensureOAuthSchema } from "./schema";
+import { authorizeOAuthPrincipalWith, type OAuthPrincipal, type OAuthPrincipalAuthorization } from "./principal-authorization";
+export type { OAuthPrincipal, OAuthPrincipalAuthorization };
 
 const encoder = new TextEncoder();
 export const db = () => env.DB as D1Database;
@@ -53,24 +55,18 @@ export async function hasCurrentTermsAcceptance(userId: string, email: string) {
     .bind(userId.trim(), email.trim().toLowerCase(), IRIS_TERMS_VERSION)
     .first<{ accepted: number }>());
 }
-export type OAuthPrincipal = { email: string; role: string; userId?: string };
-export type OAuthPrincipalAuthorization = { authorized: true; principal: OAuthPrincipal } | { authorized: false; error: OAuthTokenFailure };
-
 export async function authorizeOAuthPrincipal(accessToken: string, requiredScopes: string[], expectedResource: string, expectedClientKind?: "mcp" | "gpt-action"): Promise<OAuthPrincipalAuthorization> {
-  if (!accessToken || !requiredScopes.length || requiredScopes.some((scope) => !(SUPPORTED_RESOURCE_SCOPES as readonly string[]).includes(scope))) return { authorized: false, error: "invalid_token" };
-  await ensureSchema();
-  const row = await db().prepare("SELECT client_id, user_id, scope, expires_at, user_email, resource FROM oauth_tokens WHERE token_hash = ?")
-    .bind(await hash(accessToken))
-    .first<{ client_id: string; user_id: string; scope: string; expires_at: number; user_email: string | null; resource: string | null }>();
-  const error = oauthTokenFailure(row, requiredScopes, expectedResource, Date.now(), expectedClientKind);
-  const email = row?.user_email?.trim().toLowerCase();
-  if (!row || error === "invalid_token" || !row.user_id?.trim() || !email) return { authorized: false, error: "invalid_token" };
-  const role = await getUserRole(email);
-  if (!role) return { authorized: false, error: "invalid_token" };
-  if (error) return { authorized: false, error };
-  if (!await areUserScopesEnabled(db(), email, requiredScopes)) return { authorized: false, error: "insufficient_scope" };
-  if (!await hasCurrentTermsAcceptance(row.user_id, email)) return { authorized: false, error: "terms_not_accepted" };
-  return { authorized: true, principal: { email, role, userId: row.user_id.trim() } };
+  return authorizeOAuthPrincipalWith({
+    accessToken,
+    requiredScopes,
+    expectedResource,
+    expectedClientKind,
+    database: db(),
+    ensureSchema,
+    hashToken: hash,
+    scopesEnabled: (email, scopes) => areUserScopesEnabled(db(), email, scopes),
+    termsVersion: IRIS_TERMS_VERSION,
+  });
 }
 export async function getAuthorizedOAuthPrincipal(accessToken: string, requiredScopes: string[], expectedResource: string, expectedClientKind?: "mcp" | "gpt-action") {
   const result = await authorizeOAuthPrincipal(accessToken, requiredScopes, expectedResource, expectedClientKind);

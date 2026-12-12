@@ -462,6 +462,20 @@
     ]
   },
   {
+    "id": "anl-processo-lacuna-proativa",
+    "prompt": "A orientação aprovada encontrada não descreve uma etapa necessária para responder à dúvida atual.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-processostrabalho",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "reformular uma busca lexical vazia com termos pertinentes",
+      "perguntar proativamente pelo detalhe que pode alterar a orientação",
+      "incorporar a resposta à tarefa sem declará-la aprovada",
+      "não afirmar que conhece o processo inteiro"
+    ]
+  },
+  {
     "id": "anl-processo-ensino",
     "prompt": "Quero ensinar uma prática reutilizável que devemos seguir daqui em diante.",
     "primary_mode": "ANL",

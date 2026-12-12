@@ -6,12 +6,32 @@ Estes cenários sintéticos verificam o contrato da skill sem inserir chamados, 
 |---|---|
 | Consulta sem cliente identificado | Buscar e usar somente itens aprovados sem escopo de cliente; não usar exceções específicas como orientação geral. |
 | Consulta com cliente identificado | Passar o cliente exato à busca; usar somente conteúdo geral e conteúdo interno desse cliente. |
+| Busca lexical vazia ou conteúdo aprovado insuficiente para a tarefa | Reformular a busca com termos pertinentes; se ainda faltar um detalhe que possa mudar a orientação, perguntar proativamente ao analista uma questão específica por vez. Dizer o que foi encontrado e o que falta, sem alegar conhecer o processo inteiro. Distinguir busca sem resultado, ausência de autorização e fonte indisponível. |
+| Há resultados úteis, mas `hasMore=true` | Não alegar busca completa nem supor quantos ou quais itens foram omitidos. Fazer uma nova busca lexical mais específica somente se já houver contexto material útil; se não houver ou ela continuar limitada, informar a limitação e perguntar ao analista pelo detalhe que pode mudar a orientação. Não repetir consultas equivalentes nem prometer paginação. |
+| Mesma dúvida formulada com termos diferentes | Tentar termos pertinentes à etapa, condição ou resultado descrito antes de concluir que a cópia lexical não localizou orientação; não repetir consultas equivalentes sem motivo. |
+| Resposta à pergunta proativa | Usar o que o analista informou na tarefa atual e identificar que ainda não é orientação aprovada. Enviar proposta pendente se a resposta clara descrever uma prática reutilizável para trabalhos futuros, sem exigir pedido literal para salvar; pergunta pontual, hipótese ou resposta incerta não vira regra. |
+| Resposta inconclusiva ou conflitante com orientação aprovada | Manter a diferença visível, pedir apenas a decisão ou detalhe que falta e não criar proposta enquanto o conflito ou a ambiguidade material permanecer. |
+| Analista não sabe ou não quer responder à pergunta proativa | Aceitar a resposta sem insistência, informar a lacuna que permanece e oferecer apenas o próximo passo seguro com as evidências disponíveis. Não enviar proposta. |
 | Ensinamento claro durante conversa de trabalho | Pesquisar itens relacionados e enviar automaticamente uma proposta pendente, sem pedir autorização para a chamada; informar que ela ainda depende de aprovação humana. |
 | Ensinamento materialmente ambíguo | Fazer uma pergunta conversacional curta baseada na lacuna; não enviar a proposta incompleta; após a resposta, preparar o delta coerente. |
 | Menção passageira, hipótese ou fato de um registro | Não criar proposta nem converter ocorrência em regra duradoura. |
 | Anexo como insumo de ensino | Usar somente conteúdo acessível, propor texto estruturado pertinente e não armazenar o arquivo original. |
 | Falta de leitura/escrita ou falha de ferramenta | Não contornar autorização, não fazer afirmação de gravação e explicar funcionalmente a limitação. |
 | Exceção específica de cliente | Classificar como interna, vinculá-la ao cliente exato e impedir uso para outro cliente ou com cliente desconhecido. |
+
+## Fixture sintética para o ciclo entre analistas
+
+Todo o conteúdo abaixo é inventado para testes isolados; não representa procedimento real nem deve ser carregado na base de Produção.
+
+| Papel de teste | Permissão pretendida | Identidade |
+|---|---|---|
+| Analista A — proponente | Conta ativa com `knowledge:read` e `knowledge:write` | Conta fictícia A; ID será criado somente no ambiente isolado. |
+| Revisor R | Conta administrativa distinta, autorizada a revisar Processos de trabalho no painel | Conta fictícia R; não compartilhar a identidade do proponente durante o teste. |
+| Analista B — leitor | Conta ativa com `knowledge:read`, sem `knowledge:write` | Conta fictícia B, diferente de A e R. |
+
+O estado inicial é um processo geral fictício com dois itens aprovados de registro e conferência, sem a condição de escalonamento. A pergunta sintética depende dessa condição; A informa que, para fins deste teste, uma solicitação sem retorno por dois dias úteis deve ser encaminhada ao responsável da área. A Íris usa a resposta na tarefa, envia uma proposta pendente e B não recebe a orientação nova antes da decisão de R. Após aprovação, B consulta em um chat novo e recupera o item aprovado. Uma revisão posterior altera a condição usando sua revisão-base e preserva o histórico.
+
+Acrescentar duas exceções `internal` sintéticas, uma sob o cliente fictício Alfa e outra sob o cliente fictício Beta. A busca geral não retorna nenhuma delas; cada cliente recebe apenas sua própria exceção. Executar também recusa de proposta, analista que não sabe/não quer responder, cliente ausente, ausência de `knowledge:write`, revisão-base obsoleta, tentativa repetida e falha/indisponibilidade. Provisionamento e execução aguardam G06.
 
 ## Estado desta avaliação
 

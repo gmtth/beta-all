@@ -1,0 +1,345 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { build } from "esbuild";
+import { test } from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Miniflare } from "miniflare";
+
+const RESOURCE_ORIGIN = "http://127.0.0.1:43123";
+const RESOURCE = `${RESOURCE_ORIGIN}/mcp/`;
+const REDIRECT_URI = `${RESOURCE_ORIGIN}/callback`;
+const ANALYST_ID = "synthetic-oauth-analyst-1";
+const ANALYST_EMAIL = "oauth-analyst@synthetic.invalid";
+const MCP_CLIENT_ID = "movidesk-mcp-app";
+const KNOWLEDGE_READ_SCOPE = "knowledge:read";
+const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
+const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
+const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
+
+type LocalWorker = {
+  fetch(request: Request, env: Record<string, unknown>, context: {
+    waitUntil(promise: Promise<unknown>): void;
+    passThroughOnException(): void;
+  }): Promise<Response>;
+};
+type LocalRuntime = { worker: LocalWorker };
+
+async function loadProductionWorker(): Promise<LocalRuntime> {
+  const fixtureEntry = `
+    import worker from "./worker/index.ts";
+    export default worker;
+  `;
+  const result = await build({
+    stdin: {
+      contents: fixtureEntry,
+      resolveDir: process.cwd(),
+      sourcefile: "oauth-mcp-local-runtime-entry.ts",
+      loader: "ts",
+    },
+    bundle: true,
+    format: "esm",
+    platform: "node",
+    packages: "bundle",
+    write: false,
+    plugins: [{
+      name: "synthetic-local-runtime-bindings",
+      setup(plugin) {
+        plugin.onResolve({ filter: /^cloudflare:workers$/ }, () => ({ path: "cloudflare-workers-test", namespace: "iris-test" }));
+        plugin.onResolve({ filter: /^next\/headers$/ }, () => ({ path: "next-headers-test", namespace: "iris-test" }));
+        plugin.onLoad({ filter: /^next-headers-test$/, namespace: "iris-test" }, () => ({
+          contents: "export async function headers() { return globalThis.__irisLocalRuntimeHeaders ?? new Headers(); }",
+          loader: "js",
+        }));
+        plugin.onResolve({ filter: /^next\/navigation$/ }, () => ({ path: "next-navigation-test", namespace: "iris-test" }));
+        plugin.onLoad({ filter: /^next-navigation-test$/, namespace: "iris-test" }, () => ({
+          contents: "export function redirect(path) { throw new Error('Unexpected redirect: ' + path); }",
+          loader: "js",
+        }));
+        plugin.onLoad({ filter: /^cloudflare-workers-test$/, namespace: "iris-test" }, () => ({
+          contents: "export const env = globalThis.__irisLocalRuntimeEnv;",
+          loader: "js",
+        }));
+        plugin.onResolve({ filter: /^vinext\/server\/app-router-entry$/ }, () => ({ path: "vinext-app-router-test", namespace: "iris-test" }));
+        plugin.onLoad({ filter: /^vinext-app-router-test$/, namespace: "iris-test" }, () => ({
+          resolveDir: process.cwd(),
+          contents: `
+            import { GET as authorizeGet, POST as authorizePost } from "./app/oauth/authorize/route.ts";
+            import { POST as tokenPost } from "./app/oauth/token/route.ts";
+            export default { async fetch(request) {
+              const url = new URL(request.url);
+              if (url.pathname === "/oauth/authorize") {
+                if (request.method === "GET") return authorizeGet(request);
+                if (request.method === "POST") return authorizePost(request);
+              }
+              if (url.pathname === "/oauth/token" && request.method === "POST") return tokenPost(request);
+              return new Response("No matching test app route.", { status: 404 });
+            } };
+          `,
+          loader: "js",
+        }));
+        plugin.onResolve({ filter: /^vinext\/server\/image-optimization$/ }, () => ({ path: "vinext-image-test", namespace: "iris-test" }));
+        plugin.onLoad({ filter: /^vinext-image-test$/, namespace: "iris-test" }, () => ({
+          contents: `
+            export const DEFAULT_DEVICE_SIZES = [];
+            export const DEFAULT_IMAGE_SIZES = [];
+            export async function handleImageOptimization() { return new Response("Image path not used by this test.", { status: 404 }); }
+          `,
+          loader: "js",
+        }));
+      },
+    }],
+  });
+  const code = result.outputFiles[0]?.text;
+  assert.ok(code, "esbuild should produce the isolated production Worker bundle");
+  const workerModule = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`) as { default: LocalWorker };
+  return { worker: workerModule.default };
+}
+
+async function connectClient(dispatch: (request: Request) => Promise<Response>, accessToken: string) {
+  const client = new Client({ name: "iris-local-oauth-test", version: "0.0.1" });
+  let wireTools: Array<Record<string, unknown>> = [];
+  const transport = new StreamableHTTPClientTransport(new URL(`${RESOURCE_ORIGIN}/mcp`), {
+    fetch: async (input, init) => {
+      const request = new Request(input, init);
+      const headers = new Headers(request.headers);
+      headers.set("Authorization", `Bearer ${accessToken}`);
+      const response = await dispatch(new Request(request, { headers }));
+      if (request.method === "POST") {
+        const payloads = (await response.clone().text()).split("\n")
+          .filter((line) => line.startsWith("data: "))
+          .map((line) => JSON.parse(line.slice(6)) as { result?: { tools?: Array<Record<string, unknown>> } });
+        wireTools = payloads.find((payload) => payload.result?.tools)?.result?.tools ?? wireTools;
+      }
+      return response;
+    },
+  });
+  await client.connect(transport);
+  return {
+    client,
+    wireTools: () => wireTools,
+    close: async () => {
+      await client.close();
+      await transport.close();
+    },
+  };
+}
+
+test("production Worker wrapper uses isolated D1, allows only the exact synthetic RPC, and blocks other outbound fetches", async (t) => {
+  const miniflare = new Miniflare({
+    name: "iris-oauth-mcp-node-test",
+    modules: true,
+    script: "export default { fetch() { return new Response('D1 fixture only'); } }",
+    d1Databases: { DB: "iris-oauth-mcp-node-test-only" },
+    d1Persist: false,
+    compatibilityDate: "2026-05-15",
+  });
+  const originalFetch = globalThis.fetch;
+  const originalSupabaseUrl = process.env.SUPABASE_URL;
+  const originalSupabaseKey = process.env.SUPABASE_SECRET_KEY;
+  const outboundAttempts: string[] = [];
+  const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
+  const blockedFetchAttempts: string[] = [];
+  try {
+    const database = await miniflare.getD1Database("DB");
+    await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
+    await database.prepare("INSERT INTO oauth_users (email, role, active, created_at) VALUES (?, 'support', 1, ?)")
+      .bind(ANALYST_EMAIL, Date.now()).run();
+    (globalThis as typeof globalThis & { __irisLocalRuntimeEnv?: unknown }).__irisLocalRuntimeEnv = { DB: database };
+    (globalThis as typeof globalThis & { __irisLocalRuntimeHeaders?: Headers }).__irisLocalRuntimeHeaders = new Headers({
+      "oai-authenticated-user-id": ANALYST_ID,
+      "oai-authenticated-user-email": ANALYST_EMAIL,
+    });
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SECRET_KEY;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url);
+      const label = `${request.method} ${url.href}`;
+      outboundAttempts.push(label);
+      if (url.origin !== TEST_SUPABASE_URL || url.pathname !== SEARCH_RPC_PATH || url.search !== "" || request.method !== "POST") {
+        blockedFetchAttempts.push(label);
+        throw new Error("Outbound network is disabled by this test except for the exact synthetic search RPC.");
+      }
+      assert.equal(request.headers.get("apikey"), TEST_SUPABASE_KEY);
+      assert.equal(request.headers.get("authorization"), `Bearer ${TEST_SUPABASE_KEY}`);
+      assert.equal(request.headers.get("content-profile"), "beta");
+      const payload = await request.json();
+      allowedRpcRequests.push({ url: url.href, method: request.method, payload });
+      const query = (payload as { p_query?: unknown }).p_query;
+      assert.equal(query, "procedimento de calibração compartilhado");
+      const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
+      assert.equal(clientScope, null);
+      const limit = (payload as { p_limit?: unknown }).p_limit;
+      assert.equal(limit, 9);
+
+      return Response.json([{
+        process_id: "11111111-1111-4111-8111-111111111111",
+        process_title: "Processo de trabalho",
+        item_id: "22222222-2222-4222-8222-222222222222",
+        item_kind: "procedure",
+        revision_number: 3,
+        content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+        classification: "shareable",
+        client_specific: false,
+        approved_at: "2026-12-10T15:30:00.000Z",
+      }]);
+    }) as typeof fetch;
+    const runtime = await loadProductionWorker();
+    const pendingTasks: Promise<unknown>[] = [];
+    const workerEnv = { DB: database };
+    const workerContext = {
+      waitUntil: (promise: Promise<unknown>) => { pendingTasks.push(promise); },
+      passThroughOnException: () => undefined,
+    };
+    const dispatch = async (request: Request) => {
+      const response = await runtime.worker.fetch(request, workerEnv, workerContext);
+      await Promise.all(pendingTasks.splice(0));
+      return response;
+    };
+
+    const verifier = "synthetic-pkce-verifier-abcdefghijklmnopqrstuvwxyz-123456";
+    const challenge = createHash("sha256").update(verifier).digest("base64url");
+    const authorizationUrl = new URL("/oauth/authorize", RESOURCE_ORIGIN);
+    authorizationUrl.searchParams.set("client_id", MCP_CLIENT_ID);
+    authorizationUrl.searchParams.set("response_type", "code");
+    authorizationUrl.searchParams.set("redirect_uri", REDIRECT_URI);
+    authorizationUrl.searchParams.set("state", "synthetic-oauth-state");
+    authorizationUrl.searchParams.set("scope", KNOWLEDGE_READ_SCOPE);
+    authorizationUrl.searchParams.set("code_challenge", challenge);
+    authorizationUrl.searchParams.set("code_challenge_method", "S256");
+    authorizationUrl.searchParams.set("resource", RESOURCE);
+
+    const consentPage = await dispatch(new Request(authorizationUrl));
+    assert.equal(consentPage.status, 200);
+    const consentHtml = await consentPage.text();
+    const grantedScope = consentHtml.match(/name="scope" value="([^"]+)"/)?.[1];
+    assert.ok(grantedScope?.split(/\s+/).includes(KNOWLEDGE_READ_SCOPE));
+
+    const consentResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: MCP_CLIENT_ID,
+        redirect_uri: REDIRECT_URI,
+        state: "synthetic-oauth-state",
+        scope: grantedScope,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        resource: RESOURCE,
+        terms_accepted: "accepted",
+      }).toString(),
+    }));
+    assert.equal(consentResponse.status, 302);
+    const code = new URL(consentResponse.headers.get("location") ?? "").searchParams.get("code");
+    assert.ok(code);
+
+    const tokenResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: MCP_CLIENT_ID,
+        code,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+        resource: RESOURCE,
+      }).toString(),
+    }));
+    assert.equal(tokenResponse.status, 200);
+    const tokenBody = await tokenResponse.json() as { access_token?: string; token_type?: string };
+    assert.equal(tokenBody.token_type, "Bearer");
+    assert.ok(tokenBody.access_token);
+
+    await t.test("missing bearer token returns the production HTTP challenge", async () => {
+      const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
+      assert.equal(response?.status, 401);
+      assert.match(response?.headers.get("www-authenticate") ?? "", /error="invalid_token"/);
+      assert.match(response?.headers.get("www-authenticate") ?? "", /resource_metadata="http:\/\/127\.0\.0\.1:43123\/\.well-known\/oauth-protected-resource"/);
+    });
+
+    await t.test("tools/list advertises work_process_search with its minimum scope", async () => {
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const listed = await session.client.listTools();
+        assert.ok(listed.tools.find((tool) => tool.name === "work_process_search"));
+        const wireSearch = session.wireTools().find((tool) => tool.name === "work_process_search");
+        assert.deepEqual(wireSearch?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]);
+      } finally { await session.close(); }
+    });
+
+    await t.test("valid search fails closed without Supabase configuration and makes no outbound request", async () => {
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "work_process_search", arguments: { query: "synthetic process query" } });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /indisponível ou não configurada/);
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, []);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("authorized search maps the general RPC row and preserves its provenance", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      try {
+        const session = await connectClient(dispatch, tokenBody.access_token!);
+        try {
+          const result = await session.client.callTool({
+            name: "work_process_search",
+            arguments: { query: "procedimento de calibração compartilhado" },
+          });
+          assert.equal(result.isError, undefined, JSON.stringify(result));
+          assert.deepEqual(result.structuredContent, {
+            results: [{
+              processId: "11111111-1111-4111-8111-111111111111",
+              processTitle: "Processo de trabalho",
+              itemId: "22222222-2222-4222-8222-222222222222",
+              itemKind: "procedure",
+              revisionNumber: 3,
+              content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+              classification: "shareable",
+              clientSpecific: false,
+              approvedAt: "2026-12-10T15:30:00.000Z",
+            }],
+            returned: 1,
+            hasMore: false,
+          });
+        } finally { await session.close(); }
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+      assert.deepEqual(allowedRpcRequests, [{
+        url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        method: "POST",
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+      }]);
+      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("invalid token yields invalid_token challenge metadata before outbound access", async () => {
+      const session = await connectClient(dispatch, `${tokenBody.access_token}invalid`);
+      try {
+        const result = await session.client.callTool({ name: "work_process_search", arguments: { query: "synthetic process query" } });
+        assert.equal(result.isError, true);
+        const challenges = result._meta?.["mcp/www_authenticate"];
+        assert.ok(Array.isArray(challenges));
+        assert.match(challenges[0], /error="invalid_token"/);
+        assert.match(challenges[0], /resource_metadata=/);
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalSupabaseUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = originalSupabaseUrl;
+    if (originalSupabaseKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = originalSupabaseKey;
+    delete (globalThis as typeof globalThis & { __irisLocalRuntimeEnv?: unknown }).__irisLocalRuntimeEnv;
+    delete (globalThis as typeof globalThis & { __irisLocalRuntimeHeaders?: Headers }).__irisLocalRuntimeHeaders;
+    await miniflare.dispose();
+  }
+});

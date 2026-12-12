@@ -1,3 +1,5 @@
+import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
+
 export type FeedbackStoreDiagnostic = "configuration_missing" | "rpc_missing" | "permission_denied" | "timeout" | "unavailable" | "request_rejected" | "invalid_response";
 
 export class FeedbackStoreError extends Error {
@@ -31,8 +33,7 @@ export class SupabaseFeedbackStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",

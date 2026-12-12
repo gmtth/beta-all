@@ -80,14 +80,14 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     "work_process_search",
     {
       title: "Pesquisar processos de trabalho",
-      description: "Busca lexicalmente o conteúdo de itens aprovados, sem consultar documentos ou sistemas de origem. Títulos de processos não são pesquisados nem retornados para evitar exposição de metadados entre clientes. Se a pergunta indicar um cliente, informe o nome exato para restringir o resultado a esse cliente e itens gerais. Sem cliente identificado, retorna somente itens sem escopo de cliente. Propostas pendentes não são resultados. Requer knowledge:read.",
+      description: "Busca lexicalmente o conteúdo de itens aprovados, sem consultar documentos ou sistemas de origem. Títulos de processos não são pesquisados nem retornados para evitar exposição de metadados entre clientes. Se a pergunta indicar um cliente, informe o nome exato para restringir o resultado a esse cliente e itens gerais. Sem cliente identificado, retorna somente itens sem escopo de cliente. Propostas pendentes não são resultados. `hasMore` indica que há itens adicionais além do limite retornado. Requer knowledge:read.",
       inputSchema: { query: searchSchema.shape.query, client: searchSchema.shape.client, limit: searchSchema.shape.limit },
       outputSchema: {
         results: z.array(z.object({
           processId: z.string(), processTitle: z.string(), itemId: z.string(), itemKind: z.string(),
           revisionNumber: z.number(), content: z.string(), classification: classificationSchema,
           clientSpecific: z.boolean(), approvedAt: z.string(),
-        })), returned: z.number(),
+        })), returned: z.number(), hasMore: z.boolean(),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]),
       annotations: readOnlyAnnotations,
@@ -102,10 +102,13 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       try {
         const clientScopeKey = parsed.data.client ? normalizeClientScopeKey(parsed.data.client) : null;
         if (parsed.data.client && !clientScopeKey) return { isError: true, content: [{ type: "text" as const, text: "Não consegui identificar o cliente para restringir a busca." }] };
-        const results = await store.search(parsed.data.query, clientScopeKey, parsed.data.limit ?? 8);
+        const limit = parsed.data.limit ?? 8;
+        const fetched = await store.search(parsed.data.query, clientScopeKey, limit + 1);
+        const hasMore = fetched.length > limit;
+        const results = fetched.slice(0, limit);
         return {
-          content: [{ type: "text" as const, text: results.length ? `${results.length} item(ns) aprovado(s) encontrado(s).` : "Nenhum processo aprovado correspondeu à busca na base atual." }],
-          structuredContent: { results, returned: results.length },
+          content: [{ type: "text" as const, text: results.length ? `${results.length} item(ns) aprovado(s) encontrado(s)${hasMore ? "; há mais resultados disponíveis." : "."}` : "Nenhum processo aprovado correspondeu à busca na base atual." }],
+          structuredContent: { results, returned: results.length, hasMore },
         };
       } catch {
         return { isError: true, content: [{ type: "text" as const, text: "A busca de processos está indisponível ou não configurada." }] };

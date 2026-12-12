@@ -25,6 +25,7 @@ test("Supabase source listing uses the beta schema and returns only bounded meta
     assert.equal(requestUrl?.searchParams.get("limit"), "10");
     assert.equal(requestHeaders?.get("Accept-Profile"), "beta");
     assert.equal(requestHeaders?.get("apikey"), "unit-test-secret");
+    assert.equal(requestHeaders?.get("Authorization"), "Bearer unit-test-secret");
     assert.deepEqual(result, [{ id: "movidesk", name: "Movidesk" }]);
     assert.equal(JSON.stringify(result).includes("must not escape"), false);
   } finally {
@@ -44,7 +45,7 @@ test("Supabase knowledge search calls the beta RPC and maps bounded source evide
   let requestHeaders: Headers | undefined;
   let requestBody: unknown;
   process.env.SUPABASE_URL = "https://example-project.supabase.co";
-  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_unit-test-secret";
   globalThis.fetch = async (input, init) => {
     requestUrl = new URL(String(input));
     requestHeaders = new Headers(init?.headers);
@@ -60,8 +61,8 @@ test("Supabase knowledge search calls the beta RPC and maps bounded source evide
     const result = await new SupabaseKnowledgeStore().searchRecords("máquina reinicia", 3);
     assert.equal(requestUrl?.pathname, "/rest/v1/rpc/search_knowledge");
     assert.equal(requestHeaders?.get("Content-Profile"), "beta");
-    assert.equal(requestHeaders?.get("apikey"), "unit-test-secret");
-    assert.equal(requestHeaders?.get("Authorization"), "Bearer unit-test-secret");
+    assert.equal(requestHeaders?.get("apikey"), "sb_secret_unit-test-secret");
+    assert.equal(requestHeaders?.get("Authorization"), null);
     assert.deepEqual(requestBody, { p_query: "máquina reinicia", p_limit: 3 });
     assert.deepEqual(result, [{
       recordId: "42", externalId: "5835", protocol: "20260702000000016", recordType: "ticket", title: "Falha na máquina",

@@ -1,3 +1,5 @@
+import { supabaseRestApiKeyHeaders } from "../worker/supabase-rest-headers";
+
 type ServiceStatus = "online" | "offline";
 export type SupabaseConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
 
@@ -51,10 +53,9 @@ export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealt
       signal: AbortSignal.timeout(4_000),
       cache: "no-store",
       headers: {
-      Accept: "application/json",
-      "Accept-Profile": "beta",
-      apikey: apiKey,
-      Authorization: `Bearer ${apiKey}`,
+        Accept: "application/json",
+        "Accept-Profile": "beta",
+        ...supabaseRestApiKeyHeaders(apiKey),
       },
     });
     await response.body?.cancel();

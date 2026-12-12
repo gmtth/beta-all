@@ -61,6 +61,34 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
                 with self.subTest(category=category, reference=relative_path):
                     self.assertEqual(reference.count(f"## {category}"), 1)
 
+    def test_incident_triage_allows_material_read_only_clickup_cross_source_lookup(self):
+        control_plane = (
+            SKILLS_ROOT / "iris" / "references" / "iris-anl-control-plane" / "CONTROL_PLANE.md"
+        ).read_text(encoding="utf-8").casefold()
+        for marker in (
+            "modo somente leitura como fonte transversal",
+            "mesmo quando a skill primária não listar essa consulta",
+            "possa mudar ou sustentar materialmente a resposta",
+            "não troca a intenção/skill primária",
+            "não autoriza escrita",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, control_plane)
+
+    def test_process_work_proposal_status_requires_confirmed_submission(self):
+        skill = (SKILLS_ROOT / "iris-anl-processostrabalho" / "SKILL.md").read_text(
+            encoding="utf-8"
+        ).casefold()
+        for marker in (
+            "quando a conta autenticada tiver `knowledge:write`",
+            "informe funcionalmente que foi enviada para revisão humana",
+            "se o envio falhar, informe que a proposta não foi enviada",
+            "nem afirme que algo foi registrado",
+            "não declare sucesso parcial",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, skill)
+
     def test_clickup_card_urgent_priority_covers_general_system_and_operation_failures(self):
         skill = (SKILLS_ROOT / "iris-anl-clickupgeradorcards" / "SKILL.md").read_text(
             encoding="utf-8"
@@ -133,10 +161,18 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
 
 def _make_skill_case_test(entry):
     def test_skill_contract_links_to_routing_case(self):
-        case = self.cases_by_id.get(entry["routing_case_id"])
-        self.assertIsNotNone(case, f"missing routing case {entry['routing_case_id']}")
-        self.assertEqual(case["primary_skill"], entry["skill"])
-        self.assertIn(entry["routing_assertion"], " ".join(case["assertions"]))
+        routing_checks = entry.get("routing_checks")
+        if routing_checks is None:
+            routing_checks = [
+                {"case_id": entry["routing_case_id"], "assertion": entry["routing_assertion"]},
+            ]
+        for check in routing_checks:
+            with self.subTest(case_id=check["case_id"]):
+                case = self.cases_by_id.get(check["case_id"])
+                self.assertIsNotNone(case, f"missing routing case {check['case_id']}")
+                expected_primary_skill = check.get("primary_skill", entry["skill"])
+                self.assertEqual(case["primary_skill"], expected_primary_skill)
+                self.assertIn(check["assertion"], " ".join(case["assertions"]))
         text = (SKILLS_ROOT / entry["skill"] / "SKILL.md").read_text(encoding="utf-8")
         normalized = re.sub(r"\s+", " ", text).casefold()
         for marker in entry["source_markers"]:

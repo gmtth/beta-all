@@ -1,5 +1,6 @@
 import type { KnowledgeStore, KnowledgeSearchResult, KnowledgeSourceSummary } from "./knowledge-tools";
 import type { MovideskKnowledgeRecord } from "./knowledge-ingest";
+import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
 import {
   DATABASE_BROWSER_TABLES,
   isDatabaseBrowserTable,
@@ -172,8 +173,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     const response = await fetch(endpoint, {
       method: "GET",
       headers: {
-        apikey: secretKey,
-        Authorization: `Bearer ${secretKey}`,
+        ...supabaseRestApiKeyHeaders(secretKey),
         Accept: "application/json",
         "Accept-Profile": "beta",
       },
@@ -199,8 +199,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",
@@ -255,8 +254,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",
@@ -327,8 +325,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",
@@ -374,8 +371,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",
@@ -413,8 +409,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",

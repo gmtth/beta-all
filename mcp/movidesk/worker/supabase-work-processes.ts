@@ -1,3 +1,5 @@
+import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
+
 export type WorkProcessSearchResult = {
   processId: string;
   processTitle: string;
@@ -57,7 +59,40 @@ export class WorkProcessStoreError extends Error {
   }
 }
 
+export class WorkProcessProposalConflictError extends Error {
+  constructor() {
+    super("The proposal or its target changed before review.");
+    this.name = "WorkProcessProposalConflictError";
+  }
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+async function isProposalConflictResponse(response: Response): Promise<boolean> {
+  const reader = response.body?.getReader();
+  if (!reader) return false;
+  let text = "";
+  let bytes = 0;
+  const decoder = new TextDecoder();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > 1024) {
+        await reader.cancel();
+        return false;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    const error = JSON.parse(text) as unknown;
+    return isObject(error) && error.code === "55000";
+  } catch {
+    return false;
+  } finally {
+    reader.releaseLock();
+  }
+}
 const validUuid = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 const workProcessOperations = new Set(["add_item", "update_item", "retire_item", "confirm_item", "retire_process", "link_process", "unlink_process"]);
 
@@ -85,8 +120,7 @@ export class SupabaseWorkProcessStore {
       response = await fetch(endpoint, {
         method: "POST",
         headers: {
-          apikey: secretKey,
-          Authorization: `Bearer ${secretKey}`,
+          ...supabaseRestApiKeyHeaders(secretKey),
           Accept: "application/json",
           "Content-Type": "application/json",
           "Content-Profile": "beta",
@@ -98,7 +132,11 @@ export class SupabaseWorkProcessStore {
       throw new WorkProcessStoreError(error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network_error");
     }
     if (!response.ok) {
-      await response.body?.cancel();
+      if (name === "review_work_process_proposal") {
+        if (await isProposalConflictResponse(response)) throw new WorkProcessProposalConflictError();
+      } else {
+        await response.body?.cancel();
+      }
       throw new WorkProcessStoreError("rpc_unavailable");
     }
     try { return await response.json(); }

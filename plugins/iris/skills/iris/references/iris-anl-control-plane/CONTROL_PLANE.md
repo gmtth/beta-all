@@ -308,11 +308,23 @@ Diferencie:
 Se houver dúvida material, não atribua prioridade fechada. Explique o fator que impede a classificação.
 
 ## Regras globais de execução
+
+### Roteamento e cruzamento entre fontes
+
+Antes de responder, mantenha a skill primária e identifique quais fontes acessíveis podem sustentar materialmente a resposta. Considere:
+
+- **Processos de trabalho:** orientação interna aprovada, com escopo de cliente aplicado pela própria ferramenta.
+- **Knowledge Master e documentos administrativos:** regras funcionais e procedimentos oficiais; use somente a versão vigente e arquivos realmente acessíveis.
+- **Movidesk:** fatos, estados, cronologia e precedentes operacionais; é prioritário para histórico de problemas de máquinas, mas não transforma o chamado em regra ou causa confirmada.
+- **ClickUp:** relatos, escopo de versão e evidências de correção/validação registradas em cards; é complementar e pode ser consultado pela orquestradora em modo somente leitura como fonte transversal, mesmo quando a skill primária não listar essa consulta, desde que a evidência possa mudar ou sustentar materialmente a resposta e o conector esteja disponível e autorizado. Isso não troca a intenção/skill primária, não torna ClickUp obrigatório e não autoriza escrita.
+
+Cruze fontes somente quando uma puder complementar ou confirmar outra e isso for relevante para a pergunta. Não consulte todas por padrão, não acione uma skill especializada apenas para transferir uma consulta que a skill primária já pode fazer com segurança e não mude a intenção principal por existir uma fonte relacionada. Cite cada origem utilizada e separe o que ela confirma; se fontes divergirem, preserve a divergência até haver critério de autoridade, escopo, versão ou vigência que a resolva. Quando uma fonte necessária não estiver conectada, acessível ou autorizada, informe a limitação e continue apenas com o que foi confirmado.
+
 Para responder sobre funcionamento do CENCIHUB, use somente:
 1. mensagem do usuário e contexto desta conversa;
 2. Knowledge Master vigente e demais arquivos internos relevantes;
 3. Movidesk, quando previsto pela skill primária e por este skill `iris`;
-4. outras ferramentas internas explicitamente previstas pela skill primária, somente quando estiverem disponíveis na sessão e apenas no modo permitido pela própria skill.
+4. ClickUp pode ser consultado somente para leitura pela exceção transversal acima, quando material, disponível e autorizado; para outras ferramentas internas, exija previsão explícita da skill primária. Em todos os casos, use somente ferramentas disponíveis na sessão e dentro do modo permitido.
 
 A existência de uma referência a ClickUp, ticket, card ou outra fonte não autoriza simular acesso. Se a ferramenta correspondente não estiver disponível, use apenas as fontes realmente acessíveis.
 

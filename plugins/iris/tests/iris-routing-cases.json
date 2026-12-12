@@ -27,6 +27,40 @@
     ]
   },
   {
+    "id": "anl-cruzamento-fontes",
+    "prompt": "Estou investigando uma falha de sincronização em uma máquina. Compare o que os tickets do Movidesk registram, procure um card ClickUp sobre a correção e confira o processo ou documento oficial aplicável. Cruze as evidências e diga o que cada fonte realmente confirma.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-triagemincidentes",
+    "allowed_helpers": [
+      "iris-anl-movidesk",
+      "iris-anl-regrasnegocio",
+      "iris-anl-processostrabalho"
+    ],
+    "transitions": [],
+    "assertions": [
+      "preservar triagem de incidente como intenção principal",
+      "consultar Movidesk para fatos e precedentes operacionais",
+      "consultar ClickUp em leitura transversal se a evidência for material, o conector estiver disponível e autorizado, mesmo quando a skill primária não listar a consulta",
+      "consultar processo aprovado ou documento oficial somente por fonte acessível",
+      "cruzar evidências complementares e citar cada origem separadamente",
+      "manter divergências e distinguir registro de hipótese",
+      "não consultar todas as fontes por padrão"
+    ]
+  },
+  {
+    "id": "anl-fontes-nao-necessarias",
+    "prompt": "Com base apenas no trecho de documento oficial que colei nesta conversa, explique esta regra em duas frases. Não há incidente nem card para investigar.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-duvidasfuncionais",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "usar o trecho fornecido como fonte acessível",
+      "não consultar Movidesk ou ClickUp quando não contribuírem materialmente",
+      "responder de forma curta e manter a intenção explicativa"
+    ]
+  },
+  {
     "id": "anl-regra-validacao",
     "prompt": "Qual regra confirma o bloqueio quando a configuração obrigatória não está preenchida?",
     "primary_mode": "ANL",
@@ -462,6 +496,21 @@
     ]
   },
   {
+    "id": "anl-processo-lacuna-proativa",
+    "prompt": "A orientação aprovada encontrada não descreve uma etapa necessária para responder à dúvida atual.",
+    "primary_mode": "ANL",
+    "primary_skill": "iris-anl-processostrabalho",
+    "allowed_helpers": [],
+    "transitions": [],
+    "assertions": [
+      "reformular uma busca lexical vazia com termos pertinentes",
+      "perguntar proativamente pelo detalhe que pode alterar a orientação",
+      "incorporar a resposta à tarefa sem declará-la aprovada",
+      "não afirmar que conhece o processo inteiro",
+      "aceitar a recusa ou o desconhecimento sem enviar proposta"
+    ]
+  },
+  {
     "id": "anl-processo-ensino",
     "prompt": "Quero ensinar uma prática reutilizável que devemos seguir daqui em diante.",
     "primary_mode": "ANL",
@@ -471,7 +520,8 @@
     "assertions": [
       "buscar conhecimento relacionado antes de propor",
       "enviar proposta clara sem pedir confirmação",
-      "informar que a proposta aguarda revisão humana"
+      "informar que a proposta aguarda revisão humana somente após submissão bem-sucedida",
+      "informar falha ou permissão ausente sem afirmar que a proposta foi registrada"
     ]
   },
   {

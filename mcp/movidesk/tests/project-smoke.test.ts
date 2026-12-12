@@ -90,9 +90,9 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     assert.deepEqual(received, {
       query: "entrega do cliente",
       clientScopeKey: "vclient-s-valpha",
-      limit: 3,
+      limit: 4,
     });
-    assert.deepEqual(result.structuredContent, { results: [approved], returned: 1 });
+    assert.deepEqual(result.structuredContent, { results: [approved], returned: 1, hasMore: false });
     assert.equal(approved.processTitle, "Processo de trabalho");
   } finally {
     await session.close();

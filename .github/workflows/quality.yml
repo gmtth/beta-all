@@ -122,6 +122,61 @@ jobs:
       - if: always()
         run: supabase stop --workdir infra --no-backup
 
+  supabase-work-process-integration:
+    name: Work-process MCP and Supabase integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: mcp/movidesk/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: npm ci
+        working-directory: mcp/movidesk
+      - name: Run the shared-work-process integration against disposable Supabase
+        env:
+          BETA_WORK_PROCESS_INTEGRATION: "1"
+        shell: bash
+        run: |
+          repository_root="$PWD"
+          cleanup() {
+            supabase stop --workdir "$repository_root/infra" --no-backup || true
+            cp "$RUNNER_TEMP/supabase-config.toml" "$repository_root/infra/supabase/config.toml"
+          }
+          cp infra/supabase/config.toml "$RUNNER_TEMP/supabase-config.toml"
+          trap cleanup EXIT
+          cat >> infra/supabase/config.toml <<'EOF'
+
+          [api]
+          port = 54321
+          schemas = ["public", "graphql_public", "beta"]
+
+          [db.migrations]
+          enabled = false
+          EOF
+          supabase db start --workdir infra
+          supabase db query --local --workdir infra --file supabase/ci/prepare_postgrest_schema.sql
+          supabase stop --workdir infra
+          if ! supabase start --workdir infra >"$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            sed -E '/(anon|service_role|secret|key|password|token)/Id' "$RUNNER_TEMP/supabase-start.log" >&2
+            exit 1
+          fi
+          supabase db query --local --workdir infra --file supabase/ci/verify_postgrest_schema.sql
+          supabase db query --workdir infra --file supabase/ci/enable_pg_cron.sql
+          supabase migration up --local --workdir infra
+          eval "$(supabase status --workdir infra -o env)"
+          export SUPABASE_LOCAL_API_URL="http://127.0.0.1:54321"
+          : "${SERVICE_ROLE_KEY:?supabase status did not return SERVICE_ROLE_KEY}"
+          export SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY"
+          export SUPABASE_URL="https://beta-test.supabase.co"
+          cd mcp/movidesk
+          node_modules/.bin/tsx --test tests/work-process-integration.test.ts
+
   admin-browser:
     name: Work-process admin browser regression tests
     runs-on: ubuntu-latest

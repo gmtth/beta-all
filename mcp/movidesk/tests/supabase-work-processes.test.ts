@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { clientScopeKeyToLabel, normalizeClientScopeKey } from "../app/client-scope-key";
 import {
   SupabaseWorkProcessStore,
+  WorkProcessProposalConflictError,
   WorkProcessStoreError,
   type WorkProcessProposalInput,
 } from "../worker/supabase-work-processes";
@@ -44,7 +45,7 @@ type CapturedRequest = { url: string; init: RequestInit };
 function configure(payload: unknown, status = 200) {
   const calls: CapturedRequest[] = [];
   process.env.SUPABASE_URL = "https://beta-test.supabase.co";
-  process.env.SUPABASE_SECRET_KEY = "test-secret-not-real";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_test-only";
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url: String(input), init: init ?? {} });
     return new Response(JSON.stringify(payload), { status, headers: { "Content-Type": "application/json" } });
@@ -71,7 +72,8 @@ test("search sends the scoped beta RPC request and validates normalized database
     const results = await store.search("atendimento", null, 8);
     assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/search_work_processes");
     assert.equal(new Headers(calls[0].init.headers).get("Content-Profile"), "beta");
-    assert.equal(new Headers(calls[0].init.headers).get("apikey"), "test-secret-not-real");
+    assert.equal(new Headers(calls[0].init.headers).get("apikey"), "sb_secret_test-only");
+    assert.equal(new Headers(calls[0].init.headers).get("Authorization"), null);
     assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_query: "atendimento", p_client_scope_key: null, p_limit: 8 });
     assert.equal(results[0].processTitle, "Processo de trabalho");
     assert.equal(results[0].approvedAt, "2026-12-03T12:00:00.000Z");
@@ -140,6 +142,42 @@ test("database errors are categorized without exposing raw response bodies", asy
       (error: unknown) => error instanceof WorkProcessStoreError
         && error.diagnostic === "rpc_unavailable"
         && !error.message.includes("private database details"),
+    );
+  } finally { restore(); }
+});
+
+test("review maps only the structured stale-state code to a safe proposal conflict", async () => {
+  const calls = configure({ code: "55000", message: "private outdated revision details" }, 400);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().reviewProposal(proposalId, "approved", "master-1", "master@example.test", null, []),
+      (error: unknown) => error instanceof WorkProcessProposalConflictError
+        && !error.message.includes("private outdated revision details"),
+    );
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/review_work_process_proposal");
+  } finally { restore(); }
+});
+
+test("review keeps non-conflict database errors categorized as unavailable", async () => {
+  configure({ code: "XX000", message: "private database detail" }, 500);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().reviewProposal(proposalId, "approved", "master-1", "master@example.test", null, []),
+      (error: unknown) => error instanceof WorkProcessStoreError
+        && error.diagnostic === "rpc_unavailable"
+        && !error.message.includes("private database detail"),
+    );
+  } finally { restore(); }
+});
+
+test("the proposal conflict code is not reclassified for unrelated RPCs", async () => {
+  configure({ code: "55000", message: "private search-side detail" }, 400);
+  try {
+    await assert.rejects(
+      () => new SupabaseWorkProcessStore().search("processo geral", null, 8),
+      (error: unknown) => error instanceof WorkProcessStoreError
+        && error.diagnostic === "rpc_unavailable"
+        && !(error instanceof WorkProcessProposalConflictError),
     );
   } finally { restore(); }
 });

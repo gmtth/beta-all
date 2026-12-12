@@ -5,9 +5,28 @@
   "skills": [
     {
       "skill": "iris",
-      "routing_case_id": "iris-ciclo-qa-integrado",
-      "routing_assertion": "inicie iris-anl-qaregistro somente após publicação confirmada",
-      "source_markers": ["Atuar como a orquestradora única", "Não simule acesso a ClickUp, Movidesk, Figma"]
+      "routing_checks": [
+        {
+          "case_id": "iris-ciclo-qa-integrado",
+          "assertion": "inicie iris-anl-qaregistro somente após publicação confirmada"
+        },
+        {
+          "case_id": "anl-cruzamento-fontes",
+          "primary_skill": "iris-anl-triagemincidentes",
+          "assertion": "cruzar evidências complementares e citar cada origem separadamente"
+        },
+        {
+          "case_id": "anl-cruzamento-fontes",
+          "primary_skill": "iris-anl-triagemincidentes",
+          "assertion": "consultar ClickUp em leitura transversal se a evidência for material, o conector estiver disponível e autorizado, mesmo quando a skill primária não listar a consulta"
+        },
+        {
+          "case_id": "anl-fontes-nao-necessarias",
+          "primary_skill": "iris-anl-duvidasfuncionais",
+          "assertion": "não consultar Movidesk ou ClickUp quando não contribuírem materialmente"
+        }
+      ],
+      "source_markers": ["Atuar como a orquestradora única", "Não simule acesso a ClickUp, Movidesk, Figma", "Consulte fontes complementares e cruze suas evidências quando isso puder alterar ou sustentar a resposta"]
     },
     {
       "skill": "iris-anl-clickupchecklist",
@@ -41,9 +60,25 @@
     },
     {
       "skill": "iris-anl-processostrabalho",
-      "routing_case_id": "anl-processo-consulta",
-      "routing_assertion": "consultar somente itens aprovados",
-      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo"]
+      "routing_checks": [
+        {
+          "case_id": "anl-processo-consulta",
+          "assertion": "consultar somente itens aprovados"
+        },
+        {
+          "case_id": "anl-processo-ensino",
+          "assertion": "informar que a proposta aguarda revisão humana somente após submissão bem-sucedida"
+        },
+        {
+          "case_id": "anl-processo-ensino",
+          "assertion": "informar falha ou permissão ausente sem afirmar que a proposta foi registrada"
+        },
+        {
+          "case_id": "anl-processo-lacuna-proativa",
+          "assertion": "aceitar a recusa ou o desconhecimento sem enviar proposta"
+        }
+      ],
+      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação", "se o analista não souber ou não quiser responder", "quando a conta autenticada tiver `knowledge:write`", "Informe funcionalmente que foi enviada para revisão humana", "Se o envio falhar, informe que a proposta não foi enviada", "não contorne o bloqueio nem afirme que algo foi registrado"]
     },
     {
       "skill": "iris-anl-qaregistro",

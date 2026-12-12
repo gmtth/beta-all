@@ -53,9 +53,9 @@ export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealt
       signal: AbortSignal.timeout(4_000),
       cache: "no-store",
       headers: {
-      Accept: "application/json",
-      "Accept-Profile": "beta",
-      ...supabaseRestApiKeyHeaders(apiKey),
+        Accept: "application/json",
+        "Accept-Profile": "beta",
+        ...supabaseRestApiKeyHeaders(apiKey),
       },
     });
     await response.body?.cancel();

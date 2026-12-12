@@ -1,6 +1,6 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-11. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-12. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
 ## Revisão final e merge da PR #100 — second brain compartilhado — 2026-12-11
 
@@ -48,6 +48,26 @@ As outras extrações examinadas preservam os critérios centrais nos caminhos c
 | Escopo | Plugin 1.0.56→1.0.68; alterações documentais, skills, referências e testes estruturais; sem runtime MCP, schema Supabase ou dados. |
 
 **Recomendação:** não mesclar a #103 até reconciliar o critério de prioridade e atualizar/revalidar a branch após a decisão. Esta revisão não mesclou nem alterou a PR.
+
+### Revalidação, resolução e merge — registro detalhado preservado da PR #104 — 2026-12-11
+
+Na primeira revisão, comparei a prioridade da skill ao manual canônico `plugins/iris/references/Qualidade Técnica - Cards Clickup.pdf`, página 1, que define Urgente incluindo sistema/máquina fora do ar, erro 500, entrega indevida e relatório que não gera. O head inicial não preservava claramente todas essas categorias em linguagem geral, por isso registrei o achado P2 e recomendei não integrar antes da reconciliação.
+
+Após o usuário aprovar a correção, revisei o head `f9ae009a56ef7ff6673dd5dc4a8c330d18b6760f` contra a `main` `632f2b50827b93bba0e7a3ac4884bef637453a76`. Em `plugins/iris/skills/iris-anl-clickupgeradorcards/SKILL.md`, a regra passou a cobrir indisponibilidade relevante, falha grave do sistema, impossibilidade de concluir a operação solicitada e risco de entrega indevida, sem inserir exemplos ou casos específicos na skill. A nova regressão estrutural em `plugins/iris/tests/test_iris_skill_contract_coverage.py` exige essas categorias genéricas e verifica que a regra não reintroduza os exemplos concretos. Considerei o achado P2 resolvido; não identifiquei outro bloqueador no diff atualizado.
+
+| Verificação final | Resultado |
+|---|---|
+| Checks | Os sete checks do head `f9ae009` concluíram com `SUCCESS`. |
+| Mergeabilidade | GitHub reportou `MERGEABLE`; a PR foi integrada por squash. |
+| Testes do Revisor | Não executei testes; a suíte local `75/75` e os validadores são resultados reportados pelo autor no dossier/PR, não reproduzidos nesta revisão. A regressão nova é estrutural e não substitui avaliação semântica no cliente. |
+| Merge | PR [#103](https://github.com/gmtth/beta-all/pull/103) mesclada em 2026-12-11; SHA integrado `61e37802d726d0b7bfca5c714e9b1c415caeb413`, confirmado como `origin/main`. |
+| Escopo | Plugin e skills; nenhum Site publicado. `docs/plans/iris-evolution.md` permaneceu fora do escopo e intacto. |
+
+**Conclusão:** a regra genérica aprovada reconcilia o critério de prioridade sem devolver exemplos específicos à skill. A revisão permaneceu limitada ao diff, contratos, manual canônico, checks e resultados reportados; não avaliei comportamento em runtime do cliente nem rodei testes localmente.
+
+### Encerramento da PR documental #104 — 2026-12-12
+
+A PR [#104](https://github.com/gmtth/beta-all/pull/104) foi fechada sem merge por ser um registro rotineiro de revisão que deveria ter sido commitado diretamente neste dossier, conforme `revisor/AGENTS.md`. Seu conteúdo útil exclusivo — fonte canônica, critérios que resolveram o P2, evidência dos checks e limites de validação — foi preservado acima; o resumo pós-merge já existente no início deste dossier também foi mantido. A descrição desatualizada da PR dizia que #103 não havia sido integrada. Não alterei a branch, o código do produto ou qualquer outra PR.
 
 ## Revisão da PR aberta #100 — proposta do second brain compartilhado — 2026-12-11
 
@@ -831,3 +851,13 @@ Não encontrei perda funcional demonstrável no código de apresentação/feedba
 **Smokes públicos após o deploy:** `/` 307; metadados OAuth authorization-server, OpenID e protected-resource consultados 200; `POST /mcp/` sem bearer 401 com challenge Bearer e URL protegida canônica. Não foram feitas chamada autenticada de ferramenta, validação conversacional no ChatGPT ou inspeção visual autenticada; os smokes confirmam disponibilidade pública e proteção anônima, não o fluxo autenticado integral.
 
 **Limitação de dependências:** `npm ci` do checkout de publicação reportou 31 vulnerabilidades no grafo completo (1 baixa, 16 moderadas, 14 altas). Nenhuma dependência foi alterada neste deploy.
+
+## Revisão das PRs abertas — 2026-12-12
+
+**Estado remoto:** a busca em `gmtth/beta-all` encontrou #106 e #104 abertas. A #100, antes registrada como draft aberta, foi integrada por merge em 2026-12-11 (`84b3c807125ae88d203a1a209ce8cb6315b244ab`). A #106 está em draft, head `3c6eba106aad7313dafa3aaddc33c92d515fd5c5`, base `main` `153a4fb0e55d33374cf9685abaa8ac03c331ef3b`, sem commits da base ausentes (27 à frente, 0 atrás); o GitHub a reporta mergeable. A #104 continua aberta e não draft, mas seu texto diz incorretamente que a #103 não foi integrada; a #103 já foi merged. Nenhuma PR foi mesclada nesta revisão.
+
+**PR #106 — MVP do second brain compartilhado:** examinei o inventário dos 30 arquivos e os diffs de workflow, migration/pgTAP, handlers HTTP, autorização OAuth, ferramentas MCP, skill, contratos e testes. A mudança preserva os contratos de busca/proposta, autenticação e isolamento verificados: o lookahead adiciona `hasMore` sem exceder o limite público; o helper OAuth mantém as mesmas consultas e ordem de validação do código anterior; os handlers mantêm sessão master, autoria derivada da sessão, limites e respostas sanitizadas. A migration altera o retorno do resumo opcional de `NULL` para string vazia e mantém o restante da RPC. Não identifiquei perda funcional demonstrável nos trechos revisados.
+
+**Validação remota do head:** CI run [#131](https://github.com/gmtth/beta-all/actions/runs/48918351409) terminou em sucesso em **8/8 jobs**, incluindo typecheck/build/testes MCP, integração MCP→PostgREST em Supabase descartável, pgTAP, browser do painel, regressões do plugin e lint da workflow. Não executei testes localmente. A CI não valida identidade Sites real, OAuth/D1 em deployment, conversa real no cliente ChatGPT ou avaliação da qualidade da busca lexical.
+
+**Pendências e decisão:** a PR declara corretamente que a integração autenticada no cliente e a avaliação lexical continuam em aberto. Esses gates fazem parte dos critérios do MVP descritos na própria PR; mantenho #106 em draft e **não recomendo merge ainda**. A #104 contém atualização documental obsoleta sobre #103 e precisa ser reconciliada com o estado atual antes de considerar merge. Não houve revisão formal enviada ao GitHub, merge, alteração de código, execução local, acesso a Produção ou deploy. Esta conclusão é limitada aos diffs, documentos e evidências consultados; não garante ausência absoluta de regressão.

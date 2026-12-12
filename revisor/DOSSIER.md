@@ -2,6 +2,21 @@
 
 Atualizado em 2026-12-12. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão e merge da PR #107 — validação da Homologação do MVP — 2026-12-12
+
+Revisei a [PR #107](https://github.com/gmtth/beta-all/pull/107), head `9d21129f4671a0c0539e1f88ec2ea7288be65540`, baseada em `8ce30ee787d71c9ea50a06152db5543416dd5a14`. O diff final atualiza cinco documentos para registrar a Homologação privada v3 e alinhar matriz, inventário do Sites e roteiro de aceitação. Após os ajustes, o estado declarado é coerente: F05 (Homolog v3) concluído; F01/F03/F04/F06/F07/F08 e aceite ainda pendentes; Produção fora da autorização vigente. Credencial/MCP autenticado e ciclo entre analistas continuam como validações pendentes, portanto o registro não afirma que o MVP está integralmente aceito.
+
+Não encontrei bloqueador factual no diff documental final. A revisão não atesta funcionamento autenticado do cliente, aplicação remota de migrations, conclusão dos gates pendentes nem disponibilidade em Produção.
+
+| Verificação | Resultado |
+|---|---|
+| CI antes do merge | PR run [49023625351](https://github.com/gmtth/beta-all/actions/runs/49023625351) concluiu 8/8 checks com sucesso no head revisado. |
+| Base/conflitos | GitHub indicou `mergeable` e estado `clean`; a comparação e `git merge-tree` não apontaram conflito. |
+| Merge | PR mesclada por squash; SHA integrado `6a2cce687e24690c19f917059fa41d1a8a907d51`, confirmado como `main`. |
+| CI pós-merge | Run [49024050281](https://github.com/gmtth/beta-all/actions/runs/49024050281) concluiu 8/8 checks com sucesso no SHA integrado. |
+| Limites | Mudança documental; não houve publicação de Produção, alteração de permissões nem mutação do Supabase nesta revisão. |
+
+**Conclusão:** merge aprovado e confirmado; sem achados bloqueadores no escopo documental revisado. A Homologação v3 registrada não elimina os gates de integração autenticada e aceitação do MVP que permanecem no dossier raiz e nos dossiers especializados.
 ## Revisão final e merge da PR #100 — second brain compartilhado — 2026-12-11
 
 Revisei a versão final da [PR #100](https://github.com/gmtth/beta-all/pull/100), head `d77d427a70985dac146f88788d7e458bff0541d8`, contra `main` `000a640a0efcc51cec2ceda620dc65b6122a68b0`. O diff final continha cinco arquivos documentais: dossier raiz, decisão de aprendizado proativo e três planos. A branch incluía a `main` como ancestral e não havia conflito; os sete checks no head passaram. A revisão não encontrou achado bloqueador nem contradição com o escopo aprovado pelo usuário: sincronização contínua e consolidação de padrões de diagnóstico estão fora do MVP. O ciclo entre contas continua corretamente registrado como pendente de execução. `git diff --check` sinalizou CRLF nos novos trechos do `DOSSIER.md`; a verificação com `core.whitespace=cr-at-eol`, compatível com o arquivo preexistente em CRLF, passou sem espaços finais. A PR foi marcada pronta para revisão e mesclada em 2026-12-11; commit integrado `84b3c807125ae88d203a1a209ce8cb6315b244ab`, confirmado em `main`. Os sete checks pós-merge também concluíram com sucesso. Como o diff é apenas documentação, publicação do MCP/Sites não se aplica.

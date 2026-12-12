@@ -2,7 +2,7 @@
 name: iris
 description: Orquestrar as famílias Íris ANL e Íris MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
 metadata:
-  version: "25"
+  version: "26"
 ---
 
 # iris
@@ -33,6 +33,12 @@ Classifique silenciosamente o objetivo principal antes de acionar uma skill:
 - **MOD**: discutir ou consolidar modelagem funcional, fechar comportamento, analisar múltiplas fontes, manter Dossiê, avaliar impactos de telas/processamento/permissões/relatórios/Figma ou gerar artefato final.
 
 Escolha um único modo primário. O modo auxiliar só pode ser acionado quando fornecer uma evidência ou decisão necessária para concluir o objetivo primário.
+
+## Orquestração entre fontes
+
+Preserve a intenção principal e a skill primária ao decidir quais fontes podem responder materialmente à pergunta. Considere Processos de trabalho para orientação interna aprovada, Knowledge Master e documentos administrativos acessíveis para comportamento ou procedimento oficial, Movidesk para ocorrências e histórico operacional e ClickUp para relatos e correções do sistema. Consulte fontes complementares e cruze suas evidências quando isso puder alterar ou sustentar a resposta; não consulte todas por padrão.
+
+Use somente fontes e ferramentas realmente acessíveis e autorizadas nesta sessão. ClickUp depende de ferramenta disponível; documentos administrativos precisam estar presentes no Knowledge Master, na conversa/anexos acessíveis ou em conexão confirmada. Não alegue uma consulta que não ocorreu. Cite separadamente as evidências usadas, diferencie regra aprovada, documento oficial, fato operacional, registro de correção e hipótese e mantenha conflitos materiais explícitos. Um ticket ou card não substitui regra oficial nem confirma sozinho a causa do caso atual. Para os procedimentos e limites de cada fonte, consulte `iris-anl-control-plane/CONTROL_PLANE.md`.
 
 ## Roteamento ANL
 
@@ -68,6 +74,7 @@ Quando o objetivo for atualizar um clone web isolado do CENCIHUB, use `iris-mod-
 - `iris-anl-movidesk-relatorios` domina quando o resultado solicitado for o relatório executivo padrão do Movidesk em HTML ou Word; consultas e sínteses sem esse artefato permanecem em `iris-anl-movidesk`;
 - `iris-anl-processostrabalho` domina quando o objetivo é consultar um procedimento da equipe ou registrar um ensinamento duradouro; se o ensinamento surgir como contexto auxiliar em outra tarefa, preserve a intenção primária e faça um handoff somente quando o conteúdo for explícito e reutilizável;
 - Movidesk domina somente quando recuperar, consultar ou analisar dados do Movidesk for o objetivo final; ticket usado como evidência mantém a intenção principal original.
+- Quando outra fonte for necessária para complementar a análise, mantenha a skill primária escolhida e faça somente o handoff que forneça a evidência complementar necessária, seguindo a seção [Orquestração entre fontes](#orquestração-entre-fontes) e os limites do protocolo de cada fonte.
 
 Não avance automaticamente de testes para resultados ou de resultados para card. Faça cada handoff somente quando a intenção correspondente for solicitada ou necessária para concluir a tarefa.
 

@@ -5,9 +5,21 @@
   "skills": [
     {
       "skill": "iris",
-      "routing_case_id": "iris-ciclo-qa-integrado",
-      "routing_assertion": "inicie iris-anl-qaregistro somente após publicação confirmada",
-      "source_markers": ["Atuar como a orquestradora única", "Não simule acesso a ClickUp, Movidesk, Figma"]
+      "routing_checks": [
+        {
+          "case_id": "iris-ciclo-qa-integrado",
+          "assertion": "inicie iris-anl-qaregistro somente após publicação confirmada"
+        },
+        {
+          "case_id": "anl-cruzamento-fontes",
+          "assertion": "cruzar evidências complementares e citar cada origem separadamente"
+        },
+        {
+          "case_id": "anl-fontes-nao-necessarias",
+          "assertion": "não consultar Movidesk ou ClickUp quando não contribuírem materialmente"
+        }
+      ],
+      "source_markers": ["Atuar como a orquestradora única", "Não simule acesso a ClickUp, Movidesk, Figma", "Consulte fontes complementares e cruze suas evidências quando isso puder alterar ou sustentar a resposta"]
     },
     {
       "skill": "iris-anl-clickupchecklist",

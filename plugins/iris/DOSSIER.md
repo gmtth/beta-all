@@ -3,7 +3,7 @@ Total output lines: 237
 
 # Dossier do plugin Íris
 
-**Atualizado:** 2026-12-11
+**Atualizado:** 2026-12-12
 
 **Componente:** `plugins/iris/`
 
@@ -134,6 +134,7 @@ A migração técnica de nomes foi aplicada em 2026-10-20: pastas, frontmatter, 
 ### Comportamento e proteção
 
 - Selecionar uma intenção e um modo primário; não acionar ANL e MOD em paralelo sem necessidade.
+- Preservar a skill primária e cruzar somente as fontes pertinentes e acessíveis; consultar todas não é padrão. Citar cada origem, distinguir regra aprovada, documento oficial, fato operacional, correção registrada e hipótese; declarar fontes indisponíveis e não ocultar conflitos.
 - Preservar autoridade das skills. Não converter ticket, hipótese ou precedente isolado em regra, requisito ou causa confirmada.
 - Fazer handoff apenas quando outra skill puder fornecer evidência ou decisão necessária e devolver uma síntese consolidada.
 - Distinguir regra confirmada, fato operacional, precedente, padrão, hipótese e lacuna.
@@ -205,6 +206,7 @@ Mudanças devem preservar o comportamento fora do escopo aprovado e avaliar impa
 
 | Data/marco | Alteração ou evidência | Fonte e limite |
 |---|---|---|
+| 2026-12-12, orquestração e cruzamento condicional de fontes no MVP | `iris` agora instrui a preservar a intenção e skill primárias, considerar Processos de trabalho, Knowledge Master/documentos acessíveis, Movidesk e ClickUp quando pertinentes, cruzar evidências complementares, citar origens e declarar indisponibilidade/conflito. O control plane compartilhado detalha papéis e limites. Casos positivos e negativos cobrem busca cruzada quando material e ausência de consultas desnecessárias. `iris` `25`→`26`; plugin `1.0.74`→`1.0.75`. | Implementação documental e de roteamento conforme plano aprovado; suíte e validadores não executados nesta etapa pela cadência acordada, ficam para o fechamento da fase. Nenhum conector ou dependência foi adicionado; disponibilidade do ClickUp e dos documentos permanece condicional ao ambiente. |
 | 2026-12-12, regressão estrutural para recusa/desconhecimento em Processos de trabalho | O contrato estrutural liga tanto a consulta somente de itens aprovados quanto a rota de lacuna ao comportamento de aceitar recusa ou desconhecimento sem enviar proposta, preservando as duas associações. A skill não foi alterada. Manifesto `1.0.73`→`1.0.74`. | Suíte Python 75/75; validadores de skills (22), roteamento (37) e identidade (10, `not_assessed`) passaram; CI #135 (`48986999390`) passou em 8/8 jobs. A proteção estrutural não simula modelo nem ferramenta. |
 | 2026-12-11, tratamento de resultados limitados em Processos de trabalho | A skill agora consome `hasMore=true`: não declara completude, refina lexicalmente apenas com contexto material útil e informa o limite/pergunta pelo detalhe faltante quando não pode refinar ou a busca segue limitada. Critérios sintéticos cobrem resultados úteis com busca limitada e o contrato estrutural exige os marcadores; não há rota nova. Skill `4`→`5`; manifesto `1.0.72`→`1.0.73`. | Suíte Python local 75/75; validadores 22 skills e 37 casos de roteamento sem erros; catálogo de identidade e JSON válidos. CI run `48842638551` passou em 7/7 jobs para o commit `6c4e787`; sem avaliação semântica no cliente. Ausência de paginação limita a busca refinada. |
 | 2026-12-11, regressão estrutural do aprendizado proativo | O catálogo de contratos da skill agora exige que o texto preserve a pergunta proativa a um analista e não condicione a aprendizagem a um pedido literal para salvar. O teste de contrato vincula esses marcadores à skill e à rota de consulta existente; o caso de roteamento específico de lacuna permanece separado. Nenhum comportamento da skill foi alterado nesta etapa. Manifesto `1.0.71`→`1.0.72`. | Suite Python local 75/75; validadores: 22 skills e 37 casos de roteamento sem erros; catálogo de identidade válido com 10 casos não executados. A proteção é estrutural; não executa o modelo nem comprova pergunta no cliente. |

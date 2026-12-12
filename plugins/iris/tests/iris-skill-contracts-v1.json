@@ -15,6 +15,10 @@
           "assertion": "cruzar evidências complementares e citar cada origem separadamente"
         },
         {
+          "case_id": "anl-cruzamento-fontes",
+          "assertion": "consultar ClickUp em leitura transversal se a evidência for material, o conector estiver disponível e autorizado, mesmo quando a skill primária não listar a consulta"
+        },
+        {
           "case_id": "anl-fontes-nao-necessarias",
           "assertion": "não consultar Movidesk ou ClickUp quando não contribuírem materialmente"
         }

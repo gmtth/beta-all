@@ -61,6 +61,20 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
                 with self.subTest(category=category, reference=relative_path):
                     self.assertEqual(reference.count(f"## {category}"), 1)
 
+    def test_incident_triage_allows_material_read_only_clickup_cross_source_lookup(self):
+        control_plane = (
+            SKILLS_ROOT / "iris" / "references" / "iris-anl-control-plane" / "CONTROL_PLANE.md"
+        ).read_text(encoding="utf-8").casefold()
+        for marker in (
+            "modo somente leitura como fonte transversal",
+            "mesmo quando a skill primária não listar essa consulta",
+            "possa mudar ou sustentar materialmente a resposta",
+            "não troca a intenção/skill primária",
+            "não autoriza escrita",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, control_plane)
+
     def test_clickup_card_urgent_priority_covers_general_system_and_operation_failures(self):
         skill = (SKILLS_ROOT / "iris-anl-clickupgeradorcards" / "SKILL.md").read_text(
             encoding="utf-8"

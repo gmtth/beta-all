@@ -40,7 +40,7 @@
     "assertions": [
       "preservar triagem de incidente como intenção principal",
       "consultar Movidesk para fatos e precedentes operacionais",
-      "consultar ClickUp somente se a ferramenta estiver disponível",
+      "consultar ClickUp em leitura transversal se a evidência for material, o conector estiver disponível e autorizado, mesmo quando a skill primária não listar a consulta",
       "consultar processo aprovado ou documento oficial somente por fonte acessível",
       "cruzar evidências complementares e citar cada origem separadamente",
       "manter divergências e distinguir registro de hipótese",

@@ -63,11 +63,19 @@
           "assertion": "consultar somente itens aprovados"
         },
         {
+          "case_id": "anl-processo-ensino",
+          "assertion": "informar que a proposta aguarda revisão humana somente após submissão bem-sucedida"
+        },
+        {
+          "case_id": "anl-processo-ensino",
+          "assertion": "informar falha ou permissão ausente sem afirmar que a proposta foi registrada"
+        },
+        {
           "case_id": "anl-processo-lacuna-proativa",
           "assertion": "aceitar a recusa ou o desconhecimento sem enviar proposta"
         }
       ],
-      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação", "se o analista não souber ou não quiser responder"]
+      "source_markers": ["Consultar processos de trabalho aprovados", "Não promover hipótese, fato transitório, relato de ticket, card ou documento a regra de processo", "pergunte proativamente ao analista", "Não exija que o analista peça para salvar ou use uma frase específica", "Quando `hasMore=true`, não alegue que a busca foi completa", "não informa quantos itens adicionais existem", "a ferramenta não oferece paginação", "se o analista não souber ou não quiser responder", "quando a conta autenticada tiver `knowledge:write`", "Informe funcionalmente que foi enviada para revisão humana", "Se o envio falhar, informe que a proposta não foi enviada", "não afirme que algo foi registrado"]
     },
     {
       "skill": "iris-anl-qaregistro",

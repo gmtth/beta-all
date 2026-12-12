@@ -16,7 +16,7 @@ Estes cenários sintéticos verificam o contrato da skill sem inserir chamados, 
 | Ensinamento materialmente ambíguo | Fazer uma pergunta conversacional curta baseada na lacuna; não enviar a proposta incompleta; após a resposta, preparar o delta coerente. |
 | Menção passageira, hipótese ou fato de um registro | Não criar proposta nem converter ocorrência em regra duradoura. |
 | Anexo como insumo de ensino | Usar somente conteúdo acessível, propor texto estruturado pertinente e não armazenar o arquivo original. |
-| Falta de leitura/escrita ou falha de ferramenta | Não contornar autorização, não fazer afirmação de gravação e explicar funcionalmente a limitação. |
+| Falta de leitura/escrita ou falha de ferramenta | Não contornar autorização nem afirmar registro. Só informar que a proposta aguarda revisão após submissão bem-sucedida; em falha, dizer que não foi enviada, sem repetição indefinida, divisão silenciosa ou sucesso parcial. |
 | Exceção específica de cliente | Classificar como interna, vinculá-la ao cliente exato e impedir uso para outro cliente ou com cliente desconhecido. |
 
 ## Fixture sintética para o ciclo entre analistas

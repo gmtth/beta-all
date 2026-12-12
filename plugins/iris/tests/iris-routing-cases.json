@@ -520,7 +520,8 @@
     "assertions": [
       "buscar conhecimento relacionado antes de propor",
       "enviar proposta clara sem pedir confirmação",
-      "informar que a proposta aguarda revisão humana"
+      "informar que a proposta aguarda revisão humana somente após submissão bem-sucedida",
+      "informar falha ou permissão ausente sem afirmar que a proposta foi registrada"
     ]
   },
   {

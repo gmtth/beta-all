@@ -75,6 +75,20 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, control_plane)
 
+    def test_process_work_proposal_status_requires_confirmed_submission(self):
+        skill = (SKILLS_ROOT / "iris-anl-processostrabalho" / "SKILL.md").read_text(
+            encoding="utf-8"
+        ).casefold()
+        for marker in (
+            "quando a conta autenticada tiver `knowledge:write`",
+            "informe funcionalmente que foi enviada para revisão humana",
+            "se o envio falhar, informe que a proposta não foi enviada",
+            "não afirme que algo foi registrado",
+            "não declare sucesso parcial",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, skill)
+
     def test_clickup_card_urgent_priority_covers_general_system_and_operation_failures(self):
         skill = (SKILLS_ROOT / "iris-anl-clickupgeradorcards" / "SKILL.md").read_text(
             encoding="utf-8"

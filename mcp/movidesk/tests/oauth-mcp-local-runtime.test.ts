@@ -17,18 +17,18 @@ const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
 const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
 const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
 
-type LocalRuntime = {
-  authorizeGet(request: Request): Promise<Response>;
-  authorizePost(request: Request): Promise<Response>;
-  tokenPost(request: Request): Promise<Response>;
-  handleMcp(request: Request): Promise<Response | null>;
+type LocalWorker = {
+  fetch(request: Request, env: Record<string, unknown>, context: {
+    waitUntil(promise: Promise<unknown>): void;
+    passThroughOnException(): void;
+  }): Promise<Response>;
 };
+type LocalRuntime = { worker: LocalWorker };
 
-async function loadProductionHandlers(): Promise<LocalRuntime> {
+async function loadProductionWorker(): Promise<LocalRuntime> {
   const fixtureEntry = `
-    export { GET as authorizeGet, POST as authorizePost } from "./app/oauth/authorize/route.ts";
-    export { POST as tokenPost } from "./app/oauth/token/route.ts";
-    export { handleMcp } from "./worker/mcp.ts";
+    import worker from "./worker/index.ts";
+    export default worker;
   `;
   const result = await build({
     stdin: {
@@ -60,15 +60,43 @@ async function loadProductionHandlers(): Promise<LocalRuntime> {
           contents: "export const env = globalThis.__irisLocalRuntimeEnv;",
           loader: "js",
         }));
+        plugin.onResolve({ filter: /^vinext\/server\/app-router-entry$/ }, () => ({ path: "vinext-app-router-test", namespace: "iris-test" }));
+        plugin.onLoad({ filter: /^vinext-app-router-test$/, namespace: "iris-test" }, () => ({
+          resolveDir: process.cwd(),
+          contents: `
+            import { GET as authorizeGet, POST as authorizePost } from "./app/oauth/authorize/route.ts";
+            import { POST as tokenPost } from "./app/oauth/token/route.ts";
+            export default { async fetch(request) {
+              const url = new URL(request.url);
+              if (url.pathname === "/oauth/authorize") {
+                if (request.method === "GET") return authorizeGet(request);
+                if (request.method === "POST") return authorizePost(request);
+              }
+              if (url.pathname === "/oauth/token" && request.method === "POST") return tokenPost(request);
+              return new Response("No matching test app route.", { status: 404 });
+            } };
+          `,
+          loader: "js",
+        }));
+        plugin.onResolve({ filter: /^vinext\/server\/image-optimization$/ }, () => ({ path: "vinext-image-test", namespace: "iris-test" }));
+        plugin.onLoad({ filter: /^vinext-image-test$/, namespace: "iris-test" }, () => ({
+          contents: `
+            export const DEFAULT_DEVICE_SIZES = [];
+            export const DEFAULT_IMAGE_SIZES = [];
+            export async function handleImageOptimization() { return new Response("Image path not used by this test.", { status: 404 }); }
+          `,
+          loader: "js",
+        }));
       },
     }],
   });
   const code = result.outputFiles[0]?.text;
-  assert.ok(code, "esbuild should produce the isolated production-handler bundle");
-  return await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`) as LocalRuntime;
+  assert.ok(code, "esbuild should produce the isolated production Worker bundle");
+  const workerModule = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`) as { default: LocalWorker };
+  return { worker: workerModule.default };
 }
 
-async function connectClient(runtime: LocalRuntime, accessToken: string) {
+async function connectClient(dispatch: (request: Request) => Promise<Response>, accessToken: string) {
   const client = new Client({ name: "iris-local-oauth-test", version: "0.0.1" });
   let wireTools: Array<Record<string, unknown>> = [];
   const transport = new StreamableHTTPClientTransport(new URL(`${RESOURCE_ORIGIN}/mcp`), {
@@ -76,8 +104,7 @@ async function connectClient(runtime: LocalRuntime, accessToken: string) {
       const request = new Request(input, init);
       const headers = new Headers(request.headers);
       headers.set("Authorization", `Bearer ${accessToken}`);
-      const response = await runtime.handleMcp(new Request(request, { headers }));
-      assert.ok(response, "the production MCP handler should own /mcp/");
+      const response = await dispatch(new Request(request, { headers }));
       if (request.method === "POST") {
         const payloads = (await response.clone().text()).split("\n")
           .filter((line) => line.startsWith("data: "))
@@ -98,7 +125,7 @@ async function connectClient(runtime: LocalRuntime, accessToken: string) {
   };
 }
 
-test("production OAuth and MCP handlers use isolated D1, allow only the exact synthetic RPC, and block other outbound fetches", async (t) => {
+test("production Worker wrapper uses isolated D1, allows only the exact synthetic RPC, and blocks other outbound fetches", async (t) => {
   const miniflare = new Miniflare({
     name: "iris-oauth-mcp-node-test",
     modules: true,
@@ -158,7 +185,18 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
         approved_at: "2026-12-10T15:30:00.000Z",
       }]);
     }) as typeof fetch;
-    const runtime = await loadProductionHandlers();
+    const runtime = await loadProductionWorker();
+    const pendingTasks: Promise<unknown>[] = [];
+    const workerEnv = { DB: database };
+    const workerContext = {
+      waitUntil: (promise: Promise<unknown>) => { pendingTasks.push(promise); },
+      passThroughOnException: () => undefined,
+    };
+    const dispatch = async (request: Request) => {
+      const response = await runtime.worker.fetch(request, workerEnv, workerContext);
+      await Promise.all(pendingTasks.splice(0));
+      return response;
+    };
 
     const verifier = "synthetic-pkce-verifier-abcdefghijklmnopqrstuvwxyz-123456";
     const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -172,13 +210,13 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
     authorizationUrl.searchParams.set("code_challenge_method", "S256");
     authorizationUrl.searchParams.set("resource", RESOURCE);
 
-    const consentPage = await runtime.authorizeGet(new Request(authorizationUrl));
+    const consentPage = await dispatch(new Request(authorizationUrl));
     assert.equal(consentPage.status, 200);
     const consentHtml = await consentPage.text();
     const grantedScope = consentHtml.match(/name="scope" value="([^"]+)"/)?.[1];
     assert.ok(grantedScope?.split(/\s+/).includes(KNOWLEDGE_READ_SCOPE));
 
-    const consentResponse = await runtime.authorizePost(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
+    const consentResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -196,7 +234,7 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
     const code = new URL(consentResponse.headers.get("location") ?? "").searchParams.get("code");
     assert.ok(code);
 
-    const tokenResponse = await runtime.tokenPost(new Request(`${RESOURCE_ORIGIN}/oauth/token`, {
+    const tokenResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/token`, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -214,14 +252,14 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
     assert.ok(tokenBody.access_token);
 
     await t.test("missing bearer token returns the production HTTP challenge", async () => {
-      const response = await runtime.handleMcp(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
+      const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
       assert.equal(response?.status, 401);
       assert.match(response?.headers.get("www-authenticate") ?? "", /error="invalid_token"/);
       assert.match(response?.headers.get("www-authenticate") ?? "", /resource_metadata="http:\/\/127\.0\.0\.1:43123\/\.well-known\/oauth-protected-resource"/);
     });
 
     await t.test("tools/list advertises work_process_search with its minimum scope", async () => {
-      const session = await connectClient(runtime, tokenBody.access_token!);
+      const session = await connectClient(dispatch, tokenBody.access_token!);
       try {
         const listed = await session.client.listTools();
         assert.ok(listed.tools.find((tool) => tool.name === "work_process_search"));
@@ -231,7 +269,7 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
     });
 
     await t.test("valid search fails closed without Supabase configuration and makes no outbound request", async () => {
-      const session = await connectClient(runtime, tokenBody.access_token!);
+      const session = await connectClient(dispatch, tokenBody.access_token!);
       try {
         const result = await session.client.callTool({ name: "work_process_search", arguments: { query: "synthetic process query" } });
         assert.equal(result.isError, true);
@@ -245,7 +283,7 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
       process.env.SUPABASE_URL = TEST_SUPABASE_URL;
       process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
       try {
-        const session = await connectClient(runtime, tokenBody.access_token!);
+        const session = await connectClient(dispatch, tokenBody.access_token!);
         try {
           const result = await session.client.callTool({
             name: "work_process_search",
@@ -282,7 +320,7 @@ test("production OAuth and MCP handlers use isolated D1, allow only the exact sy
     });
 
     await t.test("invalid token yields invalid_token challenge metadata before outbound access", async () => {
-      const session = await connectClient(runtime, `${tokenBody.access_token}invalid`);
+      const session = await connectClient(dispatch, `${tokenBody.access_token}invalid`);
       try {
         const result = await session.client.callTool({ name: "work_process_search", arguments: { query: "synthetic process query" } });
         assert.equal(result.isError, true);

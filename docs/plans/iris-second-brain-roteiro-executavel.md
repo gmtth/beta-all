@@ -52,7 +52,17 @@ O escopo inclui memória de processos, pergunta proativa, revisão humana, recup
 **Entrada.** Contratos B e D, cenários G04 e instruções de `mcp/movidesk/AGENTS.md` e `docs/components/sites.md`.
 
 - [x] **C01 — inspeção da fila e da rota (11/12/2026)** A interface já cobre paginação, retry, aprovação com edição da classificação e recusa via Playwright; os testes anteriores interceptavam a API. A rota agora foi separada em handlers com dependências injetáveis, preservando o contrato HTTP e os gates master. Os novos testes unitários exercitam os handlers sem Supabase.
-- [ ] **C02** Desenhar uma matriz de dados que o revisor precisa ver: item e mudança propostos, conteúdo vigente quando houver, escopo, classificação, autoria e estado. Associar cada campo ao retorno real da API.
+- [x] **C02 — matriz conferida contra contrato e tela (12/12/2026)** A RPC `list_work_process_proposals` retorna os campos abaixo; o Worker valida/mapeia-os, o GET master os expõe em `data`, e o painel apresenta os dados da fila pendente. Nenhum campo requerido para a decisão foi constatado ausente no fluxo atual.
+
+  | Informação para revisão | Retorno da API | Exibição atual | Limite observado |
+  |---|---|---|---|
+  | Proposta, processo e mudança | `proposal_id`, `target_process_id`, `process_title`, `process_summary`, `change_summary`, `changes[]` | Título, resumos e lista de operações | `process_summary` vazio é omitido na tela; itens aparecem por operação e ordinal. |
+  | Item/ação proposta | `operation`, `item_kind`, `target_item_id`, `base_revision_number`, `content`, relacionamento e tipo | Rótulo da operação, tipo, IDs, revisão-base, conteúdo proposto e processo relacionado | Conteúdo proposto é condicional; operações sem conteúdo não exibem esse bloco. |
+  | Conteúdo vigente | `base_revision_content` | Conteúdo anterior para item-alvo com revisão-base; texto explícito se indisponível | Nulo é distinto de texto vazio no contrato; conteúdo vigente não se aplica a toda operação. |
+  | Classificação e escopo | `classification`, `client_scope_key` | Controles editáveis para `add_item`/`update_item` | Outras operações não apresentam controles de classificação/cliente, coerente com a edição limitada a itens de conhecimento. |
+  | Autoria, data e estado | `created_by_email`, `created_at`, `status` | Autoria/data; rótulo fixo “Pendente” | A tela consulta somente `status=pending`, então o rótulo corresponde ao filtro, mas não renderiza o valor retornado. Decisor/data/nota de decisão também vêm na API e não se aplicam à fila pendente. |
+
+  Fontes: `infra/supabase/migrations/20261211100000_default_work_process_proposal_summary.sql` (retorno da RPC), `mcp/movidesk/worker/supabase-work-processes.ts` (validação/mapeamento), `mcp/movidesk/app/api/admin/work-processes/handlers.ts` (GET restrito a master) e `mcp/movidesk/app/work-process-admin-panel.tsx` (apresentação). A matriz confirma o contrato em código, não a experiência integrada autenticada ou persistência real na sessão do cliente; essas validações seguem em C03–C07.
 - [ ] **C03** Validar em ambiente de teste nova proposta, alteração, retirada, aprovação e recusa. Conferir a informação visível, o resultado do clique e a persistência efetiva.
 - [ ] **C04** Verificar revisão-base obsoleta, ação repetida, falha do servidor, lista vazia e atualização da fila. A tela deve manter o estado coerente e explicar quando uma ação precisa ser revista.
 - [ ] **C05** Testar acesso administrativo permitido e negado e a exibição por classificação e cliente. Avaliar carregamento, navegação por teclado e comportamento em telas menores.

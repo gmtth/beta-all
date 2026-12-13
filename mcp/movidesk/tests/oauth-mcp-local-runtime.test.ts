@@ -703,6 +703,24 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         movideskResponseOverride = null;
       }
     });
+
+    await t.test("ticket content search reports malformed collection data instead of an empty match", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_search_ticket_content",
+          arguments: { id: "6246", keyword: "desligamento" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /invalid collection response/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
   } finally {
     globalThis.fetch = originalFetch;
     if (originalSupabaseUrl === undefined) delete process.env.SUPABASE_URL;

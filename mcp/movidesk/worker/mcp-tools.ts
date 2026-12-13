@@ -68,7 +68,15 @@ const collectionResult = (label: string, value: unknown) => {
 };
 // Individual ticket lookups return one object; collection lookups return an array/results envelope.
 // Normalize both shapes for the content search without changing any public route or tool contract.
-const asArray = (value: unknown) => Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results) ? (value as { results: unknown[] }).results : value && typeof value === "object" ? [value] : [];
+const asTicketCandidates = (value: unknown) => Array.isArray(value)
+  ? value
+  : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results)
+    ? (value as { results: unknown[] }).results
+    : value && typeof value === "object" && ("results" in value)
+      ? null
+      : value && typeof value === "object" && ("id" in value || "protocol" in value)
+        ? [value]
+        : null;
 const stripHtml = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 const normalizeText = (value: string, caseSensitive: boolean) => { const text = stripHtml(value); return caseSensitive ? text : text.toLocaleLowerCase(); };
 const textFields = new Set(["subject", "assunto", "category", "categoria", "description", "descricao", "initialDescription", "descriptionHtml", "actions", "acoes", "interactions", "interacoes", "justification", "justificativa", "observation", "observacao", "text"]);
@@ -96,7 +104,8 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), 60_000);
   try {
-    const candidates = asArray(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: args.top, skip: args.skip, expand: undefined }, accessToken, controller.signal));
+    const candidates = asTicketCandidates(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: args.top, skip: args.skip, expand: undefined }, accessToken, controller.signal));
+    if (!candidates) throw new Error("Movidesk returned an invalid collection response.");
     const keyword = normalizeText(args.keyword, args.case_sensitive);
     const results: Record<string, unknown>[] = [];
     const seen = new Set<string>();

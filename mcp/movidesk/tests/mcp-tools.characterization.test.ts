@@ -357,3 +357,20 @@ test("characterization: people and services preserve known filter calls", async 
   assert.equal(calls.services.top, 10);
   assert.equal(calls.services.skip, 10);
 });
+
+test("collection tools distinguish valid empty results from malformed provider responses", async () => {
+  const emptyArrayTools = setup({ searchTickets: async () => [], searchPeople: async () => ({ results: [] }), listServices: async () => [] });
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+    const result = await emptyArrayTools.get(name)!.handler(args) as { isError?: boolean; structuredContent: { results: unknown[] } };
+    assert.notEqual(result.isError, true, `${name} should preserve a valid empty collection`);
+    assert.deepEqual(result.structuredContent.results, []);
+  }
+
+  const malformedTools = setup({ searchTickets: async () => ({ results: "provider-secret" }), searchPeople: async () => null, listServices: async () => ({ error: "provider-secret" }) });
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+    const result = await malformedTools.get(name)!.handler(args) as { isError: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, true, `${name} should mark malformed provider data as an error`);
+    assert.match(result.content[0].text, /invalid_upstream_response/);
+    assert.doesNotMatch(result.content[0].text, /provider-secret/);
+  }
+});

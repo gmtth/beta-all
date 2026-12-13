@@ -535,7 +535,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
-    await t.test("read-only OAuth grant cannot submit a knowledge proposal", async () => {
+    await t.test("read-only OAuth grant cannot call tools requiring write scopes and does not touch stores", async () => {
+      const outboundBefore = [...outboundAttempts];
+      const rpcRequestsBefore = [...allowedRpcRequests];
       const session = await connectClient(dispatch, readOnlyTokenBody.access_token!);
       try {
         const result = await session.client.callTool({
@@ -550,7 +552,34 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(result.isError, true);
         assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
         assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /knowledge:write/);
+
+        const importResult = await session.client.callTool({
+          name: "knowledge_import_movidesk_ticket",
+          arguments: { ticket_id: "20260702000000016" },
+        });
+        assert.equal(importResult.isError, true);
+        assert.match(JSON.stringify(importResult._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(importResult._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+        assert.match(JSON.stringify(importResult._meta?.["mcp/www_authenticate"]), /knowledge:write/);
+
+        const feedbackResult = await session.client.callTool({
+          name: "record_feedback",
+          arguments: {
+            idempotency_key: "66666666-6666-4666-8666-666666666666",
+            event_type: "feedback",
+            category: "answer_quality",
+            signal_source: "explicit_user",
+            feedback_polarity: "negative",
+            friction_level: 1,
+            context: { goal_summary: "objetivo sintético", observed_outcome: "resultado sintético", identified_gap: "lacuna sintética", evidence_refs: [] },
+          },
+        });
+        assert.equal(feedbackResult.isError, true);
+        assert.match(JSON.stringify(feedbackResult._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(feedbackResult._meta?.["mcp/www_authenticate"]), /feedback:write/);
       } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, outboundBefore);
+      assert.deepEqual(allowedRpcRequests, rpcRequestsBefore);
     });
 
     await t.test("OAuth-authorized analyst submits a pending proposal with server-derived authorship", async () => {

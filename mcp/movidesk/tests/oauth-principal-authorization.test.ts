@@ -62,7 +62,7 @@ function authorize(database: ReturnType<typeof testDatabase>, options: {
   token?: string;
   scopes?: string[];
   resource?: string;
-  clientKind?: "mcp" | "gpt-action";
+  clientKind?: "mcp";
   ensureSchema?: () => Promise<void>;
 } = {}) {
   return authorizeOAuthPrincipalWith({
@@ -95,7 +95,6 @@ test("OAuth principal authorization rejects missing tokens, expiry, resource, an
     { name: "unknown token", options: { token: "unknown-token" }, error: "invalid_token" },
     { name: "expired token", seed: { expiresAt: NOW }, error: "invalid_token" },
     { name: "wrong resource", seed: { resource: "https://other.example/mcp/" }, error: "invalid_token" },
-    { name: "wrong client kind", options: { clientKind: "gpt-action" as const }, error: "invalid_token" },
   ];
   for (const item of cases) await t.test(item.name, async () => {
     const database = testDatabase();

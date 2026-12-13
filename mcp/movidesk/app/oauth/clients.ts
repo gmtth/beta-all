@@ -1,4 +1,3 @@
-export const GPT_ACTION_CLIENT_ID = "movidesk-gpt-action";
 export const MCP_CLIENT_ID = "movidesk-mcp-app";
 export const OAUTH_SCOPE = "movidesk:read";
 export const KNOWLEDGE_READ_SCOPE = "knowledge:read";
@@ -13,13 +12,12 @@ export const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 60 * 60;
 
 export type OAuthClient = {
   id: string;
-  kind: "gpt-action" | "mcp";
+  kind: "mcp";
   requiresPkce: boolean;
   stableRedirect: boolean;
 };
 
 export function oauthClient(id: string): OAuthClient | null {
-  if (id === GPT_ACTION_CLIENT_ID) return { id, kind: "gpt-action", requiresPkce: false, stableRedirect: false };
   if (id === MCP_CLIENT_ID) return { id, kind: "mcp", requiresPkce: true, stableRedirect: true };
   if (id === "https://chatgpt.com/oauth/client.json") return { id, kind: "mcp", requiresPkce: true, stableRedirect: true };
   if (/^https:\/\/chatgpt\.com\/oauth\/[A-Za-z0-9_-]+\/client\.json$/.test(id)) return { id, kind: "mcp", requiresPkce: true, stableRedirect: false };
@@ -64,24 +62,6 @@ export function isOAuthTokenRecordValid(
   return oauthTokenFailure(row, requiredScopes, expectedResource, now, expectedClientKind) === null;
 }
 
-function csv(value: string | undefined) {
-  return (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
-}
-
-function isOfficialGptActionRedirect(uri: string) {
-  try {
-    const parsed = new URL(uri);
-    return parsed.origin === "https://chat.openai.com"
-      && parsed.username === ""
-      && parsed.password === ""
-      && /^\/aip\/[A-Za-z0-9_-]+\/oauth\/callback$/.test(parsed.pathname)
-      && parsed.search === ""
-      && parsed.hash === "";
-  } catch {
-    return false;
-  }
-}
-
 function isOfficialMcpRedirect(uri: string) {
   try {
     const parsed = new URL(uri);
@@ -107,13 +87,11 @@ export function supportsScopeRequest(clientId: string, scope: string) {
   if (!client) return false;
   const requested = scope.split(" ").filter(Boolean);
   if (!requested.length || new Set(requested).size !== requested.length) return false;
-  const supported = client.kind === "gpt-action" ? [OAUTH_SCOPE] : SUPPORTED_OAUTH_SCOPES;
-  return requested.every((item) => (supported as readonly string[]).includes(item));
+  return requested.every((item) => (SUPPORTED_OAUTH_SCOPES as readonly string[]).includes(item));
 }
 
 /** MCP clients may ask for only the scopes needed by their selected tools; account grants remain the upper bound. */
-export function grantedOAuthScopes(kind: OAuthClient["kind"], requestedScope: string, enabledScopes: readonly string[]) {
-  if (kind === "gpt-action") return [...enabledScopes];
+export function grantedOAuthScopes(requestedScope: string, enabledScopes: readonly string[]) {
   const requested = new Set(requestedScope.split(/\s+/).filter(Boolean));
   return enabledScopes.filter((scope) => requested.has(scope));
 }
@@ -121,11 +99,9 @@ export function grantedOAuthScopes(kind: OAuthClient["kind"], requestedScope: st
 export function validRedirectForClient(clientId: string, uri: string, env: Record<string, string | undefined>) {
   const client = oauthClient(clientId);
   if (!client) return false;
-  const official = client.kind === "gpt-action"
-    ? isOfficialGptActionRedirect(uri)
-    : isOfficialMcpRedirect(uri) && (client.stableRedirect || !uri.endsWith("/connector_platform_oauth_redirect"));
+  const official = isOfficialMcpRedirect(uri) && (client.stableRedirect || !uri.endsWith("/connector_platform_oauth_redirect"));
   if (!official) return false;
-  const configured = client.kind === "gpt-action" ? csv(env.OAUTH_GPT_ACTION_REDIRECT_URIS) : csv(env.OAUTH_MCP_REDIRECT_URIS);
+  const configured = (env.OAUTH_MCP_REDIRECT_URIS ?? "").split(",").map((item) => item.trim()).filter(Boolean);
   return configured.length === 0 ? true : configured.includes(uri);
 }
 
@@ -143,8 +119,4 @@ export function permissionLabelForScopes(scope: string) {
 export function validateAuthorizationRequest(clientId: string, responseType: string, redirectUri: string, scope: string, challenge: string, method: string, env: Record<string, string | undefined>) {
   const client = oauthClient(clientId);
   return Boolean(client && responseType === "code" && supportsScopeRequest(clientId, scope) && validRedirectForClient(clientId, redirectUri, env) && (!client.requiresPkce || (challenge.length > 0 && method === "S256")));
-}
-
-export function clientSecretFor(clientId: string, env: Record<string, string | undefined>) {
-  return clientId === GPT_ACTION_CLIENT_ID ? (env.OAUTH_GPT_ACTION_CLIENT_SECRET ?? "").trim() || null : null;
 }

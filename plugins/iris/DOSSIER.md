@@ -3,13 +3,13 @@ Total output lines: 237
 
 # Dossier do plugin Íris
 
-**Atualizado:** 2026-12-12
+**Atualizado:** 2026-12-13
 
 **Componente:** `plugins/iris/`
 
 A nomenclatura de marca neste dossier foi normalizada para Íris por solicitação do usuário em 2026-12-05. Datas, versões e resultados preservam o contexto histórico; esta edição não confirma sincronização nem estado remoto.
 
-**Manifesto:** iris, versão candidata local 1.0.78
+**Manifesto:** iris, versão candidata local 1.0.80
 
 ## Resumo e escopo
 
@@ -206,6 +206,8 @@ Mudanças devem preservar o comportamento fora do escopo aprovado e avaliar impa
 
 | Data/marco | Alteração ou evidência | Fonte e limite |
 |---|---|---|
+| 2026-12-13, atualização das skills após retirada da GPT Action | `iris-anl-movidesk`, `iris-anl-qatestes` e `iris-anl-triagemincidentes` agora usam os nomes atuais `movidesk_search_tickets` e `movidesk_search_ticket_content` e limites correspondentes ao schema MCP. Foram acrescentados testes estruturais para impedir regressão. Versões das skills `13`→`14`, `15`→`16`, `10`→`11`; manifesto `1.0.79`→`1.0.80`. | Plugin: 79/79 testes, validadores de skills (22), roteamento (39) e identidade (10 casos `not_run`/`not_assessed`) passaram localmente. O runtime MCP passou 204 testes com 1 integração isolada ignorada, 21/21 testes renderizados, typecheck, build e catálogo semântico. Novos cenários identificam as perspectivas de usuário, analista e desenvolvimento; os testes antigos de comportamento da GPT Action já foram removidos. Incluído na PR #111; cliente autenticado e publicação em Homologação ainda não verificados. |
+| 2026-12-13, alinhamento do control plane após retirada de GPT Actions | O protocolo transversal do Movidesk agora nomeia as ferramentas MCP `movidesk_search_tickets` e `movidesk_search_ticket_content`, preservando consulta somente de leitura, critérios de materialidade, delimitação e precedência da evidência. A suíte estrutural ganhou uma regressão contra referências às antigas Actions. Nenhum `SKILL.md` foi alterado; manifesto `1.0.78`→`1.0.79`. | Suíte Íris 78/78, teste de cobertura contratual 30/30, validadores de skills (22), roteamento (39) e identidade estrutural (10 ainda `not_run`/`not_assessed`) passaram localmente. Incluído na PR #111, ainda draft e não integrada; runtime Sites não publicado. |
 | 2026-12-12, correção de contratos estruturais na CI #138 | A CI manual executada no SHA `e0581ef` encontrou que o helper de teste tratava a skill dona do contrato (`iris`) como a skill primária esperada em toda rota, embora os cenários tenham `iris-anl-triagemincidentes` e `iris-anl-duvidasfuncionais`; dois marcadores não correspondiam à redação vigente da skill. A matriz agora declara a skill primária esperada por rota e os marcadores conferem o texto atual; nenhum `SKILL.md` foi alterado. Manifesto `1.0.77`→`1.0.78`. | Suíte Python 77/77 e validadores de skills (22), roteamento (39) e identidade (10, `not_assessed`) passaram localmente. CI #139 (`49015936189`) passou em 8/8 jobs no commit `b346ce9`, incluindo integração MCP/PostgREST e Supabase/pgTAP isolado. A validação permanece estrutural e não comprova comportamento em cliente. |
 | 2026-12-12, regressão estrutural do envio de proposta (A08) | Acrescentado vínculo entre o cenário `anl-processo-ensino`, os marcadores normativos e a comunicação da Íris: revisão humana somente após submissão bem-sucedida; falha ou permissão ausente sem alegar registro; submissão falha deve ser comunicada sem repetição indefinida ou sucesso parcial. O fluxo da skill não foi alterado; manifesto `1.0.76`→`1.0.77`. | Teste estrutural e validadores ficam pendentes para o fechamento da fase; a matriz não executa a Íris nem comprova o comportamento no cliente. A08 permanece pendente até essa validação. |
 | 2026-12-12, consulta transversal ao ClickUp no MVP | Com aprovação explícita, o control plane permite à orquestradora consultar ClickUp somente em leitura como fonte transversal, mesmo quando a skill primária não listar a consulta, se a evidência puder mudar ou sustentar materialmente a resposta e o conector estiver disponível e autorizado. Não muda intenção/skill primária, não torna a consulta obrigatória e não autoriza escrita. Acrescentada regressão estrutural no cenário de cruzamento de fontes; skill `iris` `26`→`27`, manifesto `1.0.75`→`1.0.76`. | Alteração limitada ao control plane, matriz/contrato de roteamento e teste estrutural; testes e validadores ficam para o fechamento da fase. Avaliação semântica, disponibilidade no cliente e execução real do conector não verificadas. |

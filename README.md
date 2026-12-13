@@ -79,11 +79,10 @@ Configure as variáveis no runtime do projeto Sites correto. Produção e Homolo
 | `OAUTH_MASTER_EMAILS` | Variável de ambiente | No bootstrap de um D1 novo, para criar o primeiro acesso master. | Um ou mais e-mails separados por vírgula. O runtime os insere como masters ao inicializar o schema. Depois do bootstrap, gerencie usuários pelo painel; remover o endereço da variável não desativa uma conta existente. Restrinja o acesso administrativo a esse valor. |
 | `SUPABASE_URL` | Variável de ambiente | Para as ferramentas de conhecimento e feedback que usam Supabase. | URL do projeto Supabase correspondente ao ambiente. |
 | `SUPABASE_SECRET_KEY` | Segredo | Junto com `SUPABASE_URL` para as ferramentas de conhecimento e feedback. | Chave server-side do mesmo projeto. Pode ignorar RLS; restrinja seus privilégios ao mínimo e nunca a exponha. |
-| `OAUTH_GPT_ACTION_CLIENT_SECRET` | Segredo | Se a GPT Action for usada. | Use o mesmo valor no segredo do Sites e no campo Client Secret da configuração OAuth da GPT Action. Não é usado pelo cliente MCP. |
 
 Configurações opcionais e específicas:
 
-- `OAUTH_MCP_REDIRECT_URIS` e `OAUTH_GPT_ACTION_REDIRECT_URIS`: listas de URIs exatos separadas por vírgula, para restringir callbacks. Se não houver essa necessidade, deixe-as ausentes. Para GPT Action, use o callback gerado pelo editor do ChatGPT; não invente nem reutilize o callback MCP.
+- `OAUTH_MCP_REDIRECT_URIS`: lista opcional de URIs exatos separadas por vírgula para restringir callbacks OAuth do MCP. Se não houver essa necessidade, deixe-a ausente.
 - `FEEDBACK_CAPTURE_ENABLED`: deixe ausente ou `false` por padrão; use `true` apenas depois da aprovação e preparação do fluxo de feedback naquele ambiente.
 - `MCP_V2_SPIKE_ENABLED`: habilita somente o endpoint experimental `/mcp-v2-spike` para testes explícitos de compatibilidade; deixe ausente ou `false` no uso normal.
 

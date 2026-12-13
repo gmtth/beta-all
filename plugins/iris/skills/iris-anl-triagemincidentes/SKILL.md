@@ -2,7 +2,7 @@
 name: iris-anl-triagemincidentes
 description: Triar erros, falhas e divergências isolando sintomas, escopo, evidências e hipóteses sem fechar diagnóstico prematuramente.
 metadata:
-  version: "10"
+  version: "11"
 ---
 
 ## Protocolo transversal obrigatório
@@ -40,8 +40,8 @@ Se já houver evidência suficiente, avance sem prolongar a coleta.
 
 ### Pesquisa no Movidesk
 
-- Use `searchTickets` para tickets por ID, filtros estruturados, estado, responsável, equipe, cliente, categoria, serviço e histórico de caso identificado.
-- Use `searchTicketContent` quando houver mensagem de erro, sintoma, palavra ou expressão característica no assunto, descrição inicial ou interações.
+- Use `movidesk_search_tickets` para tickets por ID, filtros estruturados, estado, responsável, equipe, cliente, categoria, serviço e histórico de caso identificado.
+- Use `movidesk_search_ticket_content` quando houver mensagem de erro, sintoma, palavra ou expressão característica no assunto, descrição inicial ou interações.
 - Em busca textual, use `keyword` com escopo suficiente.
 - Correspondência textual indica precedente potencial, não equivalência de causa.
 

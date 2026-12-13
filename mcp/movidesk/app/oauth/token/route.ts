@@ -3,7 +3,6 @@ import {
   OFFLINE_ACCESS_SCOPE,
   REFRESH_TOKEN_TTL_SECONDS,
   canonicalResource,
-  clientSecretFor,
   ensureSchema,
   hash,
   json,
@@ -16,13 +15,6 @@ import { createAuthorizationCodeGrant, rotateRefreshToken } from "../token-grant
 import { getAccessTokenLifetimeMs } from "../token-lifetime";
 import { areUserScopesEnabled, scopesEnabledInGrant } from "../user-scopes";
 
-function validateClientCredentials(clientId: string, clientSecret: string, clientKind: "mcp" | "gpt-action") {
-  const expectedSecret = clientSecretFor(clientId, process.env);
-  if (clientKind === "gpt-action" && expectedSecret && clientSecret !== expectedSecret) return false;
-  if (clientKind === "mcp" && clientSecret) return false;
-  return true;
-}
-
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const grant = String(form?.get("grant_type") ?? "");
@@ -30,8 +22,7 @@ export async function POST(request: Request) {
   const client = oauthClient(requestedClient);
   if (!form || !client) return json({ error: "invalid_grant" }, { status: 400 });
 
-  const clientSecret = String(form.get("client_secret") ?? "");
-  if (!validateClientCredentials(requestedClient, clientSecret, client.kind)) return json({ error: "invalid_client" }, { status: 401 });
+  if (String(form.get("client_secret") ?? "")) return json({ error: "invalid_client" }, { status: 401 });
 
   const now = Date.now();
   const resource = String(form.get("resource") ?? canonicalResource(new URL(request.url).origin));

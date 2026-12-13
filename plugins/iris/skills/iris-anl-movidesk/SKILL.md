@@ -2,7 +2,7 @@
 name: iris-anl-movidesk
 description: Consultar e sintetizar dados reais do Movidesk ou importar explicitamente chamados selecionados para a base interna pelo MCP Íris MOV, com filtros, escopo, segurança e limites de evidência bem definidos.
 metadata:
-  version: "13"
+  version: "14"
 ---
 
 ## Protocolo transversal obrigatório
@@ -13,7 +13,7 @@ Antes de responder, aplique o [protocolo compartilhado](../iris/references/proto
 
 Relatórios executivos padronizados em HTML ou Word baseados no Movidesk pertencem à `iris-anl-movidesk-relatorios`. Esta skill continua responsável por consultas, análises e sínteses operacionais sem esse artefato.
 
-Esta skill reúne a consulta analítica e a operação direta do MCP Íris MOV. Use o modo analítico para recuperar, comparar e sintetizar dados; use o modo direto quando o pedido exigir uma Action específica do Movidesk. Consulte a fonte original em `references/origem-SKILL_CONSULTA_MOVIDESK-v003.md` quando houver dúvida de rastreabilidade.
+Esta skill reúne a consulta analítica e a operação direta do MCP Íris MOV. Use o modo analítico para recuperar, comparar e sintetizar dados; use o modo direto quando o pedido exigir uma ferramenta específica do MCP Movidesk. Consulte a fonte original em `references/origem-SKILL_CONSULTA_MOVIDESK-v003.md` quando houver dúvida de rastreabilidade.
 
 Além da consulta, esta skill pode copiar um chamado para a base compartilhada somente quando o analista pedir explicitamente para adicioná-lo/importá-lo à base. Essa operação grava uma cópia interna indexável e auditada no Supabase; não altera o chamado no Movidesk. Exige `movidesk:read` e `knowledge:write`; para listar fontes da base também é necessário `knowledge:read`. Não importe tickets como efeito colateral de uma consulta, análise, diagnóstico ou pedido para “guardar” sem confirmação inequívoca de que se trata da base compartilhada.
 
@@ -68,16 +68,16 @@ Não transforme filtros opcionais em perguntas obrigatórias.
 ### Primeiro: Movidesk
 Use o Movidesk como fonte principal para fatos do ticket.
 
-Selecione a Action conforme a pergunta operacional:
+Selecione a ferramenta MCP conforme a pergunta operacional:
 
-- `searchTickets`: consulta estruturada por ID, período, status, urgência, responsável, equipe, cliente, categoria, serviço e demais filtros operacionais; também para recuperar campos e coleções relacionadas quando necessário.
-- `searchTicketContent`: pesquisa textual de palavra ou expressão no assunto, descrição inicial e interações dos tickets, sempre com ao menos um filtro de escopo.
+- `movidesk_search_tickets`: consulta estruturada por ID, período, status, urgência, responsável, equipe, cliente, categoria, serviço e demais filtros operacionais; também para recuperar campos e coleções relacionadas quando necessário.
+- `movidesk_search_ticket_content`: pesquisa textual de palavra ou expressão no assunto, descrição inicial e interações dos tickets, sempre com ao menos um filtro de escopo.
 
 Recupere somente o necessário.
 
-Na `searchTickets`, expanda `owner`, `clients` ou `actions` apenas quando responsável, cliente, histórico ou ações forem relevantes.
+Na `movidesk_search_tickets`, expanda `owner`, `clients` ou `actions` apenas quando responsável, cliente, histórico ou ações forem relevantes.
 
-Na `searchTicketContent`, use o retorno textual apenas como evidência do que foi registrado. O local do match pode ajudar a diferenciar assunto, descrição inicial e interação.
+Na `movidesk_search_ticket_content`, use o retorno textual apenas como evidência do que foi registrado. O local do match pode ajudar a diferenciar assunto, descrição inicial e interação.
 
 ### Depois: conhecimento funcional
 Consulte o Knowledge Master apenas quando for necessário interpretar:
@@ -92,7 +92,7 @@ Siga o protocolo transversal de evidência do `iris`.
 ## Método
 1. identificar o objetivo operacional;
 2. extrair filtros fornecidos ou inferíveis com segurança;
-3. escolher a Action adequada;
+3. escolher a ferramenta MCP adequada;
 4. definir o campo temporal correto quando houver período;
 5. executar a consulta com escopo proporcional;
 6. paginar ou expandir coleções quando necessário e suportado;
@@ -100,9 +100,9 @@ Siga o protocolo transversal de evidência do `iris`.
 8. verificar se a intenção mudou para outra skill;
 9. responder no formato adequado.
 
-### Seleção da Action
+### Seleção da ferramenta MCP
 
-Use `searchTickets` quando o objetivo principal for:
+Use `movidesk_search_tickets` quando o objetivo principal for:
 - recuperar ticket por ID;
 - filtrar por campos operacionais;
 - listar tickets;
@@ -110,24 +110,24 @@ Use `searchTickets` quando o objetivo principal for:
 - recuperar histórico/ações de um ticket identificado;
 - produzir distribuições ou sínteses de um conjunto estruturado.
 
-Use `searchTicketContent` quando o objetivo principal for:
+Use `movidesk_search_ticket_content` quando o objetivo principal for:
 - localizar uma mensagem de erro;
 - localizar uma palavra ou expressão citada em atendimento;
 - encontrar tickets em que determinado sintoma foi descrito nas interações;
 - pesquisar conteúdo que pode não estar presente no assunto ou nos campos estruturados.
 
-Não use `searchTicketContent` como pesquisa semântica ampla. A `keyword` deve representar texto ou expressão pesquisável.
+Não use `movidesk_search_ticket_content` como pesquisa semântica ampla. A `keyword` deve representar texto ou expressão pesquisável.
 
-Quando a pesquisa textual encontrar candidatos e for necessário reconstruir todo o histórico de um caso específico, complemente com `searchTickets` por ID e expanda ações somente se isso contribuir materialmente para a resposta.
+Quando a pesquisa textual encontrar candidatos e for necessário reconstruir todo o histórico de um caso específico, complemente com `movidesk_search_tickets` por ID e expanda ações somente se isso contribuir materialmente para a resposta.
 
 ### Campo temporal
-Para `searchTickets`:
+Para `movidesk_search_tickets`:
 - criado → `createdDate`;
 - atualizado → `lastUpdate`;
 - resolvido → `resolvedIn`;
 - fechado → `closedIn`.
 
-Para `searchTicketContent`, use o campo temporal suportado pelo schema da Action:
+Para `movidesk_search_ticket_content`, use o campo temporal suportado pelo schema MCP:
 - criado → `createdDate`;
 - atualizado → `lastUpdate`;
 - resolvido → `resolvedIn`;
@@ -135,11 +135,13 @@ Para `searchTicketContent`, use o campo temporal suportado pelo schema da Action
 
 ## Parâmetros
 
-### `searchTickets`
+### `movidesk_search_tickets`
 Priorize filtros simples:
 - `id`;
+- `protocol`;
 - `keyword`;
 - `from_date` e `to_date`;
+- `created_date` e `last_update` quando a pergunta indicar a data correspondente;
 - `responsible_id` ou `responsible_email`;
 - `owner_team`;
 - `status` ou `base_status`;
@@ -157,16 +159,19 @@ Use `filter` OData somente quando os filtros simples não bastarem e os campos/v
 
 Nunca invente campo OData para representar conceito de negócio sem mapeamento conhecido.
 
-### `searchTicketContent`
+### `movidesk_search_ticket_content`
 Exige:
 - `keyword`;
 - ao menos um filtro de escopo.
 
 Filtros de escopo disponíveis:
+- `id` ou `protocol`;
 - `from_date` e/ou `to_date`;
+- `created_date` ou `last_update`;
 - `owner_team`;
 - `status`;
 - `base_status`;
+- `urgency`;
 - `category`;
 - `service`;
 - `client_id`;
@@ -175,20 +180,22 @@ Filtros de escopo disponíveis:
 
 Controles:
 - `date_field`;
+- `include_past`;
+- `select`, `expand` e `orderby` quando aplicáveis;
 - `case_sensitive`;
-- `top`;
-- `skip`.
+- `top` (de 1 a 100);
+- `skip` (de 0 a 10000).
 
-Não exponha nem dependa de parâmetros internos de recuperação do conteúdo. A Action deve abstrair a busca em assunto, descrição inicial e interações.
+Não exponha nem dependa de parâmetros internos de recuperação do conteúdo. A ferramenta MCP abstrai a busca em assunto, descrição inicial e interações.
 
 ## Escopo e paginação
 Em consultas amplas, comece com quantidade razoável.
 
-Na `searchTickets`, `top` pode retornar até 100 tickets por página conforme o schema disponível.
+Na `movidesk_search_tickets`, `top` pode retornar até 100 tickets por página conforme o schema disponível.
 
-Na `searchTicketContent`, `top` limita os candidatos por página e aceita até 20; `skip` permite avançar entre candidatos.
+Na `movidesk_search_ticket_content`, `top` limita os candidatos por página e aceita até 100; `skip` permite avançar entre candidatos.
 
-Se o usuário pedir todos os resultados, ou se a conclusão depender disso, use paginação respeitando os limites da Action escolhida.
+Se o usuário pedir todos os resultados, ou se a conclusão depender disso, use paginação respeitando os limites da ferramenta MCP escolhida.
 
 Não afirme que a quantidade retornada representa o universo total sem confirmação.
 
@@ -199,14 +206,14 @@ Em pesquisa de conteúdo, diferencie:
 Ausência de correspondência na página consultada não prova inexistência global quando ainda houver candidatos não paginados.
 
 ## Histórico antigo
-Na `searchTickets`, use `include_past: true` quando:
+Na `movidesk_search_tickets`, use `include_past: true` quando:
 - o usuário pedir histórico antigo;
 - o intervalo exigir tickets com atualização anterior a 90 dias;
 - a análise depender explicitamente de registros antigos.
 
 Não amplie para histórico antigo sem necessidade.
 
-Na `searchTicketContent`, respeite os limites do próprio schema e use filtros temporais adequados. Não suponha suporte a `include_past` quando o parâmetro não estiver disponível.
+Na `movidesk_search_ticket_content`, respeite os limites do schema e use filtros temporais adequados. `include_past` está disponível porque a ferramenta reutiliza o schema de busca estruturada.
 
 ## Síntese operacional
 Pode resumir padrões diretamente sustentados pelo conjunto retornado, como:
@@ -302,7 +309,7 @@ Não:
 - criar requisitos;
 - inventar campos ou valores OData;
 - ampliar silenciosamente critérios de forma material;
-- executar `searchTicketContent` sem `keyword` e filtro de escopo;
+- executar `movidesk_search_ticket_content` sem `keyword` e filtro de escopo;
 - tratar correspondência textual como prova de equivalência entre incidentes;
 - assumir que uma página representa todos os tickets;
 - substituir outra skill quando a intenção principal for investigação, regra, dúvida funcional ou QA;

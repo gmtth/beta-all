@@ -24,7 +24,7 @@ Quando houver conflito, aplicar esta ordem: (1) segurança e integridade do repo
 
 ### Perguntas que devem ser respondidas antes de editar
 
-- Qual é a superfície afetada: runtime MCP, GPT Action, OAuth, Site, documentação ou Git?
+- Qual é a superfície afetada: runtime MCP, OAuth, Site, documentação ou Git?
 - Qual ferramenta, arquivo e branch estão dentro do escopo?
 - Qual comportamento já foi validado e precisa ficar intacto?
 - Qual evidência reproduz o defeito e qual teste provará a correção?
@@ -102,8 +102,8 @@ Toda ferramenta MCP protegida deve seguir este contrato. Uma ferramenta nova nã
 - Centralizar validação e mapeamento de falhas em helpers compartilhados (`authorizeOAuthPrincipal` e `mcpAuthorizationError`). Para uma chamada de ferramenta sem token válido, expirado, revogado ou sem autorização necessária, devolver `isError: true` e `_meta["mcp/www_authenticate"]` com desafio Bearer, `resource_metadata` apontando para o Protected Resource Metadata correto e parâmetros `error` e `error_description`. Usar `invalid_token` para token ausente/inválido/expirado/revogado e `insufficient_scope` quando o usuário não tiver scope; incluir o scope exigido no segundo caso. Não converter falha de banco/infraestrutura em desafio de autenticação e não revelar credenciais ou detalhes internos.
 - Para erros no transporte HTTP antes de alcançar uma ferramenta, responder com status 401 e `WWW-Authenticate` referenciando o mesmo `resource_metadata`; incluir o código e a descrição do erro de autenticação. Retornar 403 para um usuário autenticado sem permissão quando o protocolo/cliente não exigir um desafio de nova autorização.
 - Publicar Protected Resource Metadata em `/.well-known/oauth-protected-resource` com o URI canônico do recurso e ao menos um `authorization_servers`; publicar metadados de descoberta OAuth coerentes com os grants, scopes e endpoints realmente implementados. `offline_access` pode ser anunciado nos scopes suportados pelo servidor OAuth para permitir que clientes MCP solicitem refresh, mas não deve aparecer em `scopes_supported` do recurso nem nos desafios `WWW-Authenticate`. Os metadados devem ser verificados no Site publicado, não somente no código.
-- Renovar access tokens expirados por refresh token somente quando houver `offline_access` consentido por cliente MCP. Armazenar somente hash do refresh token e vinculá-lo à família, usuário ativo, cliente, scopes e recurso originais. Cada uso deve girar o token de forma atômica e invalidar o anterior; detectar reutilização deve revogar a família e seus access tokens. Não ampliar scopes nem trocar o recurso durante refresh. Refresh tokens têm validade máxima de 90 dias, não renovada pela rotação; access tokens continuam válidos por 30 dias. Clientes GPT Action não recebem refresh tokens nesta implementação. Se a renovação falhar ou não existir, sinalizar reconexão com o desafio MCP; não criar loops de reautorização.
-- **Fonte de autorização por conta:** somente um e-mail ativo cadastrado em `oauth_users` pode conectar. As permissões selecionadas para esse e-mail em `oauth_user_scopes` são o teto dos scopes disponíveis; o cliente pode pedir menos. Para MCP, o token e a página de autorização devem receber somente a interseção entre scopes solicitados pelo cliente e habilitados para a conta, limitados aos scopes suportados pelo cliente. GPT Action mantém seu comportamento compatível de concessão por conta. Se os scopes efetivamente concedidos diferirem dos solicitados, declarar o resultado na página, no callback e na resposta de token. Scope desativado ou não solicitado deve ser omitido sem impedir os demais; nenhuma conta sem scope habilitado e solicitado para o cliente pode receber um token utilizável. Essa regra não reduz a validação por ferramenta: a cada chamada, conferir no token e no painel o scope específico exigido; scope desativado continua bloqueado imediatamente. Revalidar os grants atuais durante troca de código e refresh, preservando PKCE, recurso, cliente e rotação.
+- Renovar access tokens expirados por refresh token somente quando houver `offline_access` consentido pelo cliente MCP. Armazenar somente hash do refresh token e vinculá-lo à família, usuário ativo, cliente, scopes e recurso originais. Cada uso deve girar o token de forma atômica e invalidar o anterior; detectar reutilização deve revogar a família e seus access tokens. Não ampliar scopes nem trocar o recurso durante refresh. Refresh tokens têm validade máxima de 90 dias, não renovada pela rotação; access tokens continuam válidos por 30 dias. Se a renovação falhar ou não existir, sinalizar reconexão com o desafio MCP; não criar loops de reautorização.
+- **Fonte de autorização por conta:** somente um e-mail ativo cadastrado em `oauth_users` pode conectar. As permissões selecionadas para esse e-mail em `oauth_user_scopes` são o teto dos scopes disponíveis; o cliente pode pedir menos. O token e a página de autorização devem receber somente a interseção entre scopes solicitados pelo cliente e habilitados para a conta, limitados aos scopes suportados pelo MCP. Se os scopes efetivamente concedidos diferirem dos solicitados, declarar o resultado na página, no callback e na resposta de token. Scope desativado ou não solicitado deve ser omitido sem impedir os demais; nenhuma conta sem scope habilitado e solicitado pode receber um token utilizável. Essa regra não reduz a validação por ferramenta: a cada chamada, conferir no token e no painel o scope específico exigido; scope desativado continua bloqueado imediatamente. Revalidar os grants atuais durante troca de código e refresh, preservando PKCE, recurso, cliente e rotação.
 - Testar os metadados de cada ferramenta e os erros de autorização sem token, com token expirado/revogado e com scope insuficiente. Após publicar, validar pelo cliente ChatGPT se a interface nativa de vinculação aparece, se a autorização retorna e se a operação original funciona após nova chamada.
 - Registrar falhas de autenticação apenas com categorias técnicas seguras. Nunca gravar access tokens, refresh tokens, códigos OAuth ou mensagens brutas com credenciais.
 
@@ -185,7 +185,7 @@ node_modules/.bin/tsx.cmd --test \
 node_modules/.bin/tsx.cmd --test tests/oauth-clients.test.ts
 ```
 
-Protege a separação entre GPT Action sem PKCE e MCP com PKCE S256, rejeita cliente desconhecido, scope inválido e redirect não autorizado. Não prova que o callback publicado está acessível.
+Protege o OAuth MCP com PKCE S256 e rejeita o antigo client ID da GPT Action, cliente desconhecido, scope inválido e redirect não autorizado. Não prova que o callback publicado está acessível.
 
 ### Comando de contrato/renderização
 
@@ -193,7 +193,7 @@ Protege a separação entre GPT Action sem PKCE e MCP com PKCE S256, rejeita cli
 node_modules/.bin/tsx.cmd --test tests/rendered-html.test.mjs
 ```
 
-Lê os arquivos de UI/rotas sem substituir um navegador real. Verifica página protegida, metadados OAuth, read-only REST, filtros de tickets, documentação da Action, identificadores/datas, instruções MCP, ausência de hop HTTP desnecessário e ausência de credenciais em logs. Se falhar por mudança visual autorizada, atualizar primeiro o teste e registrar a decisão; não enfraquecer a asserção apenas para obter verde.
+Lê os arquivos de UI/rotas sem substituir um navegador real. Verifica página protegida, metadados OAuth, REST de leitura, filtros de tickets, retirada das rotas GPT Action, identificadores/datas, instruções MCP, ausência de hop HTTP desnecessário e ausência de credenciais em logs. Se falhar por mudança visual autorizada, atualizar primeiro o teste e registrar a decisão; não enfraquecer a asserção apenas para obter verde.
 
 ### Suíte combinada recomendada
 
@@ -307,7 +307,7 @@ Estas regras operacionais estão vigentes até que o usuário as substitua expli
 
 ### Separação de responsabilidades
 
-- MCP e GPT Actions podem expor capacidades parecidas, mas possuem schemas, transportes, OAuth e ciclos de publicação independentes.
+- A GPT Action foi retirada do código ativo; referências históricas permanecem no dossier e nos snapshots de migração. O MCP segue como integração suportada.
 - O OAuth não deve ser usado como prova de que o manifesto MCP foi atualizado.
 - O Site pode hospedar OAuth, REST e MCP no mesmo projeto, mas cada rota deve ser validada separadamente.
 - A página raiz, a página de configuração e o endpoint `/mcp/` não são intercambiáveis.
@@ -389,4 +389,4 @@ Siga o formato comum de entrega e evidências do [`AGENTS.md` raiz](../../AGENTS
 Siga o padrão comum definido no [`AGENTS.md` raiz](../../AGENTS.md#padrão-comum-dos-dossiers). No dossier MCP, registre estado de contrato/ferramentas, autenticação, testes/build/smokes, publicação e disponibilidade da conexão com evidência. Preserve datas e SHAs relevantes para reproduzir o estado; detalhes específicos de outras superfícies ficam nos dossiers canônicos correspondentes. Não mantenha templates ou regras de entrega duplicados neste arquivo.
 ## Leitura e decisão específicas do MCP
 
-O roteamento de tarefa e a escada pré-alteração são definidos pelo [`AGENTS.md` raiz](../../AGENTS.md). Depois deles, identifique a superfície concreta — MCP, GPT Action, OAuth, REST ou Sites — e confira contrato da ferramenta, autenticação, manifesto/runtime e consumidores. O roteiro de decisão rápida acima serve para triagem MCP, não substitui as regras gerais. Ao resumir o projeto, use a ordem: objetivo → arquitetura → ferramentas → estado publicado → pendências; mencione fases e histórico somente quando forem relevantes para a tarefa.
+O roteamento de tarefa e a escada pré-alteração são definidos pelo [`AGENTS.md` raiz](../../AGENTS.md). Depois deles, identifique a superfície concreta — MCP, OAuth, REST ou Sites — e confira contrato da ferramenta, autenticação, manifesto/runtime e consumidores. O roteiro de decisão rápida acima serve para triagem MCP, não substitui as regras gerais. Ao resumir o projeto, use a ordem: objetivo → arquitetura → ferramentas → estado publicado → pendências; mencione fases e histórico somente quando forem relevantes para a tarefa.

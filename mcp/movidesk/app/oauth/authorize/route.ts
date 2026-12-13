@@ -1,5 +1,5 @@
 import { getChatGPTUser, chatGPTSignInPath } from "../../chatgpt-auth";
-import { IRIS_TERMS_VERSION, canonicalResource, db, ensureSchema, getUserRole, grantedOAuthScopes, json, randomToken, hash, masterEmails, oauthClient, OAUTH_SCOPE, SUPPORTED_OAUTH_SCOPES, validateAuthorizationRequest } from "../_lib";
+import { IRIS_TERMS_VERSION, canonicalResource, db, ensureSchema, getUserRole, grantedOAuthScopes, json, randomToken, hash, masterEmails, oauthClient, SUPPORTED_OAUTH_SCOPES, validateAuthorizationRequest } from "../_lib";
 import { getEnabledUserScopes } from "../user-scopes";
 
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char] ?? char); }
@@ -39,10 +39,9 @@ export async function GET(request: Request) {
   const user = await getChatGPTUser();
   if (!user) return Response.redirect(new URL(chatGPTSignInPath(`/oauth/authorize${url.search}`), url), 302);
   if (!(await getUserRole(user.email))) return bad("This account is not authorized.");
-  const clientScopes = client.kind === "gpt-action" ? [OAUTH_SCOPE] : SUPPORTED_OAUTH_SCOPES;
-  const enabledScopes = await getEnabledUserScopes(db(), user.email, clientScopes);
+  const enabledScopes = await getEnabledUserScopes(db(), user.email, SUPPORTED_OAUTH_SCOPES);
   if (!enabledScopes.length) return bad("Esta conta não tem escopos habilitados para esta integração. Solicite ao administrador que revise as permissões no painel.");
-  const grantedScope = grantedOAuthScopes(client.kind, scope, enabledScopes).join(" ");
+  const grantedScope = grantedOAuthScopes(scope, enabledScopes).join(" ");
   if (!grantedScope) return bad("Esta conta não tem nenhum dos escopos solicitados habilitado para esta integração.");
   const scopePermissions = renderScopePermissions(grantedScope);
   const masterAutoAuthorize = masterEmails().includes(user.email.trim().toLowerCase());
@@ -109,10 +108,9 @@ export async function POST(request: Request) {
   const user = await getChatGPTUser();
   await ensureSchema();
   if (!client || !user || !(await getUserRole(user.email))) return bad("Invalid authorization.");
-  const clientScopes = client.kind === "gpt-action" ? [OAUTH_SCOPE] : SUPPORTED_OAUTH_SCOPES;
-  const enabledScopes = await getEnabledUserScopes(db(), user.email, clientScopes);
+  const enabledScopes = await getEnabledUserScopes(db(), user.email, SUPPORTED_OAUTH_SCOPES);
   if (!enabledScopes.length) return bad("Esta conta não tem escopos habilitados para esta integração. Solicite ao administrador que revise as permissões no painel.");
-  const grantedScope = grantedOAuthScopes(client.kind, scope, enabledScopes).join(" ");
+  const grantedScope = grantedOAuthScopes(scope, enabledScopes).join(" ");
   if (!grantedScope) return bad("Esta conta não tem nenhum dos escopos solicitados habilitado para esta integração.");
   if (!termsAccepted) return bad("Aceite os Termos de Uso e o Aviso de Privacidade antes de autorizar.");
   const code = randomToken();

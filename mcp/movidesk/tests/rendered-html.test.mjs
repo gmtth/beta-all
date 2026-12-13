@@ -165,7 +165,23 @@ test("OAuth authorization grants MCP request scopes within the active account gr
   assert.match(route, /name="scope" value="\$\{escapeHtml\(grantedScope\)\}"/);
   assert.match(route, /user\.email\.toLowerCase\(\), grantedScope, resource/);
   assert.match(route, /if \(grantedScope !== scope\) callback\.searchParams\.set\("scope", grantedScope\)/);
+  assert.match(route, /A lista mostra apenas os escopos solicitados pelo ChatGPT e habilitados para esta conta/);
   assert.doesNotMatch(route, /areUserScopesEnabled/);
+});
+
+test("master grants and scopes present in active tokens are distinguished in the admin panel", async () => {
+  const [panel, usersApi, scopeDefaults] = await Promise.all([
+    read("app/user-admin-panel.tsx"),
+    read("app/api/admin/users/route.ts"),
+    read("app/oauth/user-scopes.ts"),
+  ]);
+  assert.match(panel, /Escopos em tokens ativos \(união\):/);
+  assert.match(panel, /item\.tokenScopes\.join\(", "\)/);
+  assert.match(panel, /Escopos habilitados para a conta/);
+  assert.match(panel, /Todos os escopos são habilitados automaticamente/);
+  assert.match(panel, /disabled=\{locked\}/);
+  assert.match(usersApi, /target\.role === "master" && !body\.enabled/);
+  assert.match(scopeDefaults, /account\?\.role === "master"/);
 });
 
 test("the REST proxy remains read-only and protects its token boundary", async () => {

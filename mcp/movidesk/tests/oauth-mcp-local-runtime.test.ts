@@ -286,6 +286,68 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     assert.equal(tokenBody.token_type, "Bearer");
     assert.ok(tokenBody.access_token);
 
+    await t.test("2026 MCP discovery and tool listing accept the ChatGPT endpoint suffix", async () => {
+      const headers = {
+        Authorization: `Bearer ${tokenBody.access_token}`,
+        "Content-Type": "application/json",
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "server/discover",
+      };
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const discovery = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } }),
+      }));
+      assert.equal(discovery.status, 200, await discovery.clone().text());
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[] } };
+      assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
+
+      const listing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { ...headers, "mcp-method": "tools/list" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } }),
+      }));
+      assert.equal(listing.status, 200, await listing.clone().text());
+      const listed = await listing.json() as { result?: { tools?: Array<{ name: string; securitySchemes?: unknown[] }> } };
+      const expectedScopes: Record<string, string[]> = {
+        movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
+        movidesk_summarize_ticket: [MOVIDESK_READ_SCOPE], movidesk_classify_ticket_issue: [MOVIDESK_READ_SCOPE],
+        movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
+        movidesk_search_ticket_content: [MOVIDESK_READ_SCOPE], movidesk_find_similar_tickets: [MOVIDESK_READ_SCOPE],
+        movidesk_detect_recurrent_issues: [MOVIDESK_READ_SCOPE], movidesk_search_people: [MOVIDESK_READ_SCOPE],
+        movidesk_list_services: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
+        knowledge_search: [KNOWLEDGE_READ_SCOPE], knowledge_import_movidesk_ticket: [MOVIDESK_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE],
+        work_process_search: [KNOWLEDGE_READ_SCOPE], work_process_submit_proposal: [KNOWLEDGE_WRITE_SCOPE],
+        record_feedback: ["feedback:write"],
+      };
+      assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
+      assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
+      for (const tool of listed.result?.tools ?? []) {
+        assert.deepEqual(tool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
+      }
+      assert.ok(listed.result?.tools?.every((tool) => tool.name !== "mcp_v2_elicitation_probe"));
+    });
+
+    await t.test("modern discovery still requires OAuth and path-scoped metadata resolves to the canonical resource", async () => {
+      const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } }),
+      }));
+      assert.equal(response.status, 401);
+      assert.match(response.headers.get("www-authenticate") ?? "", /resource_metadata=/);
+
+      const metadata = await dispatch(new Request(`${RESOURCE_ORIGIN}/.well-known/oauth-protected-resource/mcp/%E2%81%A0`));
+      assert.equal(metadata.status, 200);
+      const body = await metadata.json() as { resource?: string };
+      assert.equal(body.resource, RESOURCE);
+    });
+
     const readOnlyAuthorizationUrl = new URL(authorizationUrl);
     readOnlyAuthorizationUrl.searchParams.set("state", "synthetic-read-only-state");
     readOnlyAuthorizationUrl.searchParams.set("scope", KNOWLEDGE_READ_SCOPE);
@@ -327,6 +389,44 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     const readOnlyTokenBody = await readOnlyTokenResponse.json() as { access_token?: string; scope?: string };
     assert.equal(readOnlyTokenBody.scope, KNOWLEDGE_READ_SCOPE);
     assert.ok(readOnlyTokenBody.access_token);
+
+    await t.test("modern tools/call preserves insufficient-scope enforcement without writing", async () => {
+      const requestsBefore = allowedRpcRequests.length;
+      const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${readOnlyTokenBody.access_token}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tools/call",
+          "mcp-name": "work_process_submit_proposal",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0", id: 3, method: "tools/call",
+          params: {
+            name: "work_process_submit_proposal",
+            arguments: {
+              proposed_process_title: "Processo sintético",
+              change_summary: "Validar negação de scope no protocolo moderno.",
+              idempotency_key: "66666666-6666-4666-8666-666666666666",
+              changes: [{ operation: "add_item", item_kind: "step", content: "Etapa sintética.", classification: "shareable" }],
+            },
+            _meta: {
+              "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+              "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+              "io.modelcontextprotocol/clientCapabilities": {},
+            },
+          },
+        }),
+      }));
+      assert.equal(response.status, 200, await response.clone().text());
+      const result = await response.json() as { result?: { isError?: boolean; _meta?: Record<string, unknown>; content?: Array<{ text?: string }> } };
+      assert.equal(result.result?.isError, true);
+      assert.match(JSON.stringify(result.result?._meta), /insufficient_scope/);
+      assert.match(JSON.stringify(result.result?._meta), /knowledge:write/);
+      assert.equal(allowedRpcRequests.length, requestsBefore);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
 
     await t.test("missing bearer token returns the production HTTP challenge", async () => {
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));

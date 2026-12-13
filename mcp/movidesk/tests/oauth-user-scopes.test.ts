@@ -6,6 +6,7 @@ import { areUserScopesEnabled, ensureUserScopeDefaults, getEnabledUserScopes, ge
 function testDatabase() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(`
+    CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE oauth_tokens (user_email TEXT, scope TEXT NOT NULL, expires_at INTEGER NOT NULL);
     CREATE TABLE oauth_refresh_tokens (user_email TEXT NOT NULL, scope TEXT NOT NULL, expires_at INTEGER NOT NULL, consumed_at INTEGER, revoked_at INTEGER);
     CREATE TABLE oauth_user_scopes (user_email TEXT NOT NULL, scope TEXT NOT NULL, enabled INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_email, scope));
@@ -16,6 +17,7 @@ function testDatabase() {
       return {
         bind(...values: unknown[]) { statement.values = values as SQLInputValue[]; return this; },
         async all<T>() { return { results: sqlite.prepare(statement.sql).all(...statement.values) as T[] }; },
+        async first<T>() { return (sqlite.prepare(statement.sql).get(...statement.values) as T | undefined) ?? null; },
         async run() { return sqlite.prepare(statement.sql).run(...statement.values); },
       };
     },
@@ -24,18 +26,36 @@ function testDatabase() {
   return database;
 }
 
-test("new master and analyst accounts get the requested default scopes, while knowledge writes stay opt-in", async () => {
+test("master accounts automatically receive every supported scope while analyst write scopes stay opt-in", async () => {
   const database = testDatabase();
   try {
-    for (const email of ["master@example.com", "analyst@example.com"]) {
-      await ensureUserScopeDefaults(database, email, 100);
-      const scopes = await getUserScopeGrants(database, email, 100);
-      assert.equal(scopes["feedback:write"], true);
-      assert.equal(scopes["knowledge:read"], true);
-      assert.equal(scopes.offline_access, true);
-      assert.equal(scopes["movidesk:read"], true);
-      assert.equal(scopes["knowledge:write"], false);
-    }
+    database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("master@example.com", "master");
+    database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("analyst@example.com", "support");
+
+    const masterScopes = await ensureUserScopeDefaults(database, "master@example.com", 100);
+    assert.deepEqual(Object.keys(masterScopes).sort(), ["feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "offline_access"]);
+    assert.ok(Object.values(masterScopes).every(Boolean));
+
+    const analystScopes = await getUserScopeGrants(database, "analyst@example.com", 100);
+    assert.equal(analystScopes["feedback:write"], true);
+    assert.equal(analystScopes["knowledge:read"], true);
+    assert.equal(analystScopes.offline_access, true);
+    assert.equal(analystScopes["movidesk:read"], true);
+    assert.equal(analystScopes["knowledge:write"], false);
+  } finally { database.sqlite.close(); }
+});
+
+test("master defaults restore disabled existing scopes and enable scopes added to the supported list", async () => {
+  const database = testDatabase();
+  try {
+    database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("master@example.com", "master");
+    database.sqlite.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 0, ?)")
+      .run("master@example.com", "knowledge:write", 50);
+
+    const scopes = await ensureUserScopeDefaults(database, "master@example.com", 100);
+    assert.ok(Object.values(scopes).every(Boolean));
+    assert.equal(database.sqlite.prepare("SELECT enabled FROM oauth_user_scopes WHERE user_email = ? AND scope = ?")
+      .get("master@example.com", "knowledge:write")?.enabled, 1);
   } finally { database.sqlite.close(); }
 });
 

@@ -150,6 +150,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       .bind(ANALYST_EMAIL, Date.now()).run();
     await database.prepare("CREATE TABLE oauth_user_scopes (user_email TEXT NOT NULL, scope TEXT NOT NULL, enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)), updated_at INTEGER NOT NULL, PRIMARY KEY (user_email, scope))").run();
     await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
+      .bind(ANALYST_EMAIL, KNOWLEDGE_READ_SCOPE, Date.now()).run();
+    await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
       .bind(ANALYST_EMAIL, KNOWLEDGE_WRITE_SCOPE, Date.now()).run();
     (globalThis as typeof globalThis & { __irisLocalRuntimeEnv?: unknown }).__irisLocalRuntimeEnv = { DB: database };
     (globalThis as typeof globalThis & { __irisLocalRuntimeHeaders?: Headers }).__irisLocalRuntimeHeaders = new Headers({
@@ -259,6 +261,48 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     assert.equal(tokenBody.token_type, "Bearer");
     assert.ok(tokenBody.access_token);
 
+    const readOnlyAuthorizationUrl = new URL(authorizationUrl);
+    readOnlyAuthorizationUrl.searchParams.set("state", "synthetic-read-only-state");
+    readOnlyAuthorizationUrl.searchParams.set("scope", KNOWLEDGE_READ_SCOPE);
+    const readOnlyConsentPage = await dispatch(new Request(readOnlyAuthorizationUrl));
+    assert.equal(readOnlyConsentPage.status, 200);
+    const readOnlyHtml = await readOnlyConsentPage.text();
+    const readOnlyGrantedScope = readOnlyHtml.match(/name="scope" value="([^"]+)"/)?.[1];
+    assert.equal(readOnlyGrantedScope, KNOWLEDGE_READ_SCOPE);
+    const readOnlyConsentResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: MCP_CLIENT_ID,
+        redirect_uri: REDIRECT_URI,
+        state: "synthetic-read-only-state",
+        scope: readOnlyGrantedScope ?? "",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        resource: RESOURCE,
+        terms_accepted: "accepted",
+      }).toString(),
+    }));
+    assert.equal(readOnlyConsentResponse.status, 302);
+    const readOnlyCode = new URL(readOnlyConsentResponse.headers.get("location") ?? "").searchParams.get("code");
+    assert.ok(readOnlyCode);
+    const readOnlyTokenResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: MCP_CLIENT_ID,
+        code: readOnlyCode,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+        resource: RESOURCE,
+      }).toString(),
+    }));
+    assert.equal(readOnlyTokenResponse.status, 200);
+    const readOnlyTokenBody = await readOnlyTokenResponse.json() as { access_token?: string; scope?: string };
+    assert.equal(readOnlyTokenBody.scope, KNOWLEDGE_READ_SCOPE);
+    assert.ok(readOnlyTokenBody.access_token);
+
     await t.test("missing bearer token returns the production HTTP challenge", async () => {
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
       assert.equal(response?.status, 401);
@@ -327,6 +371,24 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }]);
       assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
       assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("read-only OAuth grant cannot submit a knowledge proposal", async () => {
+      const session = await connectClient(dispatch, readOnlyTokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "work_process_submit_proposal",
+          arguments: {
+            proposed_process_title: "Procedimento de calibração",
+            change_summary: "Registrar etapa de medição antes do ciclo.",
+            idempotency_key: "55555555-5555-4555-8555-555555555555",
+            changes: [{ operation: "add_item", item_kind: "step", content: "Etapa de teste.", classification: "shareable" }],
+          },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /knowledge:write/);
+      } finally { await session.close(); }
     });
 
     await t.test("OAuth-authorized analyst submits a pending proposal with server-derived authorship", async () => {

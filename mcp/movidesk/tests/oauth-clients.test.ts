@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GPT_ACTION_CLIENT_ID, IRIS_TERMS_VERSION, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, OFFLINE_ACCESS_SCOPE, OAUTH_SCOPE, permissionLabelForScopes, validateAuthorizationRequest, validRedirectForClient, isOAuthTokenRecordValid, oauthTokenFailure } from "../app/oauth/clients.js";
+import { GPT_ACTION_CLIENT_ID, IRIS_TERMS_VERSION, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, OFFLINE_ACCESS_SCOPE, OAUTH_SCOPE, grantedOAuthScopes, permissionLabelForScopes, validateAuthorizationRequest, validRedirectForClient, isOAuthTokenRecordValid, oauthTokenFailure } from "../app/oauth/clients.js";
 
 const env = {};
 const actionRedirect = "https://chat.openai.com/aip/action-123/oauth/callback";
@@ -41,6 +41,17 @@ test("MCP can request the separate knowledge writer scope; GPT Action cannot", (
   assert.equal(validateAuthorizationRequest(MCP_CLIENT_ID, "code", mcpRedirect, combined, "challenge", "S256", env), true);
   assert.equal(validateAuthorizationRequest(GPT_ACTION_CLIENT_ID, "code", actionRedirect, KNOWLEDGE_WRITE_SCOPE, "", "", env), false);
   assert.equal(validateAuthorizationRequest(GPT_ACTION_CLIENT_ID, "code", actionRedirect, combined, "", "", env), false);
+});
+
+test("MCP authorization grants only requested scopes that the account has enabled", () => {
+  const enabled = [KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OFFLINE_ACCESS_SCOPE];
+  assert.deepEqual(grantedOAuthScopes("mcp", KNOWLEDGE_READ_SCOPE, enabled), [KNOWLEDGE_READ_SCOPE]);
+  assert.deepEqual(grantedOAuthScopes("mcp", `${KNOWLEDGE_READ_SCOPE} ${KNOWLEDGE_WRITE_SCOPE}`, [KNOWLEDGE_READ_SCOPE]), [KNOWLEDGE_READ_SCOPE]);
+  assert.deepEqual(grantedOAuthScopes("mcp", KNOWLEDGE_WRITE_SCOPE, [KNOWLEDGE_READ_SCOPE]), []);
+});
+
+test("GPT Action keeps its existing account-configured scope grant behavior", () => {
+  assert.deepEqual(grantedOAuthScopes("gpt-action", OAUTH_SCOPE, [OAUTH_SCOPE]), [OAUTH_SCOPE]);
 });
 
 test("MCP rejects unsupported or duplicate scopes", () => {

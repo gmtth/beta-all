@@ -109,6 +109,41 @@ Toda ferramenta MCP protegida deve seguir este contrato. Uma ferramenta nova nã
 
 O plano sequencial, evidências atuais e critério de conclusão estão em [`DOSSIER.md`](./DOSSIER.md#plano-de-implementação-da-reconexão-oauth-no-chatgpt). Não marcar a reconexão como concluída até passar o ciclo no ChatGPT após deployment.
 
+## Contrato de capacidades e metadados MCP
+
+A referência é a especificação MCP `2026-07-28`, mas o produto não deve implementar nem anunciar todas as capacidades opcionais. `server/discover` descreve o protocolo e as capacidades realmente oferecidas; o suporte do protocolo não garante que todo host (incluindo ChatGPT) exponha ou use cada recurso. A matriz abaixo é a decisão do produto. Evidência e lacunas observadas ficam no [`DOSSIER.md`](./DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
+
+### Obrigatório agora
+
+- **Descoberta e transporte:** atender `server/discover` e as requisições modernas `tools/list`/`tools/call` no protocolo declarado, além de manter compatibilidade legada somente nas versões que o runtime realmente suporta. Incluir `protocolVersion` e `clientCapabilities` exigidos no envelope moderno; tratar `clientInfo` como metadado informativo. Não aceitar silenciosamente versões ou envelopes não suportados.
+- **Identidade/metadados do servidor:** devolver identidade MCP estável e coerente da Íris e versão centralizada do runtime em todas as rotas/versões. O nome público normativo é `iris-mcp`; não duplicar versão literal em handlers. No protocolo moderno, usar a posição de metadados definida pela especificação/SDK; no legado, preservar o formato do handshake. Não alegar metadados ou capacidades que o wire não devolva.
+- **Capacidade `tools`:** anunciar ferramentas e somente ferramentas. A lista atual de 17 operações precisa ser determinística, autenticada e completa. Com esse tamanho, não criar paginação própria; se ultrapassar limites práticos, adotar paginação MCP por cursor sem omissões/duplicações.
+- **Metadados completos por ferramenta:** preservar no wire `name`, `title`, `description`, `inputSchema`, `outputSchema` quando definido, `annotations` verdadeiras (`readOnlyHint`, `destructiveHint`, `openWorldHint`), `_meta` quando usado e extensões de autorização consumidas pelo cliente. `securitySchemes` é uma extensão de interoperabilidade já exigida pelo conector deste projeto, não deve ser descrita como campo universal obrigatório do MCP. Preservar `icons` se adotados; não inventar ícones por ferramenta.
+- **Resultados e erros:** manter `content`, `structuredContent` e `isError` coerentes com o contrato; limites explícitos; falhas sanitizadas; resultados vazios/indisponibilidade distinguíveis; desafio `mcp/www_authenticate` nos erros de autenticação aplicáveis. Ferramentas de escrita precisam de escopo mínimo e revisão humana definida no contrato específico.
+- **OAuth/autorização:** expor metadados de recurso protegido e descoberta OAuth coerentes com endpoints, cliente, recurso/audiência e grants realmente suportados; aplicar token, recurso, validade, usuário ativo, consentimento vigente e escopo mínimo em cada chamada. Resultados que dependem de identidade são privados; jamais compartilhar cache entre usuários ou tenants.
+- **Cache e validação:** só devolver dicas de cache quando o SDK/runtime realmente as implementar. Catálogo estático pode usar validade curta e explícita se confirmada no wire; dados de usuário/fonte não são compartilháveis e devem ser privados ou sem cache. Testar o objeto completo de descoberta e todos os campos públicos de cada ferramenta no JSON wire, não apenas nomes e scopes.
+- **Negociação e compatibilidade:** testar descoberta, lista e ao menos uma chamada positiva somente leitura na versão moderna e o handshake legado suportado. Cobrir Bearer ausente/inválido, escopo insuficiente, vazio/indisponível e schema de entrada. A conexão publicada no ChatGPT só é confirmada após reconexão e smoke autenticado no cliente.
+
+### Futuro condicionado a necessidade e compatibilidade comprovadas
+
+| Capacidade | Benefício possível | Condição para entrar |
+|---|---|---|
+| `resources/list`/`resources/read` e templates | Permitir que um host navegue documentos de processo curados em vez de somente pesquisar. | Necessidade de navegação confirmada; conteúdo pequeno e classificado; autorização por pessoa/cliente em cada leitura; cache privado seguro. Chamados e registros internos não viram recursos automaticamente. |
+| `prompts/list`/`prompts/get` | Oferecer fluxos reutilizáveis selecionáveis em clientes MCP genéricos. | Usuários precisarem selecionar esses fluxos dentro do host; não duplicar skills da Íris. |
+| `completion/complete` | Completar nomes de processo, filtros ou valores de formulário e reduzir erros de entrada. | UX demonstrar necessidade; valores autorizados e sanitizados; sem enumerar clientes/pessoas indevidamente. |
+| Elicitation / resposta estruturada de informação faltante | A Íris perguntar um dado material que falta durante uma chamada e continuar a busca com a resposta. | Host declarar suporte e ciclo real passar ponta a ponta; fallback conversacional quando não suportado. Resposta é contexto do atendimento, não conhecimento validado nem aprovação. |
+| Tasks, progresso e cancelamento | Acompanhar importações ou operações de longa duração sem estourar o tempo do host. | Medições mostrarem operação longa; persistência, expiração, isolamento por usuário/tenant, reautorização em consulta/cancelamento e limpeza implementados. |
+| Paginação de catálogo | Reduzir respostas quando o catálogo crescer muito. | Lista exceder limite prático do host; cursor estável com testes de cobertura e ordem. |
+| `notifications/tools/list_changed` e assinaturas/atualizações de recursos | Atualizar clientes sem reconectar quando catálogo ou recursos mudarem dinamicamente. | Existirem mudanças dinâmicas relevantes e cliente compatível; conteúdo atualizado sozinho não exige notificação do catálogo. |
+| Ícone do servidor | Melhorar identificação visual na tela de conexão. | Asset oficial aprovado e host confirmar que exibe o campo; sem benefício suficiente para ícones por ferramenta. |
+| Conteúdo de imagem/áudio ou aplicações MCP | Permitir fluxo multimodal ou UI interativa dentro do host. | Caso de diagnóstico/anexo ou interação que a UI Sites não cubra, análise de segurança e compatibilidade cliente a cliente. |
+
+### Fora do MCP atual
+
+- **Não implementar agora:** Resources, prompts, completions, elicitation, Tasks, subscriptions, notificações de catálogo, progresso/cancelamento, paginação extra, ícones por ferramenta, conteúdo multimodal, MCP Apps e Skills sobre MCP. São opcionais e hoje não demonstram benefício que compense duplicação, superfície de segurança e manutenção; os itens da matriz futura podem ser reabertos pelos critérios indicados.
+- **Não construir no fluxo moderno sem caso de uso e compatibilidade:** Roots, sampling e logging herdados. A telemetria operacional já tem destino D1 e o feedback sanitizado tem fluxo separado; não duplicar canais. Seguir o status de suporte da versão de protocolo/SDK antes de reconsiderar.
+- Não prometer que recursos, parâmetros, metadados ou extensões são suportados apenas por constarem na especificação. Distinguir sempre: permitido pelo protocolo, implementado pelo nosso servidor e efetivamente consumido pelo ChatGPT.
+
 ## Contratos das ferramentas
 
 - Ferramentas existentes mantêm seus contratos aditivos; leitura do Movidesk continua sem mutação. A ferramenta de ingestão Supabase é a única escrita autorizada e deve permanecer separada por escopo, limitada ao ID pedido, idempotente e auditada. Não remover ou renomear campos públicos sem decisão explícita.

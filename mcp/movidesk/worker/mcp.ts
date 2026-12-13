@@ -127,7 +127,7 @@ class LocalMovideskClient implements MovideskReader {
     const data = text ? JSON.parse(text) : null;
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "invalid_token") throw new McpAuthorizationFailure("invalid_token");
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "forbidden") throw new McpAuthorizationFailure("invalid_token");
-    if (!response.ok) throw new Error(`Movidesk request failed with HTTP ${response.status}: ${text.slice(0, 500)}`);
+    if (!response.ok) throw new Error(`Movidesk request failed with HTTP ${response.status}`);
     return data;
   }
   getTicket(id: string, accessToken: string, signal?: AbortSignal) { return this.get("tickets", { id }, accessToken, signal); }

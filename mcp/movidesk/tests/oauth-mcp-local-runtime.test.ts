@@ -147,6 +147,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const outboundAttempts: string[] = [];
   const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
   const blockedFetchAttempts: string[] = [];
+  let movideskResponseOverride: Response | null = null;
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -180,6 +181,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       if (isSyntheticMovideskRead) {
         assert.equal(url.searchParams.get("id"), "6246");
         assert.equal(request.headers.get("accept"), "application/json");
+        if (movideskResponseOverride) return movideskResponseOverride;
         return Response.json({
           id: 6246,
           protocol: "SYNTHETIC-6246",
@@ -685,6 +687,21 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         "GET https://api.movidesk.com/public/v1/tickets?id=6246",
       ]);
       assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("Movidesk HTTP failures do not expose provider response bodies", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "provider-secret", detail: "private upstream response" }, { status: 502 });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { id: "6246" } });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /HTTP 502/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
     });
   } finally {
     globalThis.fetch = originalFetch;

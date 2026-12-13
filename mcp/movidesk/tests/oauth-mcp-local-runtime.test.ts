@@ -315,7 +315,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } }),
       }));
       assert.equal(listing.status, 200, await listing.clone().text());
-      const listed = await listing.json() as { result?: { tools?: Array<{ name: string; securitySchemes?: unknown[] }> } };
+      const listed = await listing.json() as { result?: { tools?: Array<Record<string, unknown> & { name: string; securitySchemes?: unknown[]; inputSchema?: { type?: unknown; properties?: unknown }; outputSchema?: unknown; annotations?: Record<string, unknown>; description?: unknown }> } };
       const expectedScopes: Record<string, string[]> = {
         movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
         movidesk_summarize_ticket: [MOVIDESK_READ_SCOPE], movidesk_classify_ticket_issue: [MOVIDESK_READ_SCOPE],
@@ -331,8 +331,41 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
       for (const tool of listed.result?.tools ?? []) {
         assert.deepEqual(tool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
+        assert.equal(typeof tool.description, "string", `${tool.name} publishes a description`);
+        assert.ok(String(tool.description).trim().length > 0, `${tool.name} description is non-empty`);
+        assert.equal(tool.inputSchema?.type, "object", `${tool.name} publishes an object input schema`);
+        assert.ok(tool.inputSchema?.properties && typeof tool.inputSchema.properties === "object", `${tool.name} publishes input properties`);
+        if (tool.outputSchema !== undefined) {
+          assert.equal((tool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
+        }
+        if (tool.annotations) {
+          for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
+            if (key in tool.annotations) assert.equal(typeof tool.annotations[key], "boolean", `${tool.name} ${key} is boolean`);
+          }
+        }
       }
+      assert.ok(listed.result?.tools?.some((tool) => tool.outputSchema !== undefined), "tools with declared output schemas preserve them on the modern wire");
       assert.ok(listed.result?.tools?.every((tool) => tool.name !== "mcp_v2_elicitation_probe"));
+
+      const legacyClient = await connectClient(dispatch, tokenBody.access_token!);
+      let legacyTools: Array<Record<string, unknown> & { name: string }>;
+      try {
+        await legacyClient.client.listTools();
+        legacyTools = legacyClient.wireTools() as Array<Record<string, unknown> & { name: string }>;
+      } finally {
+        await legacyClient.close();
+      }
+      assert.equal(legacyTools.length, listed.result?.tools?.length);
+      const publicToolMetadata = (tool: Record<string, unknown>) => Object.fromEntries(
+        ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"]
+          .filter((key) => key in tool)
+          .map((key) => [key, tool[key]]),
+      );
+      for (const modernTool of listed.result?.tools ?? []) {
+        const legacyTool = legacyTools.find(({ name }) => name === modernTool.name);
+        assert.ok(legacyTool, `${modernTool.name} is present in the legacy catalog`);
+        assert.deepEqual(publicToolMetadata(modernTool), publicToolMetadata(legacyTool), `${modernTool.name} metadata matches across transports`);
+      }
     });
 
     await t.test("modern discovery still requires OAuth and path-scoped metadata resolves to the canonical resource", async () => {

@@ -75,6 +75,17 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, control_plane)
 
+    def test_movidesk_cross_source_guidance_uses_mcp_tools_not_gpt_actions(self):
+        control_plane = (
+            SKILLS_ROOT / "iris" / "references" / "iris-anl-control-plane" / "CONTROL_PLANE.md"
+        ).read_text(encoding="utf-8").casefold()
+        self.assertIn("movidesk_search_tickets", control_plane)
+        self.assertIn("movidesk_search_ticket_content", control_plane)
+        self.assertIn("ferramentas mcp", control_plane)
+        self.assertNotIn("searchtickets", control_plane)
+        self.assertNotIn("searchticketcontent", control_plane)
+        self.assertNotIn("actions", control_plane)
+
     def test_process_work_proposal_status_requires_confirmed_submission(self):
         skill = (SKILLS_ROOT / "iris-anl-processostrabalho" / "SKILL.md").read_text(
             encoding="utf-8"

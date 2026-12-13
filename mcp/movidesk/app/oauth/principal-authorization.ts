@@ -24,7 +24,7 @@ export async function authorizeOAuthPrincipalWith(options: {
   accessToken: string;
   requiredScopes: string[];
   expectedResource: string;
-  expectedClientKind?: "mcp" | "gpt-action";
+  expectedClientKind?: "mcp";
   database: OAuthAuthorizationDatabase;
   ensureSchema(): Promise<void>;
   hashToken(token: string): Promise<string>;

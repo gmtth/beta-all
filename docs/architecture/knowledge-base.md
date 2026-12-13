@@ -24,7 +24,7 @@ Manter uma cópia pesquisável de chamados, cards e documentos para diagnóstico
 6. Supabase executa upsert de registro, substituição dos trechos e gravação da auditoria numa única RPC transacional. O `service_role` não recebe DML direto nas tabelas; apenas `EXECUTE` na RPC.
 7. A resposta ao modelo confirma somente ID e quantidade de trechos; erros internos e o conteúdo integral não são expostos.
 
-O importador de MCP deve ser chamado apenas após pedido explícito de inclusão; consultas diagnósticas comuns não devem dispará-lo. A autorização atual cobre os quatro analistas ativos com papéis `master`/`support`, mas cada conta precisa obter o novo scope via reautorização. GPT Action continua sem scopes de escrita.
+O importador de MCP deve ser chamado apenas após pedido explícito de inclusão; consultas diagnósticas comuns não devem dispará-lo. A autorização atual cobre os quatro analistas ativos com papéis `master`/`support`, mas cada conta precisa obter o novo scope via reautorização. O MCP é a integração suportada; o antigo cliente GPT Action não recebe autorização.
 
 ## Segurança e limites
 

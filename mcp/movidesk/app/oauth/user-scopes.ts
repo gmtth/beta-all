@@ -2,17 +2,32 @@ import { OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, OAUTH_SCOPE, KNOWLEDGE_RE
 
 type ScopeDatabase = {
   prepare(sql: string): {
-    bind(...values: unknown[]): { run(): Promise<unknown>; all<T>(): Promise<{ results?: T[] }> };
+    bind(...values: unknown[]): {
+      run(): Promise<unknown>;
+      all<T>(): Promise<{ results?: T[] }>;
+      first<T>(): Promise<T | null>;
+    };
   };
 };
 
-export const DEFAULT_USER_SCOPES = [OAUTH_SCOPE, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, OFFLINE_ACCESS_SCOPE] as const;
+export const DEFAULT_ANALYST_SCOPES = [OAUTH_SCOPE, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, OFFLINE_ACCESS_SCOPE] as const;
 
 export async function ensureUserScopeDefaults(database: ScopeDatabase, email: string, now = Date.now()): Promise<Record<string, boolean>> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail) return {};
+  const account = await database.prepare("SELECT role FROM oauth_users WHERE lower(trim(email)) = ? AND active = 1")
+    .bind(normalizedEmail).first<{ role: string }>();
   const existing = await database.prepare("SELECT scope, enabled FROM oauth_user_scopes WHERE user_email = ?").bind(normalizedEmail).all<{ scope: string; enabled: number }>();
   const current = Object.fromEntries((existing.results ?? []).map(({ scope, enabled }) => [scope, enabled === 1])) as Record<string, boolean>;
+  if (account?.role === "master") {
+    for (const scope of SUPPORTED_OAUTH_SCOPES) {
+      if (current[scope]) continue;
+      await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(user_email, scope) DO UPDATE SET enabled = 1, updated_at = excluded.updated_at")
+        .bind(normalizedEmail, scope, now).run();
+    }
+    const refreshed = await database.prepare("SELECT scope, enabled FROM oauth_user_scopes WHERE user_email = ?").bind(normalizedEmail).all<{ scope: string; enabled: number }>();
+    return Object.fromEntries((refreshed.results ?? []).map(({ scope, enabled }) => [scope, enabled === 1])) as Record<string, boolean>;
+  }
   const existingScopes = new Set(Object.keys(current));
   const missingScopes = SUPPORTED_OAUTH_SCOPES.filter((scope) => !existingScopes.has(scope));
   if (missingScopes.length === 0) return current;
@@ -23,7 +38,7 @@ export async function ensureUserScopeDefaults(database: ScopeDatabase, email: st
   ]);
   const legacyScopes = new Set([...(accessTokens.results ?? []), ...(refreshTokens.results ?? [])].flatMap((token) => token.scope.split(/\s+/).filter(Boolean)));
   for (const scope of missingScopes) {
-    const enabled = DEFAULT_USER_SCOPES.includes(scope as (typeof DEFAULT_USER_SCOPES)[number]) || legacyScopes.has(scope);
+    const enabled = DEFAULT_ANALYST_SCOPES.includes(scope as (typeof DEFAULT_ANALYST_SCOPES)[number]) || legacyScopes.has(scope);
     await database.prepare("INSERT OR IGNORE INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, ?, ?)")
       .bind(normalizedEmail, scope, enabled ? 1 : 0, now).run();
   }

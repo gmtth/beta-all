@@ -43,8 +43,9 @@ export async function PUT(request: Request) {
   if (!/^\S+@\S+\.\S+$/.test(email) || typeof body?.enabled !== "boolean" || !(SUPPORTED_OAUTH_SCOPES as readonly string[]).includes(scope)) {
     return json({ error: "Informe conta, escopo e estado válidos." }, { status: 400 });
   }
-  const target = await db().prepare("SELECT email FROM oauth_users WHERE lower(trim(email)) = ? AND active = 1").bind(email).first<{ email: string }>();
+  const target = await db().prepare("SELECT email, role FROM oauth_users WHERE lower(trim(email)) = ? AND active = 1").bind(email).first<{ email: string; role: string }>();
   if (!target) return json({ error: "Usuário não encontrado ou sem acesso ativo." }, { status: 404 });
+  if (target.role === "master" && !body.enabled) return json({ error: "Todos os escopos da conta master permanecem habilitados." }, { status: 409 });
   await ensureUserScopeDefaults(db(), target.email);
   await db().prepare("UPDATE oauth_user_scopes SET enabled = ?, updated_at = ? WHERE user_email = ? AND scope = ?")
     .bind(body.enabled ? 1 : 0, Date.now(), target.email.trim().toLowerCase(), scope).run();

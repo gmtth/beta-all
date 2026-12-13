@@ -312,10 +312,15 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 @media (max-width: 600px) { .recent-import-pagination { align-items: flex-start; flex-direction: column; }.recent-import-pagination > div { align-self: flex-end; } }
 .user-scope-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
 .user-scope-controls > strong { flex: 0 0 100%; margin: 0 0 1px; color: #9d98a1; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.scope-help { flex: 0 0 100%; color: #89838d; font-size: 10px; line-height: 1.4; }
+.master-scope-note { flex: 0 0 100%; color: #a9a2ad; font-size: 10px; line-height: 1.4; }
+.user-token-scopes { display: block; color: #89838d; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
 .scope-toggle { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 3px 7px; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; background: rgba(255,255,255,.035); cursor: pointer; }
 .scope-toggle:hover,.scope-toggle:focus-within { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.075); }
 .scope-toggle input { width: 12px; height: 12px; margin: 0; accent-color: #bb79df; cursor: pointer; }
 .scope-toggle input:disabled { cursor: wait; }
+.scope-toggle.is-locked { cursor: not-allowed; opacity: .88; }
+.scope-toggle.is-locked input:disabled { cursor: not-allowed; }
 .scope-toggle.is-saving input { visibility: hidden; }
 .scope-toggle.is-saving .loading-indicator-compact { position: absolute; top: 50%; left: 6px; transform: translateY(-50%); }
 .scope-toggle .scope-name { display: inline; color: #b4afb8; font: 600 9px/1.2 var(--font-geist-mono), Consolas, monospace; white-space: nowrap; }

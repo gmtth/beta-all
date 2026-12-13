@@ -46,9 +46,10 @@ export async function GET(request: Request) {
   const scopePermissions = renderScopePermissions(grantedScope);
   const masterAutoAuthorize = masterEmails().includes(user.email.trim().toLowerCase());
   const consentChecked = masterAutoAuthorize ? " checked" : "";
+  const requestedPermissionNote = "A lista mostra apenas os escopos solicitados pelo ChatGPT e habilitados para esta conta.";
   const authorizationMessage = masterAutoAuthorize
-    ? "As permissões abaixo vêm do painel de controle. O aceite está marcado para validação; a conexão será autorizada em 10 segundos. Desmarque o aceite ou cancele para interromper."
-    : "As permissões abaixo foram configuradas para esta conta no painel de controle. Para conectar, leia e aceite os Termos de Uso e o Aviso de Privacidade.";
+    ? `${requestedPermissionNote} O aceite está marcado para validação; a conexão será autorizada em 10 segundos. Desmarque o aceite ou cancele para interromper.`
+    : `${requestedPermissionNote} Para conectar, leia e aceite os Termos de Uso e o Aviso de Privacidade.`;
   const authorizeButtonText = masterAutoAuthorize ? "Autorizar agora · 10 s" : "Aceitar e autorizar";
   const autoAuthorizeScript = masterAutoAuthorize ? `<script>
 (() => {

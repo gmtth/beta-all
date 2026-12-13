@@ -368,6 +368,18 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("Worker serves complete Protected Resource Metadata with the canonical resource", async () => {
+      const resourceResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/.well-known/oauth-protected-resource`));
+      assert.equal(resourceResponse.status, 200, await resourceResponse.clone().text());
+      const resourceMetadata = await resourceResponse.json() as Record<string, unknown>;
+      assert.deepEqual(resourceMetadata, {
+        resource: RESOURCE,
+        authorization_servers: [RESOURCE_ORIGIN],
+        scopes_supported: [MOVIDESK_READ_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, "feedback:write"],
+        bearer_methods_supported: ["header"],
+      });
+    });
+
     await t.test("modern discovery still requires OAuth and path-scoped metadata resolves to the canonical resource", async () => {
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",

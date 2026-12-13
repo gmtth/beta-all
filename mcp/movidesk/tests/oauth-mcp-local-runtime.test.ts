@@ -286,6 +286,55 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     assert.equal(tokenBody.token_type, "Bearer");
     assert.ok(tokenBody.access_token);
 
+    await t.test("2026 MCP discovery and tool listing accept the ChatGPT endpoint suffix", async () => {
+      const headers = {
+        Authorization: `Bearer ${tokenBody.access_token}`,
+        "Content-Type": "application/json",
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "server/discover",
+      };
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const discovery = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } }),
+      }));
+      assert.equal(discovery.status, 200, await discovery.clone().text());
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[] } };
+      assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
+
+      const listing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { ...headers, "mcp-method": "tools/list" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } }),
+      }));
+      assert.equal(listing.status, 200, await listing.clone().text());
+      const listed = await listing.json() as { result?: { tools?: Array<{ name: string; securitySchemes?: unknown[] }> } };
+      assert.ok(listed.result?.tools?.some((tool) => tool.name === "movidesk_get_ticket"));
+      assert.ok(listed.result?.tools?.some((tool) => tool.name === "work_process_search"));
+      assert.ok(listed.result?.tools?.some((tool) => tool.name === "record_feedback"));
+      assert.ok(listed.result?.tools?.every((tool) => tool.name !== "mcp_v2_elicitation_probe"));
+    });
+
+    await t.test("modern discovery still requires OAuth and path-scoped metadata resolves to the canonical resource", async () => {
+      const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } }),
+      }));
+      assert.equal(response.status, 401);
+      assert.match(response.headers.get("www-authenticate") ?? "", /resource_metadata=/);
+
+      const metadata = await dispatch(new Request(`${RESOURCE_ORIGIN}/.well-known/oauth-protected-resource/mcp/%E2%81%A0`));
+      assert.equal(metadata.status, 200);
+      const body = await metadata.json() as { resource?: string };
+      assert.equal(body.resource, RESOURCE);
+    });
+
     const readOnlyAuthorizationUrl = new URL(authorizationUrl);
     readOnlyAuthorizationUrl.searchParams.set("state", "synthetic-read-only-state");
     readOnlyAuthorizationUrl.searchParams.set("scope", KNOWLEDGE_READ_SCOPE);

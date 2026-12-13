@@ -142,6 +142,7 @@ A referência é a especificação MCP `2026-07-28`, mas o produto não deve imp
 ### Fora do MCP atual
 
 - **Não implementar agora:** Resources, prompts, completions, elicitation, Tasks, subscriptions, notificações de catálogo, progresso/cancelamento, paginação extra, ícones por ferramenta, conteúdo multimodal, MCP Apps e Skills sobre MCP. São opcionais e hoje não demonstram benefício que compense duplicação, superfície de segurança e manutenção; os itens da matriz futura podem ser reabertos pelos critérios indicados.
+- Conteúdo multimodal, MCP Apps e Skills sobre MCP são ideias exploratórias somente pós-fase, não ondas atuais nem autorização: consultar a seção de ideias posteriores no plano e no dossier antes de propor implementação.
 - **Não construir no fluxo moderno sem caso de uso e compatibilidade:** Roots, sampling e logging herdados. A telemetria operacional já tem destino D1 e o feedback sanitizado tem fluxo separado; não duplicar canais. Seguir o status de suporte da versão de protocolo/SDK antes de reconsiderar.
 - Não prometer que recursos, parâmetros, metadados ou extensões são suportados apenas por constarem na especificação. Distinguir sempre: permitido pelo protocolo, implementado pelo nosso servidor e efetivamente consumido pelo ChatGPT.
 

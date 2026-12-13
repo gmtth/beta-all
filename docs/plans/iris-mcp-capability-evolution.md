@@ -196,6 +196,14 @@ Não iniciar antes de fechar e revisar as 15 ondas da fase. Priorizar somente ap
 - fornecer alternativas visuais do ícone do servidor se clientes suportados precisarem; ícones por ferramenta seguem fora do escopo;
 - reconsiderar capabilities não priorizadas apenas com caso de uso, host suportado, impacto em segurança/privacidade, custo de operação, plano de teste e gate de rollback.
 
+### Ideias exploratórias posteriores, fora das 15 ondas
+
+Estas ideias não são compromisso de implementação nem adicionam ondas à fase atual. Só entram em planejamento depois da revisão final das 15 ondas:
+
+- **Imagem/áudio multimodais:** começar por um único caso de diagnóstico de imagem sintética ou fornecida com consentimento, sem escrita, com formatos/tamanho limitados, tratamento explícito de falha e sem persistência do anexo. Confirmar suporte do ChatGPT, sensibilidade das imagens de máquinas/etiquetas e se a busca textual já resolve; depois avaliar outros tipos de mídia.
+- **MCP Apps:** explorar uma visualização interativa somente leitura de evidências e fontes de um diagnóstico dentro do chat, desde que o cliente ofereça MCP Apps e a UI não duplique o painel Sites. MVP candidato: cartão/visão de evidências com referências e limites, sem ação de gravação; expansão para navegação e filtros apenas após teste de uso e revisão de isolamento.
+- **Skills sobre MCP:** verificar primeiro se existe mecanismo interoperável suportado pelo cliente, sem tratar uma extensão proprietária como parte do protocolo padrão. MVP candidato: expor um fluxo curto baseado em skill canônica para cliente MCP genérico, com versão e origem rastreáveis, sem duplicar a skill do plugin; autorização e regras continuam no backend/ferramentas. Expandir só se clientes reais usarem esse caminho.
+
 ## Fora do escopo desta fase
 
 Roots, sampling e logging herdados do protocolo; elicitation por URL; ícones por ferramenta; payloads multimodais; MCP Apps; Skills sobre MCP que duplicam o plugin; e qualquer capability que o runtime não implemente de ponta a ponta. Só reconsiderar com benefício comprovado, suporte real dos clientes e revisão de segurança.

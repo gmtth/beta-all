@@ -17,6 +17,7 @@ import { McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorization
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
 import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
+import { MCP_SERVER_INFO } from "./mcp-identity";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
@@ -179,7 +180,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     try { id = ((await request.clone().json()) as { id?: string | number | null }).id ?? null; } catch { /* SDK will handle malformed JSON below. */ }
     return json({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found: server/discover" } }, { status: 404 });
   }
-  const server = new McpServer({ name: "movidesk-mcp", version: "1.1.0" });
+  const server = new McpServer(MCP_SERVER_INFO);
   const resource = canonicalResource(url.origin);
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
@@ -221,7 +222,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
 
     // Register existing contracts with v1 first so its Zod schemas can be
     // exported as JSON Schema while preserving each established tool handler.
-    const registry = new McpServer({ name: "movidesk-mcp", version: "1.1.0" });
+    const registry = new McpServer(MCP_SERVER_INFO);
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
@@ -248,7 +249,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2({ name: "movidesk-mcp", version: "1.1.0" });
+    const modernServer = new McpServerV2(MCP_SERVER_INFO);
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
     const schemasByTool = new Map<string, { inputSchema?: unknown; outputSchema?: unknown }>();
     for (const tool of manifest.tools ?? []) {

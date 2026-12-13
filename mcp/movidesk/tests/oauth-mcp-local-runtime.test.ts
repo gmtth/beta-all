@@ -120,6 +120,7 @@ async function connectClient(dispatch: (request: Request) => Promise<Response>, 
     },
   });
   await client.connect(transport);
+  assert.deepEqual(client.getServerVersion(), { name: "iris-mcp", version: "1.1.0" });
   return {
     client,
     wireTools: () => wireTools,
@@ -304,8 +305,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } }),
       }));
       assert.equal(discovery.status, 200, await discovery.clone().text());
-      const discovered = await discovery.json() as { result?: { supportedVersions?: string[] } };
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string } } } };
       assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
+      assert.deepEqual(discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"], { name: "iris-mcp", version: "1.1.0" });
 
       const listing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",

@@ -188,14 +188,19 @@ test("ticket search exposes bounded read-only filters", async () => {
   assert.doesNotMatch(route, /export async function POST|export async function PATCH|export async function DELETE/);
 });
 
-test("retired GPT Action resources are absent while MCP setup remains available", async () => {
+test("[user] MCP setup remains discoverable after retired integration routes are removed", async () => {
   const tokenRoute = await read("app/oauth/token/route.ts");
   const clients = await read("app/oauth/clients.ts");
+  const docs = await read("app/docs/page.tsx");
+  const mcpPanel = await read("app/mcp-instructions-panel.tsx");
   assert.doesNotMatch(tokenRoute, /GPT_ACTION|gpt-action|OAUTH_GPT_ACTION/);
   assert.match(tokenRoute, /client_secret[\s\S]*?invalid_client/);
   assert.doesNotMatch(clients, /GPT_ACTION|gpt-action|OAUTH_GPT_ACTION/);
-  assert.doesNotMatch(await read("app/docs/page.tsx"), /GPT Action|#action/);
-  assert.doesNotMatch(await read("app/mcp-instructions-panel.tsx"), /GPT Action/);
+  assert.match(docs, /McpInstructionsPanel/);
+  assert.match(mcpPanel, /movidesk_search_tickets/);
+  assert.match(mcpPanel, /movidesk_search_ticket_content/);
+  assert.doesNotMatch(docs, /GPT Action|#action/);
+  assert.doesNotMatch(mcpPanel, /GPT Action/);
   await assert.rejects(read("app/action-instructions-panel.tsx"), { code: "ENOENT" });
   await assert.rejects(read("app/api/ticket-content/route.ts"), { code: "ENOENT" });
 });

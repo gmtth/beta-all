@@ -12,10 +12,12 @@ const REDIRECT_URI = `${RESOURCE_ORIGIN}/callback`;
 const ANALYST_ID = "synthetic-oauth-analyst-1";
 const ANALYST_EMAIL = "oauth-analyst@synthetic.invalid";
 const MCP_CLIENT_ID = "movidesk-mcp-app";
+const MOVIDESK_READ_SCOPE = "movidesk:read";
 const KNOWLEDGE_READ_SCOPE = "knowledge:read";
 const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
 const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
+const TEST_MOVIDESK_TOKEN = "synthetic-movidesk-token-only";
 const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
 const SUBMIT_RPC_PATH = "/rest/v1/rpc/submit_work_process_proposal";
 const PROPOSAL_ID = "33333333-3333-4333-8333-333333333333";
@@ -140,6 +142,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const originalFetch = globalThis.fetch;
   const originalSupabaseUrl = process.env.SUPABASE_URL;
   const originalSupabaseKey = process.env.SUPABASE_SECRET_KEY;
+  const originalMovideskToken = process.env.MOVIDESK_TOKEN;
   const outboundAttempts: string[] = [];
   const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
   const blockedFetchAttempts: string[] = [];
@@ -153,6 +156,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       .bind(ANALYST_EMAIL, KNOWLEDGE_READ_SCOPE, Date.now()).run();
     await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
       .bind(ANALYST_EMAIL, KNOWLEDGE_WRITE_SCOPE, Date.now()).run();
+    await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
+      .bind(ANALYST_EMAIL, MOVIDESK_READ_SCOPE, Date.now()).run();
     (globalThis as typeof globalThis & { __irisLocalRuntimeEnv?: unknown }).__irisLocalRuntimeEnv = { DB: database };
     (globalThis as typeof globalThis & { __irisLocalRuntimeHeaders?: Headers }).__irisLocalRuntimeHeaders = new Headers({
       "oai-authenticated-user-id": ANALYST_ID,
@@ -163,11 +168,30 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(input, init);
       const url = new URL(request.url);
-      const label = `${request.method} ${url.href}`;
+      const label = url.origin === "https://api.movidesk.com"
+        ? `${request.method} ${url.origin}${url.pathname}?id=${url.searchParams.get("id") ?? ""}`
+        : `${request.method} ${url.href}`;
       outboundAttempts.push(label);
+      const isSyntheticMovideskRead = url.origin === "https://api.movidesk.com"
+        && url.pathname === "/public/v1/tickets"
+        && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
+        && request.method === "GET";
+      if (isSyntheticMovideskRead) {
+        assert.equal(url.searchParams.get("id"), "6246");
+        assert.equal(request.headers.get("accept"), "application/json");
+        return Response.json({
+          id: 6246,
+          protocol: "SYNTHETIC-6246",
+          subject: "Falha intermitente no equipamento",
+          actions: [
+            { description: "Reinicialização registrada." },
+            { description: "Após reconectar o módulo, o desligamento não voltou a ocorrer." },
+          ],
+        });
+      }
       if (url.origin !== TEST_SUPABASE_URL || ![SEARCH_RPC_PATH, SUBMIT_RPC_PATH].includes(url.pathname) || url.search !== "" || request.method !== "POST") {
         blockedFetchAttempts.push(label);
-        throw new Error("Outbound network is disabled by this test except for the exact synthetic work-process RPCs.");
+        throw new Error("Outbound network is disabled except for the exact synthetic work-process RPCs and ticket reads.");
       }
       assert.equal(request.headers.get("apikey"), TEST_SUPABASE_KEY);
       assert.equal(request.headers.get("authorization"), `Bearer ${TEST_SUPABASE_KEY}`);
@@ -215,7 +239,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     authorizationUrl.searchParams.set("response_type", "code");
     authorizationUrl.searchParams.set("redirect_uri", REDIRECT_URI);
     authorizationUrl.searchParams.set("state", "synthetic-oauth-state");
-    authorizationUrl.searchParams.set("scope", `${KNOWLEDGE_READ_SCOPE} ${KNOWLEDGE_WRITE_SCOPE}`);
+    authorizationUrl.searchParams.set("scope", `${MOVIDESK_READ_SCOPE} ${KNOWLEDGE_READ_SCOPE} ${KNOWLEDGE_WRITE_SCOPE}`);
     authorizationUrl.searchParams.set("code_challenge", challenge);
     authorizationUrl.searchParams.set("code_challenge_method", "S256");
     authorizationUrl.searchParams.set("resource", RESOURCE);
@@ -225,6 +249,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     const consentHtml = await consentPage.text();
     const grantedScope = consentHtml.match(/name="scope" value="([^"]+)"/)?.[1];
     assert.ok(grantedScope?.split(/\s+/).includes(KNOWLEDGE_READ_SCOPE));
+    assert.ok(grantedScope?.split(/\s+/).includes(MOVIDESK_READ_SCOPE));
 
     const consentResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
       method: "POST",
@@ -317,6 +342,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.ok(listed.tools.find((tool) => tool.name === "work_process_search"));
         const wireSearch = session.wireTools().find((tool) => tool.name === "work_process_search");
         assert.deepEqual(wireSearch?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]);
+        const wireMovideskSearch = session.wireTools().find((tool) => tool.name === "movidesk_search_ticket_content");
+        assert.deepEqual(wireMovideskSearch?.securitySchemes, [{ type: "oauth2", scopes: [MOVIDESK_READ_SCOPE] }]);
         const wireSubmit = session.wireTools().find((tool) => tool.name === "work_process_submit_proposal");
         assert.deepEqual(wireSubmit?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]);
       } finally { await session.close(); }
@@ -439,12 +466,58 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`]);
       assert.deepEqual(blockedFetchAttempts, []);
     });
+
+    await t.test("[senior developer] knowledge-only token cannot call Movidesk and makes no upstream request", async () => {
+      const before = outboundAttempts.length;
+      const session = await connectClient(dispatch, readOnlyTokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_search_ticket_content",
+          arguments: { id: "6246", keyword: "reconectar" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts.slice(before), []);
+    });
+
+    await t.test("[senior analyst] OAuth MCP search finds a symptom in a ticket interaction without writing", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const before = outboundAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_search_ticket_content",
+          arguments: { id: "6246", keyword: "reconectar", top: 10, skip: 0 },
+        });
+        assert.equal(result.isError, undefined, JSON.stringify(result));
+        assert.deepEqual(result.structuredContent, {
+          keyword: "reconectar",
+          results: [{
+            id: 6246,
+            protocol: "SYNTHETIC-6246",
+            subject: "Falha intermitente no equipamento",
+            matchedIn: ["interactions"],
+            matchedText: "Após reconectar o módulo, o desligamento não voltou a ocorrer.",
+          }],
+          total: 1,
+        });
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts.slice(before), [
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+      ]);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
   } finally {
     globalThis.fetch = originalFetch;
     if (originalSupabaseUrl === undefined) delete process.env.SUPABASE_URL;
     else process.env.SUPABASE_URL = originalSupabaseUrl;
     if (originalSupabaseKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
     else process.env.SUPABASE_SECRET_KEY = originalSupabaseKey;
+    if (originalMovideskToken === undefined) delete process.env.MOVIDESK_TOKEN;
+    else process.env.MOVIDESK_TOKEN = originalMovideskToken;
     delete (globalThis as typeof globalThis & { __irisLocalRuntimeEnv?: unknown }).__irisLocalRuntimeEnv;
     delete (globalThis as typeof globalThis & { __irisLocalRuntimeHeaders?: Headers }).__irisLocalRuntimeHeaders;
     await miniflare.dispose();

@@ -86,6 +86,21 @@ class IrisSkillContractCoverageTests(unittest.TestCase):
         self.assertNotIn("searchticketcontent", control_plane)
         self.assertNotIn("actions", control_plane)
 
+    def test_direct_movidesk_skills_use_the_active_mcp_tool_names(self):
+        expected = {
+            "iris-anl-movidesk": ("movidesk_search_tickets", "movidesk_search_ticket_content"),
+            "iris-anl-qatestes": ("movidesk_search_tickets", "movidesk_search_ticket_content"),
+            "iris-anl-triagemincidentes": ("movidesk_search_tickets", "movidesk_search_ticket_content"),
+        }
+        for skill_name, tools in expected.items():
+            skill = (SKILLS_ROOT / skill_name / "SKILL.md").read_text(encoding="utf-8").casefold()
+            with self.subTest(skill=skill_name):
+                for tool in tools:
+                    self.assertIn(tool, skill)
+                self.assertNotIn("searchtickets", skill)
+                self.assertNotIn("searchticketcontent", skill)
+                self.assertNotIn("gpt action", skill)
+
     def test_process_work_proposal_status_requires_confirmed_submission(self):
         skill = (SKILLS_ROOT / "iris-anl-processostrabalho" / "SKILL.md").read_text(
             encoding="utf-8"

@@ -1,6 +1,12 @@
 # Dossier do Revisor Oficial — Beta All
 
-Atualizado em 2026-12-12. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+Atualizado em 2026-12-13. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
+
+## Revisão e merge da PR #109 — concessão OAuth MCP mínima — 2026-12-13
+
+Revisei a [PR #109](https://github.com/gmtth/beta-all/pull/109), head `0251c921b12bec9dde050fe281a7c27a862f6700`, contra `main` no SHA `4e1d9016c98503f72e39681fc699a3460fc60a5a`. Não encontrei bloqueador: scopes MCP são limitados à interseção do pedido do cliente com os scopes habilitados para a conta; GPT Action preserva a concessão existente; refresh rejeita expansão além do grant original. As regressões cobrem cliente GPT Action e proposta bloqueada para grant somente leitura. Reviews e comentários da PR estavam vazios.
+
+Antes do merge, o GitHub confirmou PR aberta, pronta para revisão e mergeável, head remoto igual ao revisado, base `main` sem commits à frente da PR e CI #153 concluída com 8/8 jobs verdes. A PR foi mesclada por squash com `expected_head_sha` fixo. GitHub confirmou o merge às 12:13:05 UTC; o commit `f91d6df8f52f00b999c11f48d05448546b20ceac` foi confirmado como head remoto de `main`. CI pós-merge #49108089522 ainda estava em andamento no último acompanhamento: 7/8 jobs concluídos com sucesso e `Work-process MCP and Supabase integration` pendente. Não executei testes nesta revisão. Nenhuma publicação ou mutação fora do merge ocorreu; o smoke MCP autenticado em Homologação continua pendente e não é comprovado pela integração.
 
 ## Revisão e merge da PR #107 — validação da Homologação do MVP — 2026-12-12
 
@@ -442,6 +448,7 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 |---|---|---|
 | #1–#15, #17–#24 | Merged e cobertas nesta rodada. | Revisão estática de diffs, código e contratos; sem execução de testes nesta rodada. |
 | #26, #28–#30, #32–#36 | Merged, cobertas em parecer anterior e findings #26/#34/#36 revalidados nesta rodada. | #26 e #34 persistem; #36 continua sem validação live. |
+| #109 | Merged por squash em `f91d6df8f52f00b999c11f48d05448546b20ceac`; revisão sem bloqueador. | CI pré-merge #153 passou em 8/8; CI pós-merge #49108089522 ficou pendente no último acompanhamento (7/8 jobs verdes, integração MCP/Supabase em andamento). Homologação autenticada não validada. |
 | #25, #31 | Abertas no snapshot de 2026-10-22; análise executiva registrada. | Diff/checks precisam de reconsulta antes de nova recomendação. |
 | #16 | Fechada sem merge; era documental e o conteúdo útil foi substituído por registros posteriores. | Não conta como merged; branch correspondente ausente na consulta de 2026-10-22. |
 | #27 | Fechada sem merge; código de escopos deriva da #26 já merged; branch conserva apresentação anterior à remoção da lista de scopes na #34 e documentação substituída pela #28. | Não mesclar; `codex/admin-user-scopes` ainda aparece como ref remota associada a PR fechada. Reavaliar exclusão apenas se solicitada. |

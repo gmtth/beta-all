@@ -111,6 +111,13 @@ export function supportsScopeRequest(clientId: string, scope: string) {
   return requested.every((item) => (supported as readonly string[]).includes(item));
 }
 
+/** MCP clients may ask for only the scopes needed by their selected tools; account grants remain the upper bound. */
+export function grantedOAuthScopes(kind: OAuthClient["kind"], requestedScope: string, enabledScopes: readonly string[]) {
+  if (kind === "gpt-action") return [...enabledScopes];
+  const requested = new Set(requestedScope.split(/\s+/).filter(Boolean));
+  return enabledScopes.filter((scope) => requested.has(scope));
+}
+
 export function validRedirectForClient(clientId: string, uri: string, env: Record<string, string | undefined>) {
   const client = oauthClient(clientId);
   if (!client) return false;

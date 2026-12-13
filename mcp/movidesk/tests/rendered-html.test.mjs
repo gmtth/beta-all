@@ -159,9 +159,11 @@ test("OAuth metadata advertises the implemented MCP refresh and PKCE flow", asyn
   assert.doesNotMatch(actionMetadata, /refresh_token|offline_access/);
 });
 
-test("OAuth authorization grants the scopes configured for the active account", async () => {
+test("OAuth authorization grants MCP request scopes within the active account grants", async () => {
   const route = await read("app/oauth/authorize/route.ts");
   assert.equal((route.match(/getEnabledUserScopes\(db\(\), user\.email, clientScopes\)/g) ?? []).length, 2);
+  assert.equal((route.match(/grantedOAuthScopes\(client\.kind, scope, enabledScopes\)/g) ?? []).length, 2);
+  assert.equal((route.match(/if \(!grantedScope\) return bad\(/g) ?? []).length, 2);
   assert.match(route, /const scopePermissions = renderScopePermissions\(grantedScope\)/);
   assert.match(route, /name="scope" value="\$\{escapeHtml\(grantedScope\)\}"/);
   assert.match(route, /user\.email\.toLowerCase\(\), grantedScope, resource/);

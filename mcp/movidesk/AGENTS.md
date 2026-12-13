@@ -112,7 +112,7 @@ O plano sequencial, evidências atuais e critério de conclusão estão em [`DOS
 
 ## Contrato de capacidades e metadados MCP
 
-A referência é a especificação MCP `2026-07-28`, mas o produto não deve implementar nem anunciar todas as capacidades opcionais. `server/discover` descreve o protocolo e as capacidades realmente oferecidas; o suporte do protocolo não garante que todo host (incluindo ChatGPT) exponha ou use cada recurso. A matriz abaixo é a decisão do produto. Evidência e lacunas observadas ficam no [`DOSSIER.md`](./DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
+A referência é a especificação MCP `2026-07-28`, mas o produto não deve implementar nem anunciar todas as capacidades opcionais. `server/discover` descreve o protocolo e as capacidades realmente oferecidas; o suporte do protocolo não garante que todo host (incluindo ChatGPT) exponha ou use cada recurso. A matriz abaixo é a decisão do produto. A execução planejada da fase, em 15 ondas com MVP, aceite e expansão posterior, está em [`iris-mcp-capability-evolution.md`](../../docs/plans/iris-mcp-capability-evolution.md). Evidência e lacunas observadas ficam no [`DOSSIER.md`](./DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
 
 ### Obrigatório agora
 

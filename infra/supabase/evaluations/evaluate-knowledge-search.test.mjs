@@ -64,12 +64,51 @@ test('rejects incomplete captures and duplicate case ids', () => {
 });
 
 test('rejects an unknown benchmark id and result count above the limit', () => {
-  const badNegative = captureFixture();
-  badNegative.evaluation_id = 'knowledge-search-v1';
-  assert.throws(() => evaluateCapture(badNegative), /unknown evaluation_id/);
+  const unknownBenchmark = captureFixture();
+  unknownBenchmark.evaluation_id = 'knowledge-search-v1';
+  assert.throws(() => evaluateCapture(unknownBenchmark), /unknown evaluation_id/);
 
   const overLimit = captureFixture();
   overLimit.cases[0].returned.push({ protocol: 'too-many', adjudication: 'unreviewed' });
   overLimit.cases[0].returned.push({ protocol: 'too-many-2', adjudication: 'unreviewed' });
   assert.throws(() => evaluateCapture(overLimit), /more results than limit/);
+});
+
+test('evaluates approved query variants separately from the original 11-question benchmark', () => {
+  const ids = ['1a', '1b', '7a', '7b'];
+  const returnedById = {
+    '1a': [],
+    '1b': ['noise-1b-a', '20260806000000070', 'noise-1b-b', '20260803000000007'],
+    '7a': [],
+    '7b': ['noise-7b-a', 'noise-7b-b', 'noise-7b-c', '20261001000000013'],
+  };
+  const capture = {
+    evaluation_id: 'knowledge-search-v1-query-variants-2026-12-14',
+    captured_at: '2026-12-14T12:00:00-03:00',
+    runtime_version: 'fixture-runtime',
+    mode: 'lexical',
+    limit: 5,
+    database_snapshot: 'synthetic fixture; no Supabase connection',
+    cases: ids.map((id, index) => {
+      const expected = new Set(id.startsWith('1')
+        ? ['20260803000000007', '20260806000000070']
+        : ['20261001000000013']);
+      return {
+        id,
+        returned: returnedById[id].map((protocol) => ({
+          protocol,
+          adjudication: expected.has(protocol) ? 'direct' : 'unreviewed',
+        })),
+        latency_ms: (index + 1) * 100,
+      };
+    }),
+  };
+  const result = evaluateCapture(capture);
+  assert.equal(result.metrics.expected_targets_by_question, 6);
+  assert.equal(result.metrics.retrieved_targets_by_question, 3);
+  assert.equal(result.metrics.strict_recall_at_limit, 0.5);
+  assert.equal(result.metrics.mrr_at_limit, 0.1875);
+  assert.equal(result.metrics.positive_case_count, 4);
+  assert.equal(result.metrics.negative_control_returned_count, 0);
+  assert.equal(result.cases.length, 4);
 });

@@ -1,6 +1,6 @@
 # Captura para avaliação da busca lexical
 
-O avaliador `evaluate-knowledge-search.mjs` calcula métricas sobre uma captura JSON. Ele é offline: não acessa MCP, Supabase, Movidesk, credenciais ou dados reais. Use as 11 perguntas e protocolos esperados de [`knowledge-search-v1.md`](knowledge-search-v1.md), limite máximo 5, e salve cada execução em arquivo local de trabalho fora do Git. Não registre conteúdo integral de chamados, nomes, e-mails, tickets ou tokens.
+O avaliador `evaluate-knowledge-search.mjs` calcula métricas sobre uma captura JSON. Ele é offline: não acessa MCP, Supabase, Movidesk, credenciais ou dados reais. Selecione um manifesto versionado: a avaliação base de 11 perguntas [`knowledge-search-v1-2026-10-24.json`](knowledge-search-v1-2026-10-24.json) ou as paráfrases aprovadas [`knowledge-search-v1-query-variants-2026-12-14.json`](knowledge-search-v1-query-variants-2026-12-14.json). As métricas dos dois conjuntos são independentes. Limite máximo 5; salve cada captura fora do Git. Não registre conteúdo integral de chamados, nomes, e-mails, tickets ou tokens.
 
 ## Metadados obrigatórios
 
@@ -9,9 +9,9 @@ O avaliador `evaluate-knowledge-search.mjs` calcula métricas sobre uma captura 
 - `runtime_version`: versão de runtime efetivamente observada; se desconhecida, a execução não está pronta para comparação.
 - `mode` e `limit`: parâmetros efetivamente enviados.
 - `database_snapshot`: descrição breve e não sensível da composição acessível, data e limites conhecidos. Use `unknown` quando não confirmado; não infira a composição.
-- `cases`: exatamente os IDs 1–11. Para cada pergunta, inclua protocolos retornados na ordem original, latência em milissegundos e adjudicação de cada candidato.
+- `cases`: exatamente os IDs declarados no manifesto selecionado (numéricos no conjunto-base; identificadores como `1a`/`7b` no conjunto de paráfrases). Para cada caso, inclua protocolos retornados na ordem original, latência em milissegundos e adjudicação de cada candidato.
 
-`adjudication` aceita `direct`, `partial`, `irrelevant` ou `unreviewed`. O rótulo `direct` é reservado aos alvos adjudicados registrados no v1; a avaliação humana precisa justificar candidatos novos antes de os rotular. Não converta automaticamente todo resultado fora da lista de alvos em irrelevante. `partial` não conta como irrelevante. O caso 11 permanece o controle negativo sem protocolo esperado; resultados dele medem apenas o que a busca retornou, não se a Íris se absteve.
+`adjudication` aceita `direct`, `partial`, `irrelevant` ou `unreviewed`. O rótulo `direct` é reservado aos alvos adjudicados registrados no manifesto selecionado; a avaliação humana precisa justificar candidatos novos antes de os rotular. Não converta automaticamente todo resultado fora da lista de alvos em irrelevante. `partial` não conta como irrelevante. O controle negativo do conjunto-base não entra em recall/MRR e mede apenas candidatos retornados, não se a Íris se absteve.
 
 Exemplo estrutural (dados sintéticos; não representa uma execução):
 

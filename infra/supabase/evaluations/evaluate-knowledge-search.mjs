@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const benchmarks = new Map([
   ['knowledge-search-v1-2026-10-24', require('./knowledge-search-v1-2026-10-24.json')],
+  ['knowledge-search-v1-query-variants-2026-12-14', require('./knowledge-search-v1-query-variants-2026-12-14.json')],
 ]);
 
 const labels = new Set(['direct', 'partial', 'irrelevant', 'unreviewed']);
@@ -27,8 +28,11 @@ export function evaluateCapture(capture) {
     'cases must contain every question in the selected benchmark');
 
   const seen = new Set();
+  const benchmarkCases = new Map(benchmark.cases.map((item) => [String(item.id), item]));
+  requireValue(benchmarkCases.size === benchmark.cases.length, 'benchmark case ids must be unique');
   let expectedTargetCount = 0;
   let retrievedTargetCount = 0;
+  let positiveCaseCount = 0;
   const reciprocalRanks = [];
   const latencies = [];
   let irrelevantCount = 0;
@@ -36,15 +40,18 @@ export function evaluateCapture(capture) {
   let totalCount = 0;
 
   const perCase = capture.cases.map((item) => {
-    requireValue(Number.isInteger(item.id) && item.id >= 1 && item.id <= 11, 'case id must be from 1 to 11');
-    requireValue(!seen.has(item.id), `duplicate case id ${item.id}`);
-    seen.add(item.id);
+    requireValue((typeof item.id === 'string' || Number.isInteger(item.id)) && benchmarkCases.has(String(item.id)),
+      `unknown case id ${item.id}`);
+    const caseId = String(item.id);
+    requireValue(!seen.has(caseId), `duplicate case id ${caseId}`);
+    seen.add(caseId);
     requireValue(Array.isArray(item.returned), `case ${item.id}: returned is required`);
     requireValue(item.returned.length <= capture.limit, `case ${item.id}: more results than limit`);
     requireValue(Number.isFinite(item.latency_ms) && item.latency_ms >= 0, `case ${item.id}: latency_ms must be non-negative`);
-    const expected = new Set(benchmark.cases.find((benchmarkCase) => benchmarkCase.id === item.id)?.expected_protocols ?? []);
-    requireValue(item.id === 11 ? expected.size === 0 : expected.size > 0,
-      'v1 case 11 is the negative control; cases 1-10 must be positive');
+    const benchmarkCase = benchmarkCases.get(caseId);
+    const expected = new Set(benchmarkCase.expected_protocols);
+    requireValue(benchmarkCase.negative_control ? expected.size === 0 : expected.size > 0,
+      `benchmark case ${caseId} must match its positive/negative target definition`);
     const returned = new Set();
     let firstExpectedRank = 0;
     for (const result of item.returned) {
@@ -58,10 +65,11 @@ export function evaluateCapture(capture) {
       if (result.adjudication === 'irrelevant') irrelevantCount += 1;
       if (expected.has(result.protocol) && firstExpectedRank === 0) firstExpectedRank = returned.size;
     }
-    if (item.id !== 11) {
+    if (!benchmarkCase.negative_control) {
       expectedTargetCount += expected.size;
       retrievedTargetCount += [...expected].filter((protocol) => returned.has(protocol)).length;
       reciprocalRanks.push(firstExpectedRank ? 1 / firstExpectedRank : 0);
+      positiveCaseCount += 1;
     }
     latencies.push(item.latency_ms);
     return {
@@ -70,7 +78,7 @@ export function evaluateCapture(capture) {
       expected_missing: [...expected].filter((protocol) => !returned.has(protocol)),
       first_expected_rank: firstExpectedRank || null,
       returned_count: item.returned.length,
-      negative_control: item.id === 11,
+      negative_control: benchmarkCase.negative_control,
     };
   });
   requireValue(seen.size === benchmark.cases.length, 'all benchmark case ids must be present');
@@ -93,8 +101,8 @@ export function evaluateCapture(capture) {
       strict_recall_at_limit: expectedTargetCount ? retrievedTargetCount / expectedTargetCount : null,
       mrr_at_limit: reciprocalRanks.reduce((sum, rank) => sum + rank, 0) / reciprocalRanks.length,
       positive_cases_with_hit: perCase.filter((item) => !item.negative_control && item.first_expected_rank !== null).length,
-      positive_case_count: 10,
-      negative_control_returned_count: perCase.find((item) => item.negative_control).returned_count,
+      positive_case_count: positiveCaseCount,
+      negative_control_returned_count: perCase.filter((item) => item.negative_control).reduce((sum, item) => sum + item.returned_count, 0),
       irrelevant_adjudicated_count: irrelevantCount,
       adjudicated_candidate_count: reviewedCount,
       unreviewed_candidate_count: totalCount - reviewedCount,

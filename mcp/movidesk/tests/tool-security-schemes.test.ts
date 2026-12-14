@@ -219,6 +219,21 @@ test("full MCP catalog preserves every tool name, minimum scope, and object inpu
       assert.deepEqual(wireTool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
       assert.equal(tool.inputSchema.type, "object", `${tool.name} input schema remains an object`);
       assert.ok(typeof tool.description === "string" && tool.description.length > 0, `${tool.name} description is present`);
+      assert.ok(tool.description.length >= 120, `${tool.name} description teaches when/how to use it, not only its title`);
+      const assertDescribed = (schema: unknown, path: string) => {
+        if (!schema || typeof schema !== "object") return;
+        const value = schema as Record<string, unknown>;
+        if (value.properties && typeof value.properties === "object") {
+          for (const [propertyName, propertySchema] of Object.entries(value.properties as Record<string, unknown>)) {
+            const property = propertySchema as Record<string, unknown>;
+            assert.ok(typeof property.description === "string" && property.description.trim().length > 0, `${tool.name}.${path}${propertyName} describes its purpose and use`);
+            assertDescribed(property, `${path}${propertyName}.`);
+          }
+        }
+        for (const key of ["items", "additionalProperties"]) if (value[key] && typeof value[key] === "object") assertDescribed(value[key], `${path}${key}.`);
+        for (const key of ["anyOf", "oneOf", "allOf"]) if (Array.isArray(value[key])) (value[key] as unknown[]).forEach((part, index) => assertDescribed(part, `${path}${key}[${index}].`));
+      };
+      assertDescribed(tool.inputSchema, "");
     }
     assert.ok("ticket_id" in (catalog.tools.find(({ name }) => name === "movidesk_get_ticket")!.inputSchema.properties ?? {}));
     assert.ok("query" in (catalog.tools.find(({ name }) => name === "knowledge_search")!.inputSchema.properties ?? {}));

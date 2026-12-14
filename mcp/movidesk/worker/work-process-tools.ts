@@ -9,45 +9,45 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 const uuidSchema = z.string().uuid();
-const clientScopeSchema = z.string().trim().min(1).max(120).nullable().optional();
-const classificationSchema = z.enum(["internal", "shareable"]);
-const itemKindSchema = z.enum(["rule", "step", "condition", "exception", "decision", "definition", "other"]);
-const relationTypeSchema = z.enum(["related_to", "depends_on", "exception_to", "supersedes", "supports"]);
+const clientScopeSchema = z.string().trim().min(1).max(120).nullable().optional().describe("Chave normalizada de escopo do cliente; null/ausente indica item geral. Itens shareable não podem ter escopo de cliente.");
+const classificationSchema = z.enum(["internal", "shareable"]).describe("internal restringe conteúdo à equipe autorizada; shareable é conteúdo aprovado para compartilhamento conforme as regras da base.");
+const itemKindSchema = z.enum(["rule", "step", "condition", "exception", "decision", "definition", "other"]).describe("Tipo do item de conhecimento: regra, etapa, condição, exceção, decisão, definição ou outro.");
+const relationTypeSchema = z.enum(["related_to", "depends_on", "exception_to", "supersedes", "supports"]).describe("Relação entre processos: relacionado, depende, exceção, substitui ou sustenta.");
 
 const addItemSchema = z.object({
-  operation: z.literal("add_item"), item_kind: itemKindSchema, content: z.string().trim().min(1).max(4000),
+  operation: z.literal("add_item").describe("Adiciona um novo item ao processo alvo."), item_kind: itemKindSchema, content: z.string().trim().min(1).max(4000).describe("Texto completo e atômico do item, sem misturar regras independentes."),
   classification: classificationSchema, client_scope_key: clientScopeSchema,
 }).strict();
 const updateItemSchema = z.object({
-  operation: z.literal("update_item"), target_item_id: uuidSchema, base_revision_number: z.number().int().min(1),
-  content: z.string().trim().min(1).max(4000), classification: classificationSchema, client_scope_key: clientScopeSchema,
+  operation: z.literal("update_item").describe("Atualiza item existente sem sobrescrever revisão concorrente."), target_item_id: uuidSchema.describe("UUID do item existente a atualizar."), base_revision_number: z.number().int().min(1).describe("Revisão atual observada na busca; protege contra edição obsoleta."),
+  content: z.string().trim().min(1).max(4000).describe("Novo conteúdo completo do item."), classification: classificationSchema, client_scope_key: clientScopeSchema,
 }).strict();
 const retireItemSchema = z.object({
-  operation: z.literal("retire_item"), target_item_id: uuidSchema, base_revision_number: z.number().int().min(1),
+  operation: z.literal("retire_item").describe("Propõe aposentar um item existente."), target_item_id: uuidSchema.describe("UUID do item existente a aposentar."), base_revision_number: z.number().int().min(1).describe("Revisão atual observada; evita aposentar uma versão que mudou."),
 }).strict();
 const confirmItemSchema = z.object({
-  operation: z.literal("confirm_item"), target_item_id: uuidSchema, base_revision_number: z.number().int().min(1),
+  operation: z.literal("confirm_item").describe("Propõe confirmar item que já foi revisado."), target_item_id: uuidSchema.describe("UUID do item existente a confirmar."), base_revision_number: z.number().int().min(1).describe("Revisão atual observada na busca."),
 }).strict();
-const retireProcessSchema = z.object({ operation: z.literal("retire_process") }).strict();
+const retireProcessSchema = z.object({ operation: z.literal("retire_process").describe("Propõe aposentar o processo inteiro; deve ser a única mudança da proposta.") }).strict();
 const linkProcessSchema = z.object({
-  operation: z.literal("link_process"), related_process_id: uuidSchema, relation_type: relationTypeSchema,
+  operation: z.literal("link_process").describe("Propõe criar relação entre processos."), related_process_id: uuidSchema.describe("UUID do outro processo relacionado."), relation_type: relationTypeSchema,
 }).strict();
 const unlinkProcessSchema = z.object({
-  operation: z.literal("unlink_process"), related_process_id: uuidSchema, relation_type: relationTypeSchema,
+  operation: z.literal("unlink_process").describe("Propõe remover uma relação entre processos."), related_process_id: uuidSchema.describe("UUID do outro processo relacionado."), relation_type: relationTypeSchema,
 }).strict();
 const changeSchema = z.discriminatedUnion("operation", [addItemSchema, updateItemSchema, retireItemSchema, confirmItemSchema, retireProcessSchema, linkProcessSchema, unlinkProcessSchema]);
 const searchSchema = z.object({
-  query: z.string().trim().min(3).max(500),
-  client: z.string().trim().min(1).max(120).optional(),
-  limit: z.number().int().min(1).max(10).optional(),
+  query: z.string().trim().min(3).max(500).describe("Pergunta ou problema de processo em linguagem natural; a busca é lexical nos itens aprovados."),
+  client: z.string().trim().min(1).max(120).optional().describe("Nome exato do cliente quando conhecido; restringe a esse cliente e itens gerais. Omitido busca somente itens gerais."),
+  limit: z.number().int().min(1).max(10).optional().describe("Máximo de itens aprovados retornados (1–10; padrão 8)."),
 }).strict();
 const proposalSchema = z.object({
-  target_process_id: uuidSchema.optional(),
-  proposed_process_title: z.string().trim().min(1).max(180).optional(),
-  proposed_process_summary: z.string().max(1200).optional(),
-  change_summary: z.string().trim().min(1).max(1200),
-  idempotency_key: uuidSchema,
-  changes: z.array(changeSchema).min(1).max(30),
+  target_process_id: uuidSchema.optional().describe("UUID do processo existente a alterar; omita para propor um novo processo."),
+  proposed_process_title: z.string().trim().min(1).max(180).optional().describe("Título obrigatório para processo novo; proibido ao editar processo existente."),
+  proposed_process_summary: z.string().max(1200).optional().describe("Resumo inicial de processo novo; não altera resumo de processo existente."),
+  change_summary: z.string().trim().min(1).max(1200).describe("Resumo conciso da justificativa e das mudanças propostas."),
+  idempotency_key: uuidSchema.describe("UUID único desta tentativa lógica; reutilize somente ao repetir a mesma proposta após falha incerta."),
+  changes: z.array(changeSchema).min(1).max(30).describe("Uma ou mais alterações estruturadas. Operações e IDs devem corresponder ao processo e às evidências consultadas."),
 }).strict().superRefine((proposal, context) => {
   if (!proposal.target_process_id && !proposal.proposed_process_title) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "proposed_process_title is required for a new process" });
@@ -80,14 +80,14 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     "work_process_search",
     {
       title: "Pesquisar processos de trabalho",
-      description: "Busca lexicalmente o conteúdo de itens aprovados, sem consultar documentos ou sistemas de origem. Títulos de processos não são pesquisados nem retornados para evitar exposição de metadados entre clientes. Se a pergunta indicar um cliente, informe o nome exato para restringir o resultado a esse cliente e itens gerais. Sem cliente identificado, retorna somente itens sem escopo de cliente. Propostas pendentes não são resultados. `hasMore` indica que há itens adicionais além do limite retornado. Requer knowledge:read.",
+      description: "Use para responder dúvidas sobre processos com itens aprovados na base. A busca é lexical e não consulta documentos/sistemas de origem; propostas pendentes não aparecem. Se o contexto indicar cliente, envie o nome exato para buscar itens desse cliente e itens gerais; sem cliente, retorna somente conteúdo geral. Títulos de processos não são pesquisados nem retornados. `hasMore` indica itens além do limite. Se não houver resultado, isso não prova que a fonte original não contenha o processo. Requer knowledge:read.",
       inputSchema: { query: searchSchema.shape.query, client: searchSchema.shape.client, limit: searchSchema.shape.limit },
       outputSchema: {
         results: z.array(z.object({
-          processId: z.string(), processTitle: z.string(), itemId: z.string(), itemKind: z.string(),
-          revisionNumber: z.number(), content: z.string(), classification: classificationSchema,
-          clientSpecific: z.boolean(), approvedAt: z.string(),
-        })), returned: z.number(), hasMore: z.boolean(),
+          processId: z.string().describe("UUID do processo."), processTitle: z.string().describe("Título do processo aprovado."), itemId: z.string().describe("UUID do item aprovado."), itemKind: z.string().describe("Tipo de item."),
+          revisionNumber: z.number().describe("Revisão aprovada do item."), content: z.string().describe("Conteúdo aprovado usado como evidência."), classification: classificationSchema,
+          clientSpecific: z.boolean().describe("Indica se o item é específico de cliente."), approvedAt: z.string().describe("Data de aprovação."),
+        })).describe("Itens aprovados que correspondem à busca e ao escopo autorizado."), returned: z.number().describe("Itens retornados."), hasMore: z.boolean().describe("Há itens adicionais além do limite."),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]),
       annotations: readOnlyAnnotations,
@@ -120,7 +120,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     "work_process_submit_proposal",
     {
       title: "Enviar proposta de processo de trabalho",
-      description: "Envia ao painel uma proposta pendente criada a partir de um ensinamento claro de analista. Não pede confirmação de escrita via MCP; faça perguntas conversacionais antes quando houver ambiguidade material. A proposta só vira conhecimento ativo após decisão humana no painel. Inclua a revisão-base ao editar, confirmar ou aposentar um item. Requer knowledge:write.",
+      description: "Use somente quando um analista tiver fornecido um ensinamento suficientemente claro para propor conhecimento duradouro. Não pede confirmação de escrita via MCP: esclareça ambiguidades antes de chamar. Informe target_process_id para alterar processo existente ou proposed_process_title para criar um novo; cada mudança descreve uma operação estruturada e usa a revisão-base observada. A proposta fica pendente e só vira conhecimento ativo após decisão humana no painel. Requer knowledge:write.",
       inputSchema: {
         target_process_id: proposalSchema.shape.target_process_id,
         proposed_process_title: proposalSchema.shape.proposed_process_title,
@@ -129,7 +129,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         idempotency_key: proposalSchema.shape.idempotency_key,
         changes: proposalSchema.shape.changes,
       },
-      outputSchema: { submitted: z.boolean(), proposal_id: z.string(), status: z.literal("pending") },
+      outputSchema: { submitted: z.boolean().describe("Indica que a proposta foi registrada."), proposal_id: z.string().describe("UUID para acompanhar a proposta no painel."), status: z.literal("pending").describe("Proposta aguarda revisão humana; ainda não está ativa na busca.") },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]),
       annotations: proposalAnnotations,
     },

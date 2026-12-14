@@ -2,11 +2,13 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { handleMcp, handleModernMcp } from "./mcp";
+import { cleanupExpiredMcpTasks } from "./mcp-task-store";
 import { normalizedWorkerMethod, recordWorkerRuntimeEvent, workerRouteClass } from "../app/worker-runtime-events";
 
 interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
+  SUPABASE_SECRET_KEY?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -28,12 +30,15 @@ interface ExecutionContext {
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
 const worker = {
+  scheduled(_controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): void {
+    ctx.waitUntil(cleanupExpiredMcpTasks(env.DB));
+  },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const startedAt = Date.now();
     const routeClass = workerRouteClass(url.pathname);
     try {
-      const modernMcpResponse = await handleModernMcp(request, ctx);
+      const modernMcpResponse = await handleModernMcp(request, ctx, env.DB, env.SUPABASE_SECRET_KEY);
       if (modernMcpResponse) return await trackResponse(withPrivateNoStore(request, modernMcpResponse));
 
       const mcpResponse = await handleMcp(request, ctx);

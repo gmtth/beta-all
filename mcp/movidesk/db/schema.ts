@@ -52,3 +52,29 @@ export const mcpToolEvents = sqliteTable("mcp_tool_events", {
   index("mcp_tool_events_tool_created_at_idx").on(table.toolName, table.createdAt),
   index("mcp_tool_events_http_status_created_at_idx").on(table.httpStatus, table.createdAt),
 ]);
+
+export const mcpTasks = sqliteTable("mcp_tasks", {
+  taskId: text("task_id").primaryKey(),
+  userId: text("user_id").notNull(),
+  resource: text("resource").notNull(),
+  status: text("status", { enum: ["working", "completed", "cancelled", "failed"] }).notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+  leaseUntil: integer("lease_until").notNull(),
+  requestJson: text("request_json"),
+  resultJson: text("result_json"),
+}, (table) => [index("mcp_tasks_owner_expiry_idx").on(table.userId, table.resource, table.expiresAt)]);
+
+export const mcpResourceEvents = sqliteTable("mcp_resource_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  createdAt: integer("created_at").notNull(),
+  kind: text("kind", { enum: ["resource_updated"] }).notNull(),
+  uriHash: text("uri_hash").notNull(),
+}, (table) => [index("mcp_resource_events_created_at_idx").on(table.createdAt)]);
+
+export const mcpResourceFingerprints = sqliteTable("mcp_resource_fingerprints", {
+  uriHash: text("uri_hash").primaryKey(),
+  fingerprint: text("fingerprint").notNull(),
+  observedAt: integer("observed_at").notNull(),
+});

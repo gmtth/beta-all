@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { acceptedContent, createMcpHandler, fromJsonSchema, InMemoryServerEventBus, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ServerEventBus, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
+import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { GET as getTickets } from "../app/api/tickets/route";
 import { GET as getPersons } from "../app/api/persons/route";
@@ -11,13 +11,14 @@ import { registerWorkProcessTools } from "./work-process-tools";
 import { SupabaseWorkProcessStore } from "./supabase-work-processes";
 import { registerWorkProcessResources } from "./mcp-work-process-resources";
 import { registerIrisPrompts } from "./mcp-prompts";
-import { ResourceChangeTracker } from "./mcp-resource-change-tracker";
+import { D1ResourceChangeTracker, D1ServerEventBus, workProcessResourceSubscriptionsFromRpc } from "./mcp-runtime-events";
+import { handleTaskRequest } from "./mcp-tasks";
 import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
-import { McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorizationResponse } from "./oauth-auth-challenge";
+import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorizationResponse } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
 import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
@@ -28,8 +29,12 @@ import { z } from "zod";
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const processClarificationSchema = z.object({ detail: z.string().trim().min(3).max(500) }).strict();
 const PROCESS_CLARIFICATION_KEY = "work_process_missing_detail";
-const modernMcpEventBus: ServerEventBus = new InMemoryServerEventBus();
-const resourceChangeTracker = new ResourceChangeTracker();
+const modernMcpEventBuses = new WeakMap<object, D1ServerEventBus>();
+function modernMcpEventBus(db: D1Database, secret: string): D1ServerEventBus {
+  let bus = modernMcpEventBuses.get(db as object);
+  if (!bus) { bus = new D1ServerEventBus(db, secret); modernMcpEventBuses.set(db as object, bus); }
+  return bus;
+}
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
 type TelemetryContext = { waitUntil(promise: Promise<unknown>): void };
 const knowledgeImportDiagnostics = new Set([
@@ -218,7 +223,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
 }
 
 /** Serves MCP 2026-07-28 on the canonical endpoint while preserving the legacy transport. */
-export async function handleModernMcp(request: Request, context?: TelemetryContext): Promise<Response | null> {
+export async function handleModernMcp(request: Request, context?: TelemetryContext, db?: D1Database, eventSecret = ""): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "") || "/";
   if (pathname !== "/mcp" || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
@@ -226,6 +231,9 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
   const accessToken = bearerToken(request.headers.get("authorization"));
   const resource = canonicalResource(url.origin);
   if (!accessToken) return missingMcpAuthorizationResponse(resource);
+  if (!db) return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "MCP runtime storage is unavailable." } }, { status: 503 });
+  const eventBus = modernMcpEventBus(db, eventSecret);
+  const resourceChangeTracker = new D1ResourceChangeTracker(db, eventSecret);
 
   const handler = createMcpHandler(async ({ requestInfo }) => {
     const requestToken = bearerToken(requestInfo?.headers.get("authorization") ?? null);
@@ -261,13 +269,14 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2(mcpServerInfo(url.origin));
+    const modernServer = new McpServerV2(mcpServerInfo(url.origin), { capabilities: { resources: { subscribe: true } } });
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
       onObservedChange: async (uri, content) => {
-        await resourceChangeTracker.observe(uri, content, (event) => modernMcpEventBus.publish(event));
+        try { await resourceChangeTracker.observe(uri, content, (event) => eventBus.publishDurably(event)); }
+        catch { /* Event persistence must not make an authorized resource read unavailable. */ }
       },
     });
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
@@ -372,7 +381,40 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       };
     });
     return modernServer;
-  }, { legacy: "reject", bus: modernMcpEventBus });
+  }, { legacy: "reject", bus: eventBus });
 
-  return handler.fetch(request);
+  let rpc: { method?: unknown; id?: string | number | null; params?: Record<string, unknown> };
+  try { rpc = await request.clone().json() as typeof rpc; }
+  catch { return handler.fetch(request); }
+  if (rpc.method === "subscriptions/listen") {
+    const searchUris = workProcessResourceSubscriptionsFromRpc(rpc);
+    if (searchUris.length) {
+      const authorization = await authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp");
+      if (!authorization.authorized) {
+        const status = authorization.error === "invalid_token" ? 401 : 403;
+        return json({ jsonrpc: "2.0", id: rpc.id ?? null, error: { code: status === 401 ? -32001 : -32003, message: "Resource subscription is not authorized." } }, {
+          status,
+          headers: { "WWW-Authenticate": bearerAuthenticateChallenge(authorization.error, resource, [KNOWLEDGE_READ_SCOPE]) },
+        });
+      }
+      await eventBus.rememberSubscribedUris(searchUris);
+    }
+  }
+  const taskResponse = await handleTaskRequest({ request, rpc, db, resource, context, execute: (taskRequest) => handler.fetch(taskRequest) });
+  if (taskResponse) return taskResponse;
+  const result = await handler.fetch(request);
+  if (rpc.method !== "server/discover" || !result.headers.get("content-type")?.includes("application/json")) return result;
+  try {
+    const payload = await result.clone().json() as { result?: Record<string, unknown> };
+    const capabilities = payload.result?.capabilities;
+    if (capabilities && typeof capabilities === "object") {
+      const serverCapabilities = capabilities as Record<string, unknown>;
+      const extensions = serverCapabilities.extensions && typeof serverCapabilities.extensions === "object"
+        ? serverCapabilities.extensions as Record<string, unknown>
+        : {};
+      payload.result!.capabilities = { ...serverCapabilities, extensions: { ...extensions, "io.modelcontextprotocol/tasks": {} } };
+      return json(payload, { status: result.status, headers: result.headers });
+    }
+  } catch { /* Preserve the SDK's original discovery response if it is not JSON. */ }
+  return result;
 }

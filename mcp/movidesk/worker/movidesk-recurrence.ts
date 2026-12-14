@@ -52,10 +52,10 @@ const monthOf = (ticket: Ticket, dateField = "createdDate") => {
   return date && !Number.isNaN(date.valueOf()) ? date.toISOString().slice(0, 7) : null;
 };
 
-async function mapWithConcurrency<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>) {
+async function mapWithConcurrency<T, R>(items: T[], limit: number, worker: (item: T) => Promise<R>, signal?: AbortSignal) {
   const output: R[] = new Array(items.length);
   let cursor = 0;
-  const run = async () => { while (true) { const index = cursor++; if (index >= items.length) return; output[index] = await worker(items[index]); } };
+  const run = async () => { while (true) { if (signal?.aborted) throw signal.reason ?? new DOMException("Task cancelled", "AbortError"); const index = cursor++; if (index >= items.length) return; output[index] = await worker(items[index]); } };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
   return output;
 }
@@ -78,14 +78,14 @@ function deriveTrend(months: Array<[string, number]>) {
   return { direction, firstMonth: first[0], lastMonth: last[0], firstCount, lastCount, deltaPercentage };
 }
 
-export async function detectRecurrentIssues(client: MovideskReader, args: RecurrenceArgs, accessToken: string) {
+export async function detectRecurrentIssues(client: MovideskReader, args: RecurrenceArgs, accessToken: string, signal?: AbortSignal) {
   const today = new Date().toISOString().slice(0, 10);
   const fromDate = args.from_date ?? `${today.slice(0, 4)}-01-01`;
   const toDate = args.to_date ?? today;
   const params: Record<string, string | number | undefined> = { from_date: fromDate, to_date: toDate, date_field: args.date_field, owner_team: args.owner_team, category: args.category, service: args.service, status: args.status, top: 100, skip: 0 };
   let summaries: Ticket[];
   try {
-    summaries = readMovideskCollection(await client.searchTickets(params, accessToken)).map((candidate) => {
+    summaries = readMovideskCollection(await client.searchTickets(params, accessToken, signal)).map((candidate) => {
       if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) || value(candidate as Ticket, "id", "ticket_id", "protocol") === undefined) throw new InvalidMovideskResponseError();
       return candidate as Ticket;
     });
@@ -97,9 +97,9 @@ export async function detectRecurrentIssues(client: MovideskReader, args: Recurr
     const id = value(summary, "id", "ticket_id", "protocol");
     if (id === undefined) { enrichmentFailures += 1; return null; }
     try {
-      return readMovideskTicket(await client.getTicket(String(id), accessToken));
+      return readMovideskTicket(await client.getTicket(String(id), accessToken, signal));
     } catch { enrichmentFailures += 1; return null; }
-  });
+  }, signal);
   const tickets: Ticket[] = details.filter((ticket): ticket is Ticket => Boolean(ticket));
   const clusters: { tickets: Ticket[]; terms: Set<string> }[] = [];
   for (const ticket of tickets) {

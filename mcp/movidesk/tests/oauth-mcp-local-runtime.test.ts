@@ -158,6 +158,10 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const blockedFetchAttempts: string[] = [];
   let movideskResponseOverride: Response | null = null;
   let movideskResponseQueue: Response[] | null = null;
+  let holdMovideskReadUntilCancelled = false;
+  let heldMovideskReadWasCancelled = false;
+  let signalMovideskReadStarted: (() => void) | undefined;
+  let workProcessRevision = 3;
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -192,6 +196,12 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         movideskIncludePastAttempts.push(url.pathname.endsWith("/past"));
         assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
         assert.equal(request.headers.get("accept"), "application/json");
+        if (holdMovideskReadUntilCancelled) {
+          signalMovideskReadStarted?.();
+          await new Promise<never>((_resolve, reject) => {
+            request.signal.addEventListener("abort", () => { heldMovideskReadWasCancelled = true; reject(request.signal.reason); }, { once: true });
+          });
+        }
         if (movideskResponseQueue?.length) return movideskResponseQueue.shift()!;
         if (movideskResponseOverride) return movideskResponseOverride;
         return Response.json({
@@ -230,7 +240,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           process_title: "Processo de trabalho",
           item_id: "22222222-2222-4222-8222-222222222222",
           item_kind: "procedure",
-          revision_number: 3,
+          revision_number: workProcessRevision,
           content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
           classification: "shareable",
           client_specific: false,
@@ -241,7 +251,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     }) as typeof fetch;
     const runtime = await loadProductionWorker();
     const pendingTasks: Promise<unknown>[] = [];
-    const workerEnv = { DB: database };
+    const workerEnv = { DB: database, SUPABASE_SECRET_KEY: TEST_SUPABASE_KEY };
     const workerContext = {
       waitUntil: (promise: Promise<unknown>) => { pendingTasks.push(promise); },
       passThroughOnException: () => undefined,
@@ -340,8 +350,10 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.equal(discovery.status, 200, await discovery.clone().text());
       assert.equal(discovery.headers.get("cache-control"), "private, no-store");
       assert.equal(discovery.headers.get("pragma"), "no-cache");
-      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string; icons?: Array<{ src?: string; mimeType?: string; sizes?: string[] }> } } } };
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; capabilities?: { resources?: { subscribe?: boolean }; extensions?: Record<string, unknown> }; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string; icons?: Array<{ src?: string; mimeType?: string; sizes?: string[] }> } } } };
       assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
+      assert.equal(discovered.result?.capabilities?.resources?.subscribe, true);
+      assert.deepEqual(discovered.result?.capabilities?.extensions?.["io.modelcontextprotocol/tasks"], {});
       const serverInfo = discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"];
       assert.equal(serverInfo?.name, "iris-mcp");
       assert.equal(serverInfo?.version, "1.1.0");
@@ -371,6 +383,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       };
       assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
+      const recurrenceDescription = listed.result?.tools?.find(({ name }) => name === "movidesk_detect_recurrent_issues")?.description;
+      assert.match(String(recurrenceDescription), /resultType='task'.*tasks\/get.*pollIntervalMs.*tasks\/cancel/);
       const catalogOrder = listed.result?.tools?.map(({ name }) => name);
       assert.deepEqual(catalogOrder, [
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
@@ -718,6 +732,12 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.ok(templates.result?.resourceTemplates?.some(({ name, uriTemplate }) => name === "approved-work-process-search" && uriTemplate === "iris://work-processes/search/{query}"));
 
         const resourceUri = "iris://work-processes/search/procedimento%20de%20calibra%C3%A7%C3%A3o%20compartilhado";
+        const deniedSubscription = await request("subscriptions/listen", 90, { notifications: { resourceSubscriptions: [resourceUri] } }, undefined, writeOnlyTokenBody.access_token!);
+        const deniedSubscriptionPayload = await deniedSubscription.json() as { error?: { message?: string } };
+        assert.equal(deniedSubscription.status, 403);
+        assert.match(deniedSubscription.headers.get("www-authenticate") ?? "", /knowledge:read/);
+        assert.match(deniedSubscriptionPayload.error?.message ?? "", /not authorized/i);
+
         const readResponse = await request("resources/read", 91, { uri: resourceUri }, resourceUri);
         assert.equal(readResponse.status, 200, await readResponse.clone().text());
         const read = await readResponse.json() as { result?: { contents?: Array<{ uri?: string; mimeType?: string; text?: string }> } };
@@ -738,6 +758,38 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           returned: 1,
           hasMore: false,
         });
+
+        const subscription = await request("subscriptions/listen", 93, { notifications: { resourceSubscriptions: [resourceUri] } });
+        assert.equal(subscription.status, 200);
+        assert.match(subscription.headers.get("content-type") ?? "", /text\/event-stream/i);
+        const subscriptionReader = subscription.body?.getReader();
+        assert.ok(subscriptionReader, "successful subscriptions/listen should keep its response stream open");
+        const decoder = new TextDecoder();
+        const readFrame = async (timeoutMs: number) => {
+          let timeout: ReturnType<typeof setTimeout> | undefined;
+          try {
+            return await Promise.race([
+              subscriptionReader.read(),
+              new Promise<never>((_resolve, reject) => { timeout = setTimeout(() => reject(new Error("Timed out waiting for MCP subscription event.")), timeoutMs); }),
+            ]);
+          } finally { if (timeout) clearTimeout(timeout); }
+        };
+        try {
+          const acknowledgment = await readFrame(1_000);
+          const acknowledgmentText = decoder.decode(acknowledgment.value);
+          assert.match(acknowledgmentText, /notifications\/subscriptions\/acknowledged/);
+          assert.match(acknowledgmentText, new RegExp(resourceUri.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+          workProcessRevision = 4;
+          const changedRead = await request("resources/read", 94, { uri: resourceUri }, resourceUri);
+          assert.equal(changedRead.status, 200, await changedRead.clone().text());
+          const notification = await readFrame(3_000);
+          const notificationText = decoder.decode(notification.value);
+          assert.match(notificationText, /notifications\/resources\/updated/);
+          assert.match(notificationText, new RegExp(resourceUri.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+        } finally {
+          workProcessRevision = 3;
+          await subscriptionReader.cancel().catch(() => undefined);
+        }
 
         const requestsBeforeDeniedRead = allowedRpcRequests.length;
         const deniedRead = await request("resources/read", 92, { uri: resourceUri }, resourceUri, writeOnlyTokenBody.access_token!);
@@ -994,6 +1046,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`,
       ]);
       assert.deepEqual(blockedFetchAttempts, []);
@@ -1054,6 +1107,90 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         "GET https://api.movidesk.com/public/v1/tickets?id=6246",
       ]);
       assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("Tasks require client capability and keep result private to the owning OAuth principal", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const syncResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenBody.access_token}`, "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "movidesk_detect_recurrent_issues" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 89, method: "tools/call", params: { name: "movidesk_detect_recurrent_issues", arguments: { min_occurrences: 2 }, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" }, "io.modelcontextprotocol/clientCapabilities": {} } } }),
+      }));
+      const synchronous = await syncResponse.json() as { result?: { resultType?: string } };
+      assert.equal(synchronous.result?.resultType, "complete", "clients without Tasks support preserve the synchronous call");
+      const taskIdResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenBody.access_token}`, "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "movidesk_detect_recurrent_issues" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 90, method: "tools/call", params: { name: "movidesk_detect_recurrent_issues", arguments: { min_occurrences: 2 }, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/tasks": {} } } } } }),
+      }));
+      const created = await taskIdResponse.json() as { result?: { resultType?: string; taskId?: string; status?: string } };
+      assert.equal(created.result?.resultType, "task", JSON.stringify(created));
+      assert.equal(created.result?.status, "working");
+      assert.ok(created.result?.taskId);
+
+      const getTask = async (token: string, taskId: string) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28", "mcp-method": "tasks/get", "mcp-name": taskId },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 91, method: "tasks/get", params: { taskId, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/tasks": {} } } } } }),
+      }));
+      const completed = await getTask(tokenBody.access_token!, created.result!.taskId!);
+      const completedBody = await completed.json() as { result?: { status?: string; result?: { isError?: boolean; structuredContent?: unknown } } };
+      assert.equal(completedBody.result?.status, "completed", JSON.stringify(completedBody));
+      assert.equal(completedBody.result?.result?.isError, false);
+
+      const secondMovideskToken = "synthetic-movidesk-read-only-token";
+      const secondMovideskTokenHash = createHash("sha256").update(secondMovideskToken).digest("hex");
+      await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
+        .bind(secondAnalystEmail, MOVIDESK_READ_SCOPE, Date.now()).run();
+      await database.prepare("INSERT INTO oauth_tokens (token_hash, client_id, user_id, user_email, scope, resource, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(secondMovideskTokenHash, MCP_CLIENT_ID, secondAnalystId, secondAnalystEmail, MOVIDESK_READ_SCOPE, RESOURCE, Date.now() + 3600000).run();
+      const denied = await getTask(secondMovideskToken, created.result!.taskId!);
+      const deniedBody = await denied.json() as { error?: { code?: number; message?: string } };
+      assert.equal(deniedBody.error?.code, -32602);
+      assert.match(deniedBody.error?.message ?? "", /não encontrada/);
+
+      const resumedTaskId = "synthetic-resumable-task-1";
+      const resumeRequest = JSON.stringify({ jsonrpc: "2.0", id: 92, method: "tools/call", params: { name: "movidesk_detect_recurrent_issues", arguments: { min_occurrences: 2 }, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/tasks": {} } } } } });
+      const resumeAt = Date.now();
+      await database.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, request_json) VALUES (?, ?, ?, 'working', ?, ?, ?, ?, ?)")
+        .bind(resumedTaskId, ANALYST_ID, RESOURCE, resumeAt - 5_000, resumeAt - 5_000, resumeAt + 60_000, resumeAt - 1, resumeRequest).run();
+      const resumePending = await getTask(tokenBody.access_token!, resumedTaskId);
+      const resumedStatus = await resumePending.json() as { result?: { status?: string } };
+      assert.equal(resumedStatus.result?.status, "working", "the first poll claims and resumes a task whose execution lease expired");
+      const resumed = await getTask(tokenBody.access_token!, resumedTaskId);
+      const resumedBody = await resumed.json() as { result?: { status?: string } };
+      assert.equal(resumedBody.result?.status, "completed");
+
+      const expiredTaskId = "synthetic-expired-task-1";
+      await database.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until) VALUES (?, ?, ?, 'completed', ?, ?, ?, ?)")
+        .bind(expiredTaskId, ANALYST_ID, RESOURCE, resumeAt - 120_000, resumeAt - 120_000, resumeAt - 1, resumeAt - 1).run();
+      const expiredTask = await getTask(tokenBody.access_token!, expiredTaskId);
+      const expiredBody = await expiredTask.json() as { error?: { code?: number } };
+      assert.equal(expiredBody.error?.code, -32602);
+      const expiredCount = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tasks WHERE task_id = ?").bind(expiredTaskId).first<{ count: number }>();
+      assert.equal(expiredCount?.count, 0, "expired task payloads are physically removed from D1");
+
+      holdMovideskReadUntilCancelled = true;
+      heldMovideskReadWasCancelled = false;
+      const movideskReadStarted = new Promise<void>((resolve) => { signalMovideskReadStarted = resolve; });
+      const runningTaskResponse = await runtime.worker.fetch(new Request(`${RESOURCE_ORIGIN}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenBody.access_token}`, "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "movidesk_detect_recurrent_issues" },
+        body: resumeRequest,
+      }), workerEnv, workerContext);
+      const runningTask = await runningTaskResponse.json() as { result?: { taskId?: string } };
+      assert.ok(runningTask.result?.taskId);
+      await movideskReadStarted;
+      const cancelResponse = await runtime.worker.fetch(new Request(`${RESOURCE_ORIGIN}/mcp`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenBody.access_token}`, "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28", "mcp-method": "tasks/cancel", "mcp-name": runningTask.result!.taskId! },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 93, method: "tasks/cancel", params: { taskId: runningTask.result!.taskId, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/tasks": {} } } } } }),
+      }), workerEnv, workerContext);
+      const cancelled = await cancelResponse.json() as { result?: { status?: string } };
+      assert.equal(cancelled.result?.status, "cancelled");
+      while (pendingTasks.length) await Promise.all(pendingTasks.splice(0));
+      holdMovideskReadUntilCancelled = false;
+      assert.equal(heldMovideskReadWasCancelled, true, "tasks/cancel propagates to the active Movidesk request");
     });
 
     await t.test("Movidesk HTTP failures do not expose provider response bodies", async () => {

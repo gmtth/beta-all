@@ -144,10 +144,10 @@ export class D1ResourceChangeTracker {
     const digest = await privateHash(serialized, this.secret, "resource-content");
     const fingerprint = digest;
     const now = Date.now();
-    await this.db.prepare("DELETE FROM mcp_resource_fingerprints WHERE uri_hash IN (SELECT uri_hash FROM mcp_resource_fingerprints ORDER BY observed_at DESC LIMIT -1 OFFSET 500)").run();
     const prior = await this.db.prepare("SELECT fingerprint FROM mcp_resource_fingerprints WHERE uri_hash = ?").bind(uriHash).first<{ fingerprint: string }>();
     await this.db.prepare("INSERT INTO mcp_resource_fingerprints (uri_hash, fingerprint, observed_at) VALUES (?, ?, ?) ON CONFLICT(uri_hash) DO UPDATE SET fingerprint = excluded.fingerprint, observed_at = excluded.observed_at")
       .bind(uriHash, fingerprint, now).run();
+    await this.db.prepare("DELETE FROM mcp_resource_fingerprints WHERE uri_hash IN (SELECT uri_hash FROM mcp_resource_fingerprints ORDER BY observed_at DESC, uri_hash DESC LIMIT -1 OFFSET 500)").run();
     if (!prior || prior.fingerprint === fingerprint) return false;
     await publish({ kind: "resource_updated", uri });
     return true;

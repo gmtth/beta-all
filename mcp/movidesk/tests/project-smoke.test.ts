@@ -513,6 +513,44 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
   }
 });
 
+test("project smoke: people and service searches preserve success, empty, and paginated states over MCP", async () => {
+  let state: "success" | "empty" | "truncated" = "success";
+  const personRows = [{ id: "person-1", name: "Pessoa sintética" }, { id: "person-2", name: "Outra pessoa sintética" }];
+  const serviceRows = [{ id: "service-1", name: "Serviço sintético" }, { id: "service-2", name: "Outro serviço sintético" }];
+  const session = await connectMovideskMcpClient({
+    searchPeople: async (params) => (state === "empty" ? [] : personRows).slice(0, Number(params.top ?? 25)),
+    listServices: async (params) => (state === "empty" ? [] : serviceRows).slice(0, Number(params.top ?? 25)),
+  });
+  try {
+    for (const [name, expected] of [
+      ["movidesk_search_people", personRows],
+      ["movidesk_list_services", serviceRows],
+    ] as const) {
+      const result = await session.client.callTool({ name, arguments: { top: 5 } });
+      assert.equal(result.isError, undefined);
+      assert.deepEqual(result.structuredContent, { results: expected, truncated: false }, name);
+    }
+
+    state = "empty";
+    for (const name of ["movidesk_search_people", "movidesk_list_services"] as const) {
+      const result = await session.client.callTool({ name, arguments: {} });
+      assert.equal(result.isError, undefined);
+      assert.deepEqual(result.structuredContent, { results: [], truncated: false }, name);
+    }
+
+    state = "truncated";
+    const peoplePage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 1 } });
+    assert.deepEqual(peoplePage.structuredContent, { results: [personRows[0]], truncated: true });
+    assert.match(JSON.stringify(peoplePage.content), /página atingiu o limite/i);
+
+    const servicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 1 } });
+    assert.deepEqual(servicePage.structuredContent, { results: [serviceRows[0]], truncated: true });
+    assert.match(JSON.stringify(servicePage.content), /página atingiu o limite/i);
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: Movidesk tool failures remain errors without provider details over MCP", async () => {
   const session = await connectMovideskMcpClient({
     getTicket: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },

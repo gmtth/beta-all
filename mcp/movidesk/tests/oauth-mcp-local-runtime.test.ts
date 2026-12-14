@@ -149,6 +149,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
   const blockedFetchAttempts: string[] = [];
   let movideskResponseOverride: Response | null = null;
+  let movideskResponseQueue: Response[] | null = null;
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -176,13 +177,14 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         : `${request.method} ${url.href}`;
       outboundAttempts.push(label);
       const isSyntheticMovideskRead = url.origin === "https://api.movidesk.com"
-        && url.pathname === "/public/v1/tickets"
+        && ["/public/v1/tickets", "/public/v1/tickets/past"].includes(url.pathname)
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
       if (isSyntheticMovideskRead) {
-        movideskIncludePastAttempts.push(url.searchParams.has("include_past"));
+        movideskIncludePastAttempts.push(url.pathname.endsWith("/past"));
         assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
         assert.equal(request.headers.get("accept"), "application/json");
+        if (movideskResponseQueue?.length) return movideskResponseQueue.shift()!;
         if (movideskResponseOverride) return movideskResponseOverride;
         return Response.json({
           id: 6246,
@@ -458,6 +460,48 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     assert.equal(readOnlyTokenBody.scope, KNOWLEDGE_READ_SCOPE);
     assert.ok(readOnlyTokenBody.access_token);
 
+    const writeOnlyAuthorizationUrl = new URL(authorizationUrl);
+    writeOnlyAuthorizationUrl.searchParams.set("state", "synthetic-write-only-state");
+    writeOnlyAuthorizationUrl.searchParams.set("scope", KNOWLEDGE_WRITE_SCOPE);
+    const writeOnlyConsentPage = await dispatch(new Request(writeOnlyAuthorizationUrl));
+    assert.equal(writeOnlyConsentPage.status, 200);
+    const writeOnlyHtml = await writeOnlyConsentPage.text();
+    const writeOnlyGrantedScope = writeOnlyHtml.match(/name="scope" value="([^"]+)"/)?.[1];
+    assert.equal(writeOnlyGrantedScope, KNOWLEDGE_WRITE_SCOPE);
+    const writeOnlyConsentResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: MCP_CLIENT_ID,
+        redirect_uri: REDIRECT_URI,
+        state: "synthetic-write-only-state",
+        scope: writeOnlyGrantedScope ?? "",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        resource: RESOURCE,
+        terms_accepted: "accepted",
+      }).toString(),
+    }));
+    assert.equal(writeOnlyConsentResponse.status, 302);
+    const writeOnlyCode = new URL(writeOnlyConsentResponse.headers.get("location") ?? "").searchParams.get("code");
+    assert.ok(writeOnlyCode);
+    const writeOnlyTokenResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: MCP_CLIENT_ID,
+        code: writeOnlyCode,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+        resource: RESOURCE,
+      }).toString(),
+    }));
+    assert.equal(writeOnlyTokenResponse.status, 200);
+    const writeOnlyTokenBody = await writeOnlyTokenResponse.json() as { access_token?: string; scope?: string };
+    assert.equal(writeOnlyTokenBody.scope, KNOWLEDGE_WRITE_SCOPE);
+    assert.ok(writeOnlyTokenBody.access_token);
+
     await t.test("modern tools/call preserves insufficient-scope enforcement without writing", async () => {
       const requestsBefore = allowedRpcRequests.length;
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
@@ -616,6 +660,28 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(allowedRpcRequests, rpcRequestsBefore);
     });
 
+    await t.test("write-only OAuth grant cannot read knowledge or submit a mixed-scope import", async () => {
+      const outboundBefore = [...outboundAttempts];
+      const rpcRequestsBefore = [...allowedRpcRequests];
+      const session = await connectClient(dispatch, writeOnlyTokenBody.access_token!);
+      try {
+        for (const [name, arguments_, missingScope] of [
+          ["knowledge_list_sources", {}, KNOWLEDGE_READ_SCOPE],
+          ["knowledge_search", { query: "procedimento de calibração" }, KNOWLEDGE_READ_SCOPE],
+          ["work_process_search", { query: "procedimento de calibração" }, KNOWLEDGE_READ_SCOPE],
+          ["knowledge_import_movidesk_ticket", { ticket_id: "6246" }, MOVIDESK_READ_SCOPE],
+        ] as const) {
+          const result = await session.client.callTool({ name, arguments: arguments_ });
+          assert.equal(result.isError, true, `${name} must reject a token without every required read scope`);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), new RegExp(missingScope));
+        }
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, outboundBefore);
+      assert.deepEqual(allowedRpcRequests, rpcRequestsBefore);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
     await t.test("OAuth-authorized analyst submits a pending proposal with server-derived authorship", async () => {
       process.env.SUPABASE_URL = TEST_SUPABASE_URL;
       process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
@@ -669,13 +735,25 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const before = outboundAttempts.length;
       const session = await connectClient(dispatch, readOnlyTokenBody.access_token!);
       try {
-        const result = await session.client.callTool({
-          name: "movidesk_search_ticket_content",
-          arguments: { id: "6246", keyword: "reconectar" },
-        });
-        assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
-        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+        const movideskCalls = [
+          ["movidesk_get_ticket", { ticket_id: "6246" }],
+          ["movidesk_get_ticket_timeline", { ticket_id: "6246" }],
+          ["movidesk_summarize_ticket", { ticket_id: "6246" }],
+          ["movidesk_classify_ticket_issue", { ticket_id: "6246" }],
+          ["movidesk_search_tickets", { keyword: "reconectar" }],
+          ["movidesk_list_open_tickets", { created_date: "2026-12-01" }],
+          ["movidesk_search_ticket_content", { id: "6246", keyword: "reconectar" }],
+          ["movidesk_find_similar_tickets", { keyword: "reconectar" }],
+          ["movidesk_detect_recurrent_issues", { min_occurrences: 2 }],
+          ["movidesk_search_people", {}],
+          ["movidesk_list_services", {}],
+        ] as const;
+        for (const [name, arguments_] of movideskCalls) {
+          const result = await session.client.callTool({ name, arguments: arguments_ });
+          assert.equal(result.isError, true, `${name} must be denied without movidesk:read`);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+        }
       } finally { await session.close(); }
       assert.deepEqual(outboundAttempts.slice(before), []);
     });
@@ -745,6 +823,31 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
       assert.deepEqual(outboundAttempts.slice(before), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
       assert.deepEqual(movideskIncludePastAttempts.slice(movideskCallsBefore), [false]);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("knowledge import retries Movidesk 404 as an old ticket and reports a final not-found result", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = Array.from({ length: 4 }, () => Response.json({ error: "not_found", detail: "provider-private lookup" }, { status: 404 }));
+      const before = outboundAttempts.length;
+      const movideskCallsBefore = movideskIncludePastAttempts.length;
+      const rpcCallsBefore = allowedRpcRequests.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "knowledge_import_movidesk_ticket",
+          arguments: { ticket_id: "6246" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /diagnóstico: ticket_not_found/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-private lookup/);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+      assert.equal(outboundAttempts.slice(before).length, 4, "both ID and protocol lookup retry once with include_past after HTTP 404");
+      assert.deepEqual(movideskIncludePastAttempts.slice(movideskCallsBefore), [false, true, false, true]);
+      assert.equal(allowedRpcRequests.length, rpcCallsBefore, "a ticket not found in both lookups must not reach Supabase");
       assert.deepEqual(blockedFetchAttempts, []);
     });
 

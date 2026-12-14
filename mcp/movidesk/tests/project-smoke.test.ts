@@ -141,6 +141,7 @@ async function connectMovideskMcpClient(reader: Partial<MovideskReader>) {
 
 test("project smoke: MCP discovery and approved-process search preserve the exact client scope", async () => {
   let received: { query: string; clientScopeKey: string | null; limit: number } | undefined;
+  let searchCalls = 0;
   const approved: WorkProcessSearchResult = {
     processId,
     processTitle: "Processo de trabalho",
@@ -154,6 +155,7 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
   };
   const store: SmokeStore = {
     search: async (query, clientScopeKey, limit) => {
+      searchCalls += 1;
       received = { query, clientScopeKey, limit };
       return [approved];
     },
@@ -175,6 +177,13 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
       clientScopeKey: "vclient-s-valpha",
       limit: 4,
     });
+
+    const invalidShortQuery = await session.client.callTool({
+      name: "work_process_search",
+      arguments: { query: "oi" },
+    });
+    assert.equal(invalidShortQuery.isError, true);
+    assert.equal(searchCalls, 1, "short queries must be rejected before searching the store");
     assert.deepEqual(result.structuredContent, { results: [approved], returned: 1, hasMore: false });
     assert.equal(approved.processTitle, "Processo de trabalho");
   } finally {
@@ -533,11 +542,15 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
     ticket(101, "sensoralpha", "offline"), ticket(102, "sensoralpha", "offline"),
     ticket(201, "printergamma", "jammed"), ticket(202, "printergamma", "jammed"),
   ];
+  let candidateSearchCalls = 0;
   const reader: Partial<MovideskReader> = {
     getTicket: async (id) => tickets.find((item) => String(item.id) === id),
-    searchTickets: async (params) => params.top === 100
-      ? tickets.map(({ id, subject, createdDate }) => ({ id, subject, createdDate }))
-      : tickets.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })),
+    searchTickets: async (params) => {
+      candidateSearchCalls += 1;
+      return params.top === 100
+        ? tickets.map(({ id, subject, createdDate }) => ({ id, subject, createdDate }))
+        : tickets.map(({ id, subject, createdDate }) => ({ id, subject, createdDate }));
+    },
   };
   const session = await connectMovideskMcpClient(reader);
   try {
@@ -550,6 +563,15 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
     assert.equal((similar.structuredContent as { truncated: boolean }).truncated, true);
     assert.match(JSON.stringify(similar.content), /limitada pelo número de candidatos/i);
 
+    const queriesBeforeMissingSelector = candidateSearchCalls;
+    const missingSimilaritySelector = await session.client.callTool({
+      name: "movidesk_find_similar_tickets",
+      arguments: {},
+    });
+    assert.equal(missingSimilaritySelector.isError, true);
+    assert.match(JSON.stringify(missingSimilaritySelector.content), /Informe ticket_id ou keyword/);
+    assert.equal(candidateSearchCalls, queriesBeforeMissingSelector, "missing selectors must stop before querying candidate tickets");
+
     const recurrence = await session.client.callTool({
       name: "movidesk_detect_recurrent_issues",
       arguments: { min_occurrences: 2, top: 1, skip: 0 },
@@ -558,6 +580,24 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
     assert.equal((recurrence.structuredContent as { returned: number }).returned, 1);
     assert.equal((recurrence.structuredContent as { hasMore: boolean }).hasMore, true);
     assert.match(JSON.stringify(recurrence.content), /mais grupos/i);
+
+    const recurrenceSecondPage = await session.client.callTool({
+      name: "movidesk_detect_recurrent_issues",
+      arguments: { min_occurrences: 2, top: 1, skip: 1 },
+    });
+    assert.notEqual(recurrenceSecondPage.isError, true);
+    assert.equal((recurrenceSecondPage.structuredContent as { skip: number }).skip, 1);
+    assert.equal((recurrenceSecondPage.structuredContent as { returned: number }).returned, 1);
+    assert.notDeepEqual((recurrenceSecondPage.structuredContent as { groups: unknown[] }).groups, (recurrence.structuredContent as { groups: unknown[] }).groups);
+
+    const queriesBeforeInvalidThreshold = candidateSearchCalls;
+    const invalidRecurrenceThreshold = await session.client.callTool({
+      name: "movidesk_detect_recurrent_issues",
+      arguments: { min_occurrences: 1 },
+    });
+    assert.equal(invalidRecurrenceThreshold.isError, true);
+    assert.match(JSON.stringify(invalidRecurrenceThreshold), /Input validation error/);
+    assert.equal(candidateSearchCalls, queriesBeforeInvalidThreshold, "invalid recurrence thresholds must stop before querying candidates");
   } finally {
     await session.close();
   }
@@ -584,6 +624,43 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
     assert.equal((recurrenceEmpty.structuredContent as { hasMore: boolean }).hasMore, false);
   } finally {
     await emptySession.close();
+  }
+});
+
+test("project smoke: similar-ticket search advances through distinct candidate pages over MCP", async () => {
+  const reference = { id: 900, protocol: "SYNTHETIC-900", subject: "Falha no sensor offline", description: "Sensor offline durante o processo." };
+  const candidates = [
+    { id: 901, protocol: "SYNTHETIC-901", subject: "Falha no sensor offline", description: "Sensor offline durante a partida." },
+    { id: 902, protocol: "SYNTHETIC-902", subject: "Falha no sensor offline", description: "Sensor offline durante a calibração." },
+  ];
+  const requestedSkips: number[] = [];
+  const session = await connectMovideskMcpClient({
+    searchTickets: async (params) => {
+      const skip = Number(params.skip ?? 0);
+      requestedSkips.push(skip);
+      return [candidates[skip === 0 ? 0 : 1]];
+    },
+    getTicket: async (id) => id === "900" ? reference : candidates.find((candidate) => String(candidate.id) === id),
+  });
+  try {
+    const firstPage = await session.client.callTool({
+      name: "movidesk_find_similar_tickets",
+      arguments: { ticket_id: "900", top: 1, skip: 0 },
+    });
+    const secondPage = await session.client.callTool({
+      name: "movidesk_find_similar_tickets",
+      arguments: { ticket_id: "900", top: 1, skip: 1 },
+    });
+    assert.notEqual(firstPage.isError, true);
+    assert.notEqual(secondPage.isError, true);
+    assert.equal((firstPage.structuredContent as { results: Array<{ id: number }> }).results[0]?.id, 901);
+    assert.equal((secondPage.structuredContent as { results: Array<{ id: number }> }).results[0]?.id, 902);
+    assert.equal((secondPage.structuredContent as { skip: number }).skip, 1);
+    assert.ok(requestedSkips.length > 1);
+    assert.ok(requestedSkips.slice(0, requestedSkips.length / 2).every((skip) => skip === 0));
+    assert.ok(requestedSkips.slice(requestedSkips.length / 2).every((skip) => skip === 1));
+  } finally {
+    await session.close();
   }
 });
 
@@ -672,9 +749,19 @@ test("project smoke: people and service searches preserve success, empty, and pa
   let emptyResults = false;
   const personRows = [{ id: "person-1", name: "Pessoa sintética" }, { id: "person-2", name: "Outra pessoa sintética" }];
   const serviceRows = [{ id: "service-1", name: "Serviço sintético" }, { id: "service-2", name: "Outro serviço sintético" }];
+  let peopleCalls = 0;
+  let serviceCalls = 0;
   const session = await connectMovideskMcpClient({
-    searchPeople: async (params) => (emptyResults ? [] : personRows).slice(0, Number(params.top ?? 25)),
-    listServices: async (params) => (emptyResults ? [] : serviceRows).slice(0, Number(params.top ?? 25)),
+    searchPeople: async (params) => {
+      peopleCalls += 1;
+      const skip = Number(params.skip ?? 0);
+      return (emptyResults ? [] : personRows).slice(skip, skip + Number(params.top ?? 25));
+    },
+    listServices: async (params) => {
+      serviceCalls += 1;
+      const skip = Number(params.skip ?? 0);
+      return (emptyResults ? [] : serviceRows).slice(skip, skip + Number(params.top ?? 25));
+    },
   });
   try {
     for (const [name, expected] of [
@@ -701,6 +788,19 @@ test("project smoke: people and service searches preserve success, empty, and pa
     const servicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 1 } });
     assert.deepEqual(servicePage.structuredContent, { results: [serviceRows[0]], truncated: true });
     assert.match(JSON.stringify(servicePage.content), /página atingiu o limite/i);
+
+    const peopleSecondPage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 1, skip: 1 } });
+    assert.deepEqual(peopleSecondPage.structuredContent, { results: [personRows[1]], truncated: true });
+
+    const servicesSecondPage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 1, page: 2 } });
+    assert.deepEqual(servicesSecondPage.structuredContent, { results: [serviceRows[1]], truncated: true });
+
+    const callsBeforeInvalid = [peopleCalls, serviceCalls];
+    const invalidPeoplePage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 0 } });
+    const invalidServicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 0 } });
+    assert.equal(invalidPeoplePage.isError, true);
+    assert.equal(invalidServicePage.isError, true);
+    assert.deepEqual([peopleCalls, serviceCalls], callsBeforeInvalid, "invalid page sizes must stop before calling Movidesk");
   } finally {
     await session.close();
   }
@@ -709,11 +809,14 @@ test("project smoke: people and service searches preserve success, empty, and pa
 test("project smoke: open-ticket listing preserves empty and truncated pages with date/status filters over MCP", async () => {
   let mode: "empty" | "truncated" = "empty";
   let received: Record<string, unknown> | undefined;
+  let searchCalls = 0;
   const openTicket = { id: 801, protocol: "SYNTHETIC-801", subject: "Chamado aberto sintético", baseStatus: "InProgress" };
+  const secondOpenTicket = { id: 802, protocol: "SYNTHETIC-802", subject: "Segundo chamado sintético", baseStatus: "InProgress" };
   const session = await connectMovideskMcpClient({
     searchTickets: async (params) => {
+      searchCalls += 1;
       received = params;
-      return mode === "empty" ? [] : [openTicket];
+      return mode === "empty" ? [] : [openTicket, secondOpenTicket].slice(Number(params.skip ?? 0), Number(params.skip ?? 0) + Number(params.top ?? 25));
     },
   });
   try {
@@ -737,6 +840,21 @@ test("project smoke: open-ticket listing preserves empty and truncated pages wit
     assert.equal(page.isError, undefined);
     assert.deepEqual(page.structuredContent, { results: [openTicket], truncated: true });
     assert.match(JSON.stringify(page.content), /página atingiu o limite/i);
+
+    const secondPage = await session.client.callTool({
+      name: "movidesk_list_open_tickets",
+      arguments: { created_date: "2026-11-12", top: 2, skip: 1 },
+    });
+    assert.deepEqual(secondPage.structuredContent, { results: [secondOpenTicket], truncated: false });
+    assert.equal(received?.skip, 1);
+
+    const callsBeforeInvalid = searchCalls;
+    const invalidPage = await session.client.callTool({
+      name: "movidesk_list_open_tickets",
+      arguments: { created_date: "2026-11-12", top: 0 },
+    });
+    assert.equal(invalidPage.isError, true);
+    assert.equal(searchCalls, callsBeforeInvalid, "invalid page size must stop before calling Movidesk");
   } finally {
     await session.close();
   }
@@ -878,6 +996,7 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
   let emptyResults = false;
   let searchCalls = 0;
   let lastRequestedTop: number | undefined;
+  let lastRequestedSkip = 0;
   const tickets = [
     { id: 101, protocol: "SYNTHETIC-101", subject: "Falha sintética no sensor" },
     { id: 102, protocol: "SYNTHETIC-102", subject: "Falha sintética no módulo" },
@@ -886,7 +1005,8 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
     searchTickets: async (params) => {
       searchCalls += 1;
       lastRequestedTop = Number(params.top ?? 25);
-      return (emptyResults ? [] : tickets).slice(0, Number(params.top ?? 25));
+      lastRequestedSkip = Number(params.skip ?? 0);
+      return (emptyResults ? [] : tickets).slice(lastRequestedSkip, lastRequestedSkip + Number(params.top ?? 25));
     },
   });
   try {
@@ -921,6 +1041,15 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
     assert.equal(page.isError, undefined);
     assert.equal(lastRequestedTop, 1);
     assert.deepEqual(page.structuredContent, { results: [tickets[0]], truncated: true });
+
+    const secondPage = await session.client.callTool({
+      name: "movidesk_search_tickets",
+      arguments: { keyword: "falha", top: 1, skip: 1 },
+    });
+    assert.equal(secondPage.isError, undefined);
+    assert.equal(lastRequestedSkip, 1);
+    assert.deepEqual(secondPage.structuredContent, { results: [tickets[1]], truncated: true });
+    assert.notDeepEqual((secondPage.structuredContent as { results: unknown[] }).results, (page.structuredContent as { results: unknown[] }).results);
   } finally {
     await session.close();
   }
@@ -986,7 +1115,51 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
     assert.equal(missingScope.isError, true);
     assert.match(JSON.stringify(missingScope.content), /critério de escopo/);
     assert.equal(candidateSearchCalls, callsBeforeMissingScope, "missing scope must stop before querying candidate tickets");
+
+    const invalidKeyword = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { id: "501", keyword: "" },
+    });
+    assert.equal(invalidKeyword.isError, true);
+    assert.match(JSON.stringify(invalidKeyword), /Input validation error/);
+    assert.equal(candidateSearchCalls, callsBeforeMissingScope, "invalid keywords must stop before querying candidate tickets");
     assert.deepEqual(detailCalls, ["501", "501", "501"]);
+  } finally {
+    await session.close();
+  }
+});
+
+test("project smoke: ticket-content search advances through distinct candidate pages over MCP", async () => {
+  const candidates = [
+    { id: 611, protocol: "SYNTHETIC-611", subject: "Sensor offline no primeiro caso" },
+    { id: 612, protocol: "SYNTHETIC-612", subject: "Sensor offline no segundo caso" },
+  ];
+  const requestedSkips: number[] = [];
+  const session = await connectMovideskMcpClient({
+    searchTickets: async (params) => {
+      const skip = Number(params.skip ?? 0);
+      requestedSkips.push(skip);
+      return [candidates[skip === 0 ? 0 : 1]];
+    },
+    getTicket: async (id) => {
+      const candidate = candidates.find((row) => String(row.id) === id);
+      return candidate && { ...candidate, description: "O sensor ficou offline durante a inspeção." };
+    },
+  });
+  try {
+    const firstPage = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { keyword: "offline", owner_team: "Equipe Alfa", top: 1, skip: 0 },
+    });
+    const secondPage = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { keyword: "offline", owner_team: "Equipe Alfa", top: 1, skip: 1 },
+    });
+    assert.notEqual(firstPage.isError, true);
+    assert.notEqual(secondPage.isError, true);
+    assert.equal((firstPage.structuredContent as { results: Array<{ id: number }> }).results[0]?.id, 611);
+    assert.equal((secondPage.structuredContent as { results: Array<{ id: number }> }).results[0]?.id, 612);
+    assert.deepEqual(requestedSkips, [0, 1]);
   } finally {
     await session.close();
   }
@@ -1032,6 +1205,7 @@ test("project smoke: malformed ticket, people, and service collections are safe 
   try {
     for (const [name, args] of [
       ["movidesk_search_tickets", { top: 5, skip: 0 }],
+      ["movidesk_list_open_tickets", { created_date: "2026-11-12", top: 5, skip: 0 }],
       ["movidesk_search_people", { top: 5, skip: 0 }],
       ["movidesk_list_services", { page_size: 5 }],
     ] as const) {

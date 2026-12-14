@@ -111,6 +111,8 @@ O backlog transversal foi reconciliado com os dossiers especializados em 2026-10
 
 ## Governança de integração e Produção (2026-11-27)
 
+Em 2026-12-14, o usuário definiu que todas as novas PRs do projeto devem nascer prontas para revisão. A regra está em [Commit, push, PR e merge](AGENTS.md#commit-push-pr-e-merge).
+
 Em 2026-12-14, o usuário decidiu que cada worktree deve concluir uma PR antes de iniciar outra. O critério de conclusão está em [Worktree e isolamento por conversa](AGENTS.md#worktree-e-isolamento-por-conversa).
 
 Em 2026-12-14, o usuário também definiu que o Revisor deve contar todas as PRs abertas antes de cada merge, incluindo rascunhos e a PR sob análise. Acima de duas, exige autorização explícita no pedido atual para mesclar apesar da fila. A regra normativa está em [`revisor/AGENTS.md`](revisor/AGENTS.md#autoridade-exclusiva-de-merge-e-produção).

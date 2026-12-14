@@ -143,6 +143,7 @@ Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ati
 
 ### Commit, push, PR e merge
 
+- **Nunca crie uma PR em rascunho (Draft).** Abra toda PR do projeto diretamente como pronta para revisão e confirme no GitHub que `state=OPEN` e `isDraft=false`.
 - Ao final de cada prompt do usuário que resultar em alterações rastreadas feitas pelo agente, revise o diff e faça commit do conjunto coerente e validado naquela worktree; envie-o à branch remota exclusiva da conversa. Não espere um pedido separado de commit. Perguntas/status sem alteração não geram commit.
 - Inclua somente alterações atribuíveis ao pedido e à worktree atual. Nunca inclua alterações preexistentes do usuário ou de outra conversa, arquivos temporários/gerados, dependências, segredos ou dados operacionais. Se não for possível separar com segurança, preserve tudo e informe o bloqueio.
 - Para cada branch de conversa, mantenha uma PR própria: atualize a PR aberta dessa branch ou crie uma se ainda não existir. A descrição registra escopo, testes, limitações e riscos residuais. Não inclua trabalho de outra conversa na PR.

@@ -398,6 +398,11 @@ test("search_ticket_content reports later action matches as interactions", async
   assert.deepEqual(result.structuredContent.results[0].matchedIn, ["interactions"]);
 });
 
+test("search_ticket_content rejects candidate rows without a ticket identifier", async () => {
+  const tools = setup({ searchTickets: async () => [{}] });
+  await assert.rejects(tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }), /invalid collection response/i);
+});
+
 test("characterization: people and services preserve known filter calls", async () => {
   const calls: Record<string, Record<string, unknown>> = {};
   const tools = setup({

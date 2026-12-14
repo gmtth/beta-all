@@ -106,9 +106,10 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
     const seen = new Set<string>();
     for (const candidate of candidates) {
       if (controller.signal.aborted) throw new Error("A busca de conteúdo excedeu o limite de 60 segundos.");
-      const summary = candidate && typeof candidate === "object" ? candidate as Record<string, unknown> : {};
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new InvalidMovideskResponseError();
+      const summary = candidate as Record<string, unknown>;
       const id = summary.id ?? summary.protocol;
-      if (id === undefined || id === null) continue;
+      if (id === undefined || id === null) throw new InvalidMovideskResponseError();
       const key = String(id);
       if (seen.has(key)) continue;
       seen.add(key);

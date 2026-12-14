@@ -46,7 +46,7 @@ export async function getAdminToolMetrics(): Promise<AdminToolMetrics> {
     db().prepare("SELECT http_status, COUNT(*) AS count FROM mcp_tool_events WHERE outcome = 'error' AND http_status BETWEEN 400 AND 599 AND created_at >= ? AND created_at < ? GROUP BY http_status ORDER BY count DESC, http_status ASC")
       .bind(startUtc, todayUtc + DAY_MS).all<HttpErrorRow>(),
     db().prepare(`WITH categorized AS (
-        SELECT CASE WHEN error_code IN ('tool_error','authorization','validation','timeout','upstream_4xx','upstream_5xx','handler_exception') THEN error_code ELSE 'tool_error' END AS error_code,
+        SELECT CASE WHEN error_code IN ('tool_error','authorization','validation','timeout','upstream_4xx','upstream_5xx','handler_exception','invalid_upstream_response','upstream_search_failed','upstream_ticket_failed') THEN error_code ELSE 'tool_error' END AS error_code,
           CASE WHEN created_at >= ? THEN 'current' ELSE 'previous' END AS period
         FROM mcp_tool_events WHERE outcome = 'error' AND created_at >= ? AND created_at < ?
       )
@@ -110,6 +110,6 @@ export async function getAdminToolMetrics(): Promise<AdminToolMetrics> {
 }
 
 function safeErrorCode(value: string | null) {
-  const allowed = new Set(["tool_error", "authorization", "validation", "timeout", "upstream_4xx", "upstream_5xx", "handler_exception"]);
+  const allowed = new Set(["tool_error", "authorization", "validation", "timeout", "upstream_4xx", "upstream_5xx", "handler_exception", "invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed"]);
   return value && allowed.has(value) ? value : "tool_error";
 }

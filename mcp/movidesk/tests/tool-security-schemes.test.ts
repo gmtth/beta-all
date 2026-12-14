@@ -136,7 +136,7 @@ test("tools/list exposes work process tools with their minimum knowledge scopes"
   await server.close();
 });
 
-test("full MCP catalog preserves every tool name, minimum scope, and object input schema over Streamable HTTP", async () => {
+test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and object schemas over Streamable HTTP", async () => {
   const server = new McpServer({ name: "catalog-contract", version: "1.0.0" });
   const schemesByTool = new Map<string, ToolSecurityScheme[]>();
   const instrumented = {
@@ -210,6 +210,15 @@ test("full MCP catalog preserves every tool name, minimum scope, and object inpu
       work_process_submit_proposal: ["knowledge:write"],
       record_feedback: ["feedback:write"],
     };
+    const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+    const expectedAnnotations = Object.fromEntries(Object.keys(expectedScopes).map((name) => [
+      name,
+      name === "knowledge_import_movidesk_ticket"
+        ? { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+        : name === "work_process_submit_proposal" || name === "record_feedback"
+          ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
+          : readOnlyAnnotations,
+    ]));
     assert.equal(catalog.tools.length, 17);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
@@ -217,8 +226,29 @@ test("full MCP catalog preserves every tool name, minimum scope, and object inpu
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);
       assert.deepEqual(wireTool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
+      assert.equal(typeof wireTool.title, "string", `${tool.name} publishes a human-readable title on the wire`);
+      assert.ok(String(wireTool.title).trim().length > 0, `${tool.name} title is non-empty`);
       assert.equal(tool.inputSchema.type, "object", `${tool.name} input schema remains an object`);
       assert.ok(typeof tool.description === "string" && tool.description.length > 0, `${tool.name} description is present`);
+      assert.equal(typeof wireTool.description, "string", `${tool.name} description is preserved on the wire`);
+      assert.ok(String(wireTool.description).trim().length > 0, `${tool.name} wire description is non-empty`);
+      assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
+      assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
+      assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
+    assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
+      for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
+        assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);
+      }
+      assert.deepEqual(wireTool.annotations, expectedAnnotations[tool.name], `${tool.name} annotations match its read/write and source-access behavior`);
+      assert.deepEqual(
+        Object.fromEntries(["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta"]
+          .filter((key) => key in wireTool)
+          .map((key) => [key, wireTool[key]])),
+        Object.fromEntries(["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta"]
+          .filter((key) => key in tool)
+          .map((key) => [key, (tool as unknown as Record<string, unknown>)[key]])),
+        `${tool.name} SDK and wire metadata stay aligned`,
+      );
     }
     assert.ok("ticket_id" in (catalog.tools.find(({ name }) => name === "movidesk_get_ticket")!.inputSchema.properties ?? {}));
     assert.ok("query" in (catalog.tools.find(({ name }) => name === "knowledge_search")!.inputSchema.properties ?? {}));

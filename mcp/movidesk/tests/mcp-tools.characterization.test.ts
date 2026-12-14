@@ -411,7 +411,7 @@ test("characterization: get_ticket preserves the ticket envelope", async () => {
   assert.deepEqual(result.structuredContent, { ticket: { id: 6280, protocol: "20260702000000016", subject: "Assunto", status: "Aguardando" } });
 });
 
-test("ticket tools reject an empty provider response instead of reporting success", async () => {
+test("ticket tools return a sanitized error for an empty provider response", async () => {
   const tools = setup({ getTicket: async () => null });
   for (const [name, args] of [
     ["movidesk_get_ticket", { ticket_id: "6280" }],
@@ -419,7 +419,10 @@ test("ticket tools reject an empty provider response instead of reporting succes
     ["movidesk_summarize_ticket", { ticket_id: "6280" }],
     ["movidesk_classify_ticket_issue", { ticket_id: "6280" }],
   ] as const) {
-    await assert.rejects(tools.get(name)!.handler(args), /empty or invalid ticket response/i, name);
+    const result = await tools.get(name)!.handler(args) as { isError: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, true, name);
+    assert.match(result.content[0].text, /invalid_upstream_response/, name);
+    assert.doesNotMatch(result.content[0].text, /empty or invalid ticket response/i, name);
   }
 });
 
@@ -462,9 +465,12 @@ test("search_ticket_content reports later action matches as interactions", async
   assert.deepEqual(result.structuredContent.results[0].matchedIn, ["interactions"]);
 });
 
-test("search_ticket_content rejects candidate rows without a ticket identifier", async () => {
+test("search_ticket_content sanitizes candidate rows without a ticket identifier", async () => {
   const tools = setup({ searchTickets: async () => [{}] });
-  await assert.rejects(tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }), /invalid collection response/i);
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }) as { isError: boolean; content: Array<{ text: string }> };
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /invalid_upstream_response/);
+  assert.doesNotMatch(result.content[0].text, /invalid collection response/i);
 });
 
 test("characterization: people and services preserve known filter calls", async () => {
@@ -484,7 +490,7 @@ test("characterization: people and services preserve known filter calls", async 
 
 test("collection tools distinguish valid empty results from malformed provider responses", async () => {
   const emptyArrayTools = setup({ searchTickets: async () => [], searchPeople: async () => ({ results: [] }), listServices: async () => [] });
-  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_list_open_tickets", { created_date: "2026-08-16" }], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
     const result = await emptyArrayTools.get(name)!.handler(args) as { isError?: boolean; structuredContent: { results: unknown[]; truncated: boolean } };
     assert.notEqual(result.isError, true, `${name} should preserve a valid empty collection`);
     assert.deepEqual(result.structuredContent.results, []);
@@ -492,7 +498,7 @@ test("collection tools distinguish valid empty results from malformed provider r
   }
 
   const malformedTools = setup({ searchTickets: async () => ({ results: "provider-secret" }), searchPeople: async () => null, listServices: async () => ({ error: "provider-secret" }) });
-  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_list_open_tickets", { created_date: "2026-08-16" }], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
     const result = await malformedTools.get(name)!.handler(args) as { isError: boolean; content: Array<{ text: string }> };
     assert.equal(result.isError, true, `${name} should mark malformed provider data as an error`);
     assert.match(result.content[0].text, /invalid_upstream_response/);
@@ -500,10 +506,22 @@ test("collection tools distinguish valid empty results from malformed provider r
   }
 });
 
-test("collection tools signal a page that reaches its requested limit", async () => {
-  const tools = setup({ searchTickets: async () => [{ id: 1 }, { id: 2 }] });
-  const result = await tools.get("movidesk_search_tickets")!.handler({ top: 2, skip: 0 }) as { structuredContent: { truncated: boolean } };
-  assert.equal(result.structuredContent.truncated, true);
+test("collection tools signal when each collection reaches its requested limit", async () => {
+  const tools = setup({
+    searchTickets: async () => [{ id: 1 }, { id: 2 }],
+    searchPeople: async () => ({ results: [{ id: 1 }, { id: 2 }] }),
+    listServices: async () => [{ id: 1 }, { id: 2 }],
+  });
+  for (const [name, args] of [
+    ["movidesk_search_tickets", { top: 2, skip: 0 }],
+    ["movidesk_list_open_tickets", { created_date: "2026-08-16", top: 2, skip: 0 }],
+    ["movidesk_search_people", { top: 2, skip: 0 }],
+    ["movidesk_list_services", { page_size: 2 }],
+  ] as const) {
+    const result = await tools.get(name)!.handler(args) as { structuredContent: { truncated: boolean }; content: Array<{ text: string }> };
+    assert.equal(result.structuredContent.truncated, true, `${name} should flag a full page`);
+    assert.match(result.content[0].text, /página atingiu o limite/i, name);
+  }
 });
 
 test("content search signals that its candidate page reached the requested limit", async () => {

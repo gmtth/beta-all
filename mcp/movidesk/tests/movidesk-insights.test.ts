@@ -52,7 +52,9 @@ test("analysis tools expose ticket_id and protocol in MCP input schemas and keep
     const config = configs.get(name) as { inputSchema: { shape?: Record<string, unknown> } };
     assert.ok(config.inputSchema.shape?.ticket_id);
     assert.ok(config.inputSchema.shape?.protocol);
-    await assert.rejects(() => tools.get(name)!({ ticket_id: "6280", protocol: "20260814000000159" }), /Informe exatamente um/);
+    const result = await tools.get(name)!({ ticket_id: "6280", protocol: "20260814000000159" }) as { isError: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, true, name);
+    assert.match(result.content[0].text, /Informe exatamente um/);
   }
 });
 

@@ -144,6 +144,21 @@ test("admin tool metrics show friendly and technical tool names", async () => {
   assert.match(panel, /className="latency-track"/);
 });
 
+test("upstream response diagnostics retain their category and friendly dashboard labels", async () => {
+  const [worker, metrics, panel] = await Promise.all([
+    read("worker/mcp.ts"),
+    read("app/admin-tool-metrics.ts"),
+    read("app/user-admin-panel.tsx"),
+  ]);
+  for (const code of ["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed"]) {
+    assert.match(worker, new RegExp(`"${code}"`));
+    assert.match(metrics, new RegExp(`"${code}"`));
+    assert.match(panel, new RegExp(`${code}:`));
+  }
+  assert.match(worker, /if \(diagnostic && \(knowledgeImportDiagnostics\.has\(diagnostic\) \|\| telemetryDiagnostics\.has\(diagnostic\)\)\) return diagnostic;/);
+  assert.ok(worker.indexOf("if (diagnostic &&") < worker.indexOf("const status = /\\bHTTP"));
+});
+
 test("OAuth metadata advertises the implemented MCP refresh and PKCE flow", async () => {
   const route = await read("app/.well-known/oauth-authorization-server/route.ts");
   const metadata = await read("app/oauth/metadata.ts");

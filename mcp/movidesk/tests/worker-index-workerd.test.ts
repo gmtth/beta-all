@@ -57,6 +57,7 @@ test("production Worker entry routes unauthenticated MCP requests through Worker
     modules: true,
     script,
     d1Databases: { DB: "iris-worker-entry-workerd-smoke-only" },
+    bindings: { SUPABASE_SECRET_KEY: "synthetic-workerd-key" },
     d1Persist: false,
     compatibilityDate: "2026-05-15",
     outboundService: async (request) => {

@@ -29,11 +29,10 @@ import { z } from "zod";
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const processClarificationSchema = z.object({ detail: z.string().trim().min(3).max(500) }).strict();
 const PROCESS_CLARIFICATION_KEY = "work_process_missing_detail";
-const resourceEventSecret = process.env.SUPABASE_SECRET_KEY?.trim() ?? "";
 const modernMcpEventBuses = new WeakMap<object, D1ServerEventBus>();
-function modernMcpEventBus(db: D1Database): D1ServerEventBus {
+function modernMcpEventBus(db: D1Database, secret: string): D1ServerEventBus {
   let bus = modernMcpEventBuses.get(db as object);
-  if (!bus) { bus = new D1ServerEventBus(db, resourceEventSecret); modernMcpEventBuses.set(db as object, bus); }
+  if (!bus) { bus = new D1ServerEventBus(db, secret); modernMcpEventBuses.set(db as object, bus); }
   return bus;
 }
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
@@ -224,7 +223,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
 }
 
 /** Serves MCP 2026-07-28 on the canonical endpoint while preserving the legacy transport. */
-export async function handleModernMcp(request: Request, context?: TelemetryContext, db?: D1Database): Promise<Response | null> {
+export async function handleModernMcp(request: Request, context?: TelemetryContext, db?: D1Database, eventSecret = ""): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "") || "/";
   if (pathname !== "/mcp" || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
@@ -233,8 +232,8 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
   const resource = canonicalResource(url.origin);
   if (!accessToken) return missingMcpAuthorizationResponse(resource);
   if (!db) return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "MCP runtime storage is unavailable." } }, { status: 503 });
-  const eventBus = modernMcpEventBus(db);
-  const resourceChangeTracker = new D1ResourceChangeTracker(db, resourceEventSecret);
+  const eventBus = modernMcpEventBus(db, eventSecret);
+  const resourceChangeTracker = new D1ResourceChangeTracker(db, eventSecret);
 
   const handler = createMcpHandler(async ({ requestInfo }) => {
     const requestToken = bearerToken(requestInfo?.headers.get("authorization") ?? null);
@@ -270,7 +269,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2(mcpServerInfo(url.origin));
+    const modernServer = new McpServerV2(mcpServerInfo(url.origin), { capabilities: { resources: { subscribe: true } } });
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,

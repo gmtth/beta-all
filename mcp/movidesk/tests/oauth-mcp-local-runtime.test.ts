@@ -161,6 +161,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   let holdMovideskReadUntilCancelled = false;
   let heldMovideskReadWasCancelled = false;
   let signalMovideskReadStarted: (() => void) | undefined;
+  let workProcessRevision = 3;
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -239,7 +240,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           process_title: "Processo de trabalho",
           item_id: "22222222-2222-4222-8222-222222222222",
           item_kind: "procedure",
-          revision_number: 3,
+          revision_number: workProcessRevision,
           content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
           classification: "shareable",
           client_specific: false,
@@ -250,7 +251,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     }) as typeof fetch;
     const runtime = await loadProductionWorker();
     const pendingTasks: Promise<unknown>[] = [];
-    const workerEnv = { DB: database };
+    const workerEnv = { DB: database, SUPABASE_SECRET_KEY: TEST_SUPABASE_KEY };
     const workerContext = {
       waitUntil: (promise: Promise<unknown>) => { pendingTasks.push(promise); },
       passThroughOnException: () => undefined,
@@ -349,8 +350,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.equal(discovery.status, 200, await discovery.clone().text());
       assert.equal(discovery.headers.get("cache-control"), "private, no-store");
       assert.equal(discovery.headers.get("pragma"), "no-cache");
-      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; capabilities?: { extensions?: Record<string, unknown> }; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string; icons?: Array<{ src?: string; mimeType?: string; sizes?: string[] }> } } } };
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; capabilities?: { resources?: { subscribe?: boolean }; extensions?: Record<string, unknown> }; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string; icons?: Array<{ src?: string; mimeType?: string; sizes?: string[] }> } } } };
       assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
+      assert.equal(discovered.result?.capabilities?.resources?.subscribe, true);
       assert.deepEqual(discovered.result?.capabilities?.extensions?.["io.modelcontextprotocol/tasks"], {});
       const serverInfo = discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"];
       assert.equal(serverInfo?.name, "iris-mcp");
@@ -753,6 +755,38 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           hasMore: false,
         });
 
+        const subscription = await request("subscriptions/listen", 93, { notifications: { resourceSubscriptions: [resourceUri] } });
+        assert.equal(subscription.status, 200);
+        assert.match(subscription.headers.get("content-type") ?? "", /text\/event-stream/i);
+        const subscriptionReader = subscription.body?.getReader();
+        assert.ok(subscriptionReader, "successful subscriptions/listen should keep its response stream open");
+        const decoder = new TextDecoder();
+        const readFrame = async (timeoutMs: number) => {
+          let timeout: ReturnType<typeof setTimeout> | undefined;
+          try {
+            return await Promise.race([
+              subscriptionReader.read(),
+              new Promise<never>((_resolve, reject) => { timeout = setTimeout(() => reject(new Error("Timed out waiting for MCP subscription event.")), timeoutMs); }),
+            ]);
+          } finally { if (timeout) clearTimeout(timeout); }
+        };
+        try {
+          const acknowledgment = await readFrame(1_000);
+          const acknowledgmentText = decoder.decode(acknowledgment.value);
+          assert.match(acknowledgmentText, /notifications\/subscriptions\/acknowledged/);
+          assert.match(acknowledgmentText, new RegExp(resourceUri.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+          workProcessRevision = 4;
+          const changedRead = await request("resources/read", 94, { uri: resourceUri }, resourceUri);
+          assert.equal(changedRead.status, 200, await changedRead.clone().text());
+          const notification = await readFrame(3_000);
+          const notificationText = decoder.decode(notification.value);
+          assert.match(notificationText, /notifications\/resources\/updated/);
+          assert.match(notificationText, new RegExp(resourceUri.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+        } finally {
+          workProcessRevision = 3;
+          await subscriptionReader.cancel().catch(() => undefined);
+        }
+
         const requestsBeforeDeniedRead = allowedRpcRequests.length;
         const deniedRead = await request("resources/read", 92, { uri: resourceUri }, resourceUri, writeOnlyTokenBody.access_token!);
         const deniedPayload = await deniedRead.json() as { error?: { data?: unknown; message?: string } };
@@ -999,6 +1033,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.match(challenges[0], /resource_metadata=/);
       } finally { await session.close(); }
       assert.deepEqual(outboundAttempts, [
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,

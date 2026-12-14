@@ -111,16 +111,20 @@ test("legal documents preserve the consent version and link within docs", async 
   assert.match(authorize, /href="\/docs#privacy"/);
 });
 
-test("feedback group disclosures use the admin plus/minus toggle pattern", async () => {
+test("feedback admin keeps a single review card with accessible queue navigation", async () => {
   const panel = await read("app/feedback-admin-panel.tsx");
   assert.doesNotMatch(panel, /feedback-page-heading|Feedback da Íris/);
   assert.match(panel, /className="panel-heading">PANORAMA/);
   assert.match(panel, /className="panel-heading">INVESTIGAÇÃO/);
   assert.match(panel, /className="panel-heading">REVISÃO/);
-  assert.doesNotMatch(panel, /className="data-card"><h3>(Ocorrências por categoria|Nível de fricção observado|Frustrações por analista|Origem do sinal)/);
-  assert.match(panel, /className="feedback-group-toggle"[^>]*aria-expanded=\{expanded\.has\(group\.group_id\)\}/);
-  assert.match(panel, /className="admin-section-toggle" aria-hidden="true"/);
-  assert.match(panel, /expanded\.has\(group\.group_id\) \? "−" : "\+"/);
+  assert.match(panel, /aria-label="Navegação dos grupos de feedback"/);
+  assert.match(panel, /aria-label="Posição entre os grupos de feedback"/);
+  assert.match(panel, /className="feedback-details-toggle"[^>]*aria-expanded=\{expanded\.has\(group\.group_id\)\}/);
+  assert.match(panel, /setCurrentGroupIndex\(0\)/);
+  assert.match(panel, /const nextPage = await load\(false, offset\)/);
+  assert.match(panel, /className="feedback-analyst-history"/);
+  assert.match(panel, /Apagar todo o histórico de feedback de \$\{row\.email\}/);
+  assert.ok(panel.includes("className={`feedback-status status-${group.status}`}"));
 });
 
 test("admin tool metrics show friendly and technical tool names", async () => {

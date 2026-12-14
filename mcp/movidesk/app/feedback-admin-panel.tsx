@@ -48,6 +48,7 @@ export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefre
   const [profanity, setProfanity] = useState<Profanity[]>([]);
   const [events, setEvents] = useState<Record<string, Event[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -64,8 +65,8 @@ export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefre
     finally { pendingGetRequests.current.delete(controller); }
   }, []);
 
-  const load = useCallback(async (reset = true, startOffset = 0) => {
-    if (!mounted.current) return;
+  const load = useCallback(async (reset = true, startOffset = 0): Promise<Group[]> => {
+    if (!mounted.current) return [];
     setLoading(true); setLoadingMore(!reset); setError("");
     try {
       const nextOffset = reset ? 0 : startOffset;
@@ -76,24 +77,26 @@ export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefre
       ]);
       setSummary(nextSummary);
       setGroups((current) => reset ? nextGroups : [...current, ...nextGroups]);
-      setExpanded((current) => new Set(reset ? nextGroups.map((group) => group.group_id) : [...current, ...nextGroups.map((group) => group.group_id)]));
+      if (reset) {
+        setCurrentGroupIndex(0);
+        setExpanded(nextGroups[0] ? new Set([nextGroups[0].group_id]) : new Set());
+      }
       setHasMore(nextGroups.length === 25);
       setOffset(nextOffset + nextGroups.length);
       setProfanity(nextProfanity);
-      const groupEvents = await Promise.allSettled(nextGroups.map(async (group) => [
-        group.group_id,
-        await getPanelJson<Event[]>(`/api/admin/feedback?view=events&group_id=${group.group_id}&limit=25&offset=0`),
-      ] as const));
-      const loadedEvents: Record<string, Event[]> = {};
-      let failedGroups = 0;
-      for (const result of groupEvents) {
-        if (result.status === "fulfilled") loadedEvents[result.value[0]] = result.value[1];
-        else if (!(result.reason instanceof DOMException && result.reason.name === "AbortError")) failedGroups += 1;
+      if (reset) setEvents({});
+      if (reset && nextGroups[0]) {
+        try {
+          const firstGroupEvents = await getPanelJson<Event[]>(`/api/admin/feedback?view=events&group_id=${nextGroups[0].group_id}&limit=25&offset=0`);
+          if (mounted.current) setEvents({ [nextGroups[0].group_id]: firstGroupEvents });
+        } catch (cause) {
+          if (mounted.current && !(cause instanceof DOMException && cause.name === "AbortError")) setError("Os detalhes deste grupo não puderam carregar. Use Atualizar para tentar novamente.");
+        }
       }
-      if (Object.keys(loadedEvents).length) setEvents((current) => reset ? loadedEvents : { ...current, ...loadedEvents });
-      if (failedGroups && mounted.current) setError(`${failedGroups} grupo(s) não puderam carregar os detalhes. Use + para tentar novamente.`);
+      return nextGroups;
     } catch (cause) {
       if (mounted.current && !(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Falha ao carregar o painel.");
+      return [];
     }
     finally { if (mounted.current) { setLoading(false); setLoadingMore(false); } }
   }, [getPanelJson]);
@@ -129,6 +132,38 @@ export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefre
     catch (cause) { if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Não foi possível abrir os detalhes."); }
   }
 
+  async function focusGroup(index: number) {
+    if (index < 0 || index >= groups.length) return;
+    await openGroup(groups[index], index);
+  }
+
+  async function openGroup(group: Group, index: number) {
+    setCurrentGroupIndex(index);
+    setExpanded(new Set([group.group_id]));
+    if (events[group.group_id]) return;
+    try {
+      const groupEvents = await getPanelJson<Event[]>(`/api/admin/feedback?view=events&group_id=${group.group_id}&limit=25&offset=0`);
+      setEvents((current) => ({ ...current, [group.group_id]: groupEvents }));
+    } catch (cause) {
+      if (!(cause instanceof DOMException && cause.name === "AbortError")) setError(cause instanceof Error ? cause.message : "Não foi possível abrir os detalhes.");
+    }
+  }
+
+  async function moveGroup(direction: -1 | 1) {
+    const nextIndex = currentGroupIndex + direction;
+    if (nextIndex < 0) return;
+    if (nextIndex >= groups.length) {
+      if (!hasMore || loading) return;
+      const previousCount = groups.length;
+      const nextPage = await load(false, offset);
+      if (nextPage.length) {
+        await openGroup(nextPage[0], previousCount);
+      }
+      return;
+    }
+    await focusGroup(nextIndex);
+  }
+
   async function review(objectType: "event" | "cluster", objectId: string, action: "review" | "resolve" | "dismiss" | "confirm") {
     setBusy(`${action}:${objectId}`); setError("");
     try {
@@ -152,8 +187,8 @@ export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefre
   }
 
   return <div className="admin-content feedback-admin" aria-busy={loading}>
-    <section className="admin-section">
-      <div className="section-title"><div><span className="panel-heading">PANORAMA</span><h2>Último mês</h2><p className="feedback-summary-note">Contagens de ocorrências observadas, não taxas de frustração.</p></div></div>
+    <section className="admin-section feedback-overview">
+      <div className="section-title"><div><span className="panel-heading">PANORAMA</span><h2>Último mês</h2><p className="feedback-summary-note">Contagens de ocorrências observadas; não representam taxas de frustração.</p></div></div>
       {error && <p className="form-message" role="alert">{error}</p>}
       {loading && !summary ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando registros de feedback" />Carregando registros…</p> : summary ? <>
         <div className="metric-grid feedback-metrics">
@@ -163,20 +198,29 @@ export default function FeedbackAdminPanel({ onRefreshControlChange }: { onRefre
         </div>
         <div className="admin-data-grid feedback-summary-grid">
           <div className="feedback-summary-item"><h3>Ocorrências por categoria</h3>{summary.by_category.length ? summary.by_category.map((row) => <div className="feedback-stat-row" key={row.category}><span>{categoryLabels[row.category] ?? row.category}</span><strong>{row.count}</strong></div>) : <p className="quiet-message">Nenhum evento neste período.</p>}</div>
-          <div className="feedback-summary-item"><h3>Nível de fricção observado</h3>{summary.by_friction_level.map((row) => <div className="feedback-stat-row" key={row.level}><span>Nível {row.level}</span><strong>{row.count}</strong></div>)}</div>
-          <div className="feedback-summary-item"><h3>Frustrações por analista</h3>{summary.by_analyst.length ? summary.by_analyst.map((row) => <div className="feedback-analyst-row" key={row.user_id}><span>{row.email}<small>{row.count} ocorrência(s) no período</small></span><button className="feedback-delete" disabled={busy === `delete-analyst:${row.user_id}`} onClick={() => void mutate({ action: "delete_analyst_history", target_user_id: row.user_id }, `Apagar todo o histórico de feedback de ${row.email}? Serão removidos detalhes, contagens mensais identificadas, termos ofensivos e agrupamentos associados. Eventos de outras pessoas permanecem. Esta ação não pode ser desfeita.`, `delete-analyst:${row.user_id}`)}>{busy === `delete-analyst:${row.user_id}` && <LoadingSpinner label={`Apagando histórico de ${row.email}`} compact />}{busy === `delete-analyst:${row.user_id}` ? "Apagando…" : "Apagar histórico"}</button></div>) : <p className="quiet-message">Nenhuma frustração identificada no período.</p>}</div>
-          <div className="feedback-summary-item"><h3>Origem do sinal</h3>{summary.by_signal_source.map((row) => <div className="feedback-stat-row" key={row.source}><span>{sourceLabels[row.source] ?? row.source}</span><strong>{row.count}</strong></div>)}</div>
+          <div className="feedback-summary-item"><h3>Nível de fricção observado</h3>{summary.by_friction_level.length ? summary.by_friction_level.map((row) => <div className="feedback-stat-row" key={row.level}><span>Nível {row.level}</span><strong>{row.count}</strong></div>) : <p className="quiet-message">Nenhum evento neste período.</p>}</div>
+          <div className="feedback-summary-item"><h3>Origem do sinal</h3>{summary.by_signal_source.length ? summary.by_signal_source.map((row) => <div className="feedback-stat-row" key={row.source}><span>{sourceLabels[row.source] ?? row.source}</span><strong>{row.count}</strong></div>) : <p className="quiet-message">Nenhum evento neste período.</p>}</div>
         </div>
+        <details className="feedback-analyst-history"><summary>Registros por analista e gestão do histórico</summary><div>{summary.by_analyst.length ? summary.by_analyst.map((row) => <div className="feedback-analyst-row" key={row.user_id}><span>{row.email}<small>{row.count} ocorrência(s) no período</small></span><button className="feedback-delete" disabled={busy === `delete-analyst:${row.user_id}`} onClick={() => void mutate({ action: "delete_analyst_history", target_user_id: row.user_id }, `Apagar todo o histórico de feedback de ${row.email}? Serão removidos detalhes, contagens mensais identificadas, termos ofensivos e agrupamentos associados. Eventos de outras pessoas permanecem. Esta ação não pode ser desfeita.`, `delete-analyst:${row.user_id}`)}>{busy === `delete-analyst:${row.user_id}` && <LoadingSpinner label={`Apagando histórico de ${row.email}`} compact />}{busy === `delete-analyst:${row.user_id}` ? "Apagando…" : "Apagar histórico"}</button></div>) : <p className="quiet-message">Nenhuma frustração identificada no período.</p>}</div></details>
       </> : <p className="quiet-message">O resumo não está disponível.</p>}
     </section>
 
     <section className="admin-section">
       <div className="section-title"><div><span className="panel-heading">INVESTIGAÇÃO</span><h2>Grupos e eventos</h2></div></div>
-      <p className="section-description">Eventos, contexto e ações de revisão. Use − e + para recolher ou reabrir cada grupo.</p>
-      <div className="feedback-groups">{groups.map((group) => <article className="feedback-group" key={group.group_id}>
-        <button className="feedback-group-toggle" type="button" aria-expanded={expanded.has(group.group_id)} aria-controls={`feedback-group-${group.group_id}`} onClick={() => void toggleGroup(group)}><span><strong>{group.label && group.label !== group.category ? group.label : categoryLabels[group.category] ?? group.category}</strong><small>{group.category} · {group.event_count} ocorrência(s) · {statusLabels[group.status] ?? group.status}</small></span><span className="feedback-group-meta"><time>{formatDate(group.last_recorded_at)}</time><span className="admin-section-toggle" aria-hidden="true">{expanded.has(group.group_id) ? "−" : "+"}</span></span></button>
-        {expanded.has(group.group_id) && <div id={`feedback-group-${group.group_id}`} className="feedback-group-body" aria-busy={!events[group.group_id]}>{group.summary && <p className="feedback-cluster-summary">{group.summary}</p>}{(events[group.group_id] ?? []).map((event) => <FeedbackEventCard key={event.event_id} event={event} busy={busy} onReview={(action) => void review("event", event.event_id, action)} onCorrect={(patch) => mutate({ object_type: "event", object_id: event.event_id, action: "correct", patch }, "Salvar a correção deste resumo? O texto substituído não será guardado.", `correct:${event.event_id}`)} onDelete={() => void mutate({ object_type: "event", object_id: event.event_id, action: "delete" }, "Apagar este evento detalhado e seus termos ofensivos? A operação não pode ser desfeita.", `delete-event:${event.event_id}`)} />)}{!events[group.group_id] && <p className="quiet-message loading-message"><LoadingSpinner label="Carregando eventos do grupo" />Carregando detalhes…</p>}{group.cluster_id && <div className="feedback-actions"><button disabled={busy === `confirm:${group.cluster_id}` || busy === `dismiss:${group.cluster_id}`} onClick={() => void review("cluster", group.cluster_id!, "confirm")}>{busy === `confirm:${group.cluster_id}` && <LoadingSpinner label="Confirmando agrupamento" compact />}{busy === `confirm:${group.cluster_id}` ? "Salvando…" : "Confirmar agrupamento"}</button><button disabled={busy === `confirm:${group.cluster_id}` || busy === `dismiss:${group.cluster_id}`} onClick={() => void review("cluster", group.cluster_id!, "dismiss")}>{busy === `dismiss:${group.cluster_id}` && <LoadingSpinner label="Desfazendo agrupamento" compact />}{busy === `dismiss:${group.cluster_id}` ? "Salvando…" : "Desfazer agrupamento"}</button></div>}</div>}
-      </article>)}{!groups.length && !loading && <p className="quiet-message">Nenhum evento registrado para exibir.</p>}</div>
+      <p className="section-description">Um grupo em foco por vez: revise o resumo, abra os eventos e avance para o próximo quando terminar.</p>
+      {groups.length ? <>
+        <nav className="feedback-queue-nav" aria-label="Navegação dos grupos de feedback">
+          <div className="feedback-queue-position" aria-live="polite"><strong>{currentGroupIndex + 1}</strong><span>de {groups.length} grupo(s) carregado(s){hasMore ? " · há mais grupos" : ""}</span></div>
+          <div><button type="button" disabled={currentGroupIndex === 0 || loading} onClick={() => void moveGroup(-1)}>Anterior</button><button type="button" disabled={!hasMore && currentGroupIndex >= groups.length - 1 || loading} onClick={() => void moveGroup(1)}>{loadingMore ? "Carregando…" : currentGroupIndex >= groups.length - 1 && hasMore ? "Próximo grupo" : "Próximo"}</button></div>
+        </nav>
+        <div className="feedback-queue-progress" role="progressbar" aria-label="Posição entre os grupos de feedback" aria-valuemin={1} aria-valuemax={groups.length} aria-valuenow={currentGroupIndex + 1} aria-valuetext={`${currentGroupIndex + 1} de ${groups.length} grupos carregados${hasMore ? "; há mais na fila" : ""}`}><span style={{ width: `${((currentGroupIndex + 1) / groups.length) * 100}%` }} /></div>
+        {(() => { const group = groups[currentGroupIndex]; return <article className="feedback-group" key={group.group_id}>
+          <header className="feedback-group-header"><div><span className="feedback-group-kicker">{group.label && group.label !== group.category ? categoryLabels[group.category] ?? group.category : "Grupo de feedback"}</span><h3>{group.label && group.label !== group.category ? group.label : categoryLabels[group.category] ?? group.category}</h3></div><div className="feedback-group-meta"><span className={`feedback-status status-${group.status}`}>{statusLabels[group.status] ?? group.status}</span><time>{formatDate(group.last_recorded_at)}</time></div></header>
+          <div className="feedback-group-summary"><span>{categoryLabels[group.category] ?? group.category} · {group.event_count} ocorrência(s)</span>{group.summary && <p>{group.summary}</p>}</div>
+          <button className="feedback-details-toggle" type="button" aria-expanded={expanded.has(group.group_id)} aria-controls={`feedback-group-${group.group_id}`} onClick={() => void toggleGroup(group)}>{expanded.has(group.group_id) ? "Recolher eventos" : "Ver eventos e contexto"}<span className="admin-section-toggle" aria-hidden="true">{expanded.has(group.group_id) ? "−" : "+"}</span></button>
+          {expanded.has(group.group_id) && <div id={`feedback-group-${group.group_id}`} className="feedback-group-body" aria-busy={!events[group.group_id]}>{(events[group.group_id] ?? []).map((event) => <FeedbackEventCard key={event.event_id} event={event} busy={busy} onReview={(action) => void review("event", event.event_id, action)} onCorrect={(patch) => mutate({ object_type: "event", object_id: event.event_id, action: "correct", patch }, "Salvar a correção deste resumo? O texto substituído não será guardado.", `correct:${event.event_id}`)} onDelete={() => void mutate({ object_type: "event", object_id: event.event_id, action: "delete" }, "Apagar este evento detalhado e seus termos ofensivos? A operação não pode ser desfeita.", `delete-event:${event.event_id}`)} />)}{!events[group.group_id] && <p className="quiet-message loading-message"><LoadingSpinner label="Carregando eventos do grupo" />Carregando detalhes…</p>}{events[group.group_id]?.length === 0 && <p className="quiet-message">Este grupo não tem eventos detalhados disponíveis.</p>}{group.cluster_id && <div className="feedback-actions"><button disabled={busy === `confirm:${group.cluster_id}` || busy === `dismiss:${group.cluster_id}`} onClick={() => void review("cluster", group.cluster_id!, "confirm")}>{busy === `confirm:${group.cluster_id}` && <LoadingSpinner label="Confirmando agrupamento" compact />}{busy === `confirm:${group.cluster_id}` ? "Salvando…" : "Confirmar agrupamento"}</button><button disabled={busy === `confirm:${group.cluster_id}` || busy === `dismiss:${group.cluster_id}`} onClick={() => void review("cluster", group.cluster_id!, "dismiss")}>{busy === `dismiss:${group.cluster_id}` && <LoadingSpinner label="Desfazendo agrupamento" compact />}{busy === `dismiss:${group.cluster_id}` ? "Salvando…" : "Desfazer agrupamento"}</button></div>}</div>}
+        </article>; })()}
+      </> : !loading && <p className="quiet-message">Nenhum evento registrado para exibir.</p>}
       {hasMore && <button className="refresh-button feedback-more" disabled={loading} onClick={() => void load(false, offset)}>{loadingMore && <LoadingSpinner label="Carregando mais grupos" compact />}{loadingMore ? "Carregando…" : "Carregar mais grupos"}</button>}
     </section>
 

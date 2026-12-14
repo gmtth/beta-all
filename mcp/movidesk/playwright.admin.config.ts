@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/admin-browser",
-  testMatch: "work-process-admin.spec.ts",
+  testMatch: "*.spec.ts",
   fullyParallel: true,
   reporter: "list",
   use: {

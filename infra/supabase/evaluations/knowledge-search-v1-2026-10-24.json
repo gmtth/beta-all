@@ -1,0 +1,17 @@
+{
+  "evaluation_id": "knowledge-search-v1-2026-10-24",
+  "source": "knowledge-search-live-2026-10-24.md",
+  "cases": [
+    { "id": 1, "expected_protocols": ["20260803000000007", "20260806000000070"] },
+    { "id": 2, "expected_protocols": ["20260803000000013", "20260803000000007", "20260803000000015"] },
+    { "id": 3, "expected_protocols": ["20260918000000203"] },
+    { "id": 4, "expected_protocols": ["20261001000000013", "20260819000000195"] },
+    { "id": 5, "expected_protocols": ["20250604000000028"] },
+    { "id": 6, "expected_protocols": ["20260819000000195"] },
+    { "id": 7, "expected_protocols": ["20261001000000013"] },
+    { "id": 8, "expected_protocols": ["20260911000000140"] },
+    { "id": 9, "expected_protocols": ["20260820000000222"] },
+    { "id": 10, "expected_protocols": ["20260702000000016", "20260818000000185", "20260817000000161"] },
+    { "id": 11, "expected_protocols": [] }
+  ]
+}

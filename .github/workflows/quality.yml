@@ -50,6 +50,7 @@ jobs:
       - run: npm run validate:semantic-catalog
         working-directory: mcp/movidesk
       - run: node --test scripts/tests/*.test.mjs
+      - run: node --test infra/supabase/evaluations/*.test.mjs
 
   windows-script-tests:
     name: Cross-platform script regression tests

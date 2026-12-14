@@ -1,0 +1,45 @@
+# Captura para avaliação da busca lexical
+
+O avaliador `evaluate-knowledge-search.mjs` calcula métricas sobre uma captura JSON. Ele é offline: não acessa MCP, Supabase, Movidesk, credenciais ou dados reais. Use as 11 perguntas e protocolos esperados de [`knowledge-search-v1.md`](knowledge-search-v1.md), limite máximo 5, e salve cada execução em arquivo local de trabalho fora do Git. Não registre conteúdo integral de chamados, nomes, e-mails, tickets ou tokens.
+
+## Metadados obrigatórios
+
+- `evaluation_id`: por exemplo `knowledge-search-v1`.
+- `captured_at`: data/hora com fuso da captura.
+- `runtime_version`: versão de runtime efetivamente observada; se desconhecida, a execução não está pronta para comparação.
+- `mode` e `limit`: parâmetros efetivamente enviados.
+- `database_snapshot`: descrição breve e não sensível da composição acessível, data e limites conhecidos. Use `unknown` quando não confirmado; não infira a composição.
+- `cases`: exatamente os IDs 1–11. Para cada pergunta, inclua protocolos retornados na ordem original, latência em milissegundos e adjudicação de cada candidato.
+
+`adjudication` aceita `direct`, `partial`, `irrelevant` ou `unreviewed`. O rótulo `direct` é reservado aos alvos adjudicados registrados no v1; a avaliação humana precisa justificar candidatos novos antes de os rotular. Não converta automaticamente todo resultado fora da lista de alvos em irrelevante. `partial` não conta como irrelevante. O caso 11 permanece o controle negativo sem protocolo esperado; resultados dele medem apenas o que a busca retornou, não se a Íris se absteve.
+
+Exemplo estrutural (dados sintéticos; não representa uma execução):
+
+```json
+{
+  "evaluation_id": "knowledge-search-v1-2026-10-24",
+  "captured_at": "2026-12-14T12:00:00-03:00",
+  "runtime_version": "<versão observada>",
+  "mode": "lexical",
+  "limit": 5,
+  "database_snapshot": "<composição/data/limites sem dados pessoais>",
+  "cases": [
+    {
+      "id": 1,
+      "returned": [
+        { "protocol": "20260803000000007", "adjudication": "direct" },
+        { "protocol": "<protocolo minimizado>", "adjudication": "unreviewed" }
+      ],
+      "latency_ms": 7000
+    }
+  ]
+}
+```
+
+O exemplo é apenas estrutural e deliberadamente não é uma captura válida completa (faltam os outros dez casos). Execute com:
+
+```sh
+node infra/supabase/evaluations/evaluate-knowledge-search.mjs caminho/para/captura.json
+```
+
+O manifesto versionado fixa os protocolos esperados da rodada mais recente, preservando o alvo por pergunta. O relatório calcula Recall estrito por pares pergunta/protocolo esperado, MRR por pergunta positiva, posições, alvos ausentes, contagem de candidatos explicitamente adjudicados irrelevantes e latência descritiva (p95 nearest-rank). O controle negativo não entra em Recall/MRR. Esta amostra de 11 perguntas é direcionada e não representa toda a base. Avaliação da resposta final, qualidade das citações e abstenção continua em rodada humana separada.

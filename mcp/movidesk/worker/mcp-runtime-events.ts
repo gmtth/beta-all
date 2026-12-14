@@ -115,6 +115,7 @@ export class D1ServerEventBus implements ServerEventBus {
     if (this.polling || this.listeners.size === 0) return;
     this.polling = (async () => {
       const now = Date.now();
+      for (const [hash, known] of this.knownUris) this.knownUris.set(hash, { ...known, expiresAt: now + EVENT_TTL_MS });
       await ensureMcpRuntimeSchema(this.db);
       const result = await this.db.prepare("SELECT id, kind, uri_hash FROM mcp_resource_events WHERE id > ? AND created_at >= ? ORDER BY id LIMIT 100")
         .bind(this.cursor, now - EVENT_TTL_MS).all<{ id: number; kind: "resource_updated"; uri_hash: string }>();
@@ -143,7 +144,6 @@ export class D1ResourceChangeTracker {
     const digest = await privateHash(serialized, this.secret, "resource-content");
     const fingerprint = digest;
     const now = Date.now();
-    await this.db.prepare("DELETE FROM mcp_resource_fingerprints WHERE observed_at < ?").bind(now - EVENT_TTL_MS).run();
     await this.db.prepare("DELETE FROM mcp_resource_fingerprints WHERE uri_hash IN (SELECT uri_hash FROM mcp_resource_fingerprints ORDER BY observed_at DESC LIMIT -1 OFFSET 500)").run();
     const prior = await this.db.prepare("SELECT fingerprint FROM mcp_resource_fingerprints WHERE uri_hash = ?").bind(uriHash).first<{ fingerprint: string }>();
     await this.db.prepare("INSERT INTO mcp_resource_fingerprints (uri_hash, fingerprint, observed_at) VALUES (?, ?, ?) ON CONFLICT(uri_hash) DO UPDATE SET fingerprint = excluded.fingerprint, observed_at = excluded.observed_at")

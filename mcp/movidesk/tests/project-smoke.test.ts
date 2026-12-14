@@ -513,6 +513,87 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
   }
 });
 
+test("project smoke: similarity and recurrence expose partial source outcomes over MCP", async () => {
+  const similarSession = await connectMovideskMcpClient({
+    getTicket: async (id) => {
+      if (id === "1001") return { id: 1001, protocol: "SYNTHETIC-1001", subject: "Falha no sensor", description: "Sensor offline durante a inicialização" };
+      throw new Error("HTTP 502 provider-secret private endpoint");
+    },
+    searchTickets: async () => [{ id: 1002, subject: "Falha no sensor", createdDate: "2026-11-12" }],
+  });
+  try {
+    const failedCandidate = await similarSession.client.callTool({
+      name: "movidesk_find_similar_tickets",
+      arguments: { ticket_id: "1001", top: 5, skip: 0 },
+    });
+    assert.equal(failedCandidate.isError, true);
+    assert.equal((failedCandidate.structuredContent as { error: { code: string } }).error.code, "upstream_ticket_failed");
+    assert.doesNotMatch(JSON.stringify(failedCandidate), /provider-secret|private endpoint/);
+  } finally {
+    await similarSession.close();
+  }
+
+  const recurrenceRows = [
+    { id: 2001, protocol: "SYNTHETIC-2001", subject: "Falha sensor offline", description: "Falha sensor offline", createdDate: "2026-01-01" },
+    { id: 2002, protocol: "SYNTHETIC-2002", subject: "Falha sensor offline", description: "Falha sensor offline", createdDate: "2026-02-01" },
+    { id: 2003, protocol: "SYNTHETIC-2003", subject: "Falha sensor offline", description: "Falha sensor offline", createdDate: "2026-03-01" },
+  ];
+  const recurrenceSession = await connectMovideskMcpClient({
+    searchTickets: async () => recurrenceRows.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })),
+    getTicket: async (id) => {
+      if (id === "2002") throw new Error("HTTP 502 provider-secret private endpoint");
+      return recurrenceRows.find((row) => String(row.id) === id);
+    },
+  });
+  try {
+    const partial = await recurrenceSession.client.callTool({
+      name: "movidesk_detect_recurrent_issues",
+      arguments: { min_occurrences: 2, top: 5, skip: 0 },
+    });
+    assert.notEqual(partial.isError, true);
+    const metadata = (partial.structuredContent as { meta: { candidateCount: number; enrichedCount: number; enrichmentFailures: number; partial: boolean; partialReason?: string } }).meta;
+    assert.equal(metadata.candidateCount, 3);
+    assert.equal(metadata.enrichedCount, 2);
+    assert.equal(metadata.enrichmentFailures, 1);
+    assert.equal(metadata.partial, true);
+    assert.match(metadata.partialReason ?? "", /somente os registros enriquecidos/);
+    assert.doesNotMatch(JSON.stringify(partial), /provider-secret|private endpoint/);
+  } finally {
+    await recurrenceSession.close();
+  }
+
+  const candidatePage = Array.from({ length: 100 }, (_, index) => ({
+    id: 3000 + index,
+    protocol: `SYNTHETIC-${3000 + index}`,
+    subject: "Falha sensor offline",
+    description: "Falha sensor offline",
+    createdDate: `2026-${String((index % 3) + 1).padStart(2, "0")}-01`,
+  }));
+  let requestedCandidateLimit: number | undefined;
+  const cappedSession = await connectMovideskMcpClient({
+    searchTickets: async (params) => {
+      requestedCandidateLimit = Number(params.top);
+      return candidatePage.map(({ id, subject, createdDate }) => ({ id, subject, createdDate }));
+    },
+    getTicket: async (id) => candidatePage.find((row) => String(row.id) === id),
+  });
+  try {
+    const capped = await cappedSession.client.callTool({
+      name: "movidesk_detect_recurrent_issues",
+      arguments: { min_occurrences: 2, top: 1, skip: 0 },
+    });
+    assert.notEqual(capped.isError, true);
+    assert.equal(requestedCandidateLimit, 100);
+    const metadata = (capped.structuredContent as { meta: { candidateCount: number; maxCandidates: number; truncated: boolean; truncationNote?: string } }).meta;
+    assert.equal(metadata.candidateCount, 100);
+    assert.equal(metadata.maxCandidates, 100);
+    assert.equal(metadata.truncated, true);
+    assert.match(metadata.truncationNote ?? "", /limitada aos 100 candidatos/);
+  } finally {
+    await cappedSession.close();
+  }
+});
+
 test("project smoke: people and service searches preserve success, empty, and paginated states over MCP", async () => {
   let emptyResults = false;
   const personRows = [{ id: "person-1", name: "Pessoa sintética" }, { id: "person-2", name: "Outra pessoa sintética" }];

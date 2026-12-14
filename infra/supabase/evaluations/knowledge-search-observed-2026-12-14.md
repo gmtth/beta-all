@@ -36,6 +36,12 @@ Latência medida no cliente em sequência: mínimo 3,307 s, mediana 4,396 s, p95
 - Os candidatos adicionais não foram adjudicados nesta rodada; portanto, não há taxa de falsos positivos.
 - Não houve consulta ao Movidesk/ClickUp de origem, escrita, importação, migration ou mudança na busca. A ferramenta pesquisa somente a cópia indexada.
 
+## Probes read-only dos alvos ausentes
+
+Depois da rodada, pesquisei separadamente por cada protocolo-alvo ausente em #1 e #7. Os três protocolos exatos apareceram cada um em primeiro lugar, com um resultado retornado. Isso comprova que os registros são localizáveis pela busca lexical por protocolo nessa conexão e reduz a hipótese de ausência total da cópia; não comprova que todos os trechos/campos foram copiados ou indexados. O contraste aponta para investigar formulação/seleção lexical e ranking das perguntas originais, ainda sem determinar qual etapa é responsável.
+
+O conector Sites nesta sessão não listou Sites acessíveis; a consulta de metadados ao projeto anotado no dossier também não forneceu detalhes de versão MCP. Portanto, runtime/deployment e composição da cópia continuam sem confirmação independente.
+
 ## Próximo passo
 
-Identificar com o responsável pelo Sites a versão/deployment efetivamente associado à conexão MCP e obter descrição verificável do snapshot acessível sem exportar dados pessoais. Depois, revisar os candidatos adicionais e investigar os alvos ausentes por cópia, indexação, consulta e ordenação antes de propor qualquer mudança de ranking.
+Identificar com o responsável pelo Sites a versão/deployment efetivamente associado à conexão MCP e obter descrição verificável do snapshot acessível sem exportar dados pessoais. Revisar os candidatos adicionais e investigar as diferenças de formulação/seleção para #1 e #7; verificar a presença integral dos trechos por meio autorizado antes de concluir sobre cópia/indexação. Só então propor qualquer mudança de ranking.

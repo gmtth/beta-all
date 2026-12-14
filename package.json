@@ -7,5 +7,6 @@
   },
   "devDependencies": {
     "supabase": "^2.122.1"
-  }
+  },
+  "packageManager": "npm@12.2.3"
 }

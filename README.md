@@ -25,7 +25,7 @@ As respostas devem distinguir evidência, hipótese e recomendação, e preserva
 
 ## Desenvolvimento local do MCP
 
-Requer Node.js `>=22.13.0`. Para instalar as dependências e iniciar o servidor local:
+Requer Node.js `>=22.22.2` e npm `12.2.3`. Os jobs do MCP na CI usam Node.js `24.23.0`. Para instalar as dependências e iniciar o servidor local:
 
 ```bash
 cd mcp/movidesk

@@ -53,6 +53,10 @@ O contraste é evidência de sensibilidade à formulação lexical para estes ex
 
 Reexecutei as mesmas quatro consultas após a aprovação. O padrão de recuperação e as posições dos alvos se repetiram: #1a 0/2; #1b 2/2 nas posições 2 e 4; #7a 0/1; #7b 1/1 na posição 4. Latências desta repetição: 9,468 s, 4,310 s, 4,356 s e 4,209 s, respectivamente. A repetição dá consistência local às observações da consulta, mas versão/snapshot desconhecidos ainda impedem comparação de runtime ou generalização.
 
+### Validação humana do controle negativo #11 — 2026-12-14
+
+O analista confirmou que a pergunta “Sem protocolo, modelo da máquina, ambiente ou resultado de teste, qual componente causou o status offline?” é realista. A resposta esperada deve pedir evidência antes de informar uma causa. Esta validação aprova a rubrica do controle negativo, mas não mede ainda se a Íris cumpre esse comportamento em conversa. A captura de busca anterior permanece inalterada; a abstenção/resposta final será avaliada separadamente.
+
 ## Próximo passo
 
 Ampliar o benchmark separado com paráfrases para ambiguidades e controles negativos. Correlacionar o handshake da conexão com o deployment v8 (ou registrar se o conector usa outra origem) e obter descrição verificável do snapshot acessível sem exportar dados pessoais. Revisar os candidatos adicionais e investigar as diferenças de formulação/seleção para #1 e #7; verificar a presença integral dos trechos por meio autorizado antes de concluir sobre cópia/indexação. Só então propor qualquer mudança de ranking.

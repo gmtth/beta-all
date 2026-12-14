@@ -71,3 +71,18 @@ test("active resource subscriptions renew the private URI mapping beyond its ini
     await miniflare.dispose();
   }
 });
+
+test("resource fingerprints never exceed the 500-URI D1 retention bound", async () => {
+  const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events-fingerprint-bound" } });
+  try {
+    const db = await miniflare.getD1Database("DB");
+    const tracker = new D1ResourceChangeTracker(db, "synthetic-test-key");
+    for (let index = 0; index < 501; index += 1) {
+      await tracker.observe(`iris://work-processes/search/synthetic-${index}`, { revision: index }, () => undefined);
+    }
+    const count = await db.prepare("SELECT COUNT(*) AS count FROM mcp_resource_fingerprints").first<{ count: number }>();
+    assert.equal(count?.count, 500);
+  } finally {
+    await miniflare.dispose();
+  }
+});

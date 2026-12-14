@@ -1,6 +1,6 @@
 import type { MovideskReader } from "./mcp-tools";
 import { semanticCatalog } from "./semantic-catalog";
-import { readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
+import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
 
 type RecurrenceArgs = { from_date?: string; to_date?: string; date_field?: string; owner_team?: string; category?: string; service?: string; status?: string; min_occurrences: number; top: number; skip: number };
 type Ticket = Record<string, unknown>;
@@ -84,8 +84,13 @@ export async function detectRecurrentIssues(client: MovideskReader, args: Recurr
   const toDate = args.to_date ?? today;
   const params: Record<string, string | number | undefined> = { from_date: fromDate, to_date: toDate, date_field: args.date_field, owner_team: args.owner_team, category: args.category, service: args.service, status: args.status, top: 100, skip: 0 };
   let summaries: Ticket[];
-  try { summaries = readMovideskCollection(await client.searchTickets(params, accessToken)).map(objectOf); } catch (error) {
-    return { groups: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error) };
+  try {
+    summaries = readMovideskCollection(await client.searchTickets(params, accessToken)).map((candidate) => {
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) || value(candidate as Ticket, "id", "ticket_id", "protocol") === undefined) throw new InvalidMovideskResponseError();
+      return candidate as Ticket;
+    });
+  } catch (error) {
+    return { groups: [], total: 0, returned: 0, top: args.top, skip: args.skip, hasMore: false, error: safeMovideskError(error) };
   }
   let enrichmentFailures = 0;
   const details = await mapWithConcurrency(summaries, 8, async (summary) => {
@@ -138,5 +143,5 @@ export async function detectRecurrentIssues(client: MovideskReader, args: Recurr
   }).sort((a, b) => b.occurrences - a.occurrences || a.issue.localeCompare(b.issue));
   const limited = groups.slice(args.skip, args.skip + args.top);
   const truncated = summaries.length >= 100;
-  return { groups: limited, total: groups.length, returned: limited.length, top: args.top, skip: args.skip, meta: { fromDate, toDate, dateField: args.date_field ?? "createdDate", candidateCount: summaries.length, enrichedCount: tickets.length, enrichmentFailures, partial: enrichmentFailures > 0, ...(enrichmentFailures ? { partialReason: "Alguns tickets não puderam ser carregados; os grupos refletem somente os registros enriquecidos." } : {}), maxCandidates: 100, truncated, ...(truncated ? { truncationNote: "Análise limitada aos 100 candidatos disponíveis; não representa necessariamente todos os tickets do período." } : {}) } };
+  return { groups: limited, total: groups.length, returned: limited.length, top: args.top, skip: args.skip, hasMore: groups.length > args.skip + args.top, meta: { fromDate, toDate, dateField: args.date_field ?? "createdDate", candidateCount: summaries.length, enrichedCount: tickets.length, enrichmentFailures, partial: enrichmentFailures > 0, ...(enrichmentFailures ? { partialReason: "Alguns tickets não puderam ser carregados; os grupos refletem somente os registros enriquecidos." } : {}), maxCandidates: 100, truncated, ...(truncated ? { truncationNote: "Análise limitada aos 100 candidatos disponíveis; não representa necessariamente todos os tickets do período." } : {}) } };
 }

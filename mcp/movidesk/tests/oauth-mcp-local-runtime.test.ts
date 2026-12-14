@@ -680,6 +680,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             matchedText: "Após reconectar o módulo, o desligamento não voltou a ocorrer.",
           }],
           total: 1,
+          truncated: false,
         });
       } finally { await session.close(); }
       assert.deepEqual(outboundAttempts.slice(before), [
@@ -698,6 +699,35 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(result.isError, true);
         assert.match(JSON.stringify(result.content), /HTTP 502/);
         assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("ticket search wraps a direct Movidesk lookup and exposes possible truncation", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const direct = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { id: "6246" } });
+        assert.equal(direct.isError, undefined, JSON.stringify(direct));
+        assert.deepEqual(direct.structuredContent, {
+          results: [{
+            id: 6246,
+            protocol: "SYNTHETIC-6246",
+            subject: "Falha intermitente no equipamento",
+            actions: [
+              { description: "Reinicialização registrada." },
+              { description: "Após reconectar o módulo, o desligamento não voltou a ocorrer." },
+            ],
+          }],
+          truncated: false,
+        });
+
+        movideskResponseOverride = Response.json([{ id: 6246, subject: "Falha", protocol: "SYNTHETIC-6246" }]);
+        const page = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { keyword: "falha", top: 1 } });
+        assert.equal(page.isError, undefined, JSON.stringify(page));
+        assert.deepEqual(page.structuredContent, { results: [{ id: 6246, subject: "Falha", protocol: "SYNTHETIC-6246" }], truncated: true });
       } finally {
         await session.close();
         movideskResponseOverride = null;
@@ -752,6 +782,24 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(result.isError, true);
         assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("recurrence detection rejects ticket rows without an identity on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json([{ subject: "Falha recorrente sem protocolo", description: "provider-secret" }]);
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_detect_recurrent_issues",
+          arguments: { min_occurrences: 2, top: 5, skip: 0 },
+        });
+        assert.equal(result.isError, true);
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|Falha recorrente sem protocolo/);
       } finally {
         await session.close();
         movideskResponseOverride = null;

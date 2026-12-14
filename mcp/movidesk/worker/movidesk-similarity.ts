@@ -74,7 +74,7 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
   let referenceTicket: Record<string, unknown> | undefined;
   if (args.ticket_id) {
     try { referenceTicket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken)); }
-    catch (error) { return { reference: args.ticket_id, results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error, "upstream_ticket_failed") }; }
+    catch (error) { return { reference: args.ticket_id, results: [], total: 0, returned: 0, top: args.top, skip: args.skip, truncated: false, error: safeMovideskError(error, "upstream_ticket_failed") }; }
   }
   const referenceText = args.keyword || textOf(referenceTicket);
   const referenceSubject = field(referenceTicket ?? {}, "subject", "assunto");
@@ -99,11 +99,14 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
     owner_team: args.owner_team, category: args.category, service: args.service,
     client_id: args.client_id, top: Math.min(args.top + 1, 100), skip: args.skip,
   };
+  const candidateLimit = Math.min(args.top + 1, 100);
+  let candidatePageReachedLimit = false;
   let candidates: unknown[] = [];
   try {
     const uniqueCandidates = new Map<string, unknown>();
     for (const queryTerm of queryTerms) {
-      const page = readMovideskCollection(await client.searchTickets({ ...baseParams, keyword: queryTerm || undefined }, accessToken));
+      const page = readMovideskCollection(await client.searchTickets({ ...baseParams, top: candidateLimit, keyword: queryTerm || undefined }, accessToken));
+      if (page.length >= candidateLimit) candidatePageReachedLimit = true;
       for (const candidate of page) {
         const object = objectOf(candidate);
         const id = object.id ?? object.ticket_id ?? object.protocol;
@@ -113,7 +116,7 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
     }
     candidates = [...uniqueCandidates.values()];
   } catch (error) {
-    return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error) };
+    return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, truncated: false, error: safeMovideskError(error) };
   }
   const results: Record<string, unknown>[] = [];
   const referenceId = args.ticket_id ?? String(referenceTicket?.id ?? "");
@@ -123,7 +126,7 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
     if (candidateId === undefined || String(candidateId) === referenceId) continue;
     let detail: Record<string, unknown>;
     try { detail = readMovideskTicket(await client.getTicket(String(candidateId), accessToken)); }
-    catch (error) { return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error, "upstream_ticket_failed") }; }
+    catch (error) { return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, truncated: false, error: safeMovideskError(error, "upstream_ticket_failed") }; }
     const candidateSubject = field(detail, "subject", "assunto");
     const candidateDescription = field(detail, "initialDescription", "description", "descricao");
     const candidateWeights = featureWeights(detail);
@@ -164,5 +167,5 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
   }
   results.sort((a, b) => Number(b.similarityScore) - Number(a.similarityScore));
   const limited = results.slice(0, args.top);
-  return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: limited, total: limited.length, returned: limited.length, top: args.top, skip: args.skip };
+  return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: limited, total: limited.length, returned: limited.length, top: args.top, skip: args.skip, truncated: candidatePageReachedLimit || results.length > limited.length };
 }

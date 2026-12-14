@@ -617,6 +617,54 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
   }
 });
 
+test("project smoke: ticket search preserves success, empty, invalid, and truncated wire results", async () => {
+  let emptyResults = false;
+  let searchCalls = 0;
+  const tickets = [
+    { id: 101, protocol: "SYNTHETIC-101", subject: "Falha sintética no sensor" },
+    { id: 102, protocol: "SYNTHETIC-102", subject: "Falha sintética no módulo" },
+  ];
+  const session = await connectMovideskMcpClient({
+    searchTickets: async (params) => {
+      searchCalls += 1;
+      return (emptyResults ? [] : tickets).slice(0, Number(params.top ?? 25));
+    },
+  });
+  try {
+    const typical = await session.client.callTool({
+      name: "movidesk_search_tickets",
+      arguments: { keyword: "falha", top: 5 },
+    });
+    assert.equal(typical.isError, undefined);
+    assert.deepEqual(typical.structuredContent, { results: tickets, truncated: false });
+
+    emptyResults = true;
+    const empty = await session.client.callTool({
+      name: "movidesk_search_tickets",
+      arguments: { keyword: "sem correspondência", top: 5 },
+    });
+    assert.equal(empty.isError, undefined);
+    assert.deepEqual(empty.structuredContent, { results: [], truncated: false });
+
+    const callsBeforeInvalid = searchCalls;
+    const invalid = await session.client.callTool({
+      name: "movidesk_search_tickets",
+      arguments: { top: 0 },
+    });
+    assert.equal(invalid.isError, true);
+    assert.equal(searchCalls, callsBeforeInvalid, "invalid pagination must not reach Movidesk");
+
+    emptyResults = false;
+    const page = await session.client.callTool({
+      name: "movidesk_search_tickets",
+      arguments: { keyword: "falha", top: 1 },
+    });
+    assert.deepEqual(page.structuredContent, { results: [tickets[0]], truncated: true });
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: Movidesk tool failures remain errors without provider details over MCP", async () => {
   const session = await connectMovideskMcpClient({
     getTicket: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },

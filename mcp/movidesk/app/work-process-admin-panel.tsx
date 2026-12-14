@@ -30,6 +30,26 @@ const formatDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateSty
 const editable = (change: Change) => change.operation === "add_item" || change.operation === "update_item";
 const proposalPageSize = 50;
 export type WorkProcessRefreshControl = { refresh: () => void; loading: boolean };
+const storeDiagnosticMessages: Record<string, string> = {
+  configuration_missing: "As variáveis de acesso ao Supabase não estão configuradas no servidor.",
+  invalid_credentials: "O Supabase recusou a credencial configurada no servidor.",
+  permission_denied: "A Data API recusou a execução desta RPC (HTTP 403). Confira o grant EXECUTE de service_role.",
+  rpc_not_found: "A RPC de processos não foi encontrada. Confira se as migrations estão aplicadas e o cache da Data API atualizado.",
+  rate_limited: "O Supabase limitou as consultas. Tente novamente em instantes.",
+  service_error: "O Supabase encontrou um erro temporário.",
+  timeout: "A consulta ao Supabase excedeu o tempo limite.",
+  network_error: "Não foi possível alcançar o Supabase.",
+};
+async function responseError(response: Response, fallback: string) {
+  if (response.status === 503) {
+    const payload: unknown = await response.json().catch(() => null);
+    if (payload && typeof payload === "object" && "diagnostic" in payload && typeof payload.diagnostic === "string") {
+      return storeDiagnosticMessages[payload.diagnostic] ?? fallback;
+    }
+    return fallback;
+  }
+  return fallback;
+}
 const draftsForProposals = (proposals: Proposal[]) => Object.fromEntries(proposals.flatMap((proposal) => proposal.changes.filter(editable).map((change) => [change.id, {
   classification: change.classification ?? "internal",
   client_scope_key: clientScopeKeyToLabel(change.client_scope_key),
@@ -39,7 +59,7 @@ const draftsForProposals = (proposals: Proposal[]) => Object.fromEntries(proposa
 
 async function fetchPendingProposals(offset: number): Promise<Proposal[]> {
   const response = await fetch(`/api/admin/work-processes?status=pending&limit=${proposalPageSize}&offset=${offset}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(response.status === 503 ? "A base ou as RPCs de processos ainda não estão disponíveis." : "Não foi possível carregar as propostas.");
+  if (!response.ok) throw new Error(await responseError(response, "A base ou as RPCs de processos ainda não estão disponíveis."));
   const payload = await response.json() as { data: Proposal[] };
   return payload.data;
 }
@@ -143,9 +163,9 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
       });
       if (!response.ok) throw new Error(response.status === 409
         ? "Esta proposta ou o processo relacionado mudou desde o carregamento. Atualize a fila e revise novamente antes de decidir."
-        : response.status === 503
+        : await responseError(response, response.status === 503
           ? "Não foi possível registrar a decisão; confira a disponibilidade da base."
-          : "A proposta não pôde ser decidida. Atualize a fila e tente novamente.");
+          : "A proposta não pôde ser decidida. Atualize a fila e tente novamente."));
       setLoading(true);
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao registrar a decisão."); }

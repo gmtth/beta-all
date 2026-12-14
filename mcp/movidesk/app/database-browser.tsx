@@ -14,8 +14,9 @@ const tableTitles: Record<(typeof DATABASE_BROWSER_TABLES)[number]["key"], strin
 };
 const diagnosticLabels: Record<string, string> = {
   configuration_missing: "As variáveis de acesso ao Supabase não estão configuradas no servidor.",
+  invalid_credentials: "A Data API recusou a credencial configurada no servidor.",
   rpc_not_found: "A RPC do navegador não foi encontrada. A migration precisa ser aplicada ao Supabase.",
-  permission_denied: "O servidor não tem permissão para executar esta RPC. Confira os grants de service_role.",
+  permission_denied: "A Data API recusou a execução desta RPC (HTTP 403). Confira o grant EXECUTE de service_role.",
   rate_limited: "O Supabase limitou a consulta. Tente novamente em instantes.",
   service_error: "O Supabase encontrou um erro temporário.",
   request_rejected: "O Supabase recusou a consulta. Confira a configuração da base de conhecimento.",

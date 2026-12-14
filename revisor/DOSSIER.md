@@ -2,6 +2,21 @@
 
 Atualizado em 2026-12-14. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão e merge da PR #145 — limpeza oportunista de Tasks MCP — 2026-12-14
+
+Revisei a PR [#145](https://github.com/gmtth/beta-all/pull/145), head final `03a65faef100d1fe9e4910fb770752ce4dcfc779`, contra `main` `a5656281c66f31f5eaed7387e52b9da2db1727ba`. O ajuste remove o handler Worker `scheduled` e aciona a limpeza física de `mcp_tasks` expiradas após o registro de um evento de ferramenta. A captura síncrona do binding D1 garante que a limpeza de fundo use o mesmo banco recebido no runtime. As tasks continuam logicamente inacessíveis após expirar; sem tráfego, a remoção física espera o próximo evento MCP ou chamada Tasks.
+
+A primeira execução da CI #309 identificou a falha da regressão integrada: a checagem era feita antes de `waitUntil` concluir e a limpeza não usava binding D1 capturado. O head corrigido aguarda os trabalhos pendentes, confere o incremento de telemetria e a remoção do payload. Não identifiquei outro bloqueador no diff atualizado.
+
+| Verificação | Resultado |
+|---|---|
+| CI da PR | Quality checks run [#310](https://github.com/gmtth/beta-all/actions/runs/49364895241) concluiu com sucesso em 8/8 jobs no head final, incluindo testes Node/MCP, build/typecheck, catálogo, Supabase isolado, browser, plugin e scripts. |
+| Validação local | O autor reportou 201/201 testes MCP, typecheck, build Vinext, catálogo semântico e `git diff --check` aprovados; não repeti testes no papel de Revisor. |
+| Base e conflito | `main` permaneceu em `a565628`; `git merge-tree` não apresentou conflito e GitHub reportou `mergeable=true`. |
+| Merge | A pedido explícito do usuário, a PR foi marcada pronta e mesclada por squash. GitHub confirmou merge SHA `226f000beacfd5c4f1fbde890125305940d9488f`, confirmado em `origin/main`. |
+| Publicação | Nenhuma publicação em Homologação ou Produção foi feita nesta revisão. A validação operacional em Homologação permanece pendente. |
+
+**Conclusão:** merge aprovado após corrigir a falha concreta de sincronização indicada pela CI. A alteração elimina a necessidade de Cron para limpeza física oportunista; sem chamadas, linhas expiradas continuam armazenadas, porém não podem ser consultadas. Não publiquei nenhum Site.
 ## Integração de #124/#125/#126 e publicação Produção v128 — 2026-12-14
 
 Após o registro da Homologação v8 abaixo, foi concluída a integração do restante do lote e a publicação autorizada em Produção. Revisei a #124 contra a `main` atual após reconciliação; as #125 e #126 eram atualizações documentais. Não identifiquei perda ou regressão bloqueadora no diff revisado da #124. A main final é `4b22dbfe76373c9bccc6b4bdb0ab9b0f65fa42d5`.
@@ -505,8 +520,9 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | #16 | Fechada sem merge; era documental e o conteúdo útil foi substituído por registros posteriores. | Não conta como merged; branch correspondente ausente na consulta de 2026-10-22. |
 | #27 | Fechada sem merge; código de escopos deriva da #26 já merged; branch conserva apresentação anterior à remoção da lista de scopes na #34 e documentação substituída pela #28. | Não mesclar; `codex/admin-user-scopes` ainda aparece como ref remota associada a PR fechada. Reavaliar exclusão apenas se solicitada. |
 | #25 e #31 | Abertas e não mergeable no inventário de 2026-10-22. | Recomendações registradas acima; reconsultar base, diff e checks na próxima rodada. |
-| #142 | Merged por squash em `a5656281c66f31f5eaed7387e52b9da2db1727ba`; revisão sem bloqueador. | CI #305 passou em 8/8; mudança de apresentação sem publicação. O dossier MCP da PR ainda contém status autossituado “aberta/não integrada” e precisa de reconciliação documental. |
 | Branches remotas sem PR | Nenhuma encontrada na busca de 2026-10-22. | Os refs listados pertencem a PRs conhecidas, além de `main`; `feat/site-loading-spinners` e `docs/knowledge-search-publication-status` não aparecem. |
+
+**Cobertura adicional de #142** — Revisão e CI #305 (8/8) registradas abaixo. Merge a565628, sem publicação nessa etapa. Reconciliação da entrada MCP concluída pela #143.
 
 ## Próximos passos
 
@@ -518,7 +534,6 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | Média | Repetir os smokes GET de Homologação em um cliente que consiga concluir o desafio Cloudflare ou identificar uma forma aprovada de bypass de teste. | Em 2026-12-01, raiz e discovery OAuth responderam `403 Cf-Mitigated: challenge`; a aplicação não foi alcançada por essas requisições. | `/` e os metadados OAuth retornam respostas da aplicação, e o protected-resource/challenge OAuth são verificados no host de Homologação. |
 | Média | Homologar a identidade no cliente. | Os 10 casos continuam `not_run`/`not_assessed`; renderização/contraste no cliente e sincronização/publicação do pacote do plugin não foram verificadas. | Registrar evidência de renderização e versão instalada antes de marcar a etapa concluída. |
 | Média | Validar operações autenticadas MCP. | Os smokes desta publicação foram sem sessão; nenhuma ferramenta autenticada foi chamada. | Executar smoke autenticado quando sessão e segredos do ambiente de teste estiverem disponíveis. |
-| Média | Reconciliar no dossier MCP o estado da PR #142 após o merge. | A entrada incluída pela PR #142 ainda diz “PR aberta” e “Ainda não integrada”; o merge squash foi confirmado em `a5656281c66f31f5eaed7387e52b9da2db1727ba`. | PR documental atualiza a entrada para merged e mantém explícito que Site não foi publicado nesta tarefa. |
 
 ## Fontes de verdade
 
@@ -971,3 +986,13 @@ Não encontrei perda funcional demonstrável no código de apresentação/feedba
 **Checks e integração:** [Quality checks #305](https://github.com/gmtth/beta-all/actions/runs/49360095081) concluiu com sucesso nos 8 jobs. Não executei testes locais nesta revisão. PR mergeada por squash em `2026-12-14`; SHA `a5656281c66f31f5eaed7387e52b9da2db1727ba` confirmado na `main` pelo GitHub; compare contra `main` retornou `identical`.
 
 **Pendência documental e limites:** o dossier MCP incorporado pela própria PR ainda descreve #142 como aberta/não integrada. Recomenda-se reconciliar essa proveniência em uma PR documental própria. Não publiquei o Site, nem alterei permissões, tokens, contas, dados ou ambiente remoto. A revisão cobre o diff, contratos existentes e CI; não é garantia absoluta de ausência de regressão nem prova de disponibilidade publicada.
+
+A PR #143 resolveu a pendência documental em a542776.
+
+## Revisão, merge e bloqueio de publicação da PR #146 — 2026-12-14
+
+**Revisão e CI:** PR [#146 — Detalhes sanitizados dos Logs do Worker](https://github.com/gmtth/beta-all/pull/146), head final `e2febfa1de89473714f97cbd7bf3c75dd4a7718c`. Revisei o diff completo atualizado, contratos/dossiers MCP, persistência D1 aditiva, autorização master, redação de dados, compatibilidade, testes e integração. A correção final alinhou as datas dos Termos e do Aviso de Privacidade a 14/12/2026. Não identifiquei achado bloqueador no escopo revisado; limites da sanitização heurística permanecem documentados. CI do head [Quality checks #315](https://github.com/gmtth/beta-all/actions/runs/49370448223) e CI pós-merge [Quality checks #316](https://github.com/gmtth/beta-all/actions/runs/49371130560) passaram em 8/8 jobs cada. Não executei testes locais.
+
+**Integração:** PR mesclada por squash em `main`; SHA integrado `f3495600b69534bd1b530a72d86a6b165cdc76fc`, confirmado como HEAD de `origin/main` em 2026-12-14.
+
+**Publicação:** Produção Sites `appgprj_6a7e4b46e0488191bf0e58066ab738d6` permaneceu na versão 131, audiência `public`. O workflow oficial `sites:workflow` com helper do plugin Sites v1.1.7 falhou duas vezes na abertura do checkout, retornando `Git must be rooted at the selected Site checkout`. A inspeção do workspace preservado encontrou somente um repositório vazio, sem arquivos do Site ou commit. Diagnóstico do caminho local confirmou que o Git reconhece a raiz e que `realpathSync(root)` coincide com o diretório selecionado; causa operacional ainda não localizada. Conforme o procedimento, parei antes de sincronização/build/push/salvamento/deploy; nenhum smoke pós-publicação foi executado. Próximo passo: corrigir a resolução do checkout no fluxo oficial ou obter suporte da plataforma e então retomar a publicação do SHA integrado, sem usar o checkout vazio.

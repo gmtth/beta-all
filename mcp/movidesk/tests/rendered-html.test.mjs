@@ -214,6 +214,9 @@ test("ticket search exposes bounded read-only filters", async () => {
   assert.match(route, /responsible_id/);
   assert.match(route, /keyword/);
   assert.match(route, /include_past/);
+  assert.match(route, /searchParams\.get\("include_past"\) === "true" \? "tickets\/past" : "tickets"/);
+  assert.match(route, /\$\{dateField\} ge \$\{from\}/);
+  assert.match(route, /\$\{dateField\} le \$\{to\}/);
   assert.match(route, /invalid_pagination/);
   assert.match(route, /search_criteria_required/);
   assert.doesNotMatch(route, /export async function POST|export async function PATCH|export async function DELETE/);

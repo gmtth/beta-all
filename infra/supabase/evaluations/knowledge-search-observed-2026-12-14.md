@@ -48,6 +48,10 @@ Testei quatro reformulações neutras apenas para as perguntas com alvo ausente.
 
 O contraste é evidência de sensibilidade à formulação lexical para estes exemplos, não ganho geral nem avaliação de relevância dos demais candidatos. A aprovação das perguntas não substitui adjudicação dos candidatos adicionais; a avaliação de variantes continua separada da baseline de 11 perguntas. As quatro chamadas foram sequenciais; os resultados adversos não foram salvos por protocolo. Latências: 8,787 s (#1a), 7,789 s (#1b), 5,145 s (#7a) e 3,171 s (#7b).
 
+### Repetição após aprovação do analista
+
+Reexecutei as mesmas quatro consultas após a aprovação. O padrão de recuperação e as posições dos alvos se repetiram: #1a 0/2; #1b 2/2 nas posições 2 e 4; #7a 0/1; #7b 1/1 na posição 4. Latências desta repetição: 9,468 s, 4,310 s, 4,356 s e 4,209 s, respectivamente. A repetição dá consistência local às observações da consulta, mas versão/snapshot desconhecidos ainda impedem comparação de runtime ou generalização.
+
 ## Próximo passo
 
 Ampliar o benchmark separado com paráfrases para ambiguidades e controles negativos. Identificar com o responsável pelo Sites a versão/deployment efetivamente associado à conexão MCP e obter descrição verificável do snapshot acessível sem exportar dados pessoais. Revisar os candidatos adicionais e investigar as diferenças de formulação/seleção para #1 e #7; verificar a presença integral dos trechos por meio autorizado antes de concluir sobre cópia/indexação. Só então propor qualquer mudança de ranking.

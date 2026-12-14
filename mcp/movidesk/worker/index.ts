@@ -33,7 +33,7 @@ const worker = {
     const startedAt = Date.now();
     const routeClass = workerRouteClass(url.pathname);
     try {
-      const modernMcpResponse = await handleModernMcp(request, ctx);
+      const modernMcpResponse = await handleModernMcp(request, ctx, env.DB);
       if (modernMcpResponse) return await trackResponse(withPrivateNoStore(request, modernMcpResponse));
 
       const mcpResponse = await handleMcp(request, ctx);

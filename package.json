@@ -6,6 +6,7 @@
     "sites:workflow": "node scripts/run-sites-workflow.mjs"
   },
   "devDependencies": {
-    "supabase": "^2.121.0"
-  }
+    "supabase": "^2.122.1"
+  },
+  "packageManager": "npm@12.2.3"
 }

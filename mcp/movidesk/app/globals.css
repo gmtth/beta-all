@@ -220,6 +220,10 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .recent-error-row .tool-name-friendly { color: var(--ink); font: inherit; }
 .recent-error-row span, .recent-error-row time { color: var(--muted); font-size: 11px; }
 .recent-error-row time { white-space: nowrap; }
+.worker-runtime-route { color: var(--accent); font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+.worker-runtime-exception { color: var(--muted); font-size: 11px; }
+.worker-runtime-exception summary { cursor: pointer; }
+.worker-runtime-exception pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
 .latency-chart { display: grid; gap: 12px; margin-top: 14px; }
 .latency-row { display: grid; grid-template-columns: minmax(190px, .9fr) minmax(90px, 2fr); grid-template-rows: auto auto; align-items: center; column-gap: 12px; row-gap: 5px; font-size: 11px; }
 .latency-tool-header { display: flex; grid-column: 1 / -1; min-width: 0; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -330,8 +334,6 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 @media (max-width: 600px) { .recent-import-pagination { align-items: flex-start; flex-direction: column; }.recent-import-pagination > div { align-self: flex-end; } }
 .user-scope-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
 .user-scope-controls > strong { flex: 0 0 100%; margin: 0 0 1px; color: #9d98a1; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.scope-help { flex: 0 0 100%; color: #89838d; font-size: 10px; line-height: 1.4; }
-.master-scope-note { flex: 0 0 100%; color: #a9a2ad; font-size: 10px; line-height: 1.4; }
 .user-token-scopes { display: block; color: #89838d; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
 .scope-toggle { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 3px 7px; border: 1px solid rgba(255,255,255,.08); border-radius: 6px; background: rgba(255,255,255,.035); cursor: pointer; }
 .scope-toggle:hover,.scope-toggle:focus-within { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.075); }

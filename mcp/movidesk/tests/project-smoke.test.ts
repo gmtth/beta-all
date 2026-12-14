@@ -669,6 +669,61 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
   }
 });
 
+test("project smoke: ticket-content search distinguishes a match, no match, and missing scope over MCP", async () => {
+  let detailHasMatch = true;
+  let candidateSearchCalls = 0;
+  const detailCalls: string[] = [];
+  const session = await connectMovideskMcpClient({
+    searchTickets: async (params) => {
+      candidateSearchCalls += 1;
+      assert.equal(params.id, "501");
+      return [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética" }];
+    },
+    getTicket: async (id) => {
+      detailCalls.push(id);
+      return {
+        id: 501,
+        protocol: "SYNTHETIC-501",
+        subject: "Falha sintética no sensor",
+        description: detailHasMatch ? "Temperatura alta no equipamento." : "Inspeção visual sem anomalia.",
+      };
+    },
+  });
+  try {
+    const match = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { id: "501", keyword: "temperatura alta" },
+    });
+    assert.equal(match.isError, undefined);
+    assert.deepEqual(match.structuredContent, {
+      keyword: "temperatura alta",
+      results: [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética no sensor", matchedIn: ["initialDescription"], matchedText: "Temperatura alta no equipamento." }],
+      total: 1,
+      truncated: false,
+    });
+
+    detailHasMatch = false;
+    const empty = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { id: "501", keyword: "temperatura alta" },
+    });
+    assert.equal(empty.isError, undefined);
+    assert.deepEqual(empty.structuredContent, { keyword: "temperatura alta", results: [], total: 0, truncated: false });
+
+    const callsBeforeMissingScope = candidateSearchCalls;
+    const missingScope = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { keyword: "temperatura alta" },
+    });
+    assert.equal(missingScope.isError, true);
+    assert.match(JSON.stringify(missingScope.content), /critério de escopo/);
+    assert.equal(candidateSearchCalls, callsBeforeMissingScope, "missing scope must stop before querying candidate tickets");
+    assert.deepEqual(detailCalls, ["501", "501"]);
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: Movidesk tool failures remain errors without provider details over MCP", async () => {
   const session = await connectMovideskMcpClient({
     getTicket: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },

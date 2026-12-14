@@ -267,6 +267,7 @@ test("project smoke: approved-process search caps the response and signals addit
 test("project smoke: knowledge tools preserve empty, truncated, and unavailable states over MCP", async () => {
   let searchMode: "empty" | "truncated" | "unavailable" = "empty";
   let requestedSearchLimit = 0;
+  let searchCalls = 0;
   const evidence: KnowledgeSearchResult = {
     recordId: "33333333-3333-4333-8333-333333333331",
     externalId: "20260702000000016",
@@ -282,6 +283,7 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
   const session = await connectKnowledgeMcpClient({
     listSources: async (limit) => Array.from({ length: limit ?? 0 }, (_, index) => ({ id: `source-${index + 1}`, name: `Fonte sintética ${index + 1}` })),
     searchRecords: async (_query, limit) => {
+      searchCalls += 1;
       requestedSearchLimit = limit;
       if (searchMode === "unavailable") throw new Error("private database endpoint and password");
       if (searchMode === "empty") return [];
@@ -298,6 +300,25 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.match(JSON.stringify(sources.content), /podem existir mais fontes/);
 
+    const invalidQuery = await session.client.callTool({
+      name: "knowledge_search",
+      arguments: { query: "oi" },
+    });
+    assert.equal(invalidQuery.isError, true);
+    assert.equal(searchCalls, 0, "invalid wire arguments must not reach the knowledge store");
+
+    searchMode = "truncated";
+    const successful = await session.client.callTool({
+      name: "knowledge_search",
+      arguments: { query: "sintoma com evidência", limit: 5 },
+    });
+    assert.equal(successful.isError, undefined);
+    assert.deepEqual(successful.structuredContent, {
+      query: "sintoma com evidência", mode: "lexical", results: [evidence, { ...evidence, recordId: "44444444-4444-4444-8444-444444444444", externalId: "20260702000000017" }], returned: 2, truncated: false,
+    });
+    assert.match(JSON.stringify(successful.content), /trecho\(s\) encontrado/);
+
+    searchMode = "empty";
     const empty = await session.client.callTool({
       name: "knowledge_search",
       arguments: { query: "sintoma sem correspondências", limit: 1 },

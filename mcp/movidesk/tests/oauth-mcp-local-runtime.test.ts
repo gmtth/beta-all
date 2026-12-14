@@ -723,6 +723,24 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("open-ticket listing reports malformed collection data on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_list_open_tickets",
+          arguments: { created_date: "2026-11-12" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /invalid_upstream_response/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
     await t.test("ticket search wraps a direct Movidesk lookup and exposes possible truncation", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       const session = await connectClient(dispatch, tokenBody.access_token!);

@@ -667,6 +667,45 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
   }
 });
 
+test("project smoke: summary and classification keep their configured field and text limits over MCP", async () => {
+  const ticket = {
+    id: 950,
+    protocol: "SYNTHETIC-950",
+    subject: "Máquina inoperante",
+    description: "A máquina não liga.",
+    actions: Array.from({ length: 30 }, (_, index) => ({
+      htmlDescription: `<div data-person-role="agent">Verificamos teste sintético ${index} ${"x".repeat(600)}</div>`,
+    })),
+  };
+  const session = await connectMovideskMcpClient({ getTicket: async () => ticket });
+  try {
+    const summaryResult = await session.client.callTool({ name: "movidesk_summarize_ticket", arguments: { ticket_id: "950" } });
+    assert.equal(summaryResult.isError, undefined);
+    const summary = summaryResult.structuredContent as {
+      actionsTaken: string[];
+      evidence: string[];
+      hypotheses: string[];
+      pendingItems: string[];
+    };
+    assert.equal(summary.actionsTaken.length, 20);
+    assert.ok(summary.evidence.length <= 20);
+    assert.ok(summary.hypotheses.length <= 20);
+    assert.ok(summary.pendingItems.length <= 20);
+    for (const value of [...summary.actionsTaken, ...summary.evidence, ...summary.hypotheses, ...summary.pendingItems]) {
+      assert.ok(value.length <= 500, `summary field is capped at 500 characters (got ${value.length})`);
+    }
+
+    const classificationResult = await session.client.callTool({ name: "movidesk_classify_ticket_issue", arguments: { ticket_id: "950" } });
+    assert.equal(classificationResult.isError, undefined);
+    const classification = classificationResult.structuredContent as { categories: string[]; evidence: string[] };
+    assert.ok(classification.categories.length <= 1);
+    assert.ok(classification.evidence.length <= 20);
+    assert.ok(classification.evidence.every((value) => value.length <= 500));
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: ticket search preserves success, empty, invalid, and truncated wire results", async () => {
   let emptyResults = false;
   let searchCalls = 0;

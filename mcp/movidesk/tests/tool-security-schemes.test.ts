@@ -230,12 +230,27 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.ok(String(wireTool.title).trim().length > 0, `${tool.name} title is non-empty`);
       assert.equal(tool.inputSchema.type, "object", `${tool.name} input schema remains an object`);
       assert.ok(typeof tool.description === "string" && tool.description.length > 0, `${tool.name} description is present`);
+      assert.ok(tool.description.length >= 120, `${tool.name} description teaches when/how to use it, not only its title`);
+      const assertDescribed = (schema: unknown, path: string) => {
+        if (!schema || typeof schema !== "object") return;
+        const value = schema as Record<string, unknown>;
+        if (value.properties && typeof value.properties === "object") {
+          for (const [propertyName, propertySchema] of Object.entries(value.properties as Record<string, unknown>)) {
+            const property = propertySchema as Record<string, unknown>;
+            assert.ok(typeof property.description === "string" && property.description.trim().length > 0, `${tool.name}.${path}${propertyName} describes its purpose and use`);
+            assertDescribed(property, `${path}${propertyName}.`);
+          }
+        }
+        for (const key of ["items", "additionalProperties"]) if (value[key] && typeof value[key] === "object") assertDescribed(value[key], `${path}${key}.`);
+        for (const key of ["anyOf", "oneOf", "allOf"]) if (Array.isArray(value[key])) (value[key] as unknown[]).forEach((part, index) => assertDescribed(part, `${path}${key}[${index}].`));
+      };
+      assertDescribed(tool.inputSchema, "");
       assert.equal(typeof wireTool.description, "string", `${tool.name} description is preserved on the wire`);
       assert.ok(String(wireTool.description).trim().length > 0, `${tool.name} wire description is non-empty`);
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
-    assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
+      assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);
       }

@@ -473,17 +473,20 @@ test("search_ticket_content sanitizes candidate rows without a ticket identifier
   assert.doesNotMatch(result.content[0].text, /invalid collection response/i);
 });
 
-test("characterization: people and services preserve known filter calls", async () => {
+test("characterization: people and services pass only filters supported by their REST routes", async () => {
   const calls: Record<string, Record<string, unknown>> = {};
   const tools = setup({
     searchPeople: async (params) => { calls.people = params; return [{ id: 1 }]; },
     listServices: async (params) => { calls.services = params; return [{ id: 2 }]; },
   });
-  await tools.get("movidesk_search_people")!.handler({ id: "1", filter: "id eq 1" });
-  await tools.get("movidesk_list_services")!.handler({ filter: "isActive eq true", page: 2, page_size: 10 });
+  await tools.get("movidesk_search_people")!.handler({ id: "1", active: true, filter: "id eq 1" });
+  await tools.get("movidesk_list_services")!.handler({ name: "Instalação", active: false, filter: "name eq 'Instalação'", page: 2, page_size: 10 });
   assert.equal(calls.people.id, "1");
+  assert.equal(calls.people.isActive, true);
   assert.equal(calls.people.filter, "id eq 1");
-  assert.equal(calls.services.filter, "isActive eq true");
+  assert.equal(calls.services.name, "Instalação");
+  assert.equal(calls.services.isActive, false);
+  assert.equal(calls.services.filter, "name eq 'Instalação'");
   assert.equal(calls.services.top, 10);
   assert.equal(calls.services.skip, 10);
 });

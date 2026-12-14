@@ -110,6 +110,16 @@ O plano sequencial, evidências atuais e critério de conclusão estão em [`DOS
 
 ## Contrato de capacidades e metadados MCP
 
+### Descrições nativas que ensinam o ChatGPT a usar as ferramentas
+
+- O modo preferencial de orientar o ChatGPT é o metadado nativo MCP de cada ferramenta. Não dependa de uma skill ou de texto externo para explicar como invocar uma ferramenta corretamente.
+- Toda ferramenta publicada precisa de `title`, `description` e `inputSchema` úteis no `tools/list`. A descrição explica em linguagem direta: o que retorna; quando usar e quando escolher ferramenta próxima; entradas obrigatórias; limites, efeitos e restrições; como interpretar vazio, truncamento, parcial e erro. Seja fiel ao handler atual e não anuncie comportamento futuro.
+- Cada parâmetro deve trazer descrição nativa no schema com seu significado, formato/unidade, valores aceitos, default e interação relevante com outros campos. Use enum/default no próprio schema quando a regra for realmente fechada; não invente lista para campos abertos/customizáveis. Explique valores textuais como igualdade exata, aliases e parâmetros omitidos/vazios quando afetarem os resultados.
+- Para respostas não óbvias, explique os campos de saída relevantes na descrição da ferramenta ou no schema de saída, sobretudo evidência versus hipótese, nomes originais versus rótulos derivados, limites de amostra/paginação e significado de indicadores como `truncated`/`hasMore`.
+- Preserve metadados MCP verdadeiros e escopos mínimos. Instruções de uso nunca ampliam autorização, não substituem validação server-side e não devem expor segredos, dados privados ou cadeia de raciocínio.
+- Ao criar uma ferramenta, aplicar esses critérios desde o primeiro commit. Ao mudar seu handler ou contrato, revisar descrição, todos os parâmetros, saída, testes de serialização no `tools/list` e consistência entre transportes.
+- Manter regressão de catálogo que confira, para todas as ferramentas publicadas, descriptions não genéricas e descrição em cada propriedade de entrada efetivamente publicada, incluindo schemas aninhados/unions. Revisar o catálogo inteiro quando o padrão mudar; corrigir em lote lacunas preexistentes sem alterar semântica da ferramenta.
+
 A referência é a especificação MCP `2026-07-28`. Por pedido explícito do usuário em 2026-12-14, as 15 ondas estão autorizadas para implementação nesta fase, inclusive as capacidades que antes eram apenas futuras. `server/discover` só pode anunciar o que o runtime realmente oferece; suporte do servidor não garante que todo host (incluindo ChatGPT) exponha ou use o recurso. Compatibilidade e consumo do ChatGPT são gates de validação separados. O plano de execução está em [`iris-mcp-capability-evolution.md`](../../docs/plans/iris-mcp-capability-evolution.md); evidências e lacunas ficam no [`DOSSIER.md`](./DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
 
 ### Obrigatório agora

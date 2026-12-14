@@ -134,6 +134,54 @@ test("project smoke: approved-process search distinguishes an empty result from 
   }
 });
 
+test("project smoke: approved-process search caps the response and signals additional results over MCP", async () => {
+  let requestedLimit = 0;
+  const session = await connectMcpClient({
+    search: async (_query, _clientScopeKey, limit) => {
+      requestedLimit = limit;
+      return Array.from({ length: limit }, (_, index) => ({
+        processId,
+        processTitle: "Processo sintético",
+        itemId: `${index + 1}`.padStart(36, "2"),
+        itemKind: "step",
+        revisionNumber: 1,
+        content: `Etapa sintética ${index + 1}.`,
+        classification: "internal" as const,
+        clientSpecific: false,
+        approvedAt: "2026-12-03T12:00:00.000Z",
+      }));
+    },
+    submit: async () => proposalId,
+  });
+  try {
+    const result = await session.client.callTool({
+      name: "work_process_search",
+      arguments: { query: "processo sintético", limit: 2 },
+    });
+    assert.equal(requestedLimit, 3, "the source fetch includes one lookahead result");
+    assert.equal(result.isError, undefined);
+    assert.deepEqual(result.structuredContent, {
+      results: [
+        {
+          processId, processTitle: "Processo sintético", itemId: "222222222222222222222222222222222221",
+          itemKind: "step", revisionNumber: 1, content: "Etapa sintética 1.",
+          classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
+        },
+        {
+          processId, processTitle: "Processo sintético", itemId: "222222222222222222222222222222222222",
+          itemKind: "step", revisionNumber: 1, content: "Etapa sintética 2.",
+          classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
+        },
+      ],
+      returned: 2,
+      hasMore: true,
+    });
+    assert.match(JSON.stringify(result.content), /há mais resultados disponíveis/);
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: missing knowledge:read stops at the MCP boundary before touching the store", async () => {
   let searches = 0;
   const store: SmokeStore = {

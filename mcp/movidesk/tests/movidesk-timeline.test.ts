@@ -121,5 +121,7 @@ test("timeline supports internal ID and long protocol without changing get_ticke
 
 test("timeline returns a controlled not-found error for unknown protocol", async () => {
   const tools = setup({ searchTickets: async () => [] });
-  await assert.rejects(() => tools.get("movidesk_get_ticket_timeline")!({ protocol: "999999999999999999999999" }), /ticket_not_found/);
+  const result = await tools.get("movidesk_get_ticket_timeline")!({ protocol: "999999999999999999999999" }) as { isError: boolean; content: Array<{ text: string }> };
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /ticket_not_found/);
 });

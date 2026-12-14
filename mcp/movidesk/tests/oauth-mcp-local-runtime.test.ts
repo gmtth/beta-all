@@ -762,7 +762,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { id: "6246", keyword: "desligamento" },
         });
         assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result.content), /invalid collection response/);
+        assert.match(JSON.stringify(result.content), /invalid_upstream_response/);
+        assert.doesNotMatch(JSON.stringify(result.content), /invalid collection response/i);
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();

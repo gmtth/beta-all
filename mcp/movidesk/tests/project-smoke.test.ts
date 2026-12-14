@@ -371,6 +371,37 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
   }
 });
 
+test("project smoke: Movidesk tool failures remain errors without provider details over MCP", async () => {
+  const session = await connectMovideskMcpClient({
+    getTicket: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },
+    searchTickets: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },
+    searchPeople: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },
+    listServices: async () => { throw new Error("HTTP 503 provider-secret private endpoint"); },
+  });
+  try {
+    for (const [name, arguments_] of [
+      ["movidesk_get_ticket", { ticket_id: "100" }],
+      ["movidesk_get_ticket_timeline", { ticket_id: "100" }],
+      ["movidesk_summarize_ticket", { ticket_id: "100" }],
+      ["movidesk_classify_ticket_issue", { ticket_id: "100" }],
+      ["movidesk_search_tickets", {}],
+      ["movidesk_list_open_tickets", { created_date: "2026-12-01" }],
+      ["movidesk_search_ticket_content", { keyword: "falha", id: "100" }],
+      ["movidesk_find_similar_tickets", { keyword: "falha" }],
+      ["movidesk_detect_recurrent_issues", { min_occurrences: 2 }],
+      ["movidesk_search_people", {}],
+      ["movidesk_list_services", {}],
+    ] as const) {
+      const result = await session.client.callTool({ name, arguments: arguments_ });
+      assert.equal(result.isError, true, `${name} should remain an MCP error when Movidesk is unavailable`);
+      assert.doesNotMatch(JSON.stringify(result), /provider-secret|private endpoint/);
+      assert.match(JSON.stringify(result), /HTTP 503|upstream_search_failed|upstream_ticket_failed/i);
+    }
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: missing knowledge:read stops at the MCP boundary before touching the store", async () => {
   let searches = 0;
   const store: SmokeStore = {

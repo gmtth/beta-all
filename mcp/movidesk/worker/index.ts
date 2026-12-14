@@ -2,6 +2,7 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { handleMcp, handleModernMcp } from "./mcp";
+import { cleanupExpiredMcpTasks } from "./mcp-task-store";
 import { normalizedWorkerMethod, recordWorkerRuntimeEvent, workerRouteClass } from "../app/worker-runtime-events";
 
 interface Env {
@@ -29,6 +30,9 @@ interface ExecutionContext {
 // const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
 
 const worker = {
+  scheduled(_controller: { scheduledTime: number; cron: string }, env: Env, ctx: ExecutionContext): void {
+    ctx.waitUntil(cleanupExpiredMcpTasks(env.DB));
+  },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const startedAt = Date.now();

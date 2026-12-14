@@ -1,11 +1,10 @@
 import { authorizeOAuthPrincipal, OAUTH_SCOPE } from "../app/oauth/_lib";
-import { ensureMcpRuntimeSchema } from "./mcp-runtime-events";
+import { cleanupExpiredMcpTasks, insertMcpTaskIfBelowLimit } from "./mcp-task-store";
 
 const EXTENSION = "io.modelcontextprotocol/tasks";
 const TTL_MS = 15 * 60 * 1000;
 const POLL_MS = 1_000;
 const LEASE_MS = 10_000;
-const MAX_ACTIVE_TASKS_PER_USER = 3;
 const MAX_RESULT_BYTES = 1_000_000;
 const runningTasks = new Map<string, AbortController>();
 type RpcRequest = { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> };
@@ -76,26 +75,22 @@ export async function handleTaskRequest(options: {
 
   const accessToken = request.headers.get("authorization")?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
   if (!accessToken) return errorResponse(rpc.id, -32001, "Unauthorized");
-  await ensureMcpRuntimeSchema(db);
   const authorization = await authorizeOAuthPrincipal(accessToken, [OAUTH_SCOPE], resource, "mcp");
   if (!authorization.authorized || !authorization.principal.userId) return errorResponse(rpc.id, -32001, "Unauthorized");
   const userId = authorization.principal.userId;
   const now = Date.now();
-  await db.prepare("DELETE FROM mcp_tasks WHERE expires_at <= ?").bind(now).run();
+  await cleanupExpiredMcpTasks(db, now);
   const taskId = typeof rpc.params?.taskId === "string" ? rpc.params.taskId : null;
 
   if (method === "tasks/update") return errorResponse(rpc.id, -32602, "This server has no tasks awaiting input.");
   if (method === "tools/call") {
     if (!context) return null;
-    const active = await db.prepare("SELECT COUNT(*) AS count FROM mcp_tasks WHERE user_id = ? AND resource = ? AND status = 'working' AND expires_at > ?")
-      .bind(userId, resource, now).first<{ count: number }>();
-    if ((active?.count ?? 0) >= MAX_ACTIVE_TASKS_PER_USER) return errorResponse(rpc.id, -32000, "Limite de tasks simultâneas atingido; aguarde uma terminar.");
     const id = crypto.randomUUID();
     const body = { ...rpc, params: rpc.params };
     const requestJson = JSON.stringify(body);
     if (new TextEncoder().encode(requestJson).byteLength > 100_000) return errorResponse(rpc.id, -32602, "A solicitação excede o limite de tamanho para execução como task.");
-    await db.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, request_json) VALUES (?, ?, ?, 'working', ?, ?, ?, ?, ?)")
-      .bind(id, userId, resource, now, now, now + TTL_MS, now + LEASE_MS, requestJson).run();
+    const inserted = await insertMcpTaskIfBelowLimit(db, { id, userId, resource, now, expiresAt: now + TTL_MS, leaseUntil: now + LEASE_MS, requestJson });
+    if (!inserted) return errorResponse(rpc.id, -32000, "Limite de tasks simultâneas atingido; aguarde uma terminar.");
     startTaskExecution({ db, context, taskId: id, userId, resource, baseRequest: request, requestJson, execute: options.execute });
     return response(rpc.id, { resultType: "task", taskId: id, status: "working", statusMessage: "Consultando recorrências de chamados.", createdAt: new Date(now).toISOString(), lastUpdatedAt: new Date(now).toISOString(), ttlMs: TTL_MS, pollIntervalMs: POLL_MS });
   }

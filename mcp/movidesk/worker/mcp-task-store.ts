@@ -1,0 +1,16 @@
+import { ensureMcpRuntimeSchema } from "./mcp-runtime-events";
+
+const MAX_ACTIVE_TASKS_PER_USER = 3;
+
+export async function cleanupExpiredMcpTasks(db: D1Database, now = Date.now()): Promise<void> {
+  await ensureMcpRuntimeSchema(db);
+  await db.prepare("DELETE FROM mcp_tasks WHERE expires_at <= ?").bind(now).run();
+}
+
+export async function insertMcpTaskIfBelowLimit(db: D1Database, task: {
+  id: string; userId: string; resource: string; now: number; expiresAt: number; leaseUntil: number; requestJson: string;
+}): Promise<boolean> {
+  const result = await db.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, request_json) SELECT ?, ?, ?, 'working', ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM mcp_tasks WHERE user_id = ? AND resource = ? AND status = 'working' AND expires_at > ?) < ?")
+    .bind(task.id, task.userId, task.resource, task.now, task.now, task.expiresAt, task.leaseUntil, task.requestJson, task.userId, task.resource, task.now, MAX_ACTIVE_TASKS_PER_USER).run();
+  return ((result.meta as { changes?: number } | undefined)?.changes ?? 0) === 1;
+}

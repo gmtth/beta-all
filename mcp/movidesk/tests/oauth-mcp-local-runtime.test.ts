@@ -662,7 +662,6 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           assert.deepEqual(result.structuredContent, {
             results: [{
               processId: "11111111-1111-4111-8111-111111111111",
-              processTitle: "Processo de trabalho",
               itemId: "22222222-2222-4222-8222-222222222222",
               itemKind: "procedure",
               revisionNumber: 3,
@@ -724,7 +723,6 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.deepEqual(JSON.parse(content?.text ?? "{}"), {
           results: [{
             processId: "11111111-1111-4111-8111-111111111111",
-            processTitle: "Processo de trabalho",
             itemId: "22222222-2222-4222-8222-222222222222",
             itemKind: "procedure",
             revisionNumber: 3,

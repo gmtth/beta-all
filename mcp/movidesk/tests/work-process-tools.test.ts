@@ -47,18 +47,21 @@ test("work_process_search requires knowledge:read, scopes the client, and reques
   const tool = tools.get("work_process_search")!;
   assert.deepEqual(tool.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
   assert.equal(tool.config.annotations.readOnlyHint, true);
+  assert.match(String(tool.config.description), /Títulos de processos não são pesquisados nem retornados/);
+  assert.doesNotMatch(JSON.stringify(tool.config.outputSchema), /processTitle/);
 
   const result = await invoke(tool, { query: "  fluxo de entrega  ", client: "Thyssenkrupp do Brasil", limit: 3 });
   assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "vthyssenkrupp-s-vdo-s-vbrasil", limit: 4 });
   assert.deepEqual(result.structuredContent, {
     results: [{
-      processId, processTitle: "Processo de trabalho", itemId, itemKind: "exception", revisionNumber: 2,
+      processId, itemId, itemKind: "exception", revisionNumber: 2,
       content: "Exceção específica do cliente.", classification: "internal", clientSpecific: true,
       approvedAt: "2026-12-03T12:00:00.000Z",
     }],
     returned: 1,
     hasMore: false,
   });
+  assert.equal("processTitle" in (result.structuredContent.results as Array<Record<string, unknown>>)[0], false);
 });
 
 test("work_process_search returns only the requested limit and signals when approved results continue", async () => {

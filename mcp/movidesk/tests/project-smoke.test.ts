@@ -393,6 +393,37 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
   } finally {
     await importSession.close();
   }
+
+  let importedRecord: unknown;
+  let importedBy: string | undefined;
+  let fetchedId: string | undefined;
+  const successfulImportSession = await connectKnowledgeMcpClient({
+    listSources: async () => [],
+    searchRecords: async () => [],
+    importMovideskTicket: async (record, actorEmail) => {
+      importedRecord = record;
+      importedBy = actorEmail;
+      return { recordId: "synthetic-record", chunkCount: 2 };
+    },
+  }, async (id) => {
+    fetchedId = id;
+    return { id: "12345", subject: "Sintoma sintético", description: "Conteúdo técnico sintético para teste." };
+  });
+  try {
+    const result = await successfulImportSession.client.callTool({
+      name: "knowledge_import_movidesk_ticket",
+      arguments: { ticket_id: "12345" },
+    });
+    assert.equal(result.isError, undefined);
+    assert.deepEqual(result.structuredContent, { imported: true, ticket_id: "12345", chunks: 2 });
+    assert.equal(fetchedId, "12345");
+    assert.equal(importedBy, "support@example.test");
+    assert.equal(importedRecord && typeof importedRecord === "object" && "external_id" in importedRecord
+      ? importedRecord.external_id
+      : undefined, "12345");
+  } finally {
+    await successfulImportSession.close();
+  }
 });
 
 test("project smoke: similar-ticket and recurrence tools preserve empty and paginated states over MCP", async () => {
@@ -588,6 +619,26 @@ test("project smoke: proposal submission errors stay sanitized over MCP", async 
     });
     assert.equal(result.isError, true);
     assert.match(JSON.stringify(result.content), /Não foi possível registrar a proposta/);
+    assert.doesNotMatch(JSON.stringify(result), /database password|private endpoint/);
+  } finally {
+    await session.close();
+  }
+});
+
+test("project smoke: invalid proposal arguments are rejected over MCP without writing", async () => {
+  let submissions = 0;
+  const session = await connectMcpClient({
+    search: async () => [],
+    submit: async () => { submissions += 1; return proposalId; },
+  });
+  try {
+    const result = await session.client.callTool({
+      name: "work_process_submit_proposal",
+      arguments: {},
+    });
+    assert.equal(result.isError, true);
+    assert.ok(result.content?.some((item) => item.type === "text" && item.text.trim().length > 0));
+    assert.equal(submissions, 0);
     assert.doesNotMatch(JSON.stringify(result), /database password|private endpoint/);
   } finally {
     await session.close();

@@ -28,6 +28,7 @@ const knowledgeImportDiagnostics = new Set([
   "supabase_payload_rejected", "supabase_rate_limited", "supabase_unavailable", "supabase_timeout", "supabase_network_error",
   "supabase_invalid_response", "unexpected",
 ]);
+const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed"]);
 
 function toolErrorCode(value: unknown): string {
   const error = value && typeof value === "object" ? value as { name?: unknown; message?: unknown; content?: unknown } : {};
@@ -35,8 +36,8 @@ function toolErrorCode(value: unknown): string {
   const text = typeof error.message === "string" ? error.message : Array.isArray(error.content)
     ? error.content.map((item) => item && typeof item === "object" && typeof (item as { text?: unknown }).text === "string" ? (item as { text: string }).text : "").join(" ")
     : "";
-  const importDiagnostic = /\(diagnóstico: ([a-z_]+)\)/i.exec(text)?.[1];
-  if (importDiagnostic && knowledgeImportDiagnostics.has(importDiagnostic)) return importDiagnostic;
+  const diagnostic = /\(diagnóstico: ([a-z_]+)\)/i.exec(text)?.[1];
+  if (diagnostic && (knowledgeImportDiagnostics.has(diagnostic) || telemetryDiagnostics.has(diagnostic))) return diagnostic;
   if (/timeout|timed out|tempo limite/i.test(`${name} ${text}`)) return "timeout";
   if (/autorização|autorizacao|insuficiente|invalid_token|forbidden/i.test(text)) return "authorization";
   if (/inválid|invalid|informe|obrigatório|obrigatoria/i.test(text)) return "validation";

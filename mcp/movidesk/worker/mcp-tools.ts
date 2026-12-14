@@ -4,6 +4,7 @@ import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
 import { buildTicketTimeline } from "./movidesk-timeline";
 import { findSimilarTickets } from "./movidesk-similarity";
 import { detectRecurrentIssues } from "./movidesk-recurrence";
+import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 
 export interface MovideskReader {
@@ -59,29 +60,19 @@ const servicesSchema = searchSchema.extend({ active: z.coerce.boolean().optional
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
-const requireTicket = (value: unknown) => {
-  const ticket = first(value);
-  if (!ticket || typeof ticket !== "object" || Array.isArray(ticket) || Object.keys(ticket).length === 0) throw new Error("Movidesk returned an empty or invalid ticket response.");
-  return ticket;
-};
 const pick = (value: unknown, keys: string[]) => { const object = (value && typeof value === "object" ? value : {}) as Record<string, unknown>; return Object.fromEntries(keys.map((key) => [key, object[key]]).filter(([, item]) => item !== undefined && item !== null)); };
 const apiParams = (args: z.infer<typeof searchSchema>) => ({ id: args.id, protocol: args.protocol, filter: args.filter, keyword: args.keyword, from_date: args.from_date ?? args.created_date, to_date: args.to_date, date_field: args.last_update ? "lastUpdate" : args.date_field, responsible_id: args.responsible_id, responsible_email: args.responsible_email, owner_team: args.owner_team, status: args.status, base_status: args.base_status, urgency: args.urgency, category: args.category, service: args.service, client_id: args.client_id, include_past: args.include_past, select: args.select, expand: args.expand, orderby: args.orderby, top: args.top, skip: args.skip });
 const collectionResult = (label: string, value: unknown) => {
-  const results = Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results) ? (value as { results: unknown[] }).results : null;
-  if (!results) return { isError: true, content: [{ type: "text" as const, text: `A fonte Movidesk devolveu uma resposta inválida ao consultar ${label.toLocaleLowerCase()}; tente novamente. (diagnóstico: invalid_upstream_response)` }] };
+  let results: unknown[];
+  try { results = readMovideskCollection(value, false); }
+  catch (error) {
+    if (!(error instanceof InvalidMovideskResponseError)) throw error;
+    return { isError: true, content: [{ type: "text" as const, text: `A fonte Movidesk devolveu uma resposta inválida ao consultar ${label.toLocaleLowerCase()}; tente novamente. (diagnóstico: invalid_upstream_response)` }] };
+  }
   return { content: [{ type: "text" as const, text: `${label}: ${results.length} registro(s) encontrado(s).` }], structuredContent: { results } };
 };
 // Individual ticket lookups return one object; collection lookups return an array/results envelope.
 // Normalize both shapes for the content search without changing any public route or tool contract.
-const asTicketCandidates = (value: unknown) => Array.isArray(value)
-  ? value
-  : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results)
-    ? (value as { results: unknown[] }).results
-    : value && typeof value === "object" && ("results" in value)
-      ? null
-      : value && typeof value === "object" && ("id" in value || "protocol" in value)
-        ? [value]
-        : null;
 const stripHtml = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 const normalizeText = (value: string, caseSensitive: boolean) => { const text = stripHtml(value); return caseSensitive ? text : text.toLocaleLowerCase(); };
 const textFields = new Set(["subject", "assunto", "category", "categoria", "description", "descricao", "initialDescription", "descriptionHtml", "actions", "acoes", "interactions", "interacoes", "justification", "justificativa", "observation", "observacao", "text"]);
@@ -109,8 +100,7 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), 60_000);
   try {
-    const candidates = asTicketCandidates(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: args.top, skip: args.skip, expand: undefined }, accessToken, controller.signal));
-    if (!candidates) throw new Error("Movidesk returned an invalid collection response.");
+    const candidates = readMovideskCollection(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: args.top, skip: args.skip, expand: undefined }, accessToken, controller.signal));
     const keyword = normalizeText(args.keyword, args.case_sensitive);
     const results: Record<string, unknown>[] = [];
     const seen = new Set<string>();
@@ -122,7 +112,7 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
       const key = String(id);
       if (seen.has(key)) continue;
       seen.add(key);
-      const ticket = requireTicket(await client.getTicket(key, accessToken, controller.signal));
+      const ticket = readMovideskTicket(await client.getTicket(key, accessToken, controller.signal));
       const matches = findMatches(ticket, keyword, args.case_sensitive);
       if (!matches.length) continue;
       const detail = ticket && typeof ticket === "object" ? ticket as Record<string, unknown> : {};
@@ -136,19 +126,18 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
 };
 const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infer<typeof timelineSchema>) => {
   if (Boolean(args.ticket_id) === Boolean(args.protocol)) throw new Error("Informe exatamente um entre ticket_id e protocol.");
-  if (args.ticket_id) return requireTicket(await session.getTicket(args.ticket_id));
-  const candidates = asTicketCandidates(await session.searchTickets({ protocol: args.protocol, top: 1, skip: 0 }));
-  if (!candidates) throw new Error("Movidesk returned an invalid collection response.");
+  if (args.ticket_id) return readMovideskTicket(await session.getTicket(args.ticket_id));
+  const candidates = readMovideskCollection(await session.searchTickets({ protocol: args.protocol, top: 1, skip: 0 }));
   const candidate = first(candidates);
   if (!candidate) throw new Error("ticket_not_found");
   if (typeof candidate !== "object" || Array.isArray(candidate)) throw new Error("Movidesk returned an invalid ticket response.");
   const object = candidate as Record<string, unknown>;
-  return object.id === undefined ? requireTicket(candidate) : requireTicket(await session.getTicket(String(object.id)));
+  return object.id === undefined ? readMovideskTicket(candidate) : readMovideskTicket(await session.getTicket(String(object.id)));
 };
 
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Consulta um ticket autorizado no Movidesk.", inputSchema: ticketSchema, outputSchema: { ticket: z.record(z.string(), z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
-    const ticket = requireTicket(await client.getTicket(args.ticket_id, accessToken));
+    const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
     return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
   });
   server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Transforma as ações e interações de um ticket em uma linha do tempo cronológica. Em cada evento, summary contém o texto integral da ação.", inputSchema: timelineSchema, outputSchema: { events: z.array(z.record(z.string(), z.unknown())), firstClientManifestation: z.record(z.string(), z.unknown()).nullable(), lastTeamResponse: z.record(z.string(), z.unknown()).nullable(), terminalStatus: z.string().nullable() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {

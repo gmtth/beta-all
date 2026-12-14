@@ -1,4 +1,5 @@
 import type { MovideskReader } from "./mcp-tools";
+import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
 import { semanticCatalog } from "./semantic-catalog";
 
 type SimilarityArgs = {
@@ -17,7 +18,6 @@ type SimilarityArgs = {
 
 const policy = semanticCatalog.semantic_policy!;
 const stopWords = new Set(policy.stopwords);
-const asArray = (value: unknown): unknown[] => Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results) ? (value as { results: unknown[] }).results : value && typeof value === "object" ? [value] : [];
 const objectOf = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : {};
 const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/https?:\/\/\S+/gi, " ").replace(/[\w.+-]+@[\w.-]+\.\w+/gi, " ").replace(/\+?\d[\d\s().-]{7,}\d/g, " ").replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi, " ").replace(/\bservice\d+\b/gi, " ").replace(/\bimage\d*\b/gi, " ").replace(/\b\d{1,4}[\/:.-]\d{1,2}[\/:.-]\d{1,4}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?\b/g, " ").replace(/\s+/g, " ").trim();
 const comparable = (value: string) => clean(value).toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -72,7 +72,10 @@ function field(object: Record<string, unknown>, ...keys: string[]) {
 
 export async function findSimilarTickets(client: MovideskReader, args: SimilarityArgs, accessToken: string) {
   let referenceTicket: Record<string, unknown> | undefined;
-  if (args.ticket_id) referenceTicket = objectOf(asArray(await client.getTicket(args.ticket_id, accessToken))[0]);
+  if (args.ticket_id) {
+    try { referenceTicket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken)); }
+    catch (error) { return { reference: args.ticket_id, results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error, "upstream_ticket_failed") }; }
+  }
   const referenceText = args.keyword || textOf(referenceTicket);
   const referenceSubject = field(referenceTicket ?? {}, "subject", "assunto");
   const referenceDescription = field(referenceTicket ?? {}, "initialDescription", "description", "descricao");
@@ -100,18 +103,17 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
   try {
     const uniqueCandidates = new Map<string, unknown>();
     for (const queryTerm of queryTerms) {
-      const page = asArray(await client.searchTickets({ ...baseParams, keyword: queryTerm || undefined }, accessToken));
+      const page = readMovideskCollection(await client.searchTickets({ ...baseParams, keyword: queryTerm || undefined }, accessToken));
       for (const candidate of page) {
         const object = objectOf(candidate);
         const id = object.id ?? object.ticket_id ?? object.protocol;
-        if (id !== undefined) uniqueCandidates.set(String(id), candidate);
+        if (id === undefined || !candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new InvalidMovideskResponseError();
+        uniqueCandidates.set(String(id), candidate);
       }
     }
     candidates = [...uniqueCandidates.values()];
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const status = /HTTP\s+(\d{3})/i.exec(message)?.[1];
-    return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: { code: "upstream_search_failed", ...(status ? { status: Number(status) } : {}), message: message.slice(0, 300) } };
+    return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error) };
   }
   const results: Record<string, unknown>[] = [];
   const referenceId = args.ticket_id ?? String(referenceTicket?.id ?? "");
@@ -119,7 +121,9 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
     const candidateSummary = objectOf(candidateValue);
     const candidateId = candidateSummary.id ?? candidateSummary.ticket_id ?? candidateSummary.protocol;
     if (candidateId === undefined || String(candidateId) === referenceId) continue;
-    const detail = objectOf(asArray(await client.getTicket(String(candidateId), accessToken))[0] ?? candidateSummary);
+    let detail: Record<string, unknown>;
+    try { detail = readMovideskTicket(await client.getTicket(String(candidateId), accessToken)); }
+    catch (error) { return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: [], total: 0, returned: 0, top: args.top, skip: args.skip, error: safeMovideskError(error, "upstream_ticket_failed") }; }
     const candidateSubject = field(detail, "subject", "assunto");
     const candidateDescription = field(detail, "initialDescription", "description", "descricao");
     const candidateWeights = featureWeights(detail);

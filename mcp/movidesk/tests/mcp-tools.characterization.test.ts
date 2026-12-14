@@ -69,6 +69,8 @@ test("detect_recurrent_issues preserves filtering, pagination, truncation and pa
   assert.equal(result.structuredContent.meta?.candidateCount, 100);
   assert.equal(result.structuredContent.meta?.enrichmentFailures, 1);
   assert.equal(result.structuredContent.meta?.enrichedCount, 99);
+  assert.equal(result.structuredContent.meta?.partial, true);
+  assert.match(String(result.structuredContent.meta?.partialReason), /somente os registros enriquecidos/);
   assert.equal(result.structuredContent.meta?.maxCandidates, 100);
   assert.equal(result.structuredContent.meta?.truncated, true);
   assert.match(String(result.structuredContent.meta?.truncationNote), /limitada aos 100 candidatos/);
@@ -87,6 +89,17 @@ test("detect_recurrent_issues applies min_occurrences before pagination and hand
   assert.deepEqual(empty.structuredContent.groups, []);
   assert.equal(empty.structuredContent.total, 0);
   assert.equal(empty.structuredContent.returned, 0);
+});
+
+test("detect_recurrent_issues rejects malformed provider collections and sanitizes upstream errors", async () => {
+  for (const searchTickets of [async () => ({ results: "provider-secret" }), async () => { throw new Error("HTTP 502 provider-secret"); }]) {
+    const tools = setup({ searchTickets });
+    const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status?: number } } };
+    assert.equal(result.isError, true);
+    assert.ok(["invalid_upstream_response", "upstream_search_failed"].includes(result.structuredContent.error.code));
+    assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+    if (result.structuredContent.error.code === "upstream_search_failed") assert.equal(result.structuredContent.error.status, 502);
+  }
 });
 
 test("characterization: stable Movidesk tools remain registered", () => {
@@ -190,6 +203,36 @@ test("find_similar_tickets does not send a full transcript and structures upstre
   assert.equal(result.structuredContent.returned, 0);
   assert.equal(result.structuredContent.top, 5);
   assert.equal(result.structuredContent.skip, 0);
+});
+
+test("find_similar_tickets rejects malformed collections and sanitizes provider errors", async () => {
+  for (const searchTickets of [async () => ({ results: "provider-secret" }), async () => { throw new Error("HTTP 502 provider-secret"); }]) {
+    const tools = setup({ searchTickets });
+    const result = await tools.get("movidesk_find_similar_tickets")!.handler({ keyword: "máquina" }) as { isError: boolean; structuredContent: { error: { code: string; status?: number } } };
+    assert.equal(result.isError, true);
+    assert.ok(["invalid_upstream_response", "upstream_search_failed"].includes(result.structuredContent.error.code));
+    assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+    if (result.structuredContent.error.code === "upstream_search_failed") assert.equal(result.structuredContent.error.status, 502);
+  }
+});
+
+test("find_similar_tickets fails clearly when the reference ticket is empty", async () => {
+  const tools = setup({ getTicket: async () => null });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "6280", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string } } };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "invalid_upstream_response");
+});
+
+test("find_similar_tickets does not replace a failed candidate lookup with the summary", async () => {
+  const tools = setup({
+    getTicket: async (id) => id === "6280" ? { id: 6280, subject: "sensor offline", category: "Falha" } : Promise.reject(new Error("HTTP 502 provider-secret")),
+    searchTickets: async () => [{ id: 6290, subject: "sensor offline", category: "Falha" }],
+  });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "6280", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status: number } } };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "upstream_ticket_failed");
+  assert.equal(result.structuredContent.error.status, 502);
+  assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
 });
 
 test("find_similar_tickets accepts text-only references and preserves scope", async () => {

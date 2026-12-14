@@ -9,6 +9,8 @@ import { registerKnowledgeTools } from "./knowledge-tools";
 import { SupabaseKnowledgeStore } from "./supabase-knowledge";
 import { registerWorkProcessTools } from "./work-process-tools";
 import { SupabaseWorkProcessStore } from "./supabase-work-processes";
+import { registerWorkProcessResources } from "./mcp-work-process-resources";
+import { registerIrisPrompts } from "./mcp-prompts";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
@@ -233,7 +235,8 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       authorizeImport: () => authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
       getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
     });
-    registerWorkProcessTools(instrumented, new SupabaseWorkProcessStore(), {
+    const workProcessStore = new SupabaseWorkProcessStore();
+    registerWorkProcessTools(instrumented, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
       authorizeWrite: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
@@ -251,6 +254,11 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
     const modernServer = new McpServerV2(MCP_SERVER_INFO);
+    registerIrisPrompts(modernServer);
+    registerWorkProcessResources(modernServer, workProcessStore, {
+      resource,
+      authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
+    });
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
     const schemasByTool = new Map<string, { inputSchema?: unknown; outputSchema?: unknown }>();
     for (const tool of manifest.tools ?? []) {

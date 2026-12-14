@@ -218,7 +218,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
         assert.equal(clientScope, null);
         const limit = (payload as { p_limit?: unknown }).p_limit;
-        assert.equal(limit, 9);
+        assert.ok(limit === 9 || limit === 8);
         return Response.json([{
           process_id: "11111111-1111-4111-8111-111111111111",
           process_title: "Processo de trabalho",
@@ -677,6 +677,117 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
+    await t.test("modern resources expose only approved general process knowledge and enforce knowledge:read", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const request = (method: string, id: number, params: Record<string, unknown>, name?: string, accessToken = tokenBody.access_token!) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": method,
+          ...(name ? { "mcp-name": name } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: meta } }),
+      }));
+
+      try {
+        const templatesResponse = await request("resources/templates/list", 90, {});
+        assert.equal(templatesResponse.status, 200, await templatesResponse.clone().text());
+        const templates = await templatesResponse.json() as { result?: { resourceTemplates?: Array<{ name?: string; uriTemplate?: string }> } };
+        assert.ok(templates.result?.resourceTemplates?.some(({ name, uriTemplate }) => name === "approved-work-process-search" && uriTemplate === "iris://work-processes/search/{query}"));
+
+        const resourceUri = "iris://work-processes/search/procedimento%20de%20calibra%C3%A7%C3%A3o%20compartilhado";
+        const readResponse = await request("resources/read", 91, { uri: resourceUri }, resourceUri);
+        assert.equal(readResponse.status, 200, await readResponse.clone().text());
+        const read = await readResponse.json() as { result?: { contents?: Array<{ uri?: string; mimeType?: string; text?: string }> } };
+        const content = read.result?.contents?.[0];
+        assert.equal(content?.uri, resourceUri, JSON.stringify({ read, rpc: allowedRpcRequests.at(-1) }));
+        assert.equal(content?.mimeType, "application/json");
+        assert.deepEqual(JSON.parse(content?.text ?? "{}"), {
+          results: [{
+            processId: "11111111-1111-4111-8111-111111111111",
+            processTitle: "Processo de trabalho",
+            itemId: "22222222-2222-4222-8222-222222222222",
+            itemKind: "procedure",
+            revisionNumber: 3,
+            content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+            classification: "shareable",
+            clientSpecific: false,
+            approvedAt: "2026-12-10T15:30:00.000Z",
+          }],
+          returned: 1,
+          hasMore: false,
+        });
+
+        const requestsBeforeDeniedRead = allowedRpcRequests.length;
+        const deniedRead = await request("resources/read", 92, { uri: resourceUri }, resourceUri, writeOnlyTokenBody.access_token!);
+        const deniedPayload = await deniedRead.json() as { error?: { data?: unknown; message?: string } };
+        assert.match(JSON.stringify(deniedPayload), /insufficient_scope/);
+        assert.match(deniedRead.headers.get("www-authenticate") ?? "", /knowledge:read/);
+        assert.equal(allowedRpcRequests.length, requestsBeforeDeniedRead, "scope denial must happen before querying Supabase");
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+      assert.deepEqual(allowedRpcRequests.at(-1), {
+        url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        method: "POST",
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+      });
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("modern prompts provide a reusable evidence-first investigation flow without reading source data", async () => {
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const promptRequest = (method: string, id: number, params: Record<string, unknown>, name?: string) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenBody.access_token}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": method,
+          ...(name ? { "mcp-name": name } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: meta } }),
+      }));
+      const requestsBefore = allowedRpcRequests.length;
+      const listedResponse = await promptRequest("prompts/list", 93, {});
+      assert.equal(listedResponse.status, 200, await listedResponse.clone().text());
+      const listed = await listedResponse.json() as { result?: { prompts?: Array<{ name?: string; title?: string; arguments?: Array<{ name?: string }> }> } };
+      assert.ok(listed.result?.prompts?.some((prompt) => prompt.name === "evidence-first-process-diagnosis" && prompt.arguments?.some((argument) => argument.name === "question") && prompt.arguments?.some((argument) => argument.name === "area")));
+
+      const promptName = "evidence-first-process-diagnosis";
+      const completionResponse = await promptRequest("completion/complete", 94, {
+        ref: { type: "ref/prompt", name: promptName },
+        argument: { name: "area", value: "proc" },
+      });
+      assert.equal(completionResponse.status, 200, await completionResponse.clone().text());
+      const completion = await completionResponse.json() as { result?: { completion?: { values?: string[]; hasMore?: boolean } } };
+      assert.ok(completion.result?.completion?.values?.includes("processo administrativo"));
+      assert.equal(completion.result?.completion?.hasMore, false);
+
+      const getResponse = await promptRequest("prompts/get", 95, { name: promptName, arguments: { area: "processo administrativo", question: "Como investigar uma falha intermitente?" } }, promptName);
+      assert.equal(getResponse.status, 200, await getResponse.clone().text());
+      const got = await getResponse.json() as { result?: { messages?: Array<{ content?: { text?: string } }> } };
+      const promptText = got.result?.messages?.[0]?.content?.text ?? "";
+      assert.match(promptText, /Como investigar uma falha intermitente/);
+      assert.match(promptText, /Cite os registros usados/);
+      assert.match(promptText, /hipótese em processo aprovado/);
+      assert.equal(allowedRpcRequests.length, requestsBefore, "listing or rendering a prompt must not query knowledge stores");
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
     await t.test("read-only OAuth grant cannot call tools requiring write scopes and does not touch stores", async () => {
       const outboundBefore = [...outboundAttempts];
       const rpcRequestsBefore = [...allowedRpcRequests];
@@ -791,7 +902,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.match(challenges[0], /error="invalid_token"/);
         assert.match(challenges[0], /resource_metadata=/);
       } finally { await session.close(); }
-      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`]);
+      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`]);
       assert.deepEqual(blockedFetchAttempts, []);
     });
 

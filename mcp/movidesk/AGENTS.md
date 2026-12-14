@@ -110,7 +110,7 @@ O plano sequencial, evidências atuais e critério de conclusão estão em [`DOS
 
 ## Contrato de capacidades e metadados MCP
 
-A referência é a especificação MCP `2026-07-28`, mas o produto não deve implementar nem anunciar todas as capacidades opcionais. `server/discover` descreve o protocolo e as capacidades realmente oferecidas; o suporte do protocolo não garante que todo host (incluindo ChatGPT) exponha ou use cada recurso. A matriz abaixo é a decisão do produto. A execução planejada da fase, em 15 ondas com MVP, aceite e expansão posterior, está em [`iris-mcp-capability-evolution.md`](../../docs/plans/iris-mcp-capability-evolution.md). Evidência e lacunas observadas ficam no [`DOSSIER.md`](./DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
+A referência é a especificação MCP `2026-07-28`. Por pedido explícito do usuário em 2026-12-14, as 15 ondas estão autorizadas para implementação nesta fase, inclusive as capacidades que antes eram apenas futuras. `server/discover` só pode anunciar o que o runtime realmente oferece; suporte do servidor não garante que todo host (incluindo ChatGPT) exponha ou use o recurso. Compatibilidade e consumo do ChatGPT são gates de validação separados. O plano de execução está em [`iris-mcp-capability-evolution.md`](../../docs/plans/iris-mcp-capability-evolution.md); evidências e lacunas ficam no [`DOSSIER.md`](./DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
 
 ### Obrigatório agora
 
@@ -123,7 +123,7 @@ A referência é a especificação MCP `2026-07-28`, mas o produto não deve imp
 - **Cache e validação:** só devolver dicas de cache quando o SDK/runtime realmente as implementar. Catálogo estático pode usar validade curta e explícita se confirmada no wire; dados de usuário/fonte não são compartilháveis e devem ser privados ou sem cache. Testar o objeto completo de descoberta e todos os campos públicos de cada ferramenta no JSON wire, não apenas nomes e scopes.
 - **Negociação e compatibilidade:** testar descoberta, lista e ao menos uma chamada positiva somente leitura na versão moderna e o handshake legado suportado. Cobrir Bearer ausente/inválido, escopo insuficiente, vazio/indisponível e schema de entrada. A conexão publicada no ChatGPT só é confirmada após reconexão e smoke autenticado no cliente.
 
-### Futuro condicionado a necessidade e compatibilidade comprovadas
+### Ondas 8–15 desta fase — implementar com limites e validar compatibilidade
 
 | Capacidade | Benefício possível | Condição para entrar |
 |---|---|---|
@@ -137,9 +137,9 @@ A referência é a especificação MCP `2026-07-28`, mas o produto não deve imp
 | Ícone do servidor | Melhorar identificação visual na tela de conexão. | Asset oficial aprovado e host confirmar que exibe o campo; sem benefício suficiente para ícones por ferramenta. |
 | Conteúdo de imagem/áudio ou aplicações MCP | Permitir fluxo multimodal ou UI interativa dentro do host. | Caso de diagnóstico/anexo ou interação que a UI Sites não cubra, análise de segurança e compatibilidade cliente a cliente. |
 
-### Fora do MCP atual
+### Fora do escopo das 15 ondas
 
-- **Não implementar agora:** Resources, prompts, completions, elicitation, Tasks, subscriptions, notificações de catálogo, progresso/cancelamento, paginação extra, ícones por ferramenta, conteúdo multimodal, MCP Apps e Skills sobre MCP. São opcionais e hoje não demonstram benefício que compense duplicação, superfície de segurança e manutenção; os itens da matriz futura podem ser reabertos pelos critérios indicados.
+- Não omitir Resources, prompts, completions, elicitation, Tasks, subscriptions, notificações de catálogo, paginação de catálogo ou ícone do servidor das ondas 8–15. Implementar a capacidade no servidor, testar autorização e transporte, e registrar separadamente qualquer limitação do host; não afirmar que o ChatGPT a consumiu sem evidência.
 - Conteúdo multimodal, MCP Apps e Skills sobre MCP são ideias exploratórias somente pós-fase, não ondas atuais nem autorização: consultar a seção de ideias posteriores no plano e no dossier antes de propor implementação.
 - **Não construir no fluxo moderno sem caso de uso e compatibilidade:** Roots, sampling e logging herdados. A telemetria operacional já tem destino D1 e o feedback sanitizado tem fluxo separado; não duplicar canais. Seguir o status de suporte da versão de protocolo/SDK antes de reconsiderar.
 - Não prometer que recursos, parâmetros, metadados ou extensões são suportados apenas por constarem na especificação. Distinguir sempre: permitido pelo protocolo, implementado pelo nosso servidor e efetivamente consumido pelo ChatGPT.
@@ -153,7 +153,7 @@ A referência é a especificação MCP `2026-07-28`, mas o produto não deve imp
 - **Contrato de resultado:** defina a forma de `content`, `structuredContent` e `isError`; diferencie resultado vazio, entrada inválida, ausência do registro, fonte indisponível e falha. Limite coleções e sinalize truncamento/continuação quando aplicável. Não converter falha em resultado vazio nem revelar segredo, stack, corpo bruto do provedor, PII desnecessária ou informação fora do escopo autorizado.
 - **Matriz de regressão da ferramenta:** através do transporte MCP real, cubra sucesso típico; vazio para leituras; entrada inválida sem consultar fonte; limite/truncamento para coleções; fonte indisponível e falha sanitizada; scope autorizado e scope ausente/insuficiente antes de qualquer efeito. Para escrita, cubra submissão válida, rejeição sem escrita, falha segura e idempotência quando aplicável. Marque explicitamente cenários inaplicáveis, em vez de omiti-los sem justificativa.
 - **Matriz de regressão do servidor:** ao adicionar a ferramenta, atualize os inventários explícitos de nomes/scopes e verifique o catálogo wire completo, campos públicos definidos (`name`, `title`, `description`, `inputSchema`, `outputSchema`, `annotations`, `_meta`, `securitySchemes`), ordem estável e paridade entre transportes moderno e legado suportados. Preserve descoberta/versão, OAuth, respostas privadas `no-store` e isolamento por identidade. A chamada real do ChatGPT em Homologação é aceite separado; testes locais não comprovam publicação nem consumo pelo cliente.
-- **O que não faz parte do MVP de cada ferramenta:** ondas 8–15 (resources, prompts, completions, elicitation, Tasks, paginação de catálogo, notifications/subscriptions e ícone do servidor) são capacidades opcionais do servidor, não checklist automático de ferramenta. Só entram após provar benefício, suporte do host e segurança; não anunciar capability sem implementação. Consultar a matriz acima e o plano de 15 ondas para critérios e itens pós-fase.
+- **Escopo de novas ferramentas:** ondas 8–15 são capacidades do servidor, não checklist automático de cada ferramenta. Continuam valendo os contratos obrigatórios 1–7 para qualquer ferramenta nova; recursos, prompts e demais capacidades MCP devem respeitar autorização própria, declarações no wire e critérios da matriz acima.
 - `movidesk_detect_recurrent_issues` deve manter `total`, `returned`, `top`, `skip`, `meta`, `key`/`issue`, `occurrences`, `trend`, `confidence` e `examples`; tendência deve ser coerente com `firstCount`, `lastCount` e `deltaPercentage`.
 - O catálogo semântico em `config/movidesk_semantic_models.yaml` e seu snapshot JSON são regras de runtime. Separe política semântica, aliases, sinais e validação estrutural; não misture esses papéis no código.
 - Falha parcial de enriquecimento deve ser contabilizada e não pode inventar grupos a partir de dados não enriquecidos.

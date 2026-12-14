@@ -505,6 +505,7 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | #16 | Fechada sem merge; era documental e o conteúdo útil foi substituído por registros posteriores. | Não conta como merged; branch correspondente ausente na consulta de 2026-10-22. |
 | #27 | Fechada sem merge; código de escopos deriva da #26 já merged; branch conserva apresentação anterior à remoção da lista de scopes na #34 e documentação substituída pela #28. | Não mesclar; `codex/admin-user-scopes` ainda aparece como ref remota associada a PR fechada. Reavaliar exclusão apenas se solicitada. |
 | #25 e #31 | Abertas e não mergeable no inventário de 2026-10-22. | Recomendações registradas acima; reconsultar base, diff e checks na próxima rodada. |
+| #142 | Merged por squash em `a5656281c66f31f5eaed7387e52b9da2db1727ba`; revisão sem bloqueador. | CI #305 passou em 8/8; mudança de apresentação sem publicação. O dossier MCP da PR ainda contém status autossituado “aberta/não integrada” e precisa de reconciliação documental. |
 | Branches remotas sem PR | Nenhuma encontrada na busca de 2026-10-22. | Os refs listados pertencem a PRs conhecidas, além de `main`; `feat/site-loading-spinners` e `docs/knowledge-search-publication-status` não aparecem. |
 
 ## Próximos passos
@@ -517,6 +518,7 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | Média | Repetir os smokes GET de Homologação em um cliente que consiga concluir o desafio Cloudflare ou identificar uma forma aprovada de bypass de teste. | Em 2026-12-01, raiz e discovery OAuth responderam `403 Cf-Mitigated: challenge`; a aplicação não foi alcançada por essas requisições. | `/` e os metadados OAuth retornam respostas da aplicação, e o protected-resource/challenge OAuth são verificados no host de Homologação. |
 | Média | Homologar a identidade no cliente. | Os 10 casos continuam `not_run`/`not_assessed`; renderização/contraste no cliente e sincronização/publicação do pacote do plugin não foram verificadas. | Registrar evidência de renderização e versão instalada antes de marcar a etapa concluída. |
 | Média | Validar operações autenticadas MCP. | Os smokes desta publicação foram sem sessão; nenhuma ferramenta autenticada foi chamada. | Executar smoke autenticado quando sessão e segredos do ambiente de teste estiverem disponíveis. |
+| Média | Reconciliar no dossier MCP o estado da PR #142 após o merge. | A entrada incluída pela PR #142 ainda diz “PR aberta” e “Ainda não integrada”; o merge squash foi confirmado em `a5656281c66f31f5eaed7387e52b9da2db1727ba`. | PR documental atualiza a entrada para merged e mantém explícito que Site não foi publicado nesta tarefa. |
 
 ## Fontes de verdade
 
@@ -959,3 +961,13 @@ Não encontrei perda funcional demonstrável no código de apresentação/feedba
 **Integração:** por pedido explícito, PR #134 mesclada por squash. GitHub confirmou `merged=true` em 2026-12-14, merge SHA `9060357cf2ee8c6542b9fbd8c4e5256f9b55eb9f`; `origin/main` foi atualizado e confirmou exatamente esse SHA como HEAD e como ancestral da branch integrada.
 
 **Correção complementar PR #135:** revisão independente confirmou o ajuste do teto de fingerprints; CI [Quality checks #288](https://github.com/gmtth/beta-all/actions/runs/49349017768) passou 8/8 no head `97bda3bf914886e78230d25bfd047060ff0fa71f`. A PR foi mesclada por squash em 2026-12-14; SHA `22ca6aff6247115ed59323450312b8f59149d4b5` foi confirmado como HEAD e ancestral em `origin/main`. **Registro documental complementar PR #137:** o dossier MCP foi atualizado após revisão exclusiva do diff de um arquivo; base `0f0f2586d5434a4caf33f80690be3a603f6c95ee`, CI [Quality checks #292](https://github.com/gmtth/beta-all/actions/runs/49350516583) 8/8 verde, PR mesclada por squash em `6cddcf378abb5c1bc0aeb046490edbd2639ef289`, confirmado em `origin/main`. **Limites:** nenhum ambiente foi publicado; Cron no Site, smoke de Tasks/subscriptions no host MCP real e validação autenticada permanecem pendentes. CI usa banco Supabase isolado e não prova execução remota no Site. Não publiquei Homologação ou Produção.
+
+## Revisão e merge da PR #142 — 2026-12-14
+
+**Estado e escopo:** PR [#142 — remover explicações redundantes de scopes](https://github.com/gmtth/beta-all/pull/142), head `3aabfda37b9bba681948ce1d242c390e5c3162e8`, contra `main` `e718194217efc227ea3c492c54e43f67f5be1e94`. Compare de refs: branch 2 commits à frente, 0 atrás; diff em quatro arquivos (`mcp/movidesk/DOSSIER.md`, CSS, painel de administração e teste de renderização). Sem reviews ou threads pendentes.
+
+**Revisão de comportamento:** o runtime não altera concessões, OAuth ou identidade. `ensureUserScopeDefaults` habilita todos os scopes suportados para master; o GET do painel retorna todos os grants habilitados; os checkboxes refletem `enabledScopes` e seguem desabilitados para master; a rota de alteração rejeita desativar scope master; e o fluxo OAuth continua filtrando os grants efetivos. A mudança remove somente duas frases auxiliares e seus estilos sem uso; o teste passa a proteger a remoção da cópia e mantém a asserção de bloqueio/escopo permanente. Não identifiquei perda de comportamento no escopo.
+
+**Checks e integração:** [Quality checks #305](https://github.com/gmtth/beta-all/actions/runs/49360095081) concluiu com sucesso nos 8 jobs. Não executei testes locais nesta revisão. PR mergeada por squash em `2026-12-14`; SHA `a5656281c66f31f5eaed7387e52b9da2db1727ba` confirmado na `main` pelo GitHub; compare contra `main` retornou `identical`.
+
+**Pendência documental e limites:** o dossier MCP incorporado pela própria PR ainda descreve #142 como aberta/não integrada. Recomenda-se reconciliar essa proveniência em uma PR documental própria. Não publiquei o Site, nem alterei permissões, tokens, contas, dados ou ambiente remoto. A revisão cobre o diff, contratos existentes e CI; não é garantia absoluta de ausência de regressão nem prova de disponibilidade publicada.

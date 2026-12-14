@@ -33,7 +33,7 @@ export type KnowledgeAdminOverview = {
   recentImports: Array<{ ticketId: string | null; title: string | null; actorEmail: string | null; chunkCount: number; createdAt: string | null }>;
 };
 
-export type KnowledgeOverviewDiagnostic = "available" | "configuration_missing" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
+export type KnowledgeOverviewDiagnostic = "available" | "configuration_missing" | "invalid_credentials" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
 
 export type DatabasePrivilege = { role: string; privileges: string[] };
 export type DatabaseBrowserSchema = {
@@ -51,7 +51,7 @@ export type DatabaseBrowserSchema = {
   rpcs: Array<{ name: string; securityDefiner: boolean; executeRoles: string[] }>;
 };
 export type DatabaseBrowserPage = { table: DatabasePreviewTable; rows: Array<Record<string, string | number | boolean | null>>; nextCursor: string | null; pageSize: number };
-export type DatabaseBrowserDiagnostic = "configuration_missing" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
+export type DatabaseBrowserDiagnostic = "configuration_missing" | "invalid_credentials" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
 
 export class KnowledgeOverviewError extends Error {
   constructor(readonly diagnostic: Exclude<KnowledgeOverviewDiagnostic, "available">) {
@@ -67,7 +67,8 @@ export class DatabaseBrowserError extends Error {
 
 function databaseBrowserDiagnosticForStatus(status: number): DatabaseBrowserDiagnostic {
   return status === 404 ? "rpc_not_found"
-    : status === 401 || status === 403 ? "permission_denied"
+    : status === 401 ? "invalid_credentials"
+      : status === 403 ? "permission_denied"
       : status === 429 ? "rate_limited"
         : status >= 500 ? "service_error" : "request_rejected";
 }
@@ -280,7 +281,8 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     }
     if (!response.ok) {
       const diagnostic = response.status === 404 ? "rpc_not_found"
-        : response.status === 401 || response.status === 403 ? "permission_denied"
+        : response.status === 401 ? "invalid_credentials"
+          : response.status === 403 ? "permission_denied"
           : response.status === 429 ? "rate_limited"
             : response.status >= 500 ? "service_error" : "request_rejected";
       await response.body?.cancel();

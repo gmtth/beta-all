@@ -62,6 +62,19 @@ test("database schema endpoint gates RPC access to active master accounts", asyn
   assert.deepEqual(master.calls, [["schema"]]);
 });
 
+for (const diagnostic of ["invalid_credentials", "permission_denied"] as const) {
+  test(`database schema endpoint preserves the safe ${diagnostic} diagnostic`, async () => {
+    const { deps } = routeDeps({
+      store: () => ({
+        getAdminDatabaseSchema: async () => { throw new DatabaseBrowserError(diagnostic); },
+      }) as unknown as SupabaseKnowledgeStore,
+    });
+    const response = await getDatabaseSchema(deps);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "database_unavailable", diagnostic });
+  });
+}
+
 test("database preview rejects unapproved tables and malformed query before RPC", async () => {
   const { deps, calls } = routeDeps();
   for (const url of [
@@ -149,3 +162,24 @@ test("database schema accepts expression indexes without cataloged columns", asy
     else process.env.SUPABASE_SECRET_KEY = previousKey;
   }
 });
+
+for (const [status, diagnostic] of [[401, "invalid_credentials"], [403, "permission_denied"]] as const) {
+  test(`database browser classifies HTTP ${status} as ${diagnostic}`, async () => {
+    const previousUrl = process.env.SUPABASE_URL;
+    const previousKey = process.env.SUPABASE_SECRET_KEY;
+    const previousFetch = globalThis.fetch;
+    process.env.SUPABASE_URL = "https://example-project.supabase.co";
+    process.env.SUPABASE_SECRET_KEY = "sb_secret_browser-test-only";
+    globalThis.fetch = async () => new Response(null, { status });
+    try {
+      await assert.rejects(() => new SupabaseKnowledgeStore().getAdminDatabaseSchema(), (error: unknown) =>
+        error instanceof DatabaseBrowserError && error.diagnostic === diagnostic);
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = previousUrl;
+      if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+      else process.env.SUPABASE_SECRET_KEY = previousKey;
+    }
+  });
+}

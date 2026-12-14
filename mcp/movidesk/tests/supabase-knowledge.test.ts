@@ -1,9 +1,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SupabaseKnowledgeStore } from "../worker/supabase-knowledge";
+import { KnowledgeOverviewError, SupabaseKnowledgeStore } from "../worker/supabase-knowledge";
 import { KnowledgeImportError } from "../worker/knowledge-import-errors";
 import { InvalidKnowledgeResponseError } from "../worker/knowledge-response-errors";
 import type { MovideskKnowledgeRecord } from "../worker/knowledge-ingest";
+
+for (const [status, diagnostic] of [[401, "invalid_credentials"], [403, "permission_denied"]] as const) {
+  test(`Supabase admin overview classifies HTTP ${status} as ${diagnostic}`, async () => {
+    const previousUrl = process.env.SUPABASE_URL;
+    const previousKey = process.env.SUPABASE_SECRET_KEY;
+    const previousFetch = globalThis.fetch;
+    process.env.SUPABASE_URL = "https://example-project.supabase.co";
+    process.env.SUPABASE_SECRET_KEY = "sb_secret_admin-test-only";
+    globalThis.fetch = async () => new Response(null, { status });
+    try {
+      await assert.rejects(new SupabaseKnowledgeStore().getAdminOverview(), (error: unknown) =>
+        error instanceof KnowledgeOverviewError && error.diagnostic === diagnostic);
+    } finally {
+      globalThis.fetch = previousFetch;
+      if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+      else process.env.SUPABASE_URL = previousUrl;
+      if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+      else process.env.SUPABASE_SECRET_KEY = previousKey;
+    }
+  });
+}
 
 test("Supabase source listing uses the beta schema and returns only bounded metadata", async () => {
   const previousUrl = process.env.SUPABASE_URL;

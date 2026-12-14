@@ -140,11 +140,25 @@ test("database errors are categorized without exposing raw response bodies", asy
     await assert.rejects(
       () => new SupabaseWorkProcessStore().search("processo geral", null, 8),
       (error: unknown) => error instanceof WorkProcessStoreError
-        && error.diagnostic === "rpc_unavailable"
+        && error.diagnostic === "service_error"
         && !error.message.includes("private database details"),
     );
   } finally { restore(); }
 });
+
+for (const [status, diagnostic] of [[401, "invalid_credentials"], [403, "permission_denied"], [404, "rpc_not_found"]] as const) {
+  test(`process RPC HTTP ${status} is categorized as ${diagnostic} without exposing response details`, async () => {
+    configure({ message: "private database details" }, status);
+    try {
+      await assert.rejects(
+        () => new SupabaseWorkProcessStore().search("processo geral", null, 8),
+        (error: unknown) => error instanceof WorkProcessStoreError
+          && error.diagnostic === diagnostic
+          && !error.message.includes("private database details"),
+      );
+    } finally { restore(); }
+  });
+}
 
 test("review maps only the structured stale-state code to a safe proposal conflict", async () => {
   const calls = configure({ code: "55000", message: "private outdated revision details" }, 400);
@@ -164,7 +178,7 @@ test("review keeps non-conflict database errors categorized as unavailable", asy
     await assert.rejects(
       () => new SupabaseWorkProcessStore().reviewProposal(proposalId, "approved", "master-1", "master@example.test", null, []),
       (error: unknown) => error instanceof WorkProcessStoreError
-        && error.diagnostic === "rpc_unavailable"
+        && error.diagnostic === "service_error"
         && !error.message.includes("private database detail"),
     );
   } finally { restore(); }

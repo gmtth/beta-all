@@ -34,10 +34,10 @@ const worker = {
     const routeClass = workerRouteClass(url.pathname);
     try {
       const modernMcpResponse = await handleModernMcp(request, ctx);
-      if (modernMcpResponse) return await trackResponse(modernMcpResponse);
+      if (modernMcpResponse) return await trackResponse(withPrivateNoStore(request, modernMcpResponse));
 
       const mcpResponse = await handleMcp(request, ctx);
-      if (mcpResponse) return await trackResponse(mcpResponse);
+      if (mcpResponse) return await trackResponse(withPrivateNoStore(request, mcpResponse));
 
       if (url.pathname === "/_vinext/image") {
         const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
@@ -65,5 +65,14 @@ const worker = {
     }
   },
 };
+
+function withPrivateNoStore(request: Request, response: Response): Response {
+  const pathname = new URL(request.url).pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "");
+  if (pathname !== "/mcp" || request.method !== "POST") return response;
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "private, no-store");
+  headers.set("pragma", "no-cache");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 
 export default worker;

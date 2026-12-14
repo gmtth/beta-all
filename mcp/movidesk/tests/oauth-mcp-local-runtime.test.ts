@@ -331,6 +331,22 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       };
       assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
+      const catalogOrder = listed.result?.tools?.map(({ name }) => name);
+      assert.deepEqual(catalogOrder, [
+        "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
+        "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
+        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "knowledge_list_sources",
+        "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_search", "work_process_submit_proposal", "record_feedback",
+      ], "catalog order is a stable public contract");
+      const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { ...headers, "mcp-method": "tools/list" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 4, method: "tools/list", params: { _meta: meta } }),
+      }));
+      assert.equal(repeatedListing.headers.get("cache-control"), "private, no-store");
+      assert.equal(repeatedListing.headers.get("pragma"), "no-cache");
+      const repeatedCatalog = await repeatedListing.json() as typeof listed;
+      assert.deepEqual(repeatedCatalog.result?.tools?.map(({ name }) => name), catalogOrder, "catalog order remains stable across requests");
       for (const tool of listed.result?.tools ?? []) {
         assert.deepEqual(tool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
         assert.equal(typeof tool.description, "string", `${tool.name} publishes a description`);
@@ -358,6 +374,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         await legacyClient.close();
       }
       assert.equal(legacyTools.length, listed.result?.tools?.length);
+      assert.deepEqual(legacyTools.map(({ name }) => name), catalogOrder, "legacy catalog preserves the deterministic order");
       const publicToolMetadata = (tool: Record<string, unknown>) => Object.fromEntries(
         ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"]
           .filter((key) => key in tool)
@@ -480,6 +497,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     await t.test("missing bearer token returns the production HTTP challenge", async () => {
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
       assert.equal(response?.status, 401);
+      assert.equal(response?.headers.get("cache-control"), "private, no-store");
       assert.match(response?.headers.get("www-authenticate") ?? "", /error="invalid_token"/);
       assert.match(response?.headers.get("www-authenticate") ?? "", /resource_metadata="http:\/\/127\.0\.0\.1:43123\/\.well-known\/oauth-protected-resource"/);
     });

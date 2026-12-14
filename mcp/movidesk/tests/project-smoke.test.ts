@@ -9,6 +9,7 @@ import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools"
 import { registerKnowledgeTools, type KnowledgeSearchResult, type KnowledgeStore } from "../worker/knowledge-tools";
 import { registerFeedbackTools } from "../worker/feedback-tools";
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
+import { KnowledgeImportError } from "../worker/knowledge-import-errors";
 import { InvalidKnowledgeResponseError } from "../worker/knowledge-response-errors";
 import {
   type SupabaseWorkProcessStore,
@@ -413,6 +414,38 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
     assert.doesNotMatch(JSON.stringify(failedImport), /provider-secret|private endpoint|Movidesk credential/);
   } finally {
     await importSession.close();
+  }
+
+  const missingTicketSession = await connectKnowledgeMcpClient(
+    { listSources: async () => [], searchRecords: async () => [] },
+    async () => { throw new KnowledgeImportError("ticket_not_found"); },
+  );
+  try {
+    const missing = await missingTicketSession.client.callTool({
+      name: "knowledge_import_movidesk_ticket",
+      arguments: { ticket_id: "12345" },
+    });
+    assert.equal(missing.isError, true);
+    assert.match(JSON.stringify(missing.content), /diagnóstico: ticket_not_found/);
+    assert.doesNotMatch(JSON.stringify(missing), /provider-secret|private endpoint/);
+  } finally {
+    await missingTicketSession.close();
+  }
+
+  const mismatchedTicketSession = await connectKnowledgeMcpClient(
+    { listSources: async () => [], searchRecords: async () => [] },
+    async () => ({ id: "99999", protocol: "other-ticket", subject: "Chamado diferente", description: "Conteúdo sintético." }),
+  );
+  try {
+    const mismatch = await mismatchedTicketSession.client.callTool({
+      name: "knowledge_import_movidesk_ticket",
+      arguments: { ticket_id: "12345" },
+    });
+    assert.equal(mismatch.isError, true);
+    assert.match(JSON.stringify(mismatch.content), /diagnóstico: ticket_mismatch/);
+    assert.doesNotMatch(JSON.stringify(mismatch), /Conteúdo sintético/);
+  } finally {
+    await mismatchedTicketSession.close();
   }
 
   let importedRecord: unknown;
@@ -932,6 +965,28 @@ test("project smoke: Movidesk tool failures remain errors without provider detai
   }
 });
 
+test("project smoke: malformed ticket, people, and service collections are safe MCP errors", async () => {
+  const session = await connectMovideskMcpClient({
+    searchTickets: async () => ({ results: "provider-secret" }) as never,
+    searchPeople: async () => null as never,
+    listServices: async () => ({ error: "provider-secret" }) as never,
+  });
+  try {
+    for (const [name, args] of [
+      ["movidesk_search_tickets", { top: 5, skip: 0 }],
+      ["movidesk_search_people", { top: 5, skip: 0 }],
+      ["movidesk_list_services", { page_size: 5 }],
+    ] as const) {
+      const result = await session.client.callTool({ name, arguments: args });
+      assert.equal(result.isError, true, `${name} must reject a malformed collection`);
+      assert.match(JSON.stringify(result), /invalid_upstream_response/);
+      assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+    }
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: missing knowledge:read stops at the MCP boundary before touching the store", async () => {
   let searches = 0;
   const store: SmokeStore = {
@@ -1058,6 +1113,36 @@ test("project smoke: feedback success and storage failure remain clear over MCP"
   const previousFlag = process.env.FEEDBACK_CAPTURE_ENABLED;
   process.env.FEEDBACK_CAPTURE_ENABLED = "true";
   try {
+    let invalidWrites = 0;
+    const invalidFeedback = await connectFeedbackMcpClient(async () => {
+      invalidWrites += 1;
+      return { eventId: "unexpected", inserted: true };
+    });
+    try {
+      const rejected = await invalidFeedback.client.callTool({
+        name: "record_feedback",
+        arguments: {
+          idempotency_key: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          event_type: "feedback",
+          category: "answer_quality",
+          signal_source: "observed_task_outcome",
+          feedback_polarity: "negative",
+          friction_level: 1,
+          context: {
+            goal_summary: "Obter resposta sintética",
+            observed_outcome: "A resposta ficou incompleta",
+            identified_gap: "Faltou uma evidência",
+            evidence_refs: ["movidesk:125"],
+          },
+        },
+      });
+      assert.equal(rejected.isError, true);
+      assert.match(JSON.stringify(rejected.content), /incompletos ou excedem os limites/);
+      assert.equal(invalidWrites, 0, "semantically invalid feedback must not reach storage");
+    } finally {
+      await invalidFeedback.close();
+    }
+
     const success = await connectFeedbackMcpClient(async () => ({ eventId: "synthetic-event", inserted: true }));
     try {
       const result = await success.client.callTool({

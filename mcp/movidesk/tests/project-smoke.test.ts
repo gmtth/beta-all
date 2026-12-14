@@ -166,6 +166,7 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     const listed = await session.client.listTools();
     const searchTool = listed.tools.find((tool) => tool.name === "work_process_search");
     assert.ok(searchTool);
+    assert.doesNotMatch(JSON.stringify(searchTool.outputSchema), /processTitle/);
 
     const result = await session.client.callTool({
       name: "work_process_search",
@@ -184,8 +185,11 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     });
     assert.equal(invalidShortQuery.isError, true);
     assert.equal(searchCalls, 1, "short queries must be rejected before searching the store");
-    assert.deepEqual(result.structuredContent, { results: [approved], returned: 1, hasMore: false });
+    const publicApproved = { ...approved };
+    delete publicApproved.processTitle;
+    assert.deepEqual(result.structuredContent, { results: [publicApproved], returned: 1, hasMore: false });
     assert.equal(approved.processTitle, "Processo de trabalho");
+    assert.equal("processTitle" in ((result.structuredContent as { results: Array<Record<string, unknown>> }).results[0]), false);
   } finally {
     await session.close();
   }
@@ -255,12 +259,12 @@ test("project smoke: approved-process search caps the response and signals addit
     assert.deepEqual(result.structuredContent, {
       results: [
         {
-          processId, processTitle: "Processo sintético", itemId: "222222222222222222222222222222222221",
+          processId, itemId: "222222222222222222222222222222222221",
           itemKind: "step", revisionNumber: 1, content: "Etapa sintética 1.",
           classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
         },
         {
-          processId, processTitle: "Processo sintético", itemId: "222222222222222222222222222222222222",
+          processId, itemId: "222222222222222222222222222222222222",
           itemKind: "step", revisionNumber: 1, content: "Etapa sintética 2.",
           classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
         },
@@ -768,34 +772,39 @@ test("project smoke: people and service searches preserve success, empty, and pa
       ["movidesk_search_people", personRows],
       ["movidesk_list_services", serviceRows],
     ] as const) {
-      const result = await session.client.callTool({ name, arguments: { top: 5 } });
+      const arguments_ = name === "movidesk_search_people" ? { id: "person-1", top: 5 } : { name: "Serviço sintético", top: 5 };
+      const result = await session.client.callTool({ name, arguments: arguments_ });
       assert.equal(result.isError, undefined);
       assert.deepEqual(result.structuredContent, { results: expected, truncated: false }, name);
     }
 
     emptyResults = true;
-    for (const name of ["movidesk_search_people", "movidesk_list_services"] as const) {
-      const result = await session.client.callTool({ name, arguments: {} });
+    for (const [name, arguments_] of [["movidesk_search_people", { id: "person-1" }], ["movidesk_list_services", { name: "Serviço sintético" }]] as const) {
+      const result = await session.client.callTool({ name, arguments: arguments_ });
       assert.equal(result.isError, undefined);
       assert.deepEqual(result.structuredContent, { results: [], truncated: false }, name);
     }
 
     emptyResults = false;
-    const peoplePage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 1 } });
+    const peoplePage = await session.client.callTool({ name: "movidesk_search_people", arguments: { id: "person-1", top: 1 } });
     assert.deepEqual(peoplePage.structuredContent, { results: [personRows[0]], truncated: true });
     assert.match(JSON.stringify(peoplePage.content), /página atingiu o limite/i);
 
-    const servicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 1 } });
+    const servicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { name: "Serviço sintético", page_size: 1 } });
     assert.deepEqual(servicePage.structuredContent, { results: [serviceRows[0]], truncated: true });
     assert.match(JSON.stringify(servicePage.content), /página atingiu o limite/i);
 
-    const peopleSecondPage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 1, skip: 1 } });
+    const peopleSecondPage = await session.client.callTool({ name: "movidesk_search_people", arguments: { id: "person-1", top: 1, skip: 1 } });
     assert.deepEqual(peopleSecondPage.structuredContent, { results: [personRows[1]], truncated: true });
 
-    const servicesSecondPage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 1, page: 2 } });
+    const servicesSecondPage = await session.client.callTool({ name: "movidesk_list_services", arguments: { name: "Serviço sintético", page_size: 1, page: 2 } });
     assert.deepEqual(servicesSecondPage.structuredContent, { results: [serviceRows[1]], truncated: true });
 
     const callsBeforeInvalid = [peopleCalls, serviceCalls];
+    const invalidPeopleCriteria = await session.client.callTool({ name: "movidesk_search_people", arguments: { active: true } });
+    const invalidServiceCriteria = await session.client.callTool({ name: "movidesk_list_services", arguments: { active: true } });
+    assert.equal(invalidPeopleCriteria.isError, true);
+    assert.equal(invalidServiceCriteria.isError, true);
     const invalidPeoplePage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 0 } });
     const invalidServicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 0 } });
     assert.equal(invalidPeoplePage.isError, true);
@@ -1183,8 +1192,8 @@ test("project smoke: Movidesk tool failures remain errors without provider detai
       ["movidesk_search_ticket_content", { keyword: "falha", id: "100" }],
       ["movidesk_find_similar_tickets", { keyword: "falha" }],
       ["movidesk_detect_recurrent_issues", { min_occurrences: 2 }],
-      ["movidesk_search_people", {}],
-      ["movidesk_list_services", {}],
+      ["movidesk_search_people", { id: "100" }],
+      ["movidesk_list_services", { id: "100" }],
     ] as const) {
       const result = await session.client.callTool({ name, arguments: arguments_ });
       assert.equal(result.isError, true, `${name} should remain an MCP error when Movidesk is unavailable`);
@@ -1206,8 +1215,8 @@ test("project smoke: malformed ticket, people, and service collections are safe 
     for (const [name, args] of [
       ["movidesk_search_tickets", { top: 5, skip: 0 }],
       ["movidesk_list_open_tickets", { created_date: "2026-11-12", top: 5, skip: 0 }],
-      ["movidesk_search_people", { top: 5, skip: 0 }],
-      ["movidesk_list_services", { page_size: 5 }],
+      ["movidesk_search_people", { id: "synthetic-person", top: 5, skip: 0 }],
+      ["movidesk_list_services", { name: "synthetic-service", page_size: 5 }],
     ] as const) {
       const result = await session.client.callTool({ name, arguments: args });
       assert.equal(result.isError, true, `${name} must reject a malformed collection`);

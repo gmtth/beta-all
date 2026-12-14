@@ -22,7 +22,7 @@ export function registerWorkProcessResources(
     new ResourceTemplate(WORK_PROCESS_SEARCH_URI, { list: async () => ({ resources: [] }) }),
     {
       title: "Pesquisar processos aprovados",
-      description: "Consulta somente itens de processos aprovados e sem escopo de cliente. Para conteúdo específico de um cliente, use work_process_search informando o cliente. Propostas pendentes não são expostas.",
+      description: "Consulta somente itens de processos aprovados e sem escopo de cliente. Retorna IDs e conteúdo dos itens, sem títulos dos processos. Para conteúdo específico de um cliente, use work_process_search informando o cliente. Propostas pendentes não são expostas.",
       mimeType: "application/json",
       scopeChallenge: async () => {
         const authorization = await options.authorizeRead();
@@ -48,7 +48,9 @@ export function registerWorkProcessResources(
       } catch {
         throw new Error("A busca de processos aprovados está temporariamente indisponível.");
       }
-      const results = fetched.slice(0, MAX_RESOURCE_RESULTS);
+      const results = fetched.slice(0, MAX_RESOURCE_RESULTS).map((item) => {
+        return Object.fromEntries(Object.entries(item).filter(([key]) => key !== "processTitle"));
+      });
       const contents = {
         results,
         returned: results.length,

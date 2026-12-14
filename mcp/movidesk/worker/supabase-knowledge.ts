@@ -15,6 +15,11 @@ import { KnowledgeImportError } from "./knowledge-import-errors";
 import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
 
 const safeText = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : null;
+const safeSourceId = (value: unknown) => typeof value === "string" && value.trim()
+  ? value.trim().slice(0, 120)
+  : typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? String(value)
+    : null;
 const safeSearchText = (value: unknown, max: number) => typeof value === "string" && value.trim() && value.length <= max ? value.trim() : null;
 const safeAdminText = (value: unknown) => typeof value === "string" || typeof value === "number" ? String(value).trim().slice(0, 180) || null : null;
 const safeCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : 0;
@@ -191,7 +196,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     return payload.map((item) => {
       if (!item || typeof item !== "object" || Array.isArray(item)) throw new InvalidKnowledgeResponseError();
       const row = item as Record<string, unknown>;
-      const id = safeText(row.id ?? row.source_system_id ?? row.key);
+      const id = safeSourceId(row.id ?? row.source_system_id ?? row.key);
       if (!id) throw new InvalidKnowledgeResponseError();
       const name = sourceNameKeys.map((key) => safeText(row[key])).find((value) => value !== null) ?? id;
       return { id, name };

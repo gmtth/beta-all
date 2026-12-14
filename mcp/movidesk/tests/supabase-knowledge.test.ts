@@ -38,6 +38,26 @@ test("Supabase source listing uses the beta schema and returns only bounded meta
   }
 });
 
+test("Supabase source listing normalizes the numeric primary key to the public string ID", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json([{ id: 1, name: "Movidesk" }]);
+
+  try {
+    const result = await new SupabaseKnowledgeStore().listSources();
+    assert.deepEqual(result, [{ id: "1", name: "Movidesk" }]);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
 test("Supabase source listing rejects rows without source identity", async () => {
   const previousUrl = process.env.SUPABASE_URL;
   const previousKey = process.env.SUPABASE_SECRET_KEY;

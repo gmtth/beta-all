@@ -390,6 +390,22 @@ test("search_tickets documents that include_past selects only the archive endpoi
   assert.match(String(description), /período atravessar esses conjuntos/);
 });
 
+test("search_tickets documents exact status matching and preserves an omitted or supplied status", async () => {
+  let received: Record<string, unknown> | undefined;
+  const tools = setup({ searchTickets: async (params) => { received = params; return []; } });
+  const description = String(tools.get("movidesk_search_tickets")!.config.description);
+  assert.match(description, /igualdade exata com um nome de status configurado/);
+  assert.match(description, /'Aberto' não é alias/);
+  assert.match(description, /Omitir status retorna tickets de todos os status/);
+
+  await tools.get("movidesk_search_tickets")!.handler({ status: "Em atendimento" });
+  assert.equal(received?.status, "Em atendimento");
+  await tools.get("movidesk_search_tickets")!.handler({ status: "Aberto" });
+  assert.equal(received?.status, "Aberto", "the server forwards literal status values without mapping aliases");
+  await tools.get("movidesk_search_tickets")!.handler({});
+  assert.equal(received?.status, undefined, "omitting status must not add a status filter");
+});
+
 test("search_tickets wraps an identified direct ticket lookup in the stable results envelope", async () => {
   const tools = setup({ searchTickets: async () => ({ id: 6280, protocol: "20260702000000016", subject: "Ticket encontrado" }) });
   const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280" }) as { structuredContent: unknown };
@@ -491,9 +507,32 @@ test("characterization: people and services pass only filters supported by their
   assert.equal(calls.services.skip, 10);
 });
 
+test("people and service tools reject broad searches before calling Movidesk", async () => {
+  let peopleCalls = 0;
+  let serviceCalls = 0;
+  const tools = setup({
+    searchPeople: async () => { peopleCalls++; return []; },
+    listServices: async () => { serviceCalls++; return []; },
+  });
+
+  for (const args of [{}, { active: true }, { active: false, id: "  " }, { filter: "   " }]) {
+    const result = await tools.get("movidesk_search_people")!.handler(args) as { isError?: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /search_criteria_required/);
+  }
+  for (const args of [{}, { active: true }, { active: false, name: "  " }, { filter: "   " }]) {
+    const result = await tools.get("movidesk_list_services")!.handler(args) as { isError?: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /search_criteria_required/);
+  }
+
+  assert.equal(peopleCalls, 0);
+  assert.equal(serviceCalls, 0);
+});
+
 test("collection tools distinguish valid empty results from malformed provider responses", async () => {
   const emptyArrayTools = setup({ searchTickets: async () => [], searchPeople: async () => ({ results: [] }), listServices: async () => [] });
-  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_list_open_tickets", { created_date: "2026-08-16" }], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_list_open_tickets", { created_date: "2026-08-16" }], ["movidesk_search_people", { id: "synthetic" }], ["movidesk_list_services", { name: "synthetic" }]] as const) {
     const result = await emptyArrayTools.get(name)!.handler(args) as { isError?: boolean; structuredContent: { results: unknown[]; truncated: boolean } };
     assert.notEqual(result.isError, true, `${name} should preserve a valid empty collection`);
     assert.deepEqual(result.structuredContent.results, []);
@@ -501,7 +540,7 @@ test("collection tools distinguish valid empty results from malformed provider r
   }
 
   const malformedTools = setup({ searchTickets: async () => ({ results: "provider-secret" }), searchPeople: async () => null, listServices: async () => ({ error: "provider-secret" }) });
-  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_list_open_tickets", { created_date: "2026-08-16" }], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_list_open_tickets", { created_date: "2026-08-16" }], ["movidesk_search_people", { id: "synthetic" }], ["movidesk_list_services", { name: "synthetic" }]] as const) {
     const result = await malformedTools.get(name)!.handler(args) as { isError: boolean; content: Array<{ text: string }> };
     assert.equal(result.isError, true, `${name} should mark malformed provider data as an error`);
     assert.match(result.content[0].text, /invalid_upstream_response/);
@@ -518,8 +557,8 @@ test("collection tools signal when each collection reaches its requested limit",
   for (const [name, args] of [
     ["movidesk_search_tickets", { top: 2, skip: 0 }],
     ["movidesk_list_open_tickets", { created_date: "2026-08-16", top: 2, skip: 0 }],
-    ["movidesk_search_people", { top: 2, skip: 0 }],
-    ["movidesk_list_services", { page_size: 2 }],
+    ["movidesk_search_people", { id: "synthetic-person", top: 2, skip: 0 }],
+    ["movidesk_list_services", { name: "synthetic-service", page_size: 2 }],
   ] as const) {
     const result = await tools.get(name)!.handler(args) as { structuredContent: { truncated: boolean }; content: Array<{ text: string }> };
     assert.equal(result.structuredContent.truncated, true, `${name} should flag a full page`);

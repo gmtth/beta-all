@@ -84,7 +84,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       inputSchema: { query: searchSchema.shape.query, client: searchSchema.shape.client, limit: searchSchema.shape.limit },
       outputSchema: {
         results: z.array(z.object({
-          processId: z.string().describe("UUID do processo."), processTitle: z.string().describe("Título do processo aprovado."), itemId: z.string().describe("UUID do item aprovado."), itemKind: z.string().describe("Tipo de item."),
+          processId: z.string().describe("UUID do processo."), itemId: z.string().describe("UUID do item aprovado."), itemKind: z.string().describe("Tipo de item."),
           revisionNumber: z.number().describe("Revisão aprovada do item."), content: z.string().describe("Conteúdo aprovado usado como evidência."), classification: classificationSchema,
           clientSpecific: z.boolean().describe("Indica se o item é específico de cliente."), approvedAt: z.string().describe("Data de aprovação."),
         })).describe("Itens aprovados que correspondem à busca e ao escopo autorizado."), returned: z.number().describe("Itens retornados."), hasMore: z.boolean().describe("Há itens adicionais além do limite."),
@@ -105,7 +105,10 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         const limit = parsed.data.limit ?? 8;
         const fetched = await store.search(parsed.data.query, clientScopeKey, limit + 1);
         const hasMore = fetched.length > limit;
-        const results = fetched.slice(0, limit);
+        // The public contract intentionally withholds process titles; expose only approved item evidence.
+        const results = fetched.slice(0, limit).map((item) => {
+          return Object.fromEntries(Object.entries(item).filter(([key]) => key !== "processTitle"));
+        });
         return {
           content: [{ type: "text" as const, text: results.length ? `${results.length} item(ns) aprovado(s) encontrado(s)${hasMore ? "; há mais resultados disponíveis." : "."}` : "Nenhum processo aprovado correspondeu à busca na base atual." }],
           structuredContent: { results, returned: results.length, hasMore },

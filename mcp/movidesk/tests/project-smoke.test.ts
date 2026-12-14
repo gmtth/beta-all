@@ -620,6 +620,7 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
 test("project smoke: ticket search preserves success, empty, invalid, and truncated wire results", async () => {
   let emptyResults = false;
   let searchCalls = 0;
+  let lastRequestedTop: number | undefined;
   const tickets = [
     { id: 101, protocol: "SYNTHETIC-101", subject: "Falha sintética no sensor" },
     { id: 102, protocol: "SYNTHETIC-102", subject: "Falha sintética no módulo" },
@@ -627,6 +628,7 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
   const session = await connectMovideskMcpClient({
     searchTickets: async (params) => {
       searchCalls += 1;
+      lastRequestedTop = Number(params.top ?? 25);
       return (emptyResults ? [] : tickets).slice(0, Number(params.top ?? 25));
     },
   });
@@ -659,6 +661,8 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
       name: "movidesk_search_tickets",
       arguments: { keyword: "falha", top: 1 },
     });
+    assert.equal(page.isError, undefined);
+    assert.equal(lastRequestedTop, 1);
     assert.deepEqual(page.structuredContent, { results: [tickets[0]], truncated: true });
   } finally {
     await session.close();

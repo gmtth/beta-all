@@ -674,11 +674,18 @@ test("project smoke: summary and classification keep their configured field and 
     subject: "Máquina inoperante",
     description: "A máquina não liga.",
     actions: Array.from({ length: 30 }, (_, index) => ({
+      description: `Verificamos teste sintético ${index} ${"x".repeat(600)}`,
       htmlDescription: `<div data-person-role="agent">Verificamos teste sintético ${index} ${"x".repeat(600)}</div>`,
     })),
   };
   const session = await connectMovideskMcpClient({ getTicket: async () => ticket });
   try {
+    const timelineResult = await session.client.callTool({ name: "movidesk_get_ticket_timeline", arguments: { ticket_id: "950" } });
+    assert.equal(timelineResult.isError, undefined);
+    const timeline = timelineResult.structuredContent as { events: Array<{ summary: string }> };
+    assert.equal(timeline.events.length, 30);
+    assert.ok(timeline.events.every((event) => event.summary.length > 500), "timeline retains complete action text until a truncation contract is approved");
+
     const summaryResult = await session.client.callTool({ name: "movidesk_summarize_ticket", arguments: { ticket_id: "950" } });
     assert.equal(summaryResult.isError, undefined);
     const summary = summaryResult.structuredContent as {

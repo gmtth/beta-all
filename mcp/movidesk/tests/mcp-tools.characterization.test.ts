@@ -362,6 +362,34 @@ test("characterization: search_tickets preserves filters and collection envelope
   assert.deepEqual(result.structuredContent, { results: [{ id: 6280 }], truncated: false });
 });
 
+test("search_tickets forwards both inclusive bounds, selected date field and archive mode", async () => {
+  let received: Record<string, unknown> | undefined;
+  const tools = setup({ searchTickets: async (params) => { received = params; return []; } });
+  await tools.get("movidesk_search_tickets")!.handler({ from_date: "2026-01-01", to_date: "2026-03-31", date_field: "lastUpdate", include_past: true });
+  assert.equal(received?.from_date, "2026-01-01");
+  assert.equal(received?.to_date, "2026-03-31");
+  assert.equal(received?.date_field, "lastUpdate");
+  assert.equal(received?.include_past, true);
+});
+
+test("search_tickets treats legacy last_update as a single-day lastUpdate filter", async () => {
+  let received: Record<string, unknown> | undefined;
+  const tools = setup({ searchTickets: async (params) => { received = params; return []; } });
+  await tools.get("movidesk_search_tickets")!.handler({ last_update: "2026-03-31" });
+  assert.equal(received?.from_date, "2026-03-31");
+  assert.equal(received?.to_date, "2026-03-31");
+  assert.equal(received?.date_field, "lastUpdate");
+});
+
+test("search_tickets documents that include_past selects only the archive endpoint", () => {
+  const tools = setup({ searchTickets: async () => [] });
+  const description = tools.get("movidesk_search_tickets")!.config.description;
+  assert.match(String(description), /from_date e to_date/);
+  assert.match(String(description), /date_field/);
+  assert.match(String(description), /somente \/tickets\/past/);
+  assert.match(String(description), /período atravessar esses conjuntos/);
+});
+
 test("search_tickets wraps an identified direct ticket lookup in the stable results envelope", async () => {
   const tools = setup({ searchTickets: async () => ({ id: 6280, protocol: "20260702000000016", subject: "Ticket encontrado" }) });
   const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280" }) as { structuredContent: unknown };

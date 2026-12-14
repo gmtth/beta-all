@@ -54,9 +54,17 @@ export type WorkProcessProposalAdminRow = {
 };
 
 export class WorkProcessStoreError extends Error {
-  constructor(readonly diagnostic: "configuration_missing" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large") {
+  constructor(readonly diagnostic: "configuration_missing" | "invalid_credentials" | "permission_denied" | "rpc_not_found" | "rate_limited" | "service_error" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large") {
     super("Work-process knowledge is unavailable.");
   }
+}
+
+function workProcessRpcDiagnostic(status: number): WorkProcessStoreError["diagnostic"] {
+  return status === 401 ? "invalid_credentials"
+    : status === 403 ? "permission_denied"
+      : status === 404 ? "rpc_not_found"
+        : status === 429 ? "rate_limited"
+          : status >= 500 ? "service_error" : "rpc_unavailable";
 }
 
 export class WorkProcessProposalConflictError extends Error {
@@ -137,7 +145,7 @@ export class SupabaseWorkProcessStore {
       } else {
         await response.body?.cancel();
       }
-      throw new WorkProcessStoreError("rpc_unavailable");
+      throw new WorkProcessStoreError(workProcessRpcDiagnostic(response.status));
     }
     try { return await response.json(); }
     catch { throw new WorkProcessStoreError("invalid_response"); }

@@ -128,6 +128,20 @@ test("work-process admin POST reports safe diagnostics when the store is unavail
   assert.deepEqual(await safeResponse.json(), { error: "work_process_store_unavailable", diagnostic: "rpc_unavailable" });
 });
 
+for (const diagnostic of ["invalid_credentials", "permission_denied"] as const) {
+  test(`work-process admin GET preserves the safe ${diagnostic} diagnostic`, async () => {
+    const { deps } = routeDeps({
+      store: () => ({
+        listProposals: async () => { throw new WorkProcessStoreError(diagnostic); },
+        reviewProposal: async () => undefined,
+      }),
+    });
+    const response = await getWorkProcessProposals(new Request("https://site.test/api/admin/work-processes?status=pending"), deps);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "work_process_store_unavailable", diagnostic });
+  });
+}
+
 test("work-process admin POST returns a safe conflict when the proposal state changed", async () => {
   const { deps } = routeDeps({
     store: () => ({

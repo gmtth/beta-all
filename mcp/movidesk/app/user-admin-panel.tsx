@@ -9,8 +9,8 @@ import WorkProcessAdminPanel, { type WorkProcessRefreshControl } from "./work-pr
 import WorkerRuntimeLogPanel from "./worker-runtime-log-panel";
 
 type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
-type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
-type KnowledgeDiagnostic = "available" | "configuration_missing" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
+type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "permission_denied" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
+type KnowledgeDiagnostic = "available" | "configuration_missing" | "invalid_credentials" | "rpc_not_found" | "permission_denied" | "rate_limited" | "service_error" | "request_rejected" | "timeout" | "network_error" | "invalid_response";
 type ToolMetrics = {
   window: { start: string; end: string; days: number };
   periodComparison: { current: { calls: number; errors: number }; previous: { calls: number; errors: number } };
@@ -36,6 +36,7 @@ const connectionDiagnostics: Record<ConnectionDiagnostic, string> = {
   invalid_url: "URL do Supabase inválida",
   available: "Data API da base de conhecimento acessível",
   invalid_credentials: "Credencial do servidor recusada",
+  permission_denied: "A Data API recusou a leitura da fonte (HTTP 403); confira os grants de schema/tabela",
   schema_unavailable: "Schema de conhecimento ou tabela sem acesso",
   rate_limited: "Supabase limitou as consultas",
   api_error: "Erro no serviço Supabase",
@@ -46,6 +47,7 @@ const connectionDiagnostics: Record<ConnectionDiagnostic, string> = {
 const knowledgeDiagnostics: Record<KnowledgeDiagnostic, string> = {
   available: "RPC de métricas acessível",
   configuration_missing: "Faltam variáveis de conexão no servidor",
+  invalid_credentials: "Credencial do servidor recusada pela RPC de métricas",
   rpc_not_found: "RPC ausente; aplique a migration 20261020150000",
   permission_denied: "Sem permissão para executar a RPC; revise o grant de service_role",
   rate_limited: "Supabase limitou a consulta das métricas",

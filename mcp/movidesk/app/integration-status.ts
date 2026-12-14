@@ -1,7 +1,7 @@
 import { supabaseRestApiKeyHeaders } from "../worker/supabase-rest-headers";
 
 type ServiceStatus = "online" | "offline";
-export type SupabaseConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
+export type SupabaseConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "permission_denied" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
 
 export type SupabaseConnectionHealth = {
   status: ServiceStatus;
@@ -60,7 +60,8 @@ export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealt
     });
     await response.body?.cancel();
     const diagnostic: SupabaseConnectionDiagnostic = response.ok ? "available"
-      : response.status === 401 || response.status === 403 ? "invalid_credentials"
+      : response.status === 401 ? "invalid_credentials"
+        : response.status === 403 ? "permission_denied"
         : response.status === 404 || response.status === 406 ? "schema_unavailable"
           : response.status === 429 ? "rate_limited"
             : response.status >= 500 ? "api_error" : "request_rejected";

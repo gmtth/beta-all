@@ -10,7 +10,7 @@ type DatabaseRouteDependencies = {
 };
 
 const noStoreJson = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-const diagnostics = new Set(["configuration_missing", "rpc_not_found", "permission_denied", "rate_limited", "service_error", "request_rejected", "timeout", "network_error", "invalid_response"]);
+const diagnostics = new Set(["configuration_missing", "invalid_credentials", "rpc_not_found", "permission_denied", "rate_limited", "service_error", "request_rejected", "timeout", "network_error", "invalid_response"]);
 
 async function authorize(deps: DatabaseRouteDependencies) {
   const user = await deps.getUser();

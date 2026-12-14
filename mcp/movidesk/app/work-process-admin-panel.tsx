@@ -67,6 +67,7 @@ async function fetchPendingProposals(offset: number): Promise<Proposal[]> {
 }
 export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRefreshControlChange: (control: WorkProcessRefreshControl | null) => void }) {
   const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [currentProposalIndex, setCurrentProposalIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -78,6 +79,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
     try {
       const rows = await fetchPendingProposals(0);
       setProposals(rows);
+      setCurrentProposalIndex((current) => Math.min(current, Math.max(rows.length - 1, 0)));
       setDrafts(draftsForProposals(rows));
       setHasMore(rows.length === proposalPageSize);
     } catch (cause) {
@@ -91,8 +93,8 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
     void load();
   }, [load]);
 
-  async function loadMore() {
-    if (loadingMore || loading || busy) return;
+  async function loadMore(): Promise<boolean> {
+    if (loadingMore || loading || busy) return false;
     setLoadingMore(true);
     setError("");
     try {
@@ -100,10 +102,25 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
       setProposals((current) => [...current, ...rows]);
       setDrafts((current) => ({ ...current, ...draftsForProposals(rows) }));
       setHasMore(rows.length === proposalPageSize);
+      return rows.length > 0;
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Falha ao carregar mais propostas.");
+      return false;
     } finally {
       setLoadingMore(false);
+    }
+  }
+
+  async function moveProposal(direction: -1 | 1) {
+    if (busy || loading || loadingMore) return;
+    const nextIndex = currentProposalIndex + direction;
+    if (nextIndex >= 0 && nextIndex < proposals.length) {
+      setCurrentProposalIndex(nextIndex);
+      return;
+    }
+    if (direction === 1 && hasMore) {
+      const nextIndexAfterCurrentPage = proposals.length;
+      if (await loadMore()) setCurrentProposalIndex(nextIndexAfterCurrentPage);
     }
   }
 
@@ -112,6 +129,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
     fetchPendingProposals(0).then((rows) => {
       if (!active) return;
       setProposals(rows);
+      setCurrentProposalIndex((current) => Math.min(current, Math.max(rows.length - 1, 0)));
       setDrafts(draftsForProposals(rows));
       setHasMore(rows.length === proposalPageSize);
     }).catch((cause: unknown) => {
@@ -127,6 +145,8 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
   }, [busy, loading, loadingMore, onRefreshControlChange, refresh]);
 
   useEffect(() => () => onRefreshControlChange(null), [onRefreshControlChange]);
+
+  const currentProposal = proposals[currentProposalIndex];
 
   function updateDraft(id: string, patch: Partial<Draft>) {
     setDrafts((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
@@ -182,25 +202,50 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
       : proposals.length === 0 ? error
         ? <p className="quiet-message">A fila não pôde ser verificada. Tente atualizar.</p>
         : <p className="quiet-message">Não há propostas pendentes.</p>
-        : <div className="work-process-proposal-list">{proposals.map((proposal) => <article className="feedback-summary-item work-process-proposal" key={proposal.proposalId}>
-          <div className="section-title"><div><h3>{proposal.processTitle}</h3><small>Enviada por {proposal.createdByEmail} · {formatDate(proposal.createdAt)}</small></div><span className="proposal-status">Pendente</span></div>
-          {proposal.processSummary && <p>{proposal.processSummary}</p>}
-          <p><strong>Resumo:</strong> {proposal.changeSummary}</p>
-          <div className="work-process-changes">{proposal.changes.map((change) => <section className="work-process-change" key={change.id}>
-            <h4>{operationLabels[change.operation] ?? "Alteração"}{change.item_kind ? ` · ${change.item_kind}` : ""}</h4>
-            {change.target_item_id && <small>Item {change.target_item_id} · revisão-base {change.base_revision_number ?? "—"}</small>}
-            {change.target_item_id && change.base_revision_number !== undefined && <p><strong>Conteúdo anterior (revisão {change.base_revision_number}):</strong><br />{change.base_revision_content ?? "O conteúdo da revisão-base não está disponível."}</p>}
-            {change.content && <p><strong>Conteúdo proposto:</strong><br /><span className="work-process-content">{change.content}</span></p>}
-            {change.related_process_id && <small>Processo relacionado: {change.related_process_title ?? "título indisponível"} · ID {change.related_process_id} · {change.relation_type}</small>}
-            {editable(change) && <div className="work-process-classification">
-              <label>Classificação<select value={drafts[change.id]?.classification ?? change.classification ?? "internal"} onChange={(event) => {
-                const classification = event.target.value as Draft["classification"];
-                updateDraft(change.id, { classification, ...(classification === "shareable" ? { client_scope_key: "" } : {}) });
-              }}><option value="internal">Internal · equipe</option><option value="shareable">Shareable · todos os clientes</option></select></label>
-              {(drafts[change.id]?.classification ?? change.classification) === "internal" && <label>Cliente específico (opcional)<input value={drafts[change.id]?.client_scope_key ?? change.client_scope_key ?? ""} maxLength={120} placeholder="Ex.: Librelato" onChange={(event) => updateDraft(change.id, { client_scope_key: event.target.value })} /></label>}
-            </div>}
-          </section>)}</div>
-          <div className="work-process-actions"><button type="button" className="feedback-delete" disabled={Boolean(busy)} onClick={() => void decide(proposal, "rejected")}>{busy === proposal.proposalId && <LoadingSpinner label="Registrando recusa" compact />}{busy === proposal.proposalId ? "Salvando…" : "Recusar"}</button><button type="button" disabled={Boolean(busy)} onClick={() => void decide(proposal, "approved")}>{busy === proposal.proposalId && <LoadingSpinner label="Aprovando proposta" compact />}{busy === proposal.proposalId ? "Salvando…" : "Aprovar e ativar"}</button></div>
-        </article>)}{hasMore && <button type="button" className="refresh-button" disabled={loadingMore || Boolean(busy)} onClick={() => void loadMore()}>{loadingMore && <LoadingSpinner label="Carregando mais propostas" compact />}{loadingMore ? "Carregando…" : "Carregar mais propostas"}</button>}</div>}
+        : !currentProposal ? <p className="quiet-message">Não foi possível abrir esta proposta. Atualize a fila para continuar.</p>
+        : <div className="work-process-proposal-list">
+          <nav className="work-process-queue-nav" aria-label="Navegação das propostas">
+            <div className="work-process-queue-position" aria-live="polite" aria-atomic="true"><strong>{currentProposalIndex + 1}</strong><span>de {hasMore ? `${proposals.length}+ carregadas` : `${proposals.length} propostas pendentes`}</span></div>
+            <div className="work-process-queue-controls"><button type="button" className="refresh-button" disabled={currentProposalIndex === 0 || Boolean(busy) || loadingMore} onClick={() => void moveProposal(-1)}>Anterior</button><button type="button" className="refresh-button" disabled={Boolean(busy) || loadingMore || (currentProposalIndex === proposals.length - 1 && !hasMore)} onClick={() => void moveProposal(1)}>{loadingMore ? <><LoadingSpinner label="Carregando próxima proposta" compact />Carregando…</> : "Próxima"}</button></div>
+          </nav>
+          <div className="work-process-queue-progress" role="progressbar" aria-label="Posição entre propostas carregadas" aria-valuemin={1} aria-valuemax={proposals.length} aria-valuenow={currentProposalIndex + 1} aria-valuetext={`${currentProposalIndex + 1} de ${proposals.length} propostas carregadas${hasMore ? "; há mais na fila" : ""}`}><span style={{ width: `${((currentProposalIndex + 1) / proposals.length) * 100}%` }} /></div>
+          <article className="work-process-proposal" key={currentProposal.proposalId}>
+          <header className="work-process-proposal-header">
+            <div className="work-process-proposal-heading">
+              <span className="work-process-proposal-kicker">{currentProposal.targetProcessId ? "Atualização de processo" : "Novo processo"}</span>
+              <h3>{currentProposal.processTitle}</h3>
+              <p className="work-process-proposal-meta">Enviada por {currentProposal.createdByEmail}<span aria-hidden="true">·</span><time dateTime={currentProposal.createdAt}>{formatDate(currentProposal.createdAt)}</time></p>
+            </div>
+            <span className="proposal-status">Pendente de decisão</span>
+          </header>
+          <div className="work-process-proposal-summaries">
+            {currentProposal.processSummary && <section className="work-process-summary-block"><h4>Processo</h4><p>{currentProposal.processSummary}</p></section>}
+            <section className="work-process-summary-block work-process-summary-change"><h4>O que muda</h4><p>{currentProposal.changeSummary}</p></section>
+          </div>
+          <section className="work-process-changes" aria-label="Alterações propostas">
+            <div className="work-process-changes-heading"><h4>Itens para revisar</h4><span>{currentProposal.changes.length} {currentProposal.changes.length === 1 ? "item" : "itens"}</span></div>
+            <ol className="work-process-change-list">{currentProposal.changes.map((change, changeIndex) => <li className="work-process-change" key={change.id}>
+              <div className="work-process-change-heading">
+                <span className="work-process-change-number" aria-hidden="true">{changeIndex + 1}</span>
+                <span className="work-process-operation">{operationLabels[change.operation] ?? "Alteração"}</span>
+                {change.item_kind && <span className="work-process-item-kind">{change.item_kind}</span>}
+                {change.target_item_id && <small>Item {change.target_item_id}{change.base_revision_number !== undefined ? ` · revisão-base ${change.base_revision_number}` : ""}</small>}
+              </div>
+              {change.target_item_id && change.base_revision_number !== undefined && <div className="work-process-content-block work-process-content-previous"><h5>Conteúdo atual</h5><p>{change.base_revision_content ?? "O conteúdo da revisão-base não está disponível."}</p></div>}
+              {change.content && <div className="work-process-content-block work-process-content-proposed"><h5>Conteúdo proposto</h5><p className="work-process-content">{change.content}</p></div>}
+              {change.related_process_id && <p className="work-process-related-process">Processo relacionado: <strong>{change.related_process_title ?? "título indisponível"}</strong><span>ID {change.related_process_id} · {change.relation_type}</span></p>}
+              {editable(change) && <div className="work-process-classification">
+                <div className="work-process-classification-heading"><h5>Classificação e escopo</h5><p>Revise quem pode usar este item depois da aprovação.</p></div>
+                <label>Classificação<select value={drafts[change.id]?.classification ?? change.classification ?? "internal"} onChange={(event) => {
+                  const classification = event.target.value as Draft["classification"];
+                  updateDraft(change.id, { classification, ...(classification === "shareable" ? { client_scope_key: "" } : {}) });
+                }}><option value="internal">Internal · somente equipe</option><option value="shareable">Shareable · todos os clientes</option></select></label>
+                {(drafts[change.id]?.classification ?? change.classification) === "internal" && <label>Cliente específico (opcional)<input value={drafts[change.id]?.client_scope_key ?? change.client_scope_key ?? ""} maxLength={120} placeholder="Ex.: 999 - Cenci" onChange={(event) => updateDraft(change.id, { client_scope_key: event.target.value })} /><small>Preencha somente quando a orientação se aplicar a um cliente específico.</small></label>}
+              </div>}
+            </li>)}</ol>
+          </section>
+          <footer className="work-process-actions"><p>Aprovar ativa os itens com a classificação e o escopo acima. Recusar encerra esta proposta sem ativar o conteúdo.</p><div><button type="button" className="feedback-delete" disabled={Boolean(busy)} onClick={() => void decide(currentProposal, "rejected")}>{busy === currentProposal.proposalId && <LoadingSpinner label="Registrando recusa" compact />}{busy === currentProposal.proposalId ? "Salvando…" : "Recusar proposta"}</button><button type="button" disabled={Boolean(busy)} onClick={() => void decide(currentProposal, "approved")}>{busy === currentProposal.proposalId && <LoadingSpinner label="Aprovando proposta" compact />}{busy === currentProposal.proposalId ? "Salvando…" : "Aprovar e ativar"}</button></div></footer>
+          </article>
+        </div>}
   </div>;
 }

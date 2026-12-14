@@ -99,6 +99,41 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
   }
 });
 
+test("project smoke: approved-process search distinguishes an empty result from an unavailable source", async () => {
+  const emptySession = await connectMcpClient({
+    search: async () => [],
+    submit: async () => proposalId,
+  });
+  try {
+    const empty = await emptySession.client.callTool({
+      name: "work_process_search",
+      arguments: { query: "procedimento sem correspondência" },
+    });
+    assert.equal(empty.isError, undefined);
+    assert.deepEqual(empty.structuredContent, { results: [], returned: 0, hasMore: false });
+    assert.match(JSON.stringify(empty.content), /Nenhum processo aprovado correspondeu/);
+  } finally {
+    await emptySession.close();
+  }
+
+  const unavailableSession = await connectMcpClient({
+    search: async () => { throw new Error("database password and private endpoint"); },
+    submit: async () => proposalId,
+  });
+  try {
+    const unavailable = await unavailableSession.client.callTool({
+      name: "work_process_search",
+      arguments: { query: "procedimento sem resposta da fonte" },
+    });
+    assert.equal(unavailable.isError, true);
+    assert.equal(unavailable.structuredContent, undefined);
+    assert.match(JSON.stringify(unavailable.content), /indisponível ou não configurada/);
+    assert.doesNotMatch(JSON.stringify(unavailable), /database password|private endpoint/);
+  } finally {
+    await unavailableSession.close();
+  }
+});
+
 test("project smoke: missing knowledge:read stops at the MCP boundary before touching the store", async () => {
   let searches = 0;
   const store: SmokeStore = {

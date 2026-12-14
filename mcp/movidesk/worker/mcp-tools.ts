@@ -4,8 +4,9 @@ import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
 import { buildTicketTimeline } from "./movidesk-timeline";
 import { findSimilarTickets } from "./movidesk-similarity";
 import { detectRecurrentIssues } from "./movidesk-recurrence";
-import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket } from "./movidesk-response";
+import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
+import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 export interface MovideskReader {
   getTicket(id: string, accessToken: string, signal?: AbortSignal): Promise<unknown>;
@@ -151,6 +152,42 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
     clearTimeout(timeout);
   }
 };
+function sanitizeToolErrors(server: any) {
+  return new Proxy(server, {
+    get(target, property, receiver) {
+      const value = Reflect.get(target, property, receiver);
+      if (property !== "registerTool" || typeof value !== "function") return value;
+      return (name: string, config: unknown, handler: (...args: any[]) => Promise<any>) => value.call(target, name, config, async (...args: any[]) => {
+        try {
+          return await handler(...args);
+        } catch (error) {
+          if (error instanceof McpAuthorizationFailure) throw error;
+          const message = error instanceof Error ? error.message : "";
+          const safeUserMessages = new Set([
+            "Informe ao menos um critério de escopo além de keyword.",
+            "Informe exatamente um entre ticket_id e protocol.",
+            "Informe ticket_id ou keyword.",
+            "ticket_not_found",
+          ]);
+          if (safeUserMessages.has(message)) {
+            return { isError: true, content: [{ type: "text" as const, text: message }] };
+          }
+          if (/excedeu o limite de 60 segundos/i.test(message)) {
+            return { isError: true, content: [{ type: "text" as const, text: "A busca de conteúdo excedeu o limite de 60 segundos. Tente reduzir o escopo." }] };
+          }
+          const safeError = safeMovideskError(error);
+          const code = safeError.code;
+          const text = code === "invalid_upstream_response"
+            ? "A fonte Movidesk devolveu uma resposta inválida; tente novamente."
+            : "Não foi possível concluir a consulta ao Movidesk; tente novamente.";
+          const status = safeError.status ? ` HTTP ${safeError.status}.` : "";
+          return { isError: true, content: [{ type: "text" as const, text: `${text}${status} (diagnóstico: ${code})` }] };
+        }
+      });
+    },
+  });
+}
+
 const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infer<typeof timelineSchema>) => {
   if (Boolean(args.ticket_id) === Boolean(args.protocol)) throw new Error("Informe exatamente um entre ticket_id e protocol.");
   if (args.ticket_id) return readMovideskTicket(await session.getTicket(args.ticket_id));
@@ -163,6 +200,7 @@ const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infe
 };
 
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
+  server = sanitizeToolErrors(server);
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: { ticket: z.record(z.string(), z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
     const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
     return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };

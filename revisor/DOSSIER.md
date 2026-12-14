@@ -2,6 +2,18 @@
 
 Atualizado em 2026-12-14. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão e merge da PR #115; publicação Homologação v8 — 2026-12-14
+
+Revisei independentemente a PR [#115](https://github.com/gmtth/beta-all/pull/115), head final `74fb545de901d4c23726e12de184775747e5cfa7`, contra `main` `4ff00ce7e3d06f1795174e6be9bc454f55a71789`, incluindo a reconciliação que incorporou #123. A base era ancestral, o GitHub informou `mergeable=true`, `git diff --check` passou e não encontrei regressão concreta ou perda de comportamento. O dossier combina o histórico dos logs Worker Homolog v7 com a correção de período de #123; as ondas 12 não implementada e 14 parcial e o teste do cliente autenticado permanecem explicitamente pendentes.
+
+| Estado | Evidência |
+|---|---|
+| Head e checks da PR | `74fb545de901d4c23726e12de184775747e5cfa7`; CI run `49292600732` concluiu 8/8 jobs verdes, incluindo MCP/Supabase isolado, testes de navegador, Node/build/typecheck, migrations/pgTAP, plugin e scripts. |
+| Merge | Squash confirmado pelo GitHub; SHA `f26a3a9a4c44dfacecdc7246f4784d5587ea7aa8`, verificado como ancestral de `origin/main`. Nenhum workflow pós-merge foi reportado na consulta. |
+| Homologação | Site `appgprj_6b1d6e73142c8191b258adbbe464b01e`, versão 8, deployment `appgdep_6b1feb9b532c8191aa097bb36c8f7eff` (`succeeded`), fonte Sites `895ce31478991288db193b6369717bc282b870a3`, env revision 10, URL `https://beta-mcp-homolog.thngrns.chatgpt.site`. Build Vinext passou; dry-run/sync 105 arquivos, zero remoções, quatro URLs ajustadas. |
+| Smokes e limites | Authorization-server e protected-resource (raiz e `/mcp`) 200; `/mcp/` anônimo retorna 401 `invalid_token` com challenge Bearer; raiz 307 para login. Isso não comprova catálogo/chamada autenticada no ChatGPT. `has_mcp=false` descreve ausência de MCP nativo Sites. A audiência atual é `public` e foi preservada; descrição do Site segue dizendo privado. Produção permaneceu na v127 e não foi alterada. |
+| Pendências | Onda 12 não implementada; Onda 14 parcial; reconectar no cliente e validar discovery/catálogo e chamada read-only autenticada; completar os critérios de aceite antes de declarar a fase concluída. PR #124 permanece aberta e fora desta integração/publicação. |
+
 ## Revisão, merge e publicação do lote #113/#114/#110 — 2026-12-14
 
 O lote remoto inicialmente aberto continha as PRs #110, #113 e #114; a PR #115 foi criada posteriormente como trabalho separado da Onda 6, permaneceu draft e foi explicitamente excluída desta revisão e da publicação. A ordem de integração foi #113, #114 e #110. Não encontrei achados bloqueadores nas versões finais revistas.

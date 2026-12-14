@@ -81,6 +81,9 @@ const errorTitles: Record<string, string> = {
   timeout: "Tempo limite excedido",
   upstream_4xx: "Serviço externo recusou a solicitação",
   upstream_5xx: "Serviço externo indisponível",
+  invalid_upstream_response: "Resposta inválida da fonte externa",
+  upstream_search_failed: "Falha na pesquisa da fonte externa",
+  upstream_ticket_failed: "Falha ao consultar o chamado externo",
   handler_exception: "Falha durante a execução",
 };
 const scopeDescriptions: Record<string, string> = {

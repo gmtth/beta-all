@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Miniflare } from "miniflare";
+import { IRIS_TERMS_VERSION } from "../app/oauth/clients";
 
 const RESOURCE_ORIGIN = "http://127.0.0.1:43123";
 const RESOURCE = `${RESOURCE_ORIGIN}/mcp/`;
@@ -104,6 +106,7 @@ async function loadProductionWorker(): Promise<LocalRuntime> {
 async function connectClient(dispatch: (request: Request) => Promise<Response>, accessToken: string) {
   const client = new Client({ name: "iris-local-oauth-test", version: "0.0.1" });
   let wireTools: Array<Record<string, unknown>> = [];
+  let listResponseHeaders: Headers | null = null;
   const transport = new StreamableHTTPClientTransport(new URL(`${RESOURCE_ORIGIN}/mcp`), {
     fetch: async (input, init) => {
       const request = new Request(input, init);
@@ -114,7 +117,11 @@ async function connectClient(dispatch: (request: Request) => Promise<Response>, 
         const payloads = (await response.clone().text()).split("\n")
           .filter((line) => line.startsWith("data: "))
           .map((line) => JSON.parse(line.slice(6)) as { result?: { tools?: Array<Record<string, unknown>> } });
-        wireTools = payloads.find((payload) => payload.result?.tools)?.result?.tools ?? wireTools;
+        const toolList = payloads.find((payload) => payload.result?.tools)?.result?.tools;
+        if (toolList) {
+          wireTools = toolList;
+          listResponseHeaders = new Headers(response.headers);
+        }
       }
       return response;
     },
@@ -124,6 +131,7 @@ async function connectClient(dispatch: (request: Request) => Promise<Response>, 
   return {
     client,
     wireTools: () => wireTools,
+    listResponseHeaders: () => listResponseHeaders,
     close: async () => {
       await client.close();
       await transport.close();
@@ -145,9 +153,11 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const originalSupabaseKey = process.env.SUPABASE_SECRET_KEY;
   const originalMovideskToken = process.env.MOVIDESK_TOKEN;
   const outboundAttempts: string[] = [];
+  const movideskIncludePastAttempts: boolean[] = [];
   const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
   const blockedFetchAttempts: string[] = [];
   let movideskResponseOverride: Response | null = null;
+  let movideskResponseQueue: Response[] | null = null;
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -175,12 +185,14 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         : `${request.method} ${url.href}`;
       outboundAttempts.push(label);
       const isSyntheticMovideskRead = url.origin === "https://api.movidesk.com"
-        && url.pathname === "/public/v1/tickets"
+        && ["/public/v1/tickets", "/public/v1/tickets/past"].includes(url.pathname)
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
       if (isSyntheticMovideskRead) {
+        movideskIncludePastAttempts.push(url.pathname.endsWith("/past"));
         assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
         assert.equal(request.headers.get("accept"), "application/json");
+        if (movideskResponseQueue?.length) return movideskResponseQueue.shift()!;
         if (movideskResponseOverride) return movideskResponseOverride;
         return Response.json({
           id: 6246,
@@ -203,11 +215,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       allowedRpcRequests.push({ url: url.href, method: request.method, payload });
       if (url.pathname === SEARCH_RPC_PATH) {
         const query = (payload as { p_query?: unknown }).p_query;
-        assert.equal(query, "procedimento de calibração compartilhado");
+        assert.ok([
+          "procedimento de calibração compartilhado",
+          "rotina sem resultado",
+          "rotina sem resultado sensor",
+        ].includes(String(query)));
         const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
         assert.equal(clientScope, null);
         const limit = (payload as { p_limit?: unknown }).p_limit;
-        assert.equal(limit, 9);
+        assert.ok(limit === 9 || limit === 8);
+        if (String(query).startsWith("rotina sem resultado")) return Response.json([]);
         return Response.json([{
           process_id: "11111111-1111-4111-8111-111111111111",
           process_title: "Processo de trabalho",
@@ -289,6 +306,20 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     assert.equal(tokenBody.token_type, "Bearer");
     assert.ok(tokenBody.access_token);
 
+    const secondAnalystEmail = "oauth-analyst-readonly@synthetic.invalid";
+    const secondAnalystId = "synthetic-oauth-analyst-2";
+    const secondAccessToken = "synthetic-knowledge-read-only-access-token";
+    const secondAccessTokenHash = createHash("sha256").update(secondAccessToken).digest("hex");
+    const now = Date.now();
+    await database.prepare("INSERT INTO oauth_users (email, role, active, created_at) VALUES (?, 'support', 1, ?)")
+      .bind(secondAnalystEmail, now).run();
+    await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?)")
+      .bind(secondAnalystEmail, KNOWLEDGE_READ_SCOPE, now).run();
+    await database.prepare("INSERT INTO oauth_terms_acceptances (user_id, user_email, terms_version, client_id, accepted_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(secondAnalystId, secondAnalystEmail, IRIS_TERMS_VERSION, MCP_CLIENT_ID, now).run();
+    await database.prepare("INSERT INTO oauth_tokens (token_hash, client_id, user_id, user_email, scope, resource, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(secondAccessTokenHash, MCP_CLIENT_ID, secondAnalystId, secondAnalystEmail, KNOWLEDGE_READ_SCOPE, RESOURCE, now + 3600000).run();
+
     await t.test("2026 MCP discovery and tool listing accept the ChatGPT endpoint suffix", async () => {
       const headers = {
         Authorization: `Bearer ${tokenBody.access_token}`,
@@ -307,9 +338,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } }),
       }));
       assert.equal(discovery.status, 200, await discovery.clone().text());
-      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string } } } };
+      assert.equal(discovery.headers.get("cache-control"), "private, no-store");
+      assert.equal(discovery.headers.get("pragma"), "no-cache");
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string; icons?: Array<{ src?: string; mimeType?: string; sizes?: string[] }> } } } };
       assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
-      assert.deepEqual(discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"], { name: "iris-mcp", version: "1.1.0" });
+      const serverInfo = discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"];
+      assert.equal(serverInfo?.name, "iris-mcp");
+      assert.equal(serverInfo?.version, "1.1.0");
+      assert.deepEqual(serverInfo?.icons, [{ src: `${RESOURCE_ORIGIN}/iris-wireframe.svg`, mimeType: "image/svg+xml", sizes: ["any"] }]);
+      const serverIcon = await readFile(new URL("../public/iris-wireframe.svg", import.meta.url), "utf8");
+      assert.match(serverIcon, /<svg\b/);
 
       const listing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",
@@ -317,6 +355,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } }),
       }));
       assert.equal(listing.status, 200, await listing.clone().text());
+      assert.equal(listing.headers.get("cache-control"), "private, no-store");
+      assert.equal(listing.headers.get("pragma"), "no-cache");
       const listed = await listing.json() as { result?: { tools?: Array<Record<string, unknown> & { name: string; securitySchemes?: unknown[]; inputSchema?: { type?: unknown; properties?: unknown }; outputSchema?: unknown; annotations?: Record<string, unknown>; description?: unknown }> } };
       const expectedScopes: Record<string, string[]> = {
         movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
@@ -370,6 +410,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       try {
         await legacyClient.client.listTools();
         legacyTools = legacyClient.wireTools() as Array<Record<string, unknown> & { name: string }>;
+        assert.equal(legacyClient.listResponseHeaders()?.get("cache-control"), "private, no-store");
+        assert.equal(legacyClient.listResponseHeaders()?.get("pragma"), "no-cache");
       } finally {
         await legacyClient.close();
       }
@@ -385,6 +427,43 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.ok(legacyTool, `${modernTool.name} is present in the legacy catalog`);
         assert.deepEqual(publicToolMetadata(modernTool), publicToolMetadata(legacyTool), `${modernTool.name} metadata matches across transports`);
       }
+
+      const concurrentListRequest = (accessToken: string, id: number) => new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { ...headers, Authorization: `Bearer ${accessToken}`, "mcp-method": "tools/list" },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/list", params: { _meta: meta } }),
+      });
+      const [fullScopeListResponse, readonlyListResponse] = await Promise.all([
+        dispatch(concurrentListRequest(tokenBody.access_token!, 5)),
+        dispatch(concurrentListRequest(secondAccessToken, 6)),
+      ]);
+      assert.equal(fullScopeListResponse.status, 200, await fullScopeListResponse.clone().text());
+      assert.equal(fullScopeListResponse.headers.get("cache-control"), "private, no-store");
+      assert.equal(fullScopeListResponse.headers.get("pragma"), "no-cache");
+      const fullScopeCatalog = await fullScopeListResponse.json() as typeof listed;
+      assert.deepEqual(fullScopeCatalog.result?.tools?.map(({ name }) => name), catalogOrder);
+      assert.equal(readonlyListResponse.status, 200, await readonlyListResponse.clone().text());
+      assert.equal(readonlyListResponse.headers.get("cache-control"), "private, no-store");
+      assert.equal(readonlyListResponse.headers.get("pragma"), "no-cache");
+      const readonlyCatalog = await readonlyListResponse.json() as typeof listed;
+      assert.deepEqual(readonlyCatalog.result?.tools?.map(publicToolMetadata), fullScopeCatalog.result?.tools?.map(publicToolMetadata),
+        "all published catalog metadata is identical across authorized identities with different grants");
+
+      const outboundBeforeReadonlyDenial = outboundAttempts.length;
+      const readonlySession = await connectClient(dispatch, secondAccessToken);
+      try {
+        const deniedMovideskCall = await readonlySession.client.callTool({
+          name: "movidesk_search_tickets",
+          arguments: { top: 1 },
+        });
+        assert.equal(deniedMovideskCall.isError, true);
+        assert.match(JSON.stringify(deniedMovideskCall._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(deniedMovideskCall._meta?.["mcp/www_authenticate"]), new RegExp(MOVIDESK_READ_SCOPE));
+      } finally {
+        await readonlySession.close();
+      }
+      assert.equal(outboundAttempts.length, outboundBeforeReadonlyDenial,
+        "a catalog request from another identity cannot grant source access or trigger an outbound request");
     });
 
     await t.test("Worker serves complete Protected Resource Metadata with the canonical resource", async () => {
@@ -455,6 +534,48 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     const readOnlyTokenBody = await readOnlyTokenResponse.json() as { access_token?: string; scope?: string };
     assert.equal(readOnlyTokenBody.scope, KNOWLEDGE_READ_SCOPE);
     assert.ok(readOnlyTokenBody.access_token);
+
+    const writeOnlyAuthorizationUrl = new URL(authorizationUrl);
+    writeOnlyAuthorizationUrl.searchParams.set("state", "synthetic-write-only-state");
+    writeOnlyAuthorizationUrl.searchParams.set("scope", KNOWLEDGE_WRITE_SCOPE);
+    const writeOnlyConsentPage = await dispatch(new Request(writeOnlyAuthorizationUrl));
+    assert.equal(writeOnlyConsentPage.status, 200);
+    const writeOnlyHtml = await writeOnlyConsentPage.text();
+    const writeOnlyGrantedScope = writeOnlyHtml.match(/name="scope" value="([^"]+)"/)?.[1];
+    assert.equal(writeOnlyGrantedScope, KNOWLEDGE_WRITE_SCOPE);
+    const writeOnlyConsentResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/authorize`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: MCP_CLIENT_ID,
+        redirect_uri: REDIRECT_URI,
+        state: "synthetic-write-only-state",
+        scope: writeOnlyGrantedScope ?? "",
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+        resource: RESOURCE,
+        terms_accepted: "accepted",
+      }).toString(),
+    }));
+    assert.equal(writeOnlyConsentResponse.status, 302);
+    const writeOnlyCode = new URL(writeOnlyConsentResponse.headers.get("location") ?? "").searchParams.get("code");
+    assert.ok(writeOnlyCode);
+    const writeOnlyTokenResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        client_id: MCP_CLIENT_ID,
+        code: writeOnlyCode,
+        redirect_uri: REDIRECT_URI,
+        code_verifier: verifier,
+        resource: RESOURCE,
+      }).toString(),
+    }));
+    assert.equal(writeOnlyTokenResponse.status, 200);
+    const writeOnlyTokenBody = await writeOnlyTokenResponse.json() as { access_token?: string; scope?: string };
+    assert.equal(writeOnlyTokenBody.scope, KNOWLEDGE_WRITE_SCOPE);
+    assert.ok(writeOnlyTokenBody.access_token);
 
     await t.test("modern tools/call preserves insufficient-scope enforcement without writing", async () => {
       const requestsBefore = allowedRpcRequests.length;
@@ -567,6 +688,186 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
+    await t.test("modern resources expose only approved general process knowledge and enforce knowledge:read", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const request = (method: string, id: number, params: Record<string, unknown>, name?: string, accessToken = tokenBody.access_token!) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": method,
+          ...(name ? { "mcp-name": name } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: meta } }),
+      }));
+
+      try {
+        const templatesResponse = await request("resources/templates/list", 90, {});
+        assert.equal(templatesResponse.status, 200, await templatesResponse.clone().text());
+        const templates = await templatesResponse.json() as { result?: { resourceTemplates?: Array<{ name?: string; uriTemplate?: string }> } };
+        assert.ok(templates.result?.resourceTemplates?.some(({ name, uriTemplate }) => name === "approved-work-process-search" && uriTemplate === "iris://work-processes/search/{query}"));
+
+        const resourceUri = "iris://work-processes/search/procedimento%20de%20calibra%C3%A7%C3%A3o%20compartilhado";
+        const readResponse = await request("resources/read", 91, { uri: resourceUri }, resourceUri);
+        assert.equal(readResponse.status, 200, await readResponse.clone().text());
+        const read = await readResponse.json() as { result?: { contents?: Array<{ uri?: string; mimeType?: string; text?: string }> } };
+        const content = read.result?.contents?.[0];
+        assert.equal(content?.uri, resourceUri, JSON.stringify({ read, rpc: allowedRpcRequests.at(-1) }));
+        assert.equal(content?.mimeType, "application/json");
+        assert.deepEqual(JSON.parse(content?.text ?? "{}"), {
+          results: [{
+            processId: "11111111-1111-4111-8111-111111111111",
+            processTitle: "Processo de trabalho",
+            itemId: "22222222-2222-4222-8222-222222222222",
+            itemKind: "procedure",
+            revisionNumber: 3,
+            content: "Registre o desvio medido antes de iniciar o ciclo de calibração.",
+            classification: "shareable",
+            clientSpecific: false,
+            approvedAt: "2026-12-10T15:30:00.000Z",
+          }],
+          returned: 1,
+          hasMore: false,
+        });
+
+        const requestsBeforeDeniedRead = allowedRpcRequests.length;
+        const deniedRead = await request("resources/read", 92, { uri: resourceUri }, resourceUri, writeOnlyTokenBody.access_token!);
+        const deniedPayload = await deniedRead.json() as { error?: { data?: unknown; message?: string } };
+        assert.match(JSON.stringify(deniedPayload), /insufficient_scope/);
+        assert.match(deniedRead.headers.get("www-authenticate") ?? "", /knowledge:read/);
+        assert.equal(allowedRpcRequests.length, requestsBeforeDeniedRead, "scope denial must happen before querying Supabase");
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+      assert.deepEqual(allowedRpcRequests.at(-1), {
+        url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        method: "POST",
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+      });
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("modern process search asks one material question after a successful empty search and refines without saving knowledge", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+      };
+      const call = (id: number, params: Record<string, unknown>, supportsFormElicitation = true) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenBody.access_token}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tools/call",
+          "mcp-name": "work_process_search",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: {
+          ...params,
+          _meta: { ...meta, "io.modelcontextprotocol/clientCapabilities": supportsFormElicitation ? meta["io.modelcontextprotocol/clientCapabilities"] : {} },
+        } }),
+      }));
+      try {
+        const before = allowedRpcRequests.length;
+        const first = await call(93, { name: "work_process_search", arguments: { query: "rotina sem resultado" } });
+        assert.equal(first.status, 200, await first.clone().text());
+        const pending = await first.json() as { result?: { resultType?: string; inputRequests?: Record<string, { method?: string; params?: { message?: string; requestedSchema?: unknown } }> } };
+        assert.equal(pending.result?.resultType, "input_required", JSON.stringify(pending));
+        const clarification = pending.result?.inputRequests?.work_process_missing_detail;
+        assert.equal(clarification?.method, "elicitation/create");
+        assert.match(clarification?.params?.message ?? "", /etapa, sintoma ou resultado específico/);
+        assert.deepEqual(allowedRpcRequests.slice(before).map(({ payload }) => (payload as { p_query: string }).p_query), ["rotina sem resultado"]);
+
+        const refined = await call(94, {
+          name: "work_process_search",
+          arguments: { query: "rotina sem resultado" },
+          inputResponses: { work_process_missing_detail: { action: "accept", content: { detail: "sensor" } } },
+        });
+        const result = await refined.json() as { result?: { structuredContent?: { results?: unknown[] }; content?: Array<{ text?: string }> } };
+        assert.equal(refined.status, 200, JSON.stringify(result));
+        assert.deepEqual(allowedRpcRequests.slice(before).map(({ payload }) => (payload as { p_query: string }).p_query), [
+          "rotina sem resultado", "rotina sem resultado sensor",
+        ]);
+        assert.match(JSON.stringify(result), /Nenhum processo aprovado/);
+        assert.equal(allowedRpcRequests.some(({ url }) => url.endsWith(SUBMIT_RPC_PATH)), false, "elicitation must never create or approve knowledge");
+
+        const fallback = await call(95, { name: "work_process_search", arguments: { query: "rotina sem resultado" } }, false);
+        const fallbackResult = await fallback.json() as { result?: { resultType?: string; structuredContent?: { results?: unknown[] }; content?: Array<{ text?: string }> } };
+        assert.equal(fallback.status, 200);
+        assert.equal(fallbackResult.result?.resultType, "complete");
+        assert.match(JSON.stringify(fallbackResult), /pergunte esse contexto ao analista/);
+        const cancelled = await call(96, {
+          name: "work_process_search",
+          arguments: { query: "rotina sem resultado" },
+          inputResponses: { work_process_missing_detail: { action: "cancel" } },
+        });
+        const cancelledResult = await cancelled.json() as { result?: { resultType?: string; content?: Array<{ text?: string }> } };
+        assert.equal(cancelledResult.result?.resultType, "complete");
+        assert.match(JSON.stringify(cancelledResult), /recusada ou cancelada/);
+        assert.equal(allowedRpcRequests.some(({ url }) => url.endsWith(SUBMIT_RPC_PATH)), false, "declining clarification must never save knowledge");
+        assert.deepEqual(allowedRpcRequests.slice(before).map(({ payload }) => (payload as { p_query: string }).p_query), [
+          "rotina sem resultado", "rotina sem resultado sensor", "rotina sem resultado", "rotina sem resultado",
+        ]);
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+    });
+
+    await t.test("modern prompts provide a reusable evidence-first investigation flow without reading source data", async () => {
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+      };
+      const promptRequest = (method: string, id: number, params: Record<string, unknown>, name?: string) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenBody.access_token}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": method,
+          ...(name ? { "mcp-name": name } : {}),
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params: { ...params, _meta: meta } }),
+      }));
+      const requestsBefore = allowedRpcRequests.length;
+      const listedResponse = await promptRequest("prompts/list", 93, {});
+      assert.equal(listedResponse.status, 200, await listedResponse.clone().text());
+      const listed = await listedResponse.json() as { result?: { prompts?: Array<{ name?: string; title?: string; arguments?: Array<{ name?: string }> }> } };
+      assert.ok(listed.result?.prompts?.some((prompt) => prompt.name === "evidence-first-process-diagnosis" && prompt.arguments?.some((argument) => argument.name === "question") && prompt.arguments?.some((argument) => argument.name === "area")));
+
+      const promptName = "evidence-first-process-diagnosis";
+      const completionResponse = await promptRequest("completion/complete", 94, {
+        ref: { type: "ref/prompt", name: promptName },
+        argument: { name: "area", value: "proc" },
+      });
+      assert.equal(completionResponse.status, 200, await completionResponse.clone().text());
+      const completion = await completionResponse.json() as { result?: { completion?: { values?: string[]; hasMore?: boolean } } };
+      assert.ok(completion.result?.completion?.values?.includes("processo administrativo"));
+      assert.equal(completion.result?.completion?.hasMore, false);
+
+      const getResponse = await promptRequest("prompts/get", 95, { name: promptName, arguments: { area: "processo administrativo", question: "Como investigar uma falha intermitente?" } }, promptName);
+      assert.equal(getResponse.status, 200, await getResponse.clone().text());
+      const got = await getResponse.json() as { result?: { messages?: Array<{ content?: { text?: string } }> } };
+      const promptText = got.result?.messages?.[0]?.content?.text ?? "";
+      assert.match(promptText, /Como investigar uma falha intermitente/);
+      assert.match(promptText, /Cite os registros usados/);
+      assert.match(promptText, /hipótese em processo aprovado/);
+      assert.equal(allowedRpcRequests.length, requestsBefore, "listing or rendering a prompt must not query knowledge stores");
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
     await t.test("read-only OAuth grant cannot call tools requiring write scopes and does not touch stores", async () => {
       const outboundBefore = [...outboundAttempts];
       const rpcRequestsBefore = [...allowedRpcRequests];
@@ -614,6 +915,28 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(allowedRpcRequests, rpcRequestsBefore);
     });
 
+    await t.test("write-only OAuth grant cannot read knowledge or submit a mixed-scope import", async () => {
+      const outboundBefore = [...outboundAttempts];
+      const rpcRequestsBefore = [...allowedRpcRequests];
+      const session = await connectClient(dispatch, writeOnlyTokenBody.access_token!);
+      try {
+        for (const [name, arguments_, missingScope] of [
+          ["knowledge_list_sources", {}, KNOWLEDGE_READ_SCOPE],
+          ["knowledge_search", { query: "procedimento de calibração" }, KNOWLEDGE_READ_SCOPE],
+          ["work_process_search", { query: "procedimento de calibração" }, KNOWLEDGE_READ_SCOPE],
+          ["knowledge_import_movidesk_ticket", { ticket_id: "6246" }, MOVIDESK_READ_SCOPE],
+        ] as const) {
+          const result = await session.client.callTool({ name, arguments: arguments_ });
+          assert.equal(result.isError, true, `${name} must reject a token without every required read scope`);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), new RegExp(missingScope));
+        }
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, outboundBefore);
+      assert.deepEqual(allowedRpcRequests, rpcRequestsBefore);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
     await t.test("OAuth-authorized analyst submits a pending proposal with server-derived authorship", async () => {
       process.env.SUPABASE_URL = TEST_SUPABASE_URL;
       process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
@@ -659,7 +982,15 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.match(challenges[0], /error="invalid_token"/);
         assert.match(challenges[0], /resource_metadata=/);
       } finally { await session.close(); }
-      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`]);
+      assert.deepEqual(outboundAttempts, [
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`,
+      ]);
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
@@ -667,13 +998,25 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const before = outboundAttempts.length;
       const session = await connectClient(dispatch, readOnlyTokenBody.access_token!);
       try {
-        const result = await session.client.callTool({
-          name: "movidesk_search_ticket_content",
-          arguments: { id: "6246", keyword: "reconectar" },
-        });
-        assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
-        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+        const movideskCalls = [
+          ["movidesk_get_ticket", { ticket_id: "6246" }],
+          ["movidesk_get_ticket_timeline", { ticket_id: "6246" }],
+          ["movidesk_summarize_ticket", { ticket_id: "6246" }],
+          ["movidesk_classify_ticket_issue", { ticket_id: "6246" }],
+          ["movidesk_search_tickets", { keyword: "reconectar" }],
+          ["movidesk_list_open_tickets", { created_date: "2026-12-01" }],
+          ["movidesk_search_ticket_content", { id: "6246", keyword: "reconectar" }],
+          ["movidesk_find_similar_tickets", { keyword: "reconectar" }],
+          ["movidesk_detect_recurrent_issues", { min_occurrences: 2 }],
+          ["movidesk_search_people", {}],
+          ["movidesk_list_services", {}],
+        ] as const;
+        for (const [name, arguments_] of movideskCalls) {
+          const result = await session.client.callTool({ name, arguments: arguments_ });
+          assert.equal(result.isError, true, `${name} must be denied without movidesk:read`);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+          assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+        }
       } finally { await session.close(); }
       assert.deepEqual(outboundAttempts.slice(before), []);
     });
@@ -723,6 +1066,94 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("knowledge import maps a Movidesk 503 to a sanitized unavailable error without retrying as an old ticket", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "provider-secret", detail: "private upstream response" }, { status: 503 });
+      const before = outboundAttempts.length;
+      const movideskCallsBefore = movideskIncludePastAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "knowledge_import_movidesk_ticket",
+          arguments: { ticket_id: "6246" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /diagnóstico: movidesk_unavailable/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+      assert.deepEqual(outboundAttempts.slice(before), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
+      assert.deepEqual(movideskIncludePastAttempts.slice(movideskCallsBefore), [false]);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("knowledge import retries Movidesk 404 as an old ticket and reports a final not-found result", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = Array.from({ length: 4 }, () => Response.json({ error: "not_found", detail: "provider-private lookup" }, { status: 404 }));
+      const before = outboundAttempts.length;
+      const movideskCallsBefore = movideskIncludePastAttempts.length;
+      const rpcCallsBefore = allowedRpcRequests.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "knowledge_import_movidesk_ticket",
+          arguments: { ticket_id: "6246" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /diagnóstico: ticket_not_found/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-private lookup/);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+      assert.equal(outboundAttempts.slice(before).length, 4, "both ID and protocol lookup retry once with include_past after HTTP 404");
+      assert.deepEqual(movideskIncludePastAttempts.slice(movideskCallsBefore), [false, true, false, true]);
+      assert.equal(allowedRpcRequests.length, rpcCallsBefore, "a ticket not found in both lookups must not reach Supabase");
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("Movidesk 401 preserves the MCP OAuth challenge without exposing the provider response", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "invalid_token", detail: "provider-private credential diagnostics" }, { status: 401 });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const upstreamStart = outboundAttempts.length;
+        const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
+        assert.equal(result.isError, true);
+        const challengeMeta = (result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"];
+        assert.ok(Array.isArray(challengeMeta), "the error response keeps its MCP OAuth challenge metadata");
+        const challengeText = (challengeMeta as string[]).join(" ");
+        assert.ok(challengeText.includes('error="invalid_token"'), challengeText);
+        assert.ok(challengeText.includes('resource_metadata="http://127.0.0.1:43123/.well-known/oauth-protected-resource"'), challengeText);
+        assert.deepEqual(outboundAttempts.slice(upstreamStart), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
+        assert.doesNotMatch(JSON.stringify(result), /provider-private credential diagnostics/);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("open-ticket listing reports malformed collection data on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_list_open_tickets",
+          arguments: { created_date: "2026-11-12" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /invalid_upstream_response/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
     await t.test("ticket search wraps a direct Movidesk lookup and exposes possible truncation", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       const session = await connectClient(dispatch, tokenBody.access_token!);
@@ -762,7 +1193,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { id: "6246", keyword: "desligamento" },
         });
         assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result.content), /invalid collection response/);
+        assert.match(JSON.stringify(result.content), /invalid_upstream_response/);
+        assert.doesNotMatch(JSON.stringify(result.content), /invalid collection response/i);
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();

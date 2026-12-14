@@ -2,6 +2,24 @@
 
 Atualizado em 2026-12-14. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Integração de #124/#125/#126 e publicação Produção v128 — 2026-12-14
+
+Após o registro da Homologação v8 abaixo, foi concluída a integração do restante do lote e a publicação autorizada em Produção. Revisei a #124 contra a `main` atual após reconciliação; as #125 e #126 eram atualizações documentais. Não identifiquei perda ou regressão bloqueadora no diff revisado da #124. A main final é `4b22dbfe76373c9bccc6b4bdb0ab9b0f65fa42d5`.
+
+| PR | Head revisado e estado | CI da PR / merge |
+|---|---|---|
+| [#124 — Teach ChatGPT to use MCP tools](https://github.com/gmtth/beta-all/pull/124) | Head `59f48f5525f3baa4b703ae21a1418a75c3d5f288`; adiciona metadados nativos e orientação para as 17 ferramentas MCP. A revisão confirmou descrições e schemas como aditivos e preservação dos contratos existentes. | Quality checks run `49298971295` (#252) passou no head exato. Squash merge `4b22dbfe76373c9bccc6b4bdb0ab9b0f65fa42d5`. |
+| [#125 — docs: prevent orphaned work commits](https://github.com/gmtth/beta-all/pull/125) | Head `999601dc8acf6814f47b8f8466590a632939967a`; alteração documental de fluxo de trabalho. | Quality checks run `49295625640` (#245) passou no head exato. Squash merge `ad311fc804925a11ddb0eeeabb101751eebd5a92`. |
+| [#126 — docs: record PR #115 merge and Homologação v8](https://github.com/gmtth/beta-all/pull/126) | Head `eeb2399d0729b41a293857142eebbf47d64a37fc`; registro documental do merge #115 e Homologação v8. | Quality checks run `49296855067` (#248) passou no head exato. Squash merge `4f465c5f466e4aff91e7896bcb61e877f2febf1f`. |
+
+Após as integrações, Quality checks run `49299694119` (#253, evento push) passou na main final `4b22dbfe76373c9bccc6b4bdb0ab9b0f65fa42d5`. Nova consulta ao GitHub encontrou zero PRs abertas em `gmtth/beta-all`.
+
+**Publicação Produção:** o Site `appgprj_6a7e4b46e0488191bf0e58066ab738d6` (“Beta MCP”) recebeu a versão 128, source SHA do checkout Sites `ba4ca990c7f7b27c391b20978653d6b5aa5a2675`, derivado do estado integrado acima. Deployment `appgdep_6b1ff31f5ef481919069851517248cff` terminou `succeeded` em `https://beta-mcp.thngrns.chatgpt.site`. O Site permaneceu com audiência `public` e environment revision `17`; nenhuma variável foi alterada. `get_site_version` confirmou o SHA acima. O retorno de controle do Sites marcou `has_mcp=false`, isto é, MCP nativo do Sites não está declarado; isso não impediu o smoke das rotas customizadas MCP/OAuth.
+
+**Smokes pós-deploy:** `/` respondeu 307 para login; `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` e `/mcp/.well-known/oauth-protected-resource` responderam 200; `POST /mcp/` com `initialize` sem bearer respondeu 401 `invalid_token` com challenge que aponta para os metadados do recurso. Esses smokes não validam consentimento, discovery nem catálogo autenticados no ChatGPT; essa confirmação permanece pendente.
+
+**Nota de segurança sanitizada:** uma resposta da ferramenta administrativa `get_site` incluiu um campo interno de bearer de bypass e o valor apareceu no retorno desta execução. Ele não foi repetido deliberadamente em mensagens ou neste dossier, nem usado. Recomenda-se avaliar pela plataforma se a credencial precisa ser invalidada/rotacionada e se o campo deve ser omitido dessas respostas. Não há evidência de uso por terceiros nem de rotação já realizada.
+
 ## Revisão e merge da PR #115; publicação Homologação v8 — 2026-12-14
 
 Revisei independentemente a PR [#115](https://github.com/gmtth/beta-all/pull/115), head final `74fb545de901d4c23726e12de184775747e5cfa7`, contra `main` `4ff00ce7e3d06f1795174e6be9bc454f55a71789`, incluindo a reconciliação que incorporou #123. A base era ancestral, o GitHub informou `mergeable=true`, `git diff --check` passou e não encontrei regressão concreta ou perda de comportamento. O dossier combina o histórico dos logs Worker Homolog v7 com a correção de período de #123; as ondas 12 não implementada e 14 parcial e o teste do cliente autenticado permanecem explicitamente pendentes.

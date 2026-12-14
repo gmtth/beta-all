@@ -78,7 +78,7 @@ function toolHttpStatus(value: unknown): number | null {
   return status ? Number(status) : null;
 }
 
-function instrumentToolUsage(server: McpServer, accessToken: string, resource: string, context?: TelemetryContext) {
+function instrumentToolUsage(server: McpServer, accessToken: string, resource: string, context?: TelemetryContext, taskCleanupDatabase?: D1Database) {
   const schemesByTool = new Map<string, ToolSecurityScheme[]>();
   return Object.assign(Object.create(server), {
     registerTool(name: string, config: unknown, handler: (...args: any[]) => Promise<any>) {
@@ -121,8 +121,9 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
           if (error instanceof McpAuthorizationFailure) return mcpAuthorizationError(error.reason, resource, requiredScopes);
           throw error;
         } finally {
+          const cleanupDatabase = taskCleanupDatabase ?? db();
           const persistence = recordMcpToolEvent(name, outcome, errorCode, performance.now() - startedAt, httpStatus, userEmail)
-            .then(() => cleanupExpiredMcpTasks(db()))
+            .then(() => cleanupExpiredMcpTasks(cleanupDatabase))
             .catch(() => undefined);
           if (context) context.waitUntil(persistence);
           else await persistence;
@@ -245,7 +246,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     // Register existing contracts with v1 first so its Zod schemas can be
     // exported as JSON Schema while preserving each established tool handler.
     const registry = new McpServer(MCP_SERVER_INFO);
-    const instrumented = instrumentToolUsage(registry, requestToken, resource, context);
+    const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {

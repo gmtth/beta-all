@@ -2,6 +2,14 @@
 
 Atualizado em 2026-12-13. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão e merge da PR #112 — grants master e descoberta MCP moderna — 2026-12-13
+
+Revisei a [PR #112](https://github.com/gmtth/beta-all/pull/112), head `bac350ae8335943a92a69f61a425ac902b6d2580`, contra `main` `4084b18542f4fd858a866b7d2da069b45bd8867d`. A mudança corrige a reprodução observada no cliente ChatGPT: após OAuth 200, `server/discover` MCP 2026-07-28 em `/mcp/%E2%81%A0` recebia 404. O Worker agora atende o protocolo moderno no endpoint canônico, remove apenas o sufixo U+2060, mantém as rotas legadas para outros protocolos e reutiliza registradores/handlers existentes para compor o catálogo moderno. A regressão confirma os 17 nomes e scopes, challenge sem bearer, metadata path-scoped e negação de `tools/call` sem `knowledge:write`, sem escrita. Os grants da conta master são restaurados para todos os scopes suportados; os scopes pedidos pelo ChatGPT permanecem distintos dos grants da conta.
+
+Não encontrei bloqueador no diff final. A atualização documental final corrigiu o estado da PR no dossier raiz; não mudou código. O CI #167 passou 8/8 jobs no head com código e testes `7ad54d4`; o CI #168 passou 8/8 no head final `bac350a`, incluindo MCP/Supabase isolado, Playwright admin, Node/build/typecheck, migrations/pgTAP, plugin e scripts multiplataforma. A base era ancestral e a PR estava mergeable sem conflitos. Foi integrada por squash; GitHub confirmou o merge no commit `59567b2061c6ef39943956198ccbf5be4a1e3f14`, agora head de `main`.
+
+**Limites:** não rodei testes localmente nem publiquei Homologação ou Produção. CI confirma testes sintéticos/isolados, mas o cliente ChatGPT ainda precisa reconectar após a publicação e validar descoberta, uma chamada autenticada read-only e a recuperação de `work_process_search`. A ferramenta de submissão/aprovação e o ciclo de aprendizagem entre analistas também não foram comprovados em runtime. Nenhuma permissão remota, dado Supabase ou chamado foi alterado nesta revisão.
+
 ## Revisão e merge da PR #109 — concessão OAuth MCP mínima — 2026-12-13
 
 Revisei a [PR #109](https://github.com/gmtth/beta-all/pull/109), head `0251c921b12bec9dde050fe281a7c27a862f6700`, contra `main` no SHA `4e1d9016c98503f72e39681fc699a3460fc60a5a`. Não encontrei bloqueador: scopes MCP são limitados à interseção do pedido do cliente com os scopes habilitados para a conta; GPT Action preserva a concessão existente; refresh rejeita expansão além do grant original. As regressões cobrem cliente GPT Action e proposta bloqueada para grant somente leitura. Reviews e comentários da PR estavam vazios.

@@ -2,7 +2,7 @@
 name: iris-anl-qatestes
 description: Criar checklists funcionais, smoke tests e cobertura de regressão proporcionais ao risco e ao escopo informado.
 metadata:
-  version: "15"
+  version: "16"
 ---
 
 ## Protocolo transversal obrigatório
@@ -98,8 +98,8 @@ Consulte o Movidesk quando casos reais puderem revelar:
 - cenários relevantes para smoke ou regressão.
 
 Selecione a busca conforme a evidência necessária:
-- use `searchTickets` para tickets identificados, filtros estruturados e reconstrução de histórico;
-- use `searchTicketContent` quando houver mensagem, sintoma, palavra ou expressão conhecida que possa localizar precedentes no assunto, descrição inicial ou interações.
+- use `movidesk_search_tickets` para tickets identificados, filtros estruturados e reconstrução de histórico;
+- use `movidesk_search_ticket_content` quando houver mensagem, sintoma, palavra ou expressão conhecida que possa localizar precedentes no assunto, descrição inicial ou interações.
 
 Correspondência textual ajuda a localizar candidatos de regressão, mas não cria critério de aceite.
 

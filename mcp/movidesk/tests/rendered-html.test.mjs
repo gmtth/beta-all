@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 import test from "node:test";
-import yaml from "js-yaml";
 
 const root = new URL("../", import.meta.url);
 const read = (path) => readFile(new URL(path, root), "utf8");
@@ -67,17 +66,17 @@ test("feedback admin shows the Iris label while retaining the stored beta target
   assert.match(feedbackTools, /target: z\.enum\(\["beta", "other_person", "unclear"\]\)/);
 });
 
-test("the consolidated docs page links its four sections and returns to access", async () => {
+test("the consolidated docs page links its active sections and returns to access", async () => {
   const page = await read("app/docs/page.tsx");
   const home = await read("app/page.tsx");
   const header = await read("app/internal-page-header.tsx");
   assert.match(page, /getChatGPTUser\(\)/);
-  assert.match(page, /user \? <ActionInstructionsPanel/);
   assert.match(page, /user \? <McpInstructionsPanel/);
   assert.match(page, /chatGPTSignInPath\("\/docs"\)/);
   assert.match(page, /<InternalPageHeader/);
   assert.match(header, /<a className="internal-page-back-link" href="\/">/);
-  for (const section of ["action", "mcp", "terms", "privacy"]) assert.match(page, new RegExp(`id="${section}"`));
+  for (const section of ["mcp", "terms", "privacy"]) assert.match(page, new RegExp(`id="${section}"`));
+  assert.doesNotMatch(page, /GPT Action|#action/);
   assert.match(home, /href="\/docs">Documentação e políticas/);
   assert.match(home, /href="\/docs#terms"/);
   assert.match(home, /href="\/docs#privacy"/);
@@ -85,13 +84,13 @@ test("the consolidated docs page links its four sections and returns to access",
 
 test("legacy documentation URLs redirect to the matching docs sections without changing MCP POST", async () => {
   const legacyRoutes = [
-    ["app/action/page.tsx", "/docs#action"],
     ["app/setup/mcp/page.tsx", "/docs#mcp"],
     ["app/mcp/page.tsx", "/docs#mcp"],
     ["app/terms/page.tsx", "/docs#terms"],
     ["app/privacy/page.tsx", "/docs#privacy"],
   ];
   for (const [path, target] of legacyRoutes) assert.match(await read(path), new RegExp(`redirect\\("${target.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}"\\)`));
+  await assert.rejects(read("app/action/page.tsx"), { code: "ENOENT" });
   const worker = await read("worker/mcp.ts");
   assert.match(worker, /pathname !== "\/mcp" \|\| request\.method !== "POST"/);
 });
@@ -148,27 +147,41 @@ test("admin tool metrics show friendly and technical tool names", async () => {
 test("OAuth metadata advertises the implemented MCP refresh and PKCE flow", async () => {
   const route = await read("app/.well-known/oauth-authorization-server/route.ts");
   const metadata = await read("app/oauth/metadata.ts");
-  const actionMetadata = await read("app/.well-known/openid-configuration/route.ts");
   assert.match(route, /authorizationServerMetadata/);
   assert.match(metadata, /authorization_code.*refresh_token/);
   assert.match(metadata, /S256/);
   assert.match(metadata, /scopes_supported: \[\.\.\.scopes\]/);
   assert.match(metadata, /authorization_response_iss_parameter_supported: true/);
   assert.match(metadata, /client_id_metadata_document_supported: true/);
-  assert.match(actionMetadata, /authorization_code/);
-  assert.doesNotMatch(actionMetadata, /refresh_token|offline_access/);
+  await assert.rejects(read("app/.well-known/openid-configuration/route.ts"), { code: "ENOENT" });
 });
 
 test("OAuth authorization grants MCP request scopes within the active account grants", async () => {
   const route = await read("app/oauth/authorize/route.ts");
-  assert.equal((route.match(/getEnabledUserScopes\(db\(\), user\.email, clientScopes\)/g) ?? []).length, 2);
-  assert.equal((route.match(/grantedOAuthScopes\(client\.kind, scope, enabledScopes\)/g) ?? []).length, 2);
+  assert.equal((route.match(/getEnabledUserScopes\(db\(\), user\.email, SUPPORTED_OAUTH_SCOPES\)/g) ?? []).length, 2);
+  assert.equal((route.match(/grantedOAuthScopes\(scope, enabledScopes\)/g) ?? []).length, 2);
   assert.equal((route.match(/if \(!grantedScope\) return bad\(/g) ?? []).length, 2);
   assert.match(route, /const scopePermissions = renderScopePermissions\(grantedScope\)/);
   assert.match(route, /name="scope" value="\$\{escapeHtml\(grantedScope\)\}"/);
   assert.match(route, /user\.email\.toLowerCase\(\), grantedScope, resource/);
   assert.match(route, /if \(grantedScope !== scope\) callback\.searchParams\.set\("scope", grantedScope\)/);
+  assert.match(route, /A lista mostra apenas os escopos solicitados pelo ChatGPT e habilitados para esta conta/);
   assert.doesNotMatch(route, /areUserScopesEnabled/);
+});
+
+test("master grants and scopes present in active tokens are distinguished in the admin panel", async () => {
+  const [panel, usersApi, scopeDefaults] = await Promise.all([
+    read("app/user-admin-panel.tsx"),
+    read("app/api/admin/users/route.ts"),
+    read("app/oauth/user-scopes.ts"),
+  ]);
+  assert.match(panel, /Escopos em tokens ativos \(união\):/);
+  assert.match(panel, /item\.tokenScopes\.join\(", "\)/);
+  assert.match(panel, /Escopos habilitados para a conta/);
+  assert.match(panel, /Todos os escopos são habilitados automaticamente/);
+  assert.match(panel, /disabled=\{locked\}/);
+  assert.match(usersApi, /target\.role === "master" && !body\.enabled/);
+  assert.match(scopeDefaults, /account\?\.role === "master"/);
 });
 
 test("the REST proxy remains read-only and protects its token boundary", async () => {
@@ -191,53 +204,21 @@ test("ticket search exposes bounded read-only filters", async () => {
   assert.doesNotMatch(route, /export async function POST|export async function PATCH|export async function DELETE/);
 });
 
-test("GPT Action documents ticket content search", async () => {
-  const panel = await read("app/action-instructions-panel.tsx");
-  const route = await read("app/api/ticket-content/route.ts");
-  assert.match(panel, /searchTicketContent/);
-  assert.match(panel, /\/api\/ticket-content/);
-  assert.match(panel, /case_sensitive/);
-  assert.match(route, /export async function GET/);
-  assert.match(route, /initial_action/);
-  assert.match(route, /actions/);
-  assert.match(route, /\$select/);
-  assert.doesNotMatch(route, /export async function POST|export async function PATCH|export async function DELETE/);
-});
-
-test("GPT Action OpenAPI schema parses and matches the OAuth client and read-only routes", async () => {
-  const panel = await read("app/action-instructions-panel.tsx");
-  const match = panel.match(/const schema = `([\s\S]*?)`;/);
-  assert.ok(match, "OpenAPI schema literal should be present");
-  const schema = yaml.load(match[1]);
-  assert.equal(schema.openapi, "3.1.0");
-  assert.deepEqual(schema.servers, [{ url: "https://beta-mcp.thngrns.chatgpt.site" }]);
-  assert.deepEqual(Object.keys(schema.paths).sort(), ["/api/ticket-content", "/api/tickets"]);
-  for (const [path, item] of Object.entries(schema.paths)) {
-    assert.deepEqual(Object.keys(item), ["get"], `${path} remains read-only`);
-    assert.equal(item.get.security[0].MovideskOAuth[0], "movidesk:read");
-  }
-  assert.deepEqual(schema.components.securitySchemes.MovideskOAuth.flows.authorizationCode.scopes, {
-    "movidesk:read": "Consultar tickets (somente leitura).",
-  });
-  assert.equal(schema.components.securitySchemes.MovideskOAuth.flows.authorizationCode.authorizationUrl, "https://beta-mcp.thngrns.chatgpt.site/oauth/authorize");
-  assert.equal(schema.components.securitySchemes.MovideskOAuth.flows.authorizationCode.tokenUrl, "https://beta-mcp.thngrns.chatgpt.site/oauth/token");
-});
-
-test("GPT Action setup reports secret readiness without exposing the secret", async () => {
-  const page = await read("app/docs/page.tsx");
-  const panel = await read("app/action-instructions-panel.tsx");
+test("[user] MCP setup remains discoverable after retired integration routes are removed", async () => {
   const tokenRoute = await read("app/oauth/token/route.ts");
   const clients = await read("app/oauth/clients.ts");
-  assert.match(page, /clientSecretFor\(GPT_ACTION_CLIENT_ID, process\.env\)/);
-  assert.match(page, /clientSecretConfigured=\{clientSecretConfigured\}/);
-  assert.match(panel, /clientSecretConfigured: boolean/);
-  assert.match(panel, /OAUTH_GPT_ACTION_CLIENT_SECRET/);
-  assert.match(panel, /O editor do GPT pede um Client Secret/);
-  assert.match(panel, /Authorization Code e envio das credenciais no corpo da requisição \(POST\)/);
-  assert.doesNotMatch(panel, /process\.env|clientSecretFor/);
-  assert.match(tokenRoute, /request\.formData\(\)/);
-  assert.match(tokenRoute, /form\.get\("client_secret"\)/);
-  assert.match(clients, /id === GPT_ACTION_CLIENT_ID[\s\S]*?kind: "gpt-action", requiresPkce: false/);
+  const docs = await read("app/docs/page.tsx");
+  const mcpPanel = await read("app/mcp-instructions-panel.tsx");
+  assert.doesNotMatch(tokenRoute, /GPT_ACTION|gpt-action|OAUTH_GPT_ACTION/);
+  assert.match(tokenRoute, /client_secret[\s\S]*?invalid_client/);
+  assert.doesNotMatch(clients, /GPT_ACTION|gpt-action|OAUTH_GPT_ACTION/);
+  assert.match(docs, /McpInstructionsPanel/);
+  assert.match(mcpPanel, /movidesk_search_tickets/);
+  assert.match(mcpPanel, /movidesk_search_ticket_content/);
+  assert.doesNotMatch(docs, /GPT Action|#action/);
+  assert.doesNotMatch(mcpPanel, /GPT Action/);
+  await assert.rejects(read("app/action-instructions-panel.tsx"), { code: "ENOENT" });
+  await assert.rejects(read("app/api/ticket-content/route.ts"), { code: "ENOENT" });
 });
 
 test("individual ticket lookups use Movidesk direct identifiers", async () => {

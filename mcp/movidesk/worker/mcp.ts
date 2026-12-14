@@ -1,7 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { acceptedContent, CLIENT_CAPABILITIES_META_KEY, createMcpHandler, fromJsonSchema, inputRequired, McpServer as McpServerV2, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
+import { createMcpHandler, fromJsonSchema, McpServer as McpServerV2, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { z as zodV4 } from "zod/v4";
 import { GET as getTickets } from "../app/api/tickets/route";
 import { GET as getPersons } from "../app/api/persons/route";
 import { GET as getServices } from "../app/api/services/route";
@@ -17,8 +16,8 @@ import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-secur
 import { McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorizationResponse } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
 import { KnowledgeImportError } from "./knowledge-import-errors";
-import { hasFormElicitationCapability } from "./mcp-elicitation";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
+import { MCP_SERVER_INFO } from "./mcp-identity";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
@@ -128,7 +127,7 @@ class LocalMovideskClient implements MovideskReader {
     const data = text ? JSON.parse(text) : null;
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "invalid_token") throw new McpAuthorizationFailure("invalid_token");
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "forbidden") throw new McpAuthorizationFailure("invalid_token");
-    if (!response.ok) throw new Error(`Movidesk request failed with HTTP ${response.status}: ${text.slice(0, 500)}`);
+    if (!response.ok) throw new Error(`Movidesk request failed with HTTP ${response.status}`);
     return data;
   }
   getTicket(id: string, accessToken: string, signal?: AbortSignal) { return this.get("tickets", { id }, accessToken, signal); }
@@ -162,7 +161,15 @@ export function protectedResourceMetadata(origin: string) {
 export async function handleMcp(request: Request, context?: TelemetryContext): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/\/+$/, "") || "/";
-  if (request.method === "GET" && new Set(["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp", "/mcp/.well-known/oauth-protected-resource"]).has(pathname)) {
+  if (request.method === "GET" && new Set([
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/.well-known/oauth-protected-resource/mcp/%E2%81%A0",
+    "/.well-known/oauth-protected-resource/mcp/\u2060",
+    "/mcp/.well-known/oauth-protected-resource",
+    "/mcp/%E2%81%A0/.well-known/oauth-protected-resource",
+    "/mcp/\u2060/.well-known/oauth-protected-resource",
+  ]).has(pathname)) {
     return json(protectedResourceMetadata(url.origin), { headers: { "cache-control": "public, max-age=300" } });
   }
   if (pathname !== "/mcp" || request.method !== "POST") return null;
@@ -173,7 +180,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     try { id = ((await request.clone().json()) as { id?: string | number | null }).id ?? null; } catch { /* SDK will handle malformed JSON below. */ }
     return json({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found: server/discover" } }, { status: 404 });
   }
-  const server = new McpServer({ name: "movidesk-mcp", version: "1.1.0" });
+  const server = new McpServer(MCP_SERVER_INFO);
   const resource = canonicalResource(url.origin);
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
@@ -199,12 +206,11 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   return transport.handleRequest(request);
 }
 
-/** Experimental, read-only MCP v2 route. Kept separate and disabled by default. */
-export async function handleMcpV2Spike(request: Request, context?: TelemetryContext, enabled = false): Promise<Response | null> {
+/** Serves MCP 2026-07-28 on the canonical endpoint while preserving the legacy transport. */
+export async function handleModernMcp(request: Request, context?: TelemetryContext): Promise<Response | null> {
   const url = new URL(request.url);
-  if ((url.pathname.replace(/\/+$/, "") || "/") !== "/mcp-v2-spike") return null;
-  if (!enabled) return json({ error: "MCP v2 spike is disabled." }, { status: 404 });
-  if (request.method !== "POST") return json({ error: "Method not allowed." }, { status: 405, headers: { allow: "POST" } });
+  const pathname = url.pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "") || "/";
+  if (pathname !== "/mcp" || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
 
   const accessToken = bearerToken(request.headers.get("authorization"));
   const resource = canonicalResource(url.origin);
@@ -214,12 +220,27 @@ export async function handleMcpV2Spike(request: Request, context?: TelemetryCont
     const requestToken = bearerToken(requestInfo?.headers.get("authorization") ?? null);
     if (!requestToken) throw new Error("MCP authorization is required.");
 
-    // Register the current, read-only Movidesk contracts with v1 first so its
-    // existing Zod 3 schemas can be exported as JSON Schema for the v2 SDK.
-    const registry = new McpServer({ name: "movidesk-mcp", version: "1.1.0" });
+    // Register existing contracts with v1 first so its Zod schemas can be
+    // exported as JSON Schema while preserving each established tool handler.
+    const registry = new McpServer(MCP_SERVER_INFO);
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
+    registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
+      resource,
+      authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
+      authorizeImport: () => authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
+      getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
+    });
+    registerWorkProcessTools(instrumented, new SupabaseWorkProcessStore(), {
+      resource,
+      authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
+      authorizeWrite: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
+    });
+    registerFeedbackTools(instrumented, new SupabaseFeedbackStore(), {
+      resource,
+      authorizeWrite: () => authorizeOAuthPrincipal(requestToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
+    });
     instrumented.exposeSecuritySchemes();
 
     const handlers = (registry.server as unknown as { _requestHandlers: Map<string, (request: unknown, extra: unknown) => Promise<unknown>> })._requestHandlers;
@@ -228,7 +249,7 @@ export async function handleMcpV2Spike(request: Request, context?: TelemetryCont
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2({ name: "movidesk-mcp", version: "1.1.0" });
+    const modernServer = new McpServerV2(MCP_SERVER_INFO);
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
     const schemasByTool = new Map<string, { inputSchema?: unknown; outputSchema?: unknown }>();
     for (const tool of manifest.tools ?? []) {
@@ -255,91 +276,6 @@ export async function handleMcpV2Spike(request: Request, context?: TelemetryCont
         return await registered.handler(parsed?.data ?? args, extra) as CallToolResult;
       });
     }
-
-    // Safe, temporary production probe for real-client elicitation support.
-    // It never calls Movidesk and returns only whether the client accepted.
-    const probeName = "mcp_v2_elicitation_probe";
-    const probeResponseSchema = zodV4.object({ confirmed: zodV4.boolean() });
-    modernServer.registerTool(probeName, {
-      title: "Teste de confirmação MCP",
-      description: "Teste temporário de confirmação. Não altera chamados nem chama o Movidesk.",
-      inputSchema: fromJsonSchema({ type: "object" }),
-    }, async (_args, extra) => {
-      const startedAt = performance.now();
-      let outcome: "success" | "error" = "success";
-      let errorCode: string | null = null;
-      let httpStatus: number | null = null;
-      let userEmail: string | null = null;
-      try {
-        const authorization = await authorizeOAuthPrincipal(accessToken, [OAUTH_SCOPE], resource, "mcp");
-        if (!authorization.authorized) {
-          outcome = "error";
-          errorCode = "authorization";
-          return mcpAuthorizationError(authorization.error, resource, [OAUTH_SCOPE]);
-        }
-        userEmail = authorization.principal.email;
-
-        const clientEnvelope = extra.mcpReq.envelope as Record<string, unknown> | undefined;
-        if (clientEnvelope && !hasFormElicitationCapability(clientEnvelope[CLIENT_CAPABILITIES_META_KEY])) {
-          outcome = "error";
-          errorCode = "client_capability";
-          return {
-            structuredContent: {
-              status: "unavailable",
-              reason: "client_capability_missing",
-              requiredCapability: "elicitation.form",
-              ticketAccessed: false,
-            },
-            content: [{
-              type: "text",
-              text: "Este cliente não declarou suporte a confirmação MCP em formulário (elicitation.form). O teste foi encerrado sem pedir confirmação; nenhum chamado foi consultado ou alterado.",
-            }],
-          };
-        }
-
-        const accepted = acceptedContent(extra.mcpReq.inputResponses, "confirm", probeResponseSchema);
-        if (accepted?.confirmed === true) {
-          return { content: [{ type: "text", text: "Confirmação recebida. Nenhum chamado foi alterado." }] };
-        }
-
-        const response = extra.mcpReq.inputResponses?.confirm;
-        const responseAction = response && typeof response === "object" && "action" in response
-          && (response.action === "decline" || response.action === "cancel")
-          ? response.action
-          : undefined;
-        if (responseAction) {
-          outcome = "error";
-          errorCode = "tool_error";
-          return { isError: true, content: [{ type: "text", text: `Teste ${responseAction === "decline" ? "recusado" : "cancelado"}. Nenhum chamado foi alterado.` }] };
-        }
-
-        return inputRequired({
-          inputRequests: {
-            confirm: inputRequired.elicit({
-              message: "Confirme apenas a simulação. Nenhum chamado será alterado.",
-              requestedSchema: {
-                type: "object",
-                properties: { confirmed: { type: "boolean", description: "Confirmar simulação" } },
-                required: ["confirmed"],
-                additionalProperties: false,
-              },
-            }),
-          },
-        });
-      } catch (error) {
-        outcome = "error";
-        errorCode = toolErrorCode(error);
-        httpStatus = toolHttpStatus(error);
-        if (error instanceof McpAuthorizationFailure) return mcpAuthorizationError(error.reason, resource, [OAUTH_SCOPE]);
-        throw error;
-      } finally {
-        const persistence = recordMcpToolEvent(probeName, outcome, errorCode, performance.now() - startedAt, httpStatus, userEmail);
-        if (context) context.waitUntil(persistence);
-        else await persistence;
-      }
-    });
-    schemesByTool.set(probeName, [{ type: "oauth2", scopes: [OAUTH_SCOPE] }]);
-    schemasByTool.set(probeName, { inputSchema: { type: "object", properties: {}, additionalProperties: false } });
 
     // Restore the established input/output JSON Schemas and OpenAI OAuth
     // extension at the wire boundary; SDK v2's registered input schema stays

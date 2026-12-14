@@ -1,12 +1,12 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
-import { handleMcp, handleMcpV2Spike } from "./mcp";
+import { handleMcp, handleModernMcp } from "./mcp";
+import { normalizedWorkerMethod, recordWorkerRuntimeEvent, workerRouteClass } from "../app/worker-runtime-events";
 
 interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  MCP_V2_SPIKE_ENABLED?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -30,26 +30,49 @@ interface ExecutionContext {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    const startedAt = Date.now();
+    const routeClass = workerRouteClass(url.pathname);
+    try {
+      const modernMcpResponse = await handleModernMcp(request, ctx);
+      if (modernMcpResponse) return await trackResponse(withPrivateNoStore(request, modernMcpResponse));
 
-    const mcpV2Response = await handleMcpV2Spike(request, ctx, env.MCP_V2_SPIKE_ENABLED === "true");
-    if (mcpV2Response) return mcpV2Response;
+      const mcpResponse = await handleMcp(request, ctx);
+      if (mcpResponse) return await trackResponse(withPrivateNoStore(request, mcpResponse));
 
-    const mcpResponse = await handleMcp(request, ctx);
-    if (mcpResponse) return mcpResponse;
+      if (url.pathname === "/_vinext/image") {
+        const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
+        return await trackResponse(await handleImageOptimization(request, {
+          fetchAsset: (path) => env.ASSETS.fetch(new Request(new URL(path, request.url))),
+          transformImage: async (body, { width, format, quality }) => {
+            const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
+            return result.response();
+          },
+        }, allowedWidths));
+      }
 
-    if (url.pathname === "/_vinext/image") {
-      const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
-      return handleImageOptimization(request, {
-        fetchAsset: (path) => env.ASSETS.fetch(new Request(new URL(path, request.url))),
-        transformImage: async (body, { width, format, quality }) => {
-          const result = await env.IMAGES.input(body).transform(width > 0 ? { width } : {}).output({ format, quality });
-          return result.response();
-        },
-      }, allowedWidths);
+      return await trackResponse(await handler.fetch(request, env, ctx));
+    } catch (error) {
+      ctx.waitUntil(recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass, method: normalizedWorkerMethod(request.method), status: 500, durationMs: Date.now() - startedAt, category: "worker_exception" }));
+      throw error;
     }
 
-    return handler.fetch(request, env, ctx);
+    async function trackResponse(response: Response) {
+      const shouldLogFailure = response.status >= 500 || response.status >= 400 && ["mcp", "oauth", "admin_api", "api"].includes(routeClass);
+      if (shouldLogFailure && url.pathname !== "/api/admin/worker-logs") {
+        ctx.waitUntil(recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass, method: normalizedWorkerMethod(request.method), status: response.status, durationMs: Date.now() - startedAt, category: response.status >= 500 ? "http_5xx" : "http_4xx" }));
+      }
+      return response;
+    }
   },
 };
+
+function withPrivateNoStore(request: Request, response: Response): Response {
+  const pathname = new URL(request.url).pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "");
+  if (pathname !== "/mcp" || request.method !== "POST") return response;
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "private, no-store");
+  headers.set("pragma", "no-cache");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 
 export default worker;

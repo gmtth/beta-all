@@ -1,6 +1,4 @@
 import { chatGPTSignInPath, getChatGPTUser } from "../chatgpt-auth";
-import { clientSecretFor, GPT_ACTION_CLIENT_ID } from "../oauth/clients";
-import ActionInstructionsPanel from "../action-instructions-panel";
 import InternalPageHeader from "../internal-page-header";
 import McpInstructionsPanel from "../mcp-instructions-panel";
 import { PrivacyDocument, TermsDocument } from "./legal-documents";
@@ -9,19 +7,15 @@ export const dynamic = "force-dynamic";
 
 export default async function DocsPage() {
   const user = await getChatGPTUser();
-  const clientSecretConfigured = user ? Boolean(clientSecretFor(GPT_ACTION_CLIENT_ID, process.env)) : false;
 
   return <main className="shell instructions-shell docs-shell">
     <div className="ambient ambient-one" /><div className="ambient ambient-two" />
     <section className="card instructions-card docs-card" aria-labelledby="docs-title">
       <InternalPageHeader eyebrow="GUIAS E POLÍTICAS" title="Documentação da Íris" titleId="docs-title" description="Configuração das integrações, termos de uso e aviso de privacidade em um só lugar." />
       <nav className="docs-nav" aria-label="Seções da documentação">
-        <a href="#action">GPT Action</a><a href="#mcp">Conector MCP</a><a href="#terms">Termos de Uso</a><a href="#privacy">Privacidade</a>
+        <a href="#mcp">Conector MCP</a><a href="#terms">Termos de Uso</a><a href="#privacy">Privacidade</a>
       </nav>
       <div className="docs-sections">
-        <section id="action" className="docs-section" aria-label="Configuração da GPT Action">
-          {user ? <ActionInstructionsPanel clientSecretConfigured={clientSecretConfigured} /> : <div className="docs-auth-required"><h2>Configuração da GPT Action</h2><p>Entre pelo ChatGPT para consultar os dados de configuração da integração.</p><a className="admin-link" href={chatGPTSignInPath("/docs")}>Entrar pelo ChatGPT ↗</a></div>}
-        </section>
         <section id="mcp" className="docs-section" aria-label="Configuração do conector MCP">
           {user ? <McpInstructionsPanel /> : <div className="docs-auth-required"><h2>Configuração do conector MCP</h2><p>Entre pelo ChatGPT para consultar os dados de configuração da integração.</p><a className="admin-link" href={chatGPTSignInPath("/docs")}>Entrar pelo ChatGPT ↗</a></div>}
         </section>

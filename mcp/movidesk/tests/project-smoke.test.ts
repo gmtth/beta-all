@@ -7,6 +7,9 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
 import { registerKnowledgeTools, type KnowledgeSearchResult, type KnowledgeStore } from "../worker/knowledge-tools";
+import { registerFeedbackTools } from "../worker/feedback-tools";
+import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
+import { InvalidKnowledgeResponseError } from "../worker/knowledge-response-errors";
 import {
   type SupabaseWorkProcessStore,
   type WorkProcessProposalInput,
@@ -59,20 +62,46 @@ async function connectMcpClient(
 }
 
 async function connectKnowledgeMcpClient(
-  store: Pick<KnowledgeStore, "listSources" | "searchRecords">,
+  store: Partial<KnowledgeStore>,
+  getMovideskTicket: (id: string) => Promise<unknown> = async () => { throw new Error("Ticket access is outside this smoke."); },
 ) {
   const server = new McpServer({ name: "iris-knowledge-project-smoke", version: "0.0.1" });
   registerKnowledgeTools(server, store as KnowledgeStore, {
     resource,
     authorizeRead: async () => supportPrincipal,
     authorizeImport: async () => supportPrincipal,
-    getMovideskTicket: async () => { throw new Error("Ticket access is outside this smoke."); },
+    getMovideskTicket,
   });
   const serverTransport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: () => crypto.randomUUID(),
   });
   await server.connect(serverTransport);
   const client = new Client({ name: "iris-knowledge-project-smoke-client", version: "0.0.1" });
+  const clientTransport = new StreamableHTTPClientTransport(new URL(resource), {
+    fetch: (input, init) => serverTransport.handleRequest(new Request(input, init)),
+  });
+  await client.connect(clientTransport);
+  return {
+    client,
+    close: async () => {
+      await client.close();
+      await serverTransport.close();
+      await server.close();
+    },
+  };
+}
+
+async function connectFeedbackMcpClient(record: SupabaseFeedbackStore["record"]) {
+  const server = new McpServer({ name: "iris-feedback-project-smoke", version: "0.0.1" });
+  registerFeedbackTools(server, { record } as SupabaseFeedbackStore, {
+    resource,
+    authorizeWrite: async () => supportPrincipal,
+  });
+  const serverTransport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: () => crypto.randomUUID(),
+  });
+  await server.connect(serverTransport);
+  const client = new Client({ name: "iris-feedback-project-smoke-client", version: "0.0.1" });
   const clientTransport = new StreamableHTTPClientTransport(new URL(resource), {
     fetch: (input, init) => serverTransport.handleRequest(new Request(input, init)),
   });
@@ -305,6 +334,67 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
   }
 });
 
+test("project smoke: knowledge sources and imports preserve safe invalid and unavailable states over MCP", async () => {
+  const emptySession = await connectKnowledgeMcpClient({ listSources: async () => [], searchRecords: async () => [] });
+  try {
+    const empty = await emptySession.client.callTool({ name: "knowledge_list_sources", arguments: {} });
+    assert.notEqual(empty.isError, true);
+    assert.deepEqual(empty.structuredContent, { sources: [], total: 0, truncated: false });
+  } finally {
+    await emptySession.close();
+  }
+
+  const invalidSession = await connectKnowledgeMcpClient({
+    listSources: async () => [{ id: "", name: "provider-secret" }],
+    searchRecords: async () => { throw new InvalidKnowledgeResponseError(); },
+  });
+  try {
+    const invalid = await invalidSession.client.callTool({ name: "knowledge_list_sources", arguments: {} });
+    assert.equal(invalid.isError, true);
+    assert.match(JSON.stringify(invalid.content), /invalid_backend_response/);
+    assert.doesNotMatch(JSON.stringify(invalid), /provider-secret|database password/);
+
+    const malformedSearch = await invalidSession.client.callTool({
+      name: "knowledge_search",
+      arguments: { query: "sintoma sem resposta válida" },
+    });
+    assert.equal(malformedSearch.isError, true);
+    assert.match(JSON.stringify(malformedSearch.content), /invalid_backend_response/);
+    assert.doesNotMatch(JSON.stringify(malformedSearch), /Knowledge backend returned an invalid response/i);
+  } finally {
+    await invalidSession.close();
+  }
+
+  const unavailableSession = await connectKnowledgeMcpClient({
+    listSources: async () => { throw new Error("database password and private endpoint"); },
+    searchRecords: async () => [],
+  });
+  try {
+    const unavailable = await unavailableSession.client.callTool({ name: "knowledge_list_sources", arguments: {} });
+    assert.equal(unavailable.isError, true);
+    assert.match(JSON.stringify(unavailable.content), /indisponível ou não configurada/);
+    assert.doesNotMatch(JSON.stringify(unavailable), /database password|private endpoint/);
+  } finally {
+    await unavailableSession.close();
+  }
+
+  const importSession = await connectKnowledgeMcpClient(
+    { listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => { throw new Error("provider-secret private endpoint"); } },
+    async () => ({ id: "12345", subject: "Sintoma sintético", description: "Conteúdo técnico sintético para teste." }),
+  );
+  try {
+    const failedImport = await importSession.client.callTool({
+      name: "knowledge_import_movidesk_ticket",
+      arguments: { ticket_id: "12345" },
+    });
+    assert.equal(failedImport.isError, true);
+    assert.match(JSON.stringify(failedImport.content), /diagnóstico: unexpected/);
+    assert.doesNotMatch(JSON.stringify(failedImport), /provider-secret|private endpoint|Movidesk credential/);
+  } finally {
+    await importSession.close();
+  }
+});
+
 test("project smoke: similar-ticket and recurrence tools preserve empty and paginated states over MCP", async () => {
   const ticket = (id: number, issue: string, detail: string) => ({
     id,
@@ -473,5 +563,93 @@ test("project smoke: clear teaching submits a pending proposal without MCP elici
     });
   } finally {
     await session.close();
+  }
+});
+
+test("project smoke: proposal submission errors stay sanitized over MCP", async () => {
+  const session = await connectMcpClient({
+    search: async () => [],
+    submit: async () => { throw new Error("database password and private endpoint"); },
+  });
+  try {
+    const result = await session.client.callTool({
+      name: "work_process_submit_proposal",
+      arguments: {
+        proposed_process_title: "Processo sintético",
+        change_summary: "Registrar orientação clara de teste.",
+        idempotency_key: proposalId,
+        changes: [{
+          operation: "add_item",
+          item_kind: "rule",
+          content: "Orientação sintética para smoke local.",
+          classification: "internal",
+        }],
+      },
+    });
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result.content), /Não foi possível registrar a proposta/);
+    assert.doesNotMatch(JSON.stringify(result), /database password|private endpoint/);
+  } finally {
+    await session.close();
+  }
+});
+
+test("project smoke: feedback success and storage failure remain clear over MCP", async () => {
+  const previousFlag = process.env.FEEDBACK_CAPTURE_ENABLED;
+  process.env.FEEDBACK_CAPTURE_ENABLED = "true";
+  try {
+    const success = await connectFeedbackMcpClient(async () => ({ eventId: "synthetic-event", inserted: true }));
+    try {
+      const result = await success.client.callTool({
+        name: "record_feedback",
+        arguments: {
+          idempotency_key: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          event_type: "feedback",
+          category: "answer_quality",
+          signal_source: "explicit_user",
+          feedback_polarity: "negative",
+          friction_level: 1,
+          context: {
+            goal_summary: "Obter resposta sintética",
+            observed_outcome: "A resposta ficou incompleta",
+            identified_gap: "Faltou uma evidência",
+            evidence_refs: ["movidesk:123"],
+          },
+        },
+      });
+      assert.notEqual(result.isError, true, JSON.stringify(result));
+      assert.deepEqual(result.structuredContent, { recorded: true, duplicate: false });
+    } finally {
+      await success.close();
+    }
+
+    const failure = await connectFeedbackMcpClient(async () => { throw new Error("database password and private endpoint"); });
+    try {
+      const result = await failure.client.callTool({
+        name: "record_feedback",
+        arguments: {
+          idempotency_key: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          event_type: "feedback",
+          category: "answer_quality",
+          signal_source: "explicit_user",
+          feedback_polarity: "negative",
+          friction_level: 1,
+          context: {
+            goal_summary: "Obter resposta sintética",
+            observed_outcome: "A resposta ficou incompleta",
+            identified_gap: "Faltou uma evidência",
+            evidence_refs: ["movidesk:124"],
+          },
+        },
+      });
+      assert.equal(result.isError, true);
+      assert.match(JSON.stringify(result.content), /Não foi possível registrar este feedback/);
+      assert.doesNotMatch(JSON.stringify(result), /database password|private endpoint/);
+    } finally {
+      await failure.close();
+    }
+  } finally {
+    if (previousFlag === undefined) delete process.env.FEEDBACK_CAPTURE_ENABLED;
+    else process.env.FEEDBACK_CAPTURE_ENABLED = previousFlag;
   }
 });

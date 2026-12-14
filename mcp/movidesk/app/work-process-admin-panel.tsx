@@ -39,6 +39,8 @@ const storeDiagnosticMessages: Record<string, string> = {
   service_error: "O Supabase encontrou um erro temporário.",
   timeout: "A consulta ao Supabase excedeu o tempo limite.",
   network_error: "Não foi possível alcançar o Supabase.",
+  rpc_unavailable: "Não foi possível consultar a RPC de processos. Tente novamente em instantes.",
+  invalid_response: "A resposta da fila de processos veio em formato inesperado. Tente atualizar; se persistir, peça suporte.",
 };
 async function responseError(response: Response, fallback: string) {
   if (response.status === 503) {
@@ -177,7 +179,9 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
     <p className="section-description">Somente propostas pendentes aparecem aqui. Você pode ajustar classificação e escopo antes de decidir. <strong>Shareable</strong> é geral para todos os clientes; informação específica fica como <strong>internal</strong> e vinculada ao cliente. A aprovação ativa os itens sem apagar versões anteriores.</p>
     {error && <p className="form-message" role="alert">{error}</p>}
     {loading ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando propostas de processo" />Carregando propostas…</p>
-      : proposals.length === 0 ? <p className="quiet-message">Não há propostas pendentes.</p>
+      : proposals.length === 0 ? error
+        ? <p className="quiet-message">A fila não pôde ser verificada. Tente atualizar.</p>
+        : <p className="quiet-message">Não há propostas pendentes.</p>
         : <div className="work-process-proposal-list">{proposals.map((proposal) => <article className="feedback-summary-item work-process-proposal" key={proposal.proposalId}>
           <div className="section-title"><div><h3>{proposal.processTitle}</h3><small>Enviada por {proposal.createdByEmail} · {formatDate(proposal.createdAt)}</small></div><span className="proposal-status">Pendente</span></div>
           {proposal.processSummary && <p>{proposal.processSummary}</p>}

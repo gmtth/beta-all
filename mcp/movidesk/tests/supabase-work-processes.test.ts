@@ -101,6 +101,26 @@ test("listProposals maps base revision and related process titles returned by th
   } finally { restore(); }
 });
 
+test("listProposals accepts a null optional summary from older deployed RPCs", async () => {
+  configure([{
+    proposal_id: proposalId, target_process_id: null, process_title: "Rotina dos analistas de suporte", process_summary: null,
+    change_summary: "Propor quatro regras internas", status: "pending", created_by_email: "analista@example.com",
+    created_at: "2026-12-14T12:00:00.000Z", decided_by_email: null, decided_at: null, decision_note: null,
+    changes: [{
+      id: itemId, ordinal: 0, operation: "add_item", target_item_id: null, base_revision_number: null,
+      item_kind: "rule", content: "Orientação interna.", classification: "internal", client_scope_key: null,
+      base_revision_content: null, related_process_id: null, related_process_title: null, relation_type: null,
+    }],
+  }]);
+  try {
+    const rows = await new SupabaseWorkProcessStore().listProposals("pending", 50, 0);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].processTitle, "Rotina dos analistas de suporte");
+    assert.equal(rows[0].processSummary, "");
+    assert.equal(rows[0].changes[0].content, "Orientação interna.");
+  } finally { restore(); }
+});
+
 test("submit passes an update for an existing process to the proposal RPC", async () => {
   const calls = configure(proposalId);
   const input: WorkProcessProposalInput = {

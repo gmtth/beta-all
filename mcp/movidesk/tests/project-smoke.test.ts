@@ -448,6 +448,47 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
     await mismatchedTicketSession.close();
   }
 
+  let unavailableTicketLookups = 0;
+  const unavailableTicketSession = await connectKnowledgeMcpClient(
+    { listSources: async () => [], searchRecords: async () => [] },
+    async () => {
+      unavailableTicketLookups += 1;
+      throw new KnowledgeImportError("movidesk_unavailable");
+    },
+  );
+  try {
+    const unavailable = await unavailableTicketSession.client.callTool({
+      name: "knowledge_import_movidesk_ticket",
+      arguments: { ticket_id: "12345" },
+    });
+    assert.equal(unavailable.isError, true);
+    assert.match(JSON.stringify(unavailable.content), /diagnóstico: movidesk_unavailable/);
+    assert.equal(unavailableTicketLookups, 1);
+    assert.doesNotMatch(JSON.stringify(unavailable), /provider-secret|private endpoint/);
+  } finally {
+    await unavailableTicketSession.close();
+  }
+
+  let invalidTicketLookups = 0;
+  const invalidTicketIdSession = await connectKnowledgeMcpClient(
+    { listSources: async () => [], searchRecords: async () => [] },
+    async () => {
+      invalidTicketLookups += 1;
+      return { id: "12345", subject: "Título sintético", description: "Conteúdo sintético." };
+    },
+  );
+  try {
+    const invalidId = await invalidTicketIdSession.client.callTool({
+      name: "knowledge_import_movidesk_ticket",
+      arguments: { ticket_id: "não-numérico" },
+    });
+    assert.equal(invalidId.isError, true);
+    assert.match(JSON.stringify(invalidId.content), /Input validation error.*ticket_id deve conter apenas números/);
+    assert.equal(invalidTicketLookups, 0, "invalid import IDs must be rejected before reading Movidesk");
+  } finally {
+    await invalidTicketIdSession.close();
+  }
+
   let importedRecord: unknown;
   let importedBy: string | undefined;
   let fetchedId: string | undefined;
@@ -756,6 +797,12 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     assert.equal((incompleteSummary.structuredContent as { incomplete: boolean }).incomplete, true);
     assert.match((incompleteSummary.structuredContent as { reportedProblem: string }).reportedProblem, /apaga após dois segundos/i);
 
+    const insufficientClassification = await session.client.callTool({ name: "movidesk_classify_ticket_issue", arguments: { ticket_id: "6281" } });
+    assert.equal(insufficientClassification.isError, undefined);
+    assert.deepEqual((insufficientClassification.structuredContent as { categories: string[] }).categories, []);
+    assert.equal((insufficientClassification.structuredContent as { category: string }).category, "não classificado");
+    assert.equal((insufficientClassification.structuredContent as { confidence: string }).confidence, "low");
+
     const callsBeforeInvalidIds = fetchedTicketIds.length;
     for (const name of [
       "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
@@ -882,11 +929,13 @@ test("project smoke: ticket search preserves success, empty, invalid, and trunca
 test("project smoke: ticket-content search distinguishes a match, no match, and missing scope over MCP", async () => {
   let detailHasMatch = true;
   let candidateSearchCalls = 0;
+  let requestedCandidateTop: number | undefined;
   const detailCalls: string[] = [];
   const session = await connectMovideskMcpClient({
     searchTickets: async (params) => {
       candidateSearchCalls += 1;
       assert.equal(params.id, "501");
+      requestedCandidateTop = Number(params.top);
       return [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética" }];
     },
     getTicket: async (id) => {
@@ -920,6 +969,15 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
     assert.equal(empty.isError, undefined);
     assert.deepEqual(empty.structuredContent, { keyword: "temperatura alta", results: [], total: 0, truncated: false });
 
+    const fullCandidatePage = await session.client.callTool({
+      name: "movidesk_search_ticket_content",
+      arguments: { id: "501", keyword: "inspeção visual", top: 1, skip: 0 },
+    });
+    assert.notEqual(fullCandidatePage.isError, true);
+    assert.equal(requestedCandidateTop, 1);
+    assert.equal((fullCandidatePage.structuredContent as { truncated: boolean }).truncated, true);
+    assert.match(JSON.stringify(fullCandidatePage.content), /página de candidatos atingiu o limite/i);
+
     const callsBeforeMissingScope = candidateSearchCalls;
     const missingScope = await session.client.callTool({
       name: "movidesk_search_ticket_content",
@@ -928,7 +986,7 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
     assert.equal(missingScope.isError, true);
     assert.match(JSON.stringify(missingScope.content), /critério de escopo/);
     assert.equal(candidateSearchCalls, callsBeforeMissingScope, "missing scope must stop before querying candidate tickets");
-    assert.deepEqual(detailCalls, ["501", "501"]);
+    assert.deepEqual(detailCalls, ["501", "501", "501"]);
   } finally {
     await session.close();
   }

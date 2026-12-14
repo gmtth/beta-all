@@ -145,6 +145,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const originalSupabaseKey = process.env.SUPABASE_SECRET_KEY;
   const originalMovideskToken = process.env.MOVIDESK_TOKEN;
   const outboundAttempts: string[] = [];
+  const movideskIncludePastAttempts: boolean[] = [];
   const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
   const blockedFetchAttempts: string[] = [];
   let movideskResponseOverride: Response | null = null;
@@ -179,6 +180,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
       if (isSyntheticMovideskRead) {
+        movideskIncludePastAttempts.push(url.searchParams.has("include_past"));
         assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
         assert.equal(request.headers.get("accept"), "application/json");
         if (movideskResponseOverride) return movideskResponseOverride;
@@ -721,6 +723,29 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         await session.close();
         movideskResponseOverride = null;
       }
+    });
+
+    await t.test("knowledge import maps a Movidesk 503 to a sanitized unavailable error without retrying as an old ticket", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "provider-secret", detail: "private upstream response" }, { status: 503 });
+      const before = outboundAttempts.length;
+      const movideskCallsBefore = movideskIncludePastAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "knowledge_import_movidesk_ticket",
+          arguments: { ticket_id: "6246" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /diagnóstico: movidesk_unavailable/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+      assert.deepEqual(outboundAttempts.slice(before), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
+      assert.deepEqual(movideskIncludePastAttempts.slice(movideskCallsBefore), [false]);
+      assert.deepEqual(blockedFetchAttempts, []);
     });
 
     await t.test("Movidesk 401 preserves the MCP OAuth challenge without exposing the provider response", async () => {

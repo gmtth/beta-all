@@ -4,7 +4,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { GET as getTickets } from "../app/api/tickets/route";
 import { GET as getPersons } from "../app/api/persons/route";
 import { GET as getServices } from "../app/api/services/route";
-import { authorizeOAuthPrincipal, canonicalResource, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE, recordMcpToolEvent, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/_lib";
+import { authorizeOAuthPrincipal, canonicalResource, db, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE, recordMcpToolEvent, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/_lib";
 import { registerKnowledgeTools } from "./knowledge-tools";
 import { SupabaseKnowledgeStore } from "./supabase-knowledge";
 import { registerWorkProcessTools } from "./work-process-tools";
@@ -13,6 +13,7 @@ import { registerWorkProcessResources } from "./mcp-work-process-resources";
 import { registerIrisPrompts } from "./mcp-prompts";
 import { D1ResourceChangeTracker, D1ServerEventBus, workProcessResourceSubscriptionsFromRpc } from "./mcp-runtime-events";
 import { handleTaskRequest } from "./mcp-tasks";
+import { cleanupExpiredMcpTasks } from "./mcp-task-store";
 import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
@@ -120,7 +121,9 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
           if (error instanceof McpAuthorizationFailure) return mcpAuthorizationError(error.reason, resource, requiredScopes);
           throw error;
         } finally {
-          const persistence = recordMcpToolEvent(name, outcome, errorCode, performance.now() - startedAt, httpStatus, userEmail);
+          const persistence = recordMcpToolEvent(name, outcome, errorCode, performance.now() - startedAt, httpStatus, userEmail)
+            .then(() => cleanupExpiredMcpTasks(db()))
+            .catch(() => undefined);
           if (context) context.waitUntil(persistence);
           else await persistence;
         }

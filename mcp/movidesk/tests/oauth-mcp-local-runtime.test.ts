@@ -1170,6 +1170,18 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const expiredCount = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tasks WHERE task_id = ?").bind(expiredTaskId).first<{ count: number }>();
       assert.equal(expiredCount?.count, 0, "expired task payloads are physically removed from D1");
 
+      const expiredBeforeToolLogId = "synthetic-expired-before-tool-log";
+      await database.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, result_json) VALUES (?, ?, ?, 'completed', ?, ?, ?, ?, ?)")
+        .bind(expiredBeforeToolLogId, ANALYST_ID, RESOURCE, resumeAt - 120_000, resumeAt - 120_000, resumeAt - 1, resumeAt - 1, "synthetic expired result").run();
+      const cleanupSession = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        await cleanupSession.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
+      } finally { await cleanupSession.close(); }
+      const toolEvents = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tool_events WHERE tool_name = 'movidesk_get_ticket'").first<{ count: number }>();
+      assert.equal(toolEvents?.count, 1, "the MCP tool invocation writes its telemetry event");
+      const expiredAfterToolLog = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tasks WHERE task_id = ?").bind(expiredBeforeToolLogId).first<{ count: number }>();
+      assert.equal(expiredAfterToolLog?.count, 0, "recording a normal MCP tool event opportunistically removes expired task payloads");
+
       holdMovideskReadUntilCancelled = true;
       heldMovideskReadWasCancelled = false;
       const movideskReadStarted = new Promise<void>((resolve) => { signalMovideskReadStarted = resolve; });

@@ -551,6 +551,42 @@ test("project smoke: people and service searches preserve success, empty, and pa
   }
 });
 
+test("project smoke: open-ticket listing preserves empty and truncated pages with date/status filters over MCP", async () => {
+  let mode: "empty" | "truncated" = "empty";
+  let received: Record<string, unknown> | undefined;
+  const openTicket = { id: 801, protocol: "SYNTHETIC-801", subject: "Chamado aberto sintético", baseStatus: "InProgress" };
+  const session = await connectMovideskMcpClient({
+    searchTickets: async (params) => {
+      received = params;
+      return mode === "empty" ? [] : [openTicket];
+    },
+  });
+  try {
+    const empty = await session.client.callTool({
+      name: "movidesk_list_open_tickets",
+      arguments: { created_date: "2026-11-12", top: 5 },
+    });
+    assert.equal(empty.isError, undefined);
+    assert.deepEqual(empty.structuredContent, { results: [], truncated: false });
+    assert.equal(received?.from_date, "2026-11-12");
+    assert.equal(received?.to_date, "2026-11-12");
+    assert.equal(received?.date_field, "createdDate");
+    assert.equal(received?.filter, "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'");
+    assert.equal(received?.orderby, "createdDate desc");
+
+    mode = "truncated";
+    const page = await session.client.callTool({
+      name: "movidesk_list_open_tickets",
+      arguments: { created_date: "2026-11-12", top: 1 },
+    });
+    assert.equal(page.isError, undefined);
+    assert.deepEqual(page.structuredContent, { results: [openTicket], truncated: true });
+    assert.match(JSON.stringify(page.content), /página atingiu o limite/i);
+  } finally {
+    await session.close();
+  }
+});
+
 test("project smoke: ticket lookup, timeline, summary, and classification distinguish evidence from no ticket over MCP", async () => {
   const completeTicket = {
     id: 6280,

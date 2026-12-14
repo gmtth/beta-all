@@ -6,6 +6,7 @@ import LoadingSpinner from "./loading-spinner";
 import DatabaseBrowser, { type DatabaseBrowserRefreshControl } from "./database-browser";
 import FeedbackAdminPanel, { type FeedbackRefreshControl } from "./feedback-admin-panel";
 import WorkProcessAdminPanel, { type WorkProcessRefreshControl } from "./work-process-admin-panel";
+import WorkerRuntimeLogPanel from "./worker-runtime-log-panel";
 
 type User = { email: string; role: string; active: number; created_at: number; tokenScopes: string[]; enabledScopes: string[]; activeTokenCount: number; latestTokenExpiry: number | null };
 type ConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
@@ -94,9 +95,9 @@ const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;
 const comparisonTone = (current: number, previous: number, lowerIsBetter: boolean) => current === previous ? "neutral" : lowerIsBetter ? current > previous ? "negative" : "positive" : "neutral";
-type AdminSectionKey = "team" | "supabase" | "telemetry" | "feedback" | "workProcesses";
+type AdminSectionKey = "team" | "supabase" | "telemetry" | "feedback" | "workProcesses" | "workerLogs";
 type SectionRequestKey = AdminSectionKey | "tokenLifetime";
-const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho" };
+const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho", workerLogs: "Logs do Worker" };
 
 export default function UserAdminPanel() {
   const [email, setEmail] = useState("");
@@ -107,12 +108,12 @@ export default function UserAdminPanel() {
   const [tokenLifetimeDraft, setTokenLifetimeDraft] = useState(String(DEFAULT_ACCESS_TOKEN_LIFETIME_MS));
   const [savingTokenLifetime, setSavingTokenLifetime] = useState(false);
   const [busy, setBusy] = useState("");
-  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, feedback: false, workProcesses: false });
+  const [openSections, setOpenSections] = useState<Record<AdminSectionKey, boolean>>({ team: true, supabase: false, telemetry: false, feedback: false, workProcesses: false, workerLogs: false });
   const [workProcessRefreshControl, setWorkProcessRefreshControl] = useState<WorkProcessRefreshControl | null>(null);
   const [databaseRefreshControl, setDatabaseRefreshControl] = useState<DatabaseBrowserRefreshControl | null>(null);
   const [feedbackRefreshControl, setFeedbackRefreshControl] = useState<FeedbackRefreshControl | null>(null);
   const openSectionsRef = useRef(openSections);
-  const [loadingSections, setLoadingSections] = useState<Record<SectionRequestKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, feedback: false, workProcesses: false });
+  const [loadingSections, setLoadingSections] = useState<Record<SectionRequestKey, boolean>>({ team: false, supabase: false, telemetry: false, tokenLifetime: false, feedback: false, workProcesses: false, workerLogs: false });
   const [sectionErrors, setSectionErrors] = useState<Partial<Record<SectionRequestKey, string>>>({});
   const requests = useRef<Partial<Record<SectionRequestKey, AbortController>>>({});
   const [addingUser, setAddingUser] = useState(false);
@@ -499,6 +500,11 @@ export default function UserAdminPanel() {
     <section id="feedback" className={`admin-section admin-section-collapsible${openSections.feedback ? " is-open" : ""}`} aria-labelledby="feedback-title">
       <div className="section-title"><div><span className="panel-heading">FRUSTRAÇÕES E AUTODIAGNÓSTICO</span><h2 id="feedback-title">Feedback e autodiagnóstico</h2></div><div className="admin-section-heading-actions">{openSections.feedback ? <button className="refresh-button" type="button" disabled={feedbackRefreshControl?.loading ?? true} onClick={() => feedbackRefreshControl?.refresh()}>{feedbackRefreshControl?.loading && <LoadingSpinner label="Atualizando painel de feedback" compact />}{feedbackRefreshControl?.loading ? "Atualizando…" : "Atualizar"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.feedback} aria-controls="feedback-section-content" aria-label={`${openSections.feedback ? "Recolher" : "Expandir"} ${sectionTitles.feedback}`} onClick={() => toggleSection("feedback")}><span aria-hidden="true">{openSections.feedback ? "−" : "+"}</span></button></div></div>
       {openSections.feedback ? <div id="feedback-section-content" className="admin-section-body"><FeedbackAdminPanel onRefreshControlChange={handleFeedbackRefreshControlChange} /></div> : <div id="feedback-section-content" hidden />}
+    </section>
+
+    <section id="worker-logs" className={`admin-section admin-section-collapsible${openSections.workerLogs ? " is-open" : ""}`} aria-labelledby="worker-logs-title">
+      <div className="section-title"><div><span className="panel-heading">DIAGNÓSTICO DO RUNTIME</span><h2 id="worker-logs-title">Logs do Worker</h2></div><button className="admin-section-toggle" type="button" aria-expanded={openSections.workerLogs} aria-controls="worker-logs-section-content" aria-label={`${openSections.workerLogs ? "Recolher" : "Expandir"} ${sectionTitles.workerLogs}`} onClick={() => toggleSection("workerLogs")}><span aria-hidden="true">{openSections.workerLogs ? "−" : "+"}</span></button></div>
+      {openSections.workerLogs ? <div id="worker-logs-section-content" className="admin-section-body"><WorkerRuntimeLogPanel /></div> : <div id="worker-logs-section-content" hidden />}
     </section>
   </div>;
 }

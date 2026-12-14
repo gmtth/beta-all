@@ -2,7 +2,7 @@ import { IRIS_TERMS_VERSION } from "../oauth/clients";
 
 export function TermsDocument() {
   return <>
-    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Termos de uso da Íris</h2><span>Versão {IRIS_TERMS_VERSION} · Última atualização: 03/12/2026</span></div>
+    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Termos de uso da Íris</h2><span>Versão {IRIS_TERMS_VERSION} · Última atualização: 13/12/2026</span></div>
     <section className="access-panel privacy-content" aria-label="Termos de Uso da Íris">
       <h2>Uso autorizado</h2>
       <p>A Íris é uma ferramenta interna para apoiar a análise de chamados, o diagnóstico de ocorrências e a consulta a procedimentos e registros autorizados. Use a conexão da sua própria conta e somente para atividades relacionadas ao trabalho para o qual recebeu acesso.</p>
@@ -32,7 +32,7 @@ export function TermsDocument() {
 
 export function PrivacyDocument() {
   return <>
-    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Privacidade e dados</h2><span>Última atualização: 03/12/2026</span></div>
+    <div className="docs-legal-heading"><div className="section-kicker">POLÍTICAS</div><h2>Privacidade e dados</h2><span>Última atualização: 13/12/2026</span></div>
     <section className="access-panel privacy-content" aria-label="Aviso de privacidade">
       <h2>Conta e autenticação</h2>
       <p>Ao entrar com o ChatGPT, o serviço recebe o identificador e o e-mail da conta para confirmar quem está usando a Íris e verificar se essa conta está autorizada. O serviço mantém o papel e o estado de acesso da equipe, os escopos autorizados e a validade das sessões. Códigos OAuth e tokens são armazenados como hashes. Ao conectar, também é registrado o aceite dos Termos de Uso: identificador e e-mail autenticados, versão dos termos, cliente e horário. Contas administrativas explicitamente configuradas para validação recebem o aceite pré-marcado e uma contagem de 10 segundos antes do envio; é possível desmarcar ou cancelar. Para as demais contas, a confirmação é manual.</p>
@@ -58,6 +58,9 @@ export function PrivacyDocument() {
 
       <h2>Métricas de uso</h2>
       <p>Para acompanhar o funcionamento e diagnosticar falhas, a Íris registra o nome da ferramenta, sucesso ou falha, uma categoria segura de erro, duração e horário. Em chamadas que falham após autenticação, o evento também associa o e-mail da conta autenticada; falhas sem identidade validada não recebem e-mail. O status HTTP é guardado quando disponível. Esses eventos não incluem argumentos, respostas ou mensagens brutas de erro. Ao gravar novas métricas, o serviço remove eventos anteriores a 90 dias; essa limpeza ocorre durante o uso, sem uma rotina periódica independente.</p>
+
+      <h2>Diagnóstico do Worker</h2>
+      <p>Para facilitar a investigação técnica, o Worker registra em uma tabela D1 separada apenas respostas de falha: categoria geral da rota, método HTTP, status, duração e horário. Exceções são identificadas como falha interna sem guardar a mensagem. Esses registros não incluem URL, parâmetros, cabeçalhos, conteúdo enviado ou recebido, identidade, endereço IP ou dados de chamados. O painel que os exibe é restrito a administradores master. Registros vencidos são removidos na próxima gravação ou consulta; por isso, se o sistema ficar totalmente sem uso, a remoção física pode ocorrer depois de sete dias, embora o painel só consulte a janela móvel de sete dias.</p>
 
       <h2>Serviços envolvidos</h2>
       <p>O ChatGPT fornece a autenticação e recebe as solicitações e respostas das ferramentas. O Movidesk recebe consultas feitas pela integração. O ChatGPT Sites/Cloudflare hospeda a aplicação e os dados operacionais de autenticação e métricas; o Supabase hospeda a base de conhecimento e, quando habilitado, os registros contextuais de feedback. Cada serviço também está sujeito aos próprios termos e avisos de privacidade.</p>

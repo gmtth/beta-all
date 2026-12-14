@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SupabaseKnowledgeStore } from "../worker/supabase-knowledge";
 import { KnowledgeImportError } from "../worker/knowledge-import-errors";
+import { InvalidKnowledgeResponseError } from "../worker/knowledge-response-errors";
 import type { MovideskKnowledgeRecord } from "../worker/knowledge-ingest";
 
 test("Supabase source listing uses the beta schema and returns only bounded metadata", async () => {
@@ -28,6 +29,24 @@ test("Supabase source listing uses the beta schema and returns only bounded meta
     assert.equal(requestHeaders?.get("Authorization"), "Bearer unit-test-secret");
     assert.deepEqual(result, [{ id: "movidesk", name: "Movidesk" }]);
     assert.equal(JSON.stringify(result).includes("must not escape"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("Supabase source listing rejects rows without source identity", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json([{ id: null, name: null }]);
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) => error instanceof InvalidKnowledgeResponseError);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.SUPABASE_URL;
@@ -87,7 +106,7 @@ test("Supabase knowledge search rejects malformed responses without exposing pro
   globalThis.fetch = async () => Response.json([{ record_id: "42", title: "must not escape" }]);
 
   try {
-    await assert.rejects(new SupabaseKnowledgeStore().searchRecords("máquina offline", 5), /invalid response/);
+    await assert.rejects(new SupabaseKnowledgeStore().searchRecords("máquina offline", 5), (error: unknown) => error instanceof InvalidKnowledgeResponseError);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.SUPABASE_URL;

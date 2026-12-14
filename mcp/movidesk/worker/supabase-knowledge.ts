@@ -12,6 +12,7 @@ import {
   type DatabasePreviewTable,
 } from "./database-browser-contract";
 import { KnowledgeImportError } from "./knowledge-import-errors";
+import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
 
 const safeText = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : null;
 const safeSearchText = (value: unknown, max: number) => typeof value === "string" && value.trim() && value.length <= max ? value.trim() : null;
@@ -164,11 +165,12 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     }
   }
 
-  async listSources(): Promise<KnowledgeSourceSummary[]> {
+  async listSources(limit = 10): Promise<KnowledgeSourceSummary[]> {
     const { base, secretKey } = this.configuration();
     const endpoint = new URL("/rest/v1/source_system", base);
     endpoint.searchParams.set("select", "id,name");
-    endpoint.searchParams.set("limit", "10");
+    const boundedLimit = Math.max(1, Math.min(100, Math.floor(limit)));
+    endpoint.searchParams.set("limit", String(boundedLimit));
 
     const response = await fetch(endpoint, {
       method: "GET",
@@ -180,12 +182,17 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`Supabase request failed with HTTP ${response.status}.`);
-    const payload: unknown = await response.json();
-    if (!Array.isArray(payload)) throw new Error("Supabase returned an unexpected response.");
+    let payload: unknown;
+    try { payload = await response.json(); }
+    catch { throw new InvalidKnowledgeResponseError(); }
+    if (!Array.isArray(payload)) throw new InvalidKnowledgeResponseError();
 
-    return payload.slice(0, 10).map((item) => {
-      const row = item && typeof item === "object" ? item as Record<string, unknown> : {};
+    if (payload.length > boundedLimit) throw new InvalidKnowledgeResponseError();
+    return payload.map((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) throw new InvalidKnowledgeResponseError();
+      const row = item as Record<string, unknown>;
       const id = safeText(row.id ?? row.source_system_id ?? row.key);
+      if (!id) throw new InvalidKnowledgeResponseError();
       const name = sourceNameKeys.map((key) => safeText(row[key])).find((value) => value !== null) ?? id;
       return { id, name };
     });
@@ -216,11 +223,11 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     }
     let payload: unknown;
     try { payload = await response.json(); }
-    catch { throw new Error("Knowledge search returned an invalid response."); }
-    if (!Array.isArray(payload) || payload.length > limit) throw new Error("Knowledge search returned an invalid response.");
+    catch { throw new InvalidKnowledgeResponseError(); }
+    if (!Array.isArray(payload) || payload.length > limit) throw new InvalidKnowledgeResponseError();
     const results: KnowledgeSearchResult[] = [];
     for (const value of payload) {
-      if (!isObject(value)) throw new Error("Knowledge search returned an invalid response.");
+      if (!isObject(value)) throw new InvalidKnowledgeResponseError();
       const recordId = safeText(value.record_id);
       const externalId = safeText(value.external_id);
       const protocol = value.protocol === null || value.protocol === undefined ? null : safeText(value.protocol);
@@ -233,7 +240,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       const sourceCreatedAt = value.source_created_at === null ? null : safeIsoDate(value.source_created_at);
       if (!recordId || !externalId || (value.protocol !== null && value.protocol !== undefined && (!protocol || !/^\d{1,30}$/.test(protocol))) || !recordType || !title || !sourceName || !sectionTitle || !excerpt || relevance === null
           || (value.source_created_at !== null && sourceCreatedAt === null)) {
-        throw new Error("Knowledge search returned an invalid response.");
+        throw new InvalidKnowledgeResponseError();
       }
       results.push({ recordId, externalId, protocol, recordType, title, sourceName, sourceCreatedAt, sectionTitle, excerpt, relevance });
     }

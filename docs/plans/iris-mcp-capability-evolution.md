@@ -1,0 +1,216 @@
+# Plano de evolução das capacidades MCP da Íris
+
+**Estado:** fase planejada a pedido do usuário em 2026-12-13; 0/15 ondas formalmente aceitas pelos critérios deste plano. Onda 1 está parcialmente coberta pela discovery moderna integrada na PR #112, mas falta aceite autenticado do cliente. O dossier MCP continua sendo a fonte do estado implementado, da validação e das pendências operacionais.
+**Escopo:** completar o contrato MCP obrigatório e avaliar/entregar capacidades opcionais com benefício demonstrado, numa única fase de evolução do MCP.
+**Fora do escopo:** implementar nesta atualização documental, prometer suporte universal a recursos opcionais, mudar escopos sem necessidade, publicar ou alterar ambientes externos.
+**Fonte normativa:** [contrato de capacidades MCP](../../mcp/movidesk/AGENTS.md#contrato-de-capacidades-e-metadados-mcp).
+**Estado/evidências:** [dossier MCP](../../mcp/movidesk/DOSSIER.md#revisão-de-capacidades-e-metadados-mcp-2026-12-13).
+
+## Objetivo da fase
+
+Entregar um MCP interoperável, seguro e observável para as operações úteis à Íris, respeitando os contratos existentes e as capacidades declaradas no wire. A fase tem 15 ondas ordenadas: ondas 1–7 fecham o núcleo obrigatório; ondas 8–15 são opcionais e dependem de prova de benefício, suporte do cliente e segurança. Uma onda opcional pode ser concluída por decisão documentada de não implementar, sem ampliar artificialmente o produto.
+
+Cada onda é uma unidade de entrega: verificar baseline, construir o MVP mínimo, adicionar testes de contrato/segurança, obter revisão, validar em Homologação após autorização e atualizar o dossier. A aprovação de uma onda não comprova a seguinte. As expansões estão no backlog pós-fase e só começam depois que toda a fase for encerrada e priorizada.
+
+## Regras comuns de execução e aceite
+
+- Preservar as 17 ferramentas MCP atuais, nomes públicos, schemas, escopos mínimos, recursos OAuth, autorização por pessoa, limites de cliente e compatibilidade já suportada. Mudança incompatível exige análise e gate próprio antes de implementação.
+- Não anunciar capability antes de implementá-la e exercitá-la no transporte/cliente aplicável. `server/discover` e respostas JSON no fio (“wire”) são a evidência; configuração interna do SDK, teste unitário ou build isolados não bastam.
+- Para toda leitura ou escrita protegida, verificar positivo e negativo, escopos e identidade no backend, isolamento de cliente, resposta vazia, fonte indisponível, erro sanitizado e ausência de efeito colateral não autorizado.
+- Usar fixtures sintéticas e D1 efêmero quando o teste persistir estado. Não inserir exemplos de teste na única base Beta Supabase de Produção. Testes live read-only só após confirmar destino, autorização e escopo.
+- Em cada onda, executar testes focados, regressões MCP/Node/Workerd, typecheck e build proporcionais; registrar evidência humana quando o cliente final precisar confirmar apresentação ou suporte.
+- Capacidades opcionais iniciam com um spike somente leitura sobre benefício, suporte do ChatGPT e dependências. Sem resultado positivo, registrar “fechada sem implementação”, motivo e evidência; não adicionar código morto ou capability anunciada.
+- Não publicar sem pedido explícito e seguir o fluxo de merge/publicação do AGENT raiz. A validação do cliente ChatGPT é um gate separado da CI local.
+
+## Baseline conhecido antes das ondas
+
+- **Onda 1:** `server/discover`, catálogo moderno e transporte legado foram implementados e a Homologação v6 respondeu discovery/rota sem bearer. O catálogo autenticado no ChatGPT e uma leitura real ainda aguardam reconexão do usuário, então a onda segue parcial.
+- **Onda 2:** dossier registra handlers com identidade/versão `movidesk-mcp`/`1.1.0` em mais de um ponto; nome público desejado `iris-mcp` e versão central ainda não estão satisfeitos.
+- **Ondas 3–7:** catálogo de 17 ferramentas, schemas e `securitySchemes` existem, mas a revisão estática identificou falta de assertions integrais de wire para metadados/capabilities, cache e comportamento completo. Não contar existência de código como aceite.
+- **Ondas 8–15:** capabilities opcionais não devem ser consideradas implementadas ou suportadas; exigir o spike e os critérios específicos de cada onda.
+
+Os pontos acima são um resumo de baseline; SHAs, deployment e limites da evidência estão no dossier MCP e devem ser revalidados quando cada onda começar.
+
+## Ondas da fase
+
+### Onda 1 — descoberta moderna, tools/list e tools/call com compatibilidade legada
+
+- **Benefício:** o cliente consegue identificar a versão/protocolo e descobrir e invocar as ferramentas existentes, sem quebrar clientes legados já suportados.
+- **MVP:** implementar as versões modernas MCP declaradas, incluindo `server/discover`, `tools/list` e `tools/call`; validar envelopes e versões; preservar transporte legado apenas nas versões atualmente suportadas; devolver erros MCP/HTTP coerentes.
+- **Limites:** somente catálogo atual de ferramentas; sem declarar recursos, prompts, elicitation ou outras capabilities opcionais.
+- **Dependências:** runtime MCP central e inventário dos clientes/transports suportados.
+- **Aceite:** Workerd/Miniflare confirma descoberta e chamada com e sem bearer; versão/envelope inválido falha de forma explícita; cada transporte legado coberto mantém o contrato; teste autenticado em Homologação e cliente-alvo lista e executa leitura autorizada.
+- **Encerrar sem código:** só se a auditoria wire demonstrar que a implementação atual satisfaz integralmente os itens e a compatibilidade legada; guardar a saída e clientes testados.
+- **Expansão pós-fase:** negociar versões futuras e adicionar clientes só quando necessários, cada um com matriz de compatibilidade.
+
+### Onda 2 — identidade estável do servidor e versão centralizada
+
+- **Benefício:** cliente, suporte e logs conseguem reconhecer sem ambiguidade a Íris e a versão efetiva do runtime.
+- **MVP:** nome público normativo `iris-mcp`, uma versão obtida de fonte central única e metadados consistentes em todos os handshakes modernos e legados.
+- **Limites:** não renomear host, Site, repositório, tabelas, schema Supabase nem ferramentas existentes.
+- **Dependências:** inventário de metadados de cada transporte e decisão de compatibilidade da identidade anterior.
+- **Aceite:** testes serializados provam nome/versão idênticos nos transports; nenhuma cópia de versão hardcoded em handlers; cliente-alvo exibe a conexão corretamente; reconexão não quebra tokens/resource existentes.
+- **Encerrar sem código:** não aplicável se os nomes/versões atuais divergirem do contrato; apenas remover uma alteração proposta se demonstrar incompatibilidade não mitigável.
+- **Expansão pós-fase:** automatizar proveniência de build/commit e matriz de versões por ambiente, sem expor dados de implantação ao modelo.
+
+### Onda 3 — metadados completos das ferramentas
+
+- **Benefício:** cliente e modelo conseguem escolher a ferramenta, validar parâmetros e interpretar resultados usando o contrato publicado.
+- **MVP:** preservar no JSON serializado `name`, `title`, `description`, `inputSchema`, `outputSchema` quando existente, `annotations` verdadeiras e `_meta` utilizado; manter consistência entre catálogo moderno e legado.
+- **Limites:** não inventar output schemas, annotations, nem ícones. `readOnlyHint`, `destructiveHint` e `openWorldHint` precisam refletir comportamento real.
+- **Dependências:** ondas 1–2 e inventário por ferramenta das definições de origem, adapters e JSON wire.
+- **Aceite:** teste percorre todas as 17 ferramentas e compara integralmente campos aplicáveis; prova schemas válidos, annotations verdadeiras, ausência de metadados perdidos e paridade onde devida; cliente seleciona e chama as ferramentas sem erro de schema.
+- **Encerrar sem código:** item individual só se metadado for inaplicável e isso for registrado; a onda não fecha com ferramenta omitida da cobertura.
+- **Expansão pós-fase:** schemas de saída mais ricos, exemplos de uso e metadados adicionais somente quando suportados pelo cliente e úteis para reduzir erros.
+
+### Onda 4 — securitySchemes com escopos mínimos por ferramenta
+
+- **Benefício:** cliente aprende qual permissão cada operação exige e solicita somente acessos necessários.
+- **MVP:** manter a extensão `securitySchemes` usada pelo conector deste projeto, declarada no nível correto do objeto da ferramenta serializado; mapear exatamente o scope mínimo das 17 operações.
+- **Limites:** documentar como extensão de interoperabilidade, não campo universal obrigatório MCP; não ampliar scope nem confiar na declaração do cliente como enforcement.
+- **Dependências:** catálogo e contratos OAuth da onda 3 e configuração real de scopes no servidor.
+- **Aceite:** teste wire de cada ferramenta compara scopes anunciados ao backend; chamadas positivas funcionam; negativas sem scope devolvem desafio/erro correto e não tocam backend nem gravam dados.
+- **Encerrar sem código:** se uma ferramenta for pública, documentar justificativa e teste de acesso; nenhuma ferramenta protegida pode ficar sem scope.
+- **Expansão pós-fase:** negociar extensões alternativas com outros hosts apenas após comprovar que o mecanismo atual não é interoperável.
+
+### Onda 5 — OAuth e metadados do recurso protegido
+
+- **Benefício:** conectar e renovar com segurança, vincular autorização ao recurso certo e bloquear escopos, contas ou consentimentos inválidos.
+- **MVP:** discovery OAuth e Protected Resource Metadata coerentes com endpoints/grants implementados; PKCE; audiência/recurso canônico; identidade autenticada, conta ativa, consentimento vigente e escopo verificados em cada chamada; refresh apenas conforme contrato atual.
+- **Limites:** nenhuma identidade/papel enviado pelo modelo; tokens/secrets nunca no log ou resposta; permissão ausente não bloqueia outros scopes independentes.
+- **Dependências:** ondas 1–4, estado atual OAuth/termos e cliente MCP.
+- **Aceite:** testes positivos e negativos para token ausente, inválido, expirado, revogado, audiência errada, scope insuficiente, conta desativada e consentimento vencido; metadados lidos do endpoint publicado; fluxo completo OAuth e uma operação autorizada no ChatGPT.
+- **Encerrar sem código:** só para subitem já coberto por teste wire e smoke registrado; cliente incompatível requer decisão explícita, não enfraquecimento dos controles.
+- **Expansão pós-fase:** integração corporativa de identidade/SSO e revogação administrativa avançada se houver necessidade comprovada.
+
+### Onda 6 — resultados estruturados, erro, vazio e fonte indisponível
+
+- **Benefício:** a Íris pode distinguir “não encontrou” de falha operacional e explicar resultados sem dados ambíguos.
+- **MVP:** manter `content`, `structuredContent` quando definido, `isError`, mensagens sanitizadas, limites e distinção explícita entre busca vazia, autorização insuficiente, fonte indisponível e falha técnica.
+- **Limites:** não devolver corpo bruto do provedor, token, SQL, stack trace, dados não autorizados ou uma lista vazia como substituto silencioso de falha.
+- **Dependências:** catálogo/serialização das ondas 1–5 e contratos atuais de tools.
+- **Aceite:** cada ferramenta cobre resposta típica, vazia, inválida, limite/truncamento, indisponibilidade e falha; asserted wire não contém segredo/PII; resposta do cliente interpreta erro e vazio de forma distinta.
+- **Encerrar sem código:** campos já conformes podem ser mantidos se os testes verificarem cada classe de resultado.
+- **Expansão pós-fase:** mensagens de recuperação específicas por operação, códigos diagnósticos estáveis e telemetria agregada sem conteúdo sensível.
+
+### Onda 7 — ordem estável do catálogo e política de cache segura
+
+- **Benefício:** reduz rediscovery e variações de escolha, mantendo lista correta para cada identidade e conjunto de permissões.
+- **MVP:** catálogo determinístico; definir headers/cache validators compatíveis com protocolo; qualquer cache deve ser limitado por usuário, autorização, scopes e versão do catálogo, ou ser desativado quando isolamento não puder ser demonstrado.
+- **Limites:** cache não pode compartilhar lista ou resultados de um usuário/cliente com outro; sem cache de chamadas de escrita ou resultados sensíveis sem chave e invalidação comprovadas.
+- **Dependências:** ondas 1–5; prova do comportamento real do cliente e das respostas HTTP.
+- **Aceite:** testes repetidos confirmam ordem e versão estáveis; concorrência entre duas identidades/scopes comprova isolamento; alterações de catálogo invalidam cache; sem cache, headers impedem persistência compartilhada indevida.
+- **Encerrar sem código:** cache pode ficar explicitamente desativado se o ganho não justificar complexidade; a ordem ainda deve ser determinística.
+- **Expansão pós-fase:** cache eficiente por versão com invalidação distribuída e métricas antes/depois, condicionado ao volume medido.
+
+### Onda 8 — Resources e templates de resources
+
+- **Benefício:** permite navegar itens de conhecimento curados, quando navegação for melhor que busca textual.
+- **MVP condicional:** spike de suporte no ChatGPT; se aprovado, expor um conjunto pequeno de documentos/processos aprovados, somente leitura, com URI estável, classificação, fonte e escopo de cliente verificados no backend a cada leitura.
+- **Limites:** sem listagem irrestrita da base, proposta pendente, dado de outro cliente ou URI adivinhável que contorne `knowledge:read`/autorização. Templates só se a seleção dinâmica for necessária.
+- **Dependências:** autorização e classificação atuais, teste de isolamento por cliente e decisão de navegação por usuário.
+- **Aceite:** comparação sintética busca vs navegação comprova caso de uso; cliente lê apenas resources autorizados; tentativa sem scope, cross-client e resource inexistente falha sem vazamento; suporte demonstrado em cliente real.
+- **Fechar sem código:** se o ChatGPT não expuser resources ou busca atual resolver os casos, encerrar com spike, entrevistas/testes e justificativa.
+- **Expansão pós-fase:** coleção paginada, templates versionados e referências correlatas após uso e escala comprovados.
+
+### Onda 9 — Prompts MCP
+
+- **Benefício:** pode oferecer fluxos selecionáveis em hosts MCP genéricos que não usam as skills do plugin.
+- **MVP condicional:** um prompt curto, reutilizável e seguro para um fluxo realmente selecionável, sem copiar a skill `iris` nem codificar dados reais; se nenhum host suportar o fluxo útil, nenhum prompt será implementado.
+- **Limites:** prompts não autorizam ferramentas nem substituem política, skill ou validação de backend.
+- **Dependências:** prova de comportamento do host-alvo, catálogo atual e texto funcional aprovado.
+- **Aceite:** cliente exibe o prompt; conteúdo usa somente instruções públicas/aprovadas; seleção não altera escopos e as ferramentas continuam aplicando seus gates.
+- **Fechar sem código:** não há necessidade do usuário selecionar prompts no host ou haveria duplicação com skills.
+- **Expansão pós-fase:** biblioteca pequena versionada de fluxos, baseada em telemetria de uso e manutenção explícita.
+
+### Onda 10 — Completion para filtros
+
+- **Benefício:** reduz erro ao preencher parâmetros de busca.
+- **MVP condicional:** spike em um filtro de vocabulário não sensível; se útil e suportado, completar apenas valores autorizados e limitados para aquela identidade/cliente, com resultado determinístico e limite baixo.
+- **Limites:** nunca enumerar clientes, pessoas, e-mails, tickets ou conteúdo restrito; completion é conveniência, não fonte de autorização.
+- **Dependências:** métrica/observação de erros de preenchimento, controle de acesso e sinal de suporte do host.
+- **Aceite:** dados sintéticos validam ordenação, limite, prefixo, vazio e autorização; tentativa de enumeração não revela valores fora do escopo; a UX demonstra redução de erro.
+- **Fechar sem código:** sem erros recorrentes de preenchimento ou cliente sem suporte.
+- **Expansão pós-fase:** completar vocabulário técnico/versionado com relevância e cache escopado, se reduzir erros sem aumentar exposição.
+
+### Onda 11 — Elicitation estruturada
+
+- **Benefício:** obter contexto faltante dentro de uma operação MCP e refinar a busca sem adivinhar.
+- **MVP condicional:** uma pergunta material por vez, somente se o host declarar capacidade; validar resposta contra schema e considerar resposta dado não confiável. Fallback segue pergunta conversacional atual. Resposta não vira conhecimento aprovado nem gravação automaticamente.
+- **Limites:** sem elicitation por URL; sem pergunta que solicite segredo/dado desnecessário; sem bloquear resultado já útil quando contexto não é essencial.
+- **Dependências:** capability-negotiation da onda 1, ferramenta de busca representativa e confirmação funcional/sênior de perguntas úteis.
+- **Aceite:** cliente com capability completa uma pergunta/resposta e refina resultados; cliente sem capability segue fallback; timeout/recusa/cancelamento não gera dado parcial ou escrita; evidência de resposta não altera base automaticamente.
+- **Fechar sem código:** cliente não suporta a forma necessária ou o fluxo conversacional existente é mais simples/seguro.
+- **Expansão pós-fase:** formulários multi-campo condicionais, só após comprovar ganho e acessibilidade no cliente.
+
+### Onda 12 — Tasks, progresso e cancelamento
+
+- **Benefício:** permite acompanhar operações longas sem bloquear a conversa.
+- **MVP condicional:** medir duração primeiro; se houver operação que exceda limites reais, suportar uma operação representativa com estado temporário isolado por identidade/recurso, revalidação OAuth em cada retomada e expiração/limpeza definida; fornecer progresso e cancelamento seguro.
+- **Limites:** nenhuma task sem duração/materialidade medida, nenhum estado global ou resultado compartilhado, nenhuma repetição de escrita ao retomar.
+- **Dependências:** suporte negociado pelo host, operação longa real, persistência D1/controle de retenção e idempotência/revisão humana para escrita.
+- **Aceite:** Workerd testa início, progresso, timeout, cancelamento, repetição e retomada; isolamento entre usuários e expiração são provados; operação de escrita não duplica efeito; cliente confirma renderização.
+- **Fechar sem código:** tarefas atuais terminam na janela normal, ou host não oferece suporte utilizável.
+- **Expansão pós-fase:** agendamento/filas e várias operações concorrentes após medições de carga, disponibilidade e custo.
+
+### Onda 13 — Paginação adicional do catálogo
+
+- **Benefício:** permite que listas grandes cresçam sem truncamento, omissão ou duplicidade.
+- **MVP condicional:** ativar cursor MCP somente quando o catálogo exceder limites práticos demonstrados; cursor opaco, versionado, estável, sem dados de usuário e sem salto/duplicação entre páginas.
+- **Limites:** catálogo atual de 17 ferramentas permanece sem paginação própria; não inventar limite arbitrário nem implementar paginação paralela incompatível.
+- **Dependências:** medição de tamanho/limites do cliente, capability/protocolo da onda 1 e ordem estável da onda 7.
+- **Aceite:** fixture maior que o limite valida todas as páginas, cursor inválido/expirado, atualização de versão e ausência de duplicatas; cliente suporta percurso completo.
+- **Fechar sem código:** tamanho do catálogo segue sob limite e nenhuma restrição observável de host ocorre.
+- **Expansão pós-fase:** paginação incremental de catálogo dinâmico após métricas mostrarem necessidade.
+
+### Onda 14 — Notificações de catálogo e assinaturas de resources
+
+- **Benefício:** permite que hosts atualizem lista/resource após mudança sem polling ou reconexão manual.
+- **MVP condicional:** tratar `notifications/tools/list_changed` e subscriptions de resources como subcapacidades distintas. Implementar uma só se o host suportar e o catálogo/resources mudarem durante sessões; notificar apenas após atualização válida e respeitar cancelamento.
+- **Limites:** sem subscription para evento por cliente/registro nem conteúdo de origem; sem manter estado/polling contínuo sem necessidade.
+- **Dependências:** onda 7 e, para resources, onda 8; suporte explícito do cliente e origem confiável da mudança.
+- **Aceite:** teste de sessão confirma notification/invalidation sem dados sensíveis; reconnect/cancel e desconexão não vazam subscriptions; cliente recarrega lista/resource correto.
+- **Fechar sem código:** catálogo é estático por deployment e resources não foram adotados, ou host não oferece suporte.
+- **Expansão pós-fase:** invalidação em tempo real cross-instance e subscriptions filtradas por autorização, após provar escala e governança.
+
+### Onda 15 — Ícone do servidor
+
+- **Benefício:** facilita reconhecer visualmente a conexão Íris no cliente.
+- **MVP condicional:** reutilizar apenas asset de marca já aprovado, servido em URL estável e com formato/dimensões/cache aceitos pelo host; comprovar exibição real.
+- **Limites:** não criar novo asset sem solicitação/design aprovado; não adicionar ícones por ferramenta, que não mostraram benefício.
+- **Dependências:** asset aprovado e suporte comprovado em discovery/cliente.
+- **Aceite:** metadado do ícone aparece no local correto do JSON wire, URL carrega sem autenticação perigosa ou redirecionamento, asset não inclui tracking e cliente o renderiza corretamente em tema claro/escuro.
+- **Fechar sem código:** cliente ignora o metadado, asset não está aprovado ou não melhora a identificação.
+- **Expansão pós-fase:** formatos/densidades alternativos se clientes suportados demonstrarem exigência; ícone por ferramenta permanece excluído salvo novo caso de uso.
+
+## Backlog de expansão após concluir a fase
+
+Não iniciar antes de fechar e revisar as 15 ondas da fase. Priorizar somente após observar comportamento em Homologação/cliente, conferir segurança e comparar custo/manutenção:
+
+- expandir Resources de coleção pequena para navegação paginada e templates por fonte, mantendo escopo/classificação em cada leitura;
+- ampliar prompts com fluxos realmente selecionáveis, sem duplicar skills;
+- adicionar Completion a mais filtros só após medir redução de erros e risco de enumeração;
+- expandir elicitation para formulários multi-etapa e condicionais somente após compatibilidade/accessibilidade testadas;
+- ampliar Tasks para várias operações e progresso duradouro somente com medições de duração, isolamento, idempotência, retenção e recuperação;
+- ampliar catálogo paginado e notifications/subscriptions conforme crescimento dinâmico e demanda de hosts reais;
+- fornecer alternativas visuais do ícone do servidor se clientes suportados precisarem; ícones por ferramenta seguem fora do escopo;
+- reconsiderar capabilities não priorizadas apenas com caso de uso, host suportado, impacto em segurança/privacidade, custo de operação, plano de teste e gate de rollback.
+
+### Ideias exploratórias posteriores, fora das 15 ondas
+
+Estas ideias não são compromisso de implementação nem adicionam ondas à fase atual. Só entram em planejamento depois da revisão final das 15 ondas:
+
+- **Imagem/áudio multimodais:** começar por um único caso de diagnóstico de imagem sintética ou fornecida com consentimento, sem escrita, com formatos/tamanho limitados, tratamento explícito de falha e sem persistência do anexo. Confirmar suporte do ChatGPT, sensibilidade das imagens de máquinas/etiquetas e se a busca textual já resolve; depois avaliar outros tipos de mídia.
+- **MCP Apps:** explorar uma visualização interativa somente leitura de evidências e fontes de um diagnóstico dentro do chat, desde que o cliente ofereça MCP Apps e a UI não duplique o painel Sites. MVP candidato: cartão/visão de evidências com referências e limites, sem ação de gravação; expansão para navegação e filtros apenas após teste de uso e revisão de isolamento.
+- **Skills sobre MCP:** verificar primeiro se existe mecanismo interoperável suportado pelo cliente, sem tratar uma extensão proprietária como parte do protocolo padrão. MVP candidato: expor um fluxo curto baseado em skill canônica para cliente MCP genérico, com versão e origem rastreáveis, sem duplicar a skill do plugin; autorização e regras continuam no backend/ferramentas. Expandir só se clientes reais usarem esse caminho.
+
+## Fora do escopo desta fase
+
+Roots, sampling e logging herdados do protocolo; elicitation por URL; ícones por ferramenta; payloads multimodais; MCP Apps; Skills sobre MCP que duplicam o plugin; e qualquer capability que o runtime não implemente de ponta a ponta. Só reconsiderar com benefício comprovado, suporte real dos clientes e revisão de segurança.
+
+## Critério de conclusão da fase
+
+1. Ondas obrigatórias 1–7 aprovadas pelos critérios wire, segurança, regressão e cliente; eventuais limites pendentes têm evidência e owner claros.
+2. Ondas opcionais 8–15 encerradas individualmente como `implementada e validada` ou `fechada sem implementação`, com evidência e motivo; nenhuma capability opcional fica anunciada por engano.
+3. Testes proporcionais, typecheck, build, revisão independente, CI, diff e dossier atualizados; publicação e disponibilidade no cliente registrados como gates separados.
+4. Revisão final confirma os contratos preservados, os riscos residuais e o backlog pós-fase, antes de iniciar qualquer expansão.

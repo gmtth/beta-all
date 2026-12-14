@@ -120,6 +120,7 @@ async function connectClient(dispatch: (request: Request) => Promise<Response>, 
     },
   });
   await client.connect(transport);
+  assert.deepEqual(client.getServerVersion(), { name: "iris-mcp", version: "1.1.0" });
   return {
     client,
     wireTools: () => wireTools,
@@ -146,6 +147,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const outboundAttempts: string[] = [];
   const allowedRpcRequests: Array<{ url: string; method: string; payload: unknown }> = [];
   const blockedFetchAttempts: string[] = [];
+  let movideskResponseOverride: Response | null = null;
   try {
     const database = await miniflare.getD1Database("DB");
     await database.prepare("CREATE TABLE oauth_users (email TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL)").run();
@@ -177,8 +179,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
       if (isSyntheticMovideskRead) {
-        assert.equal(url.searchParams.get("id"), "6246");
+        assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
         assert.equal(request.headers.get("accept"), "application/json");
+        if (movideskResponseOverride) return movideskResponseOverride;
         return Response.json({
           id: 6246,
           protocol: "SYNTHETIC-6246",
@@ -304,8 +307,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } }),
       }));
       assert.equal(discovery.status, 200, await discovery.clone().text());
-      const discovered = await discovery.json() as { result?: { supportedVersions?: string[] } };
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string } } } };
       assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
+      assert.deepEqual(discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"], { name: "iris-mcp", version: "1.1.0" });
 
       const listing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",
@@ -313,7 +317,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } }),
       }));
       assert.equal(listing.status, 200, await listing.clone().text());
-      const listed = await listing.json() as { result?: { tools?: Array<{ name: string; securitySchemes?: unknown[] }> } };
+      const listed = await listing.json() as { result?: { tools?: Array<Record<string, unknown> & { name: string; securitySchemes?: unknown[]; inputSchema?: { type?: unknown; properties?: unknown }; outputSchema?: unknown; annotations?: Record<string, unknown>; description?: unknown }> } };
       const expectedScopes: Record<string, string[]> = {
         movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
         movidesk_summarize_ticket: [MOVIDESK_READ_SCOPE], movidesk_classify_ticket_issue: [MOVIDESK_READ_SCOPE],
@@ -327,10 +331,72 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       };
       assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
+      const catalogOrder = listed.result?.tools?.map(({ name }) => name);
+      assert.deepEqual(catalogOrder, [
+        "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
+        "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
+        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "knowledge_list_sources",
+        "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_search", "work_process_submit_proposal", "record_feedback",
+      ], "catalog order is a stable public contract");
+      const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: { ...headers, "mcp-method": "tools/list" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 4, method: "tools/list", params: { _meta: meta } }),
+      }));
+      assert.equal(repeatedListing.headers.get("cache-control"), "private, no-store");
+      assert.equal(repeatedListing.headers.get("pragma"), "no-cache");
+      const repeatedCatalog = await repeatedListing.json() as typeof listed;
+      assert.deepEqual(repeatedCatalog.result?.tools?.map(({ name }) => name), catalogOrder, "catalog order remains stable across requests");
       for (const tool of listed.result?.tools ?? []) {
         assert.deepEqual(tool.securitySchemes, [{ type: "oauth2", scopes: expectedScopes[tool.name] }], tool.name);
+        assert.equal(typeof tool.description, "string", `${tool.name} publishes a description`);
+        assert.ok(String(tool.description).trim().length > 0, `${tool.name} description is non-empty`);
+        assert.equal(tool.inputSchema?.type, "object", `${tool.name} publishes an object input schema`);
+        assert.ok(tool.inputSchema?.properties && typeof tool.inputSchema.properties === "object", `${tool.name} publishes input properties`);
+        if (tool.outputSchema !== undefined) {
+          assert.equal((tool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
+        }
+        if (tool.annotations) {
+          for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
+            if (key in tool.annotations) assert.equal(typeof tool.annotations[key], "boolean", `${tool.name} ${key} is boolean`);
+          }
+        }
       }
+      assert.ok(listed.result?.tools?.some((tool) => tool.outputSchema !== undefined), "tools with declared output schemas preserve them on the modern wire");
       assert.ok(listed.result?.tools?.every((tool) => tool.name !== "mcp_v2_elicitation_probe"));
+
+      const legacyClient = await connectClient(dispatch, tokenBody.access_token!);
+      let legacyTools: Array<Record<string, unknown> & { name: string }>;
+      try {
+        await legacyClient.client.listTools();
+        legacyTools = legacyClient.wireTools() as Array<Record<string, unknown> & { name: string }>;
+      } finally {
+        await legacyClient.close();
+      }
+      assert.equal(legacyTools.length, listed.result?.tools?.length);
+      assert.deepEqual(legacyTools.map(({ name }) => name), catalogOrder, "legacy catalog preserves the deterministic order");
+      const publicToolMetadata = (tool: Record<string, unknown>) => Object.fromEntries(
+        ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"]
+          .filter((key) => key in tool)
+          .map((key) => [key, tool[key]]),
+      );
+      for (const modernTool of listed.result?.tools ?? []) {
+        const legacyTool = legacyTools.find(({ name }) => name === modernTool.name);
+        assert.ok(legacyTool, `${modernTool.name} is present in the legacy catalog`);
+        assert.deepEqual(publicToolMetadata(modernTool), publicToolMetadata(legacyTool), `${modernTool.name} metadata matches across transports`);
+      }
+    });
+
+    await t.test("Worker serves complete Protected Resource Metadata with the canonical resource", async () => {
+      const resourceResponse = await dispatch(new Request(`${RESOURCE_ORIGIN}/.well-known/oauth-protected-resource`));
+      assert.equal(resourceResponse.status, 200, await resourceResponse.clone().text());
+      const resourceMetadata = await resourceResponse.json() as Record<string, unknown>;
+      assert.deepEqual(resourceMetadata, {
+        resource: RESOURCE,
+        authorization_servers: [RESOURCE_ORIGIN],
+        scopes_supported: [MOVIDESK_READ_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, "feedback:write"],
+        bearer_methods_supported: ["header"],
+      });
     });
 
     await t.test("modern discovery still requires OAuth and path-scoped metadata resolves to the canonical resource", async () => {
@@ -431,6 +497,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
     await t.test("missing bearer token returns the production HTTP challenge", async () => {
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
       assert.equal(response?.status, 401);
+      assert.equal(response?.headers.get("cache-control"), "private, no-store");
       assert.match(response?.headers.get("www-authenticate") ?? "", /error="invalid_token"/);
       assert.match(response?.headers.get("www-authenticate") ?? "", /resource_metadata="http:\/\/127\.0\.0\.1:43123\/\.well-known\/oauth-protected-resource"/);
     });
@@ -500,7 +567,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
-    await t.test("read-only OAuth grant cannot submit a knowledge proposal", async () => {
+    await t.test("read-only OAuth grant cannot call tools requiring write scopes and does not touch stores", async () => {
+      const outboundBefore = [...outboundAttempts];
+      const rpcRequestsBefore = [...allowedRpcRequests];
       const session = await connectClient(dispatch, readOnlyTokenBody.access_token!);
       try {
         const result = await session.client.callTool({
@@ -515,7 +584,34 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(result.isError, true);
         assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
         assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /knowledge:write/);
+
+        const importResult = await session.client.callTool({
+          name: "knowledge_import_movidesk_ticket",
+          arguments: { ticket_id: "20260702000000016" },
+        });
+        assert.equal(importResult.isError, true);
+        assert.match(JSON.stringify(importResult._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(importResult._meta?.["mcp/www_authenticate"]), /movidesk:read/);
+        assert.match(JSON.stringify(importResult._meta?.["mcp/www_authenticate"]), /knowledge:write/);
+
+        const feedbackResult = await session.client.callTool({
+          name: "record_feedback",
+          arguments: {
+            idempotency_key: "66666666-6666-4666-8666-666666666666",
+            event_type: "feedback",
+            category: "answer_quality",
+            signal_source: "explicit_user",
+            feedback_polarity: "negative",
+            friction_level: 1,
+            context: { goal_summary: "objetivo sintético", observed_outcome: "resultado sintético", identified_gap: "lacuna sintética", evidence_refs: [] },
+          },
+        });
+        assert.equal(feedbackResult.isError, true);
+        assert.match(JSON.stringify(feedbackResult._meta?.["mcp/www_authenticate"]), /insufficient_scope/);
+        assert.match(JSON.stringify(feedbackResult._meta?.["mcp/www_authenticate"]), /feedback:write/);
       } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, outboundBefore);
+      assert.deepEqual(allowedRpcRequests, rpcRequestsBefore);
     });
 
     await t.test("OAuth-authorized analyst submits a pending proposal with server-derived authorship", async () => {
@@ -602,6 +698,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             matchedText: "Após reconectar o módulo, o desligamento não voltou a ocorrer.",
           }],
           total: 1,
+          truncated: false,
         });
       } finally { await session.close(); }
       assert.deepEqual(outboundAttempts.slice(before), [
@@ -609,6 +706,122 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         "GET https://api.movidesk.com/public/v1/tickets?id=6246",
       ]);
       assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("Movidesk HTTP failures do not expose provider response bodies", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "provider-secret", detail: "private upstream response" }, { status: 502 });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { id: "6246" } });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /HTTP 502/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("ticket search wraps a direct Movidesk lookup and exposes possible truncation", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const direct = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { id: "6246" } });
+        assert.equal(direct.isError, undefined, JSON.stringify(direct));
+        assert.deepEqual(direct.structuredContent, {
+          results: [{
+            id: 6246,
+            protocol: "SYNTHETIC-6246",
+            subject: "Falha intermitente no equipamento",
+            actions: [
+              { description: "Reinicialização registrada." },
+              { description: "Após reconectar o módulo, o desligamento não voltou a ocorrer." },
+            ],
+          }],
+          truncated: false,
+        });
+
+        movideskResponseOverride = Response.json([{ id: 6246, subject: "Falha", protocol: "SYNTHETIC-6246" }]);
+        const page = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { keyword: "falha", top: 1 } });
+        assert.equal(page.isError, undefined, JSON.stringify(page));
+        assert.deepEqual(page.structuredContent, { results: [{ id: 6246, subject: "Falha", protocol: "SYNTHETIC-6246" }], truncated: true });
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("ticket content search reports malformed collection data instead of an empty match", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_search_ticket_content",
+          arguments: { id: "6246", keyword: "desligamento" },
+        });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result.content), /invalid collection response/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("similar-ticket search reports malformed collection data without leaking it on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_find_similar_tickets",
+          arguments: { keyword: "sensor", top: 5, skip: 0 },
+        });
+        assert.equal(result.isError, true);
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("recurrence detection reports malformed collection data without leaking it on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_detect_recurrent_issues",
+          arguments: { min_occurrences: 2, top: 5, skip: 0 },
+        });
+        assert.equal(result.isError, true);
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("recurrence detection rejects ticket rows without an identity on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json([{ subject: "Falha recorrente sem protocolo", description: "provider-secret" }]);
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_detect_recurrent_issues",
+          arguments: { min_occurrences: 2, top: 5, skip: 0 },
+        });
+        assert.equal(result.isError, true);
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|Falha recorrente sem protocolo/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
     });
   } finally {
     globalThis.fetch = originalFetch;

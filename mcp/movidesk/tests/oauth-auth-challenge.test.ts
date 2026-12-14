@@ -48,13 +48,24 @@ test("OAuth discovery and protected-resource metadata agree on issuer, scopes, a
   const resource = protectedResourceMetadata(origin, scopes);
   const authorizationScopes: string[] = [...scopes, OFFLINE_ACCESS_SCOPE];
   const authorization = authorizationServerMetadata(origin, authorizationScopes, ["movidesk-mcp-app"]);
-  assert.equal(resource.resource, `${origin}/mcp/`);
-  assert.deepEqual(resource.authorization_servers, [authorization.issuer]);
-  assert.deepEqual(resource.scopes_supported, scopes);
-  assert.ok(authorization.scopes_supported.includes(OFFLINE_ACCESS_SCOPE));
+  assert.deepEqual(resource, {
+    resource: `${origin}/mcp/`,
+    authorization_servers: [origin],
+    scopes_supported: scopes,
+    bearer_methods_supported: ["header"],
+  });
+  assert.deepEqual(authorization, {
+    issuer: origin,
+    authorization_endpoint: `${origin}/oauth/authorize`,
+    token_endpoint: `${origin}/oauth/token`,
+    response_types_supported: ["code"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
+    code_challenge_methods_supported: ["S256"],
+    scopes_supported: authorizationScopes,
+    token_endpoint_auth_methods_supported: ["none"],
+    authorization_response_iss_parameter_supported: true,
+    client_id_metadata_document_supported: true,
+    client_ids_supported: ["movidesk-mcp-app"],
+  });
   assert.ok(!(resource.scopes_supported as readonly string[]).includes(OFFLINE_ACCESS_SCOPE));
-  assert.equal(authorization.authorization_endpoint, `${origin}/oauth/authorize`);
-  assert.equal(authorization.token_endpoint, `${origin}/oauth/token`);
-  assert.deepEqual(authorization.grant_types_supported, ["authorization_code", "refresh_token"]);
-  assert.deepEqual(authorization.code_challenge_methods_supported, ["S256"]);
 });

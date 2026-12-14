@@ -72,6 +72,12 @@ test("production Worker entry routes unauthenticated MCP requests through Worker
     assert.match(response.headers.get("www-authenticate") ?? "", /Bearer error="invalid_token"/);
     assert.match(response.headers.get("www-authenticate") ?? "", /resource_metadata="https:\/\/iris-workerd\.test\/\.well-known\/oauth-protected-resource"/);
     assert.deepEqual(outboundAttempts, []);
+    const database = await miniflare.getD1Database("DB");
+    const events = await database.prepare("SELECT route_class, method, status, category FROM worker_runtime_events").all();
+    assert.deepEqual(events.results, [{ route_class: "mcp", method: "POST", status: 401, category: "http_4xx" }]);
+    await miniflare.dispatchFetch("https://iris-workerd.test/api/admin/worker-logs", { method: "GET" });
+    const afterViewer = await database.prepare("SELECT COUNT(*) AS total FROM worker_runtime_events").first();
+    assert.deepEqual(afterViewer, { total: 1 });
   } finally {
     await miniflare.dispose();
   }

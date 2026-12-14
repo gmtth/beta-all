@@ -202,6 +202,8 @@ A revisão agregada independente de 2026-12-14 não encontrou outras lacunas loc
 
 - **Smoke MCP autenticado em Homologação:** depois da reconexão do ChatGPT, confirmar `server/discover`, os metadados reais de `tools/list` e uma leitura `work_process_search`; sem escrita nem ticket real. Esta validação é separada dos testes sintéticos de metadados.
 
+- **Reautenticar a conexão MCP disponível nesta sessão:** em 2026-12-14, a chamada somente leitura `work_process_search` com consulta sintética retornou `UNAUTHORIZED` e “requires reauthentication” antes de fornecer resultado. Isso comprova expiração/necessidade de reautenticar esta conexão de app no ambiente Codex; não determina o estado da instalação do usuário no ChatGPT Web nem confirma se a requisição chegou ao Worker. Após reconectar o app Íris MCP (Homologação), repetir o smoke autorizado acima; não usar ferramentas de escrita.
+
 - **Retomar conexão autenticada do ChatGPT em Homologação:** após PR #112 integrada e Homologação v6 publicada, o usuário deve reconectar `https://beta-mcp-homolog.thngrns.chatgpt.site/mcp/` no ChatGPT Web. Confirmar em logs recentes `server/discover`, `tools/list` e presença das 17 ferramentas; então executar somente `work_process_search` com `knowledge:read`. Smokes sem bearer já provaram 401/challenge, não discovery autenticado. Não usar escrita Supabase nem tickets reais neste passo.
 
 - **Alinhar audiência da Homologação:** Sites API confirmou `access_mode=public` na publicação v6, apesar da descrição do Site dizer ambiente privado e do dossier anterior registrar allowlist do proprietário. O deploy preservou a audiência atual; confirmar com o proprietário se deve voltar a `custom` somente para o dono antes de qualquer outra alteração externa.

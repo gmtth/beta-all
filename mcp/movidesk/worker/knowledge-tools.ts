@@ -7,7 +7,7 @@ import { knowledgeImportFailure } from "./knowledge-import-errors";
 import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
 
 const knowledgeReadFailure = (error: unknown) => error instanceof InvalidKnowledgeResponseError
-  ? "A base de conhecimento devolveu uma resposta inválida; tente novamente. (diagnóstico: invalid_backend_response)"
+  ? `A base de conhecimento devolveu uma resposta inválida; tente novamente. (diagnóstico: invalid_backend_response; motivo: ${error.reason})`
   : "A base de conhecimento está indisponível ou não configurada.";
 
 export interface KnowledgeSourceSummary {
@@ -66,7 +66,9 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
       if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_READ_SCOPE]);
       try {
         const sourcePage = await reader.listSources(11);
-        if (!Array.isArray(sourcePage) || sourcePage.some((source) => !source || typeof source.id !== "string" || !source.id.trim())) throw new InvalidKnowledgeResponseError();
+        if (!Array.isArray(sourcePage)) throw new InvalidKnowledgeResponseError("unexpected_shape");
+        if (sourcePage.some((source) => !source || typeof source !== "object" || Array.isArray(source))) throw new InvalidKnowledgeResponseError("invalid_row");
+        if (sourcePage.some((source) => typeof source.id !== "string" || !source.id.trim())) throw new InvalidKnowledgeResponseError("missing_identifier");
         const sources = sourcePage.slice(0, 10);
         const truncated = sourcePage.length > sources.length;
         return {

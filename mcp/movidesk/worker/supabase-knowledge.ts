@@ -190,15 +190,15 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     if (!response.ok) throw new Error(`Supabase request failed with HTTP ${response.status}.`);
     let payload: unknown;
     try { payload = await response.json(); }
-    catch { throw new InvalidKnowledgeResponseError(); }
-    if (!Array.isArray(payload)) throw new InvalidKnowledgeResponseError();
+    catch { throw new InvalidKnowledgeResponseError("invalid_json"); }
+    if (!Array.isArray(payload)) throw new InvalidKnowledgeResponseError("unexpected_shape");
 
-    if (payload.length > boundedLimit) throw new InvalidKnowledgeResponseError();
+    if (payload.length > boundedLimit) throw new InvalidKnowledgeResponseError("response_limit_exceeded");
     return payload.map((item) => {
-      if (!item || typeof item !== "object" || Array.isArray(item)) throw new InvalidKnowledgeResponseError();
+      if (!item || typeof item !== "object" || Array.isArray(item)) throw new InvalidKnowledgeResponseError("invalid_row");
       const row = item as Record<string, unknown>;
       const id = safeSourceId(row.id ?? row.source_system_id ?? row.key);
-      if (!id) throw new InvalidKnowledgeResponseError();
+      if (!id) throw new InvalidKnowledgeResponseError("missing_identifier");
       const name = sourceNameKeys.map((key) => safeText(row[key])).find((value) => value !== null) ?? id;
       return { id, name };
     });

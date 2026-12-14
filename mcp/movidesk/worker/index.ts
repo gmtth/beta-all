@@ -7,6 +7,7 @@ import { normalizedWorkerMethod, recordWorkerRuntimeEvent, workerRouteClass } fr
 interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
+  SUPABASE_SECRET_KEY?: string;
   IMAGES: {
     input(stream: ReadableStream): {
       transform(options: Record<string, unknown>): {
@@ -33,7 +34,7 @@ const worker = {
     const startedAt = Date.now();
     const routeClass = workerRouteClass(url.pathname);
     try {
-      const modernMcpResponse = await handleModernMcp(request, ctx);
+      const modernMcpResponse = await handleModernMcp(request, ctx, env.DB, env.SUPABASE_SECRET_KEY);
       if (modernMcpResponse) return await trackResponse(withPrivateNoStore(request, modernMcpResponse));
 
       const mcpResponse = await handleMcp(request, ctx);

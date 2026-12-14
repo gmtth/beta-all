@@ -67,6 +67,7 @@ test("MCP proposals persist through local PostgREST and become shared only after
   const reviewer = { userId: `reviewer-${crypto.randomUUID()}`, email: "reviewer@example.test" };
   const phrase = `helios calibration gate ${crypto.randomUUID().slice(0, 8)}`;
   const originalContent = `For ${phrase}, record the measured offset before starting the cycle.`;
+  const processSummary = `Record the measured offset before starting the cycle for ${phrase}.`;
   const revisedContent = `For ${phrase}, record the measured offset and verify the safety latch before starting the cycle.`;
 
   try {
@@ -76,6 +77,7 @@ test("MCP proposals persist through local PostgREST and become shared only after
         name: "work_process_submit_proposal",
         arguments: {
           proposed_process_title: `Synthetic integration process ${crypto.randomUUID().slice(0, 8)}`,
+          proposed_process_summary: processSummary,
           change_summary: "Add synthetic shared guidance for integration coverage.",
           idempotency_key: crypto.randomUUID(),
           changes: [{ operation: "add_item", item_kind: "rule", content: originalContent, classification: "shareable" }],
@@ -98,7 +100,7 @@ test("MCP proposals persist through local PostgREST and become shared only after
       const pending = await store.listProposals("pending", 20, 0);
       const pendingProposal = pending.find(({ proposalId }) => proposalId === submittedValue.proposal_id);
       assert.ok(pendingProposal);
-      assert.equal(pendingProposal.processSummary, "");
+      assert.equal(pendingProposal.processSummary, processSummary);
       await store.reviewProposal(submittedValue.proposal_id, "approved", reviewer.userId, reviewer.email, "Approved in disposable integration test.", []);
 
       const analystBAfterApproval = await connectAnalyst(analystB.userId, analystB.email);

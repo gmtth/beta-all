@@ -63,7 +63,15 @@ test("knowledge_list_sources rejects source rows without an identifier", async (
   const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: null, name: null }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
-  assert.match(result.content[0].text, /invalid_backend_response/);
+  assert.match(result.content[0].text, /diagnóstico: invalid_backend_response; motivo: missing_identifier/);
+  assert.doesNotMatch(result.content[0].text, /Movidesk|secret|source_system/);
+});
+
+test("knowledge_list_sources distinguishes an unexpected backend collection shape", async () => {
+  const tools = setup({ searchRecords: async () => [], listSources: async () => null as never, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const result = await tools.get("knowledge_list_sources")!.handler({});
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /diagnóstico: invalid_backend_response; motivo: unexpected_shape/);
 });
 
 test("knowledge_list_sources challenges for insufficient scope and names the requested scope", async () => {

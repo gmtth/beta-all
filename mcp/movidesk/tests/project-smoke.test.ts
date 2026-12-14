@@ -570,8 +570,12 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     description: "O terminal inicia e apaga após dois segundos.",
     historyIncomplete: true,
   };
+  const fetchedTicketIds: string[] = [];
   const session = await connectMovideskMcpClient({
-    getTicket: async (id) => id === "6280" ? completeTicket : id === "6281" ? incompleteTicket : null,
+    getTicket: async (id) => {
+      fetchedTicketIds.push(id);
+      return id === "6280" ? completeTicket : id === "6281" ? incompleteTicket : null;
+    },
     searchTickets: async () => [],
   });
   try {
@@ -601,6 +605,16 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     assert.equal(incompleteSummary.isError, undefined);
     assert.equal((incompleteSummary.structuredContent as { incomplete: boolean }).incomplete, true);
     assert.match((incompleteSummary.structuredContent as { reportedProblem: string }).reportedProblem, /apaga após dois segundos/i);
+
+    const callsBeforeInvalidIds = fetchedTicketIds.length;
+    for (const name of [
+      "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
+    ] as const) {
+      const invalid = await session.client.callTool({ name, arguments: { ticket_id: "id-inválido" } });
+      assert.equal(invalid.isError, true, `${name} rejects a non-numeric ticket ID`);
+      assert.doesNotMatch(JSON.stringify(invalid), /private endpoint|provider-secret/);
+    }
+    assert.equal(fetchedTicketIds.length, callsBeforeInvalidIds, "invalid ticket IDs must be rejected before Movidesk access");
 
     for (const [name, args] of [
       ["movidesk_get_ticket", { ticket_id: "9999" }],

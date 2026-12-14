@@ -5,6 +5,8 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
+import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
+import { registerKnowledgeTools, type KnowledgeSearchResult, type KnowledgeStore } from "../worker/knowledge-tools";
 import {
   type SupabaseWorkProcessStore,
   type WorkProcessProposalInput,
@@ -46,6 +48,57 @@ async function connectMcpClient(
   });
   await client.connect(clientTransport);
 
+  return {
+    client,
+    close: async () => {
+      await client.close();
+      await serverTransport.close();
+      await server.close();
+    },
+  };
+}
+
+async function connectKnowledgeMcpClient(
+  store: Pick<KnowledgeStore, "listSources" | "searchRecords">,
+) {
+  const server = new McpServer({ name: "iris-knowledge-project-smoke", version: "0.0.1" });
+  registerKnowledgeTools(server, store as KnowledgeStore, {
+    resource,
+    authorizeRead: async () => supportPrincipal,
+    authorizeImport: async () => supportPrincipal,
+    getMovideskTicket: async () => { throw new Error("Ticket access is outside this smoke."); },
+  });
+  const serverTransport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: () => crypto.randomUUID(),
+  });
+  await server.connect(serverTransport);
+  const client = new Client({ name: "iris-knowledge-project-smoke-client", version: "0.0.1" });
+  const clientTransport = new StreamableHTTPClientTransport(new URL(resource), {
+    fetch: (input, init) => serverTransport.handleRequest(new Request(input, init)),
+  });
+  await client.connect(clientTransport);
+  return {
+    client,
+    close: async () => {
+      await client.close();
+      await serverTransport.close();
+      await server.close();
+    },
+  };
+}
+
+async function connectMovideskMcpClient(reader: Partial<MovideskReader>) {
+  const server = new McpServer({ name: "iris-movidesk-project-smoke", version: "0.0.1" });
+  registerMovideskTools(server, reader as MovideskReader, "synthetic-access-token");
+  const serverTransport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: () => crypto.randomUUID(),
+  });
+  await server.connect(serverTransport);
+  const client = new Client({ name: "iris-movidesk-project-smoke-client", version: "0.0.1" });
+  const clientTransport = new StreamableHTTPClientTransport(new URL(resource), {
+    fetch: (input, init) => serverTransport.handleRequest(new Request(input, init)),
+  });
+  await client.connect(clientTransport);
   return {
     client,
     close: async () => {
@@ -179,6 +232,142 @@ test("project smoke: approved-process search caps the response and signals addit
     assert.match(JSON.stringify(result.content), /há mais resultados disponíveis/);
   } finally {
     await session.close();
+  }
+});
+
+test("project smoke: knowledge tools preserve empty, truncated, and unavailable states over MCP", async () => {
+  let searchMode: "empty" | "truncated" | "unavailable" = "empty";
+  let requestedSearchLimit = 0;
+  const evidence: KnowledgeSearchResult = {
+    recordId: "33333333-3333-4333-8333-333333333331",
+    externalId: "20260702000000016",
+    protocol: "20260702000000016",
+    recordType: "ticket",
+    title: "Sintoma sintético",
+    sourceName: "Movidesk",
+    sourceCreatedAt: "2026-12-03T12:00:00.000Z",
+    sectionTitle: "Descrição inicial",
+    excerpt: "Trecho sintético de teste.",
+    relevance: 0.9,
+  };
+  const session = await connectKnowledgeMcpClient({
+    listSources: async (limit) => Array.from({ length: limit ?? 0 }, (_, index) => ({ id: `source-${index + 1}`, name: `Fonte sintética ${index + 1}` })),
+    searchRecords: async (_query, limit) => {
+      requestedSearchLimit = limit;
+      if (searchMode === "unavailable") throw new Error("private database endpoint and password");
+      if (searchMode === "empty") return [];
+      return [evidence, { ...evidence, recordId: "44444444-4444-4444-8444-444444444444", externalId: "20260702000000017" }];
+    },
+  });
+  try {
+    const sources = await session.client.callTool({ name: "knowledge_list_sources", arguments: {} });
+    assert.equal(sources.isError, undefined);
+    assert.deepEqual(sources.structuredContent, {
+      sources: Array.from({ length: 10 }, (_, index) => ({ id: `source-${index + 1}`, name: `Fonte sintética ${index + 1}` })),
+      total: 10,
+      truncated: true,
+    });
+    assert.match(JSON.stringify(sources.content), /podem existir mais fontes/);
+
+    const empty = await session.client.callTool({
+      name: "knowledge_search",
+      arguments: { query: "sintoma sem correspondências", limit: 1 },
+    });
+    assert.equal(empty.isError, undefined);
+    assert.deepEqual(empty.structuredContent, {
+      query: "sintoma sem correspondências", mode: "lexical", results: [], returned: 0, truncated: false,
+    });
+    assert.match(JSON.stringify(empty.content), /não retornou correspondências/);
+
+    searchMode = "truncated";
+    const limited = await session.client.callTool({
+      name: "knowledge_search",
+      arguments: { query: "sintoma parecido", limit: 1 },
+    });
+    assert.equal(requestedSearchLimit, 2, "the knowledge source receives one lookahead result");
+    assert.equal(limited.isError, undefined);
+    assert.deepEqual(limited.structuredContent, {
+      query: "sintoma parecido", mode: "lexical", results: [evidence], returned: 1, truncated: true,
+    });
+    assert.match(JSON.stringify(limited.content), /podem existir mais evidências/);
+
+    searchMode = "unavailable";
+    const unavailable = await session.client.callTool({
+      name: "knowledge_search",
+      arguments: { query: "sintoma sem acesso à base", limit: 1 },
+    });
+    assert.equal(unavailable.isError, true);
+    assert.equal(unavailable.structuredContent, undefined);
+    assert.match(JSON.stringify(unavailable.content), /indisponível ou não configurada/);
+    assert.doesNotMatch(JSON.stringify(unavailable), /private database endpoint|password/);
+  } finally {
+    await session.close();
+  }
+});
+
+test("project smoke: similar-ticket and recurrence tools preserve empty and paginated states over MCP", async () => {
+  const ticket = (id: number, issue: string, detail: string) => ({
+    id,
+    protocol: String(id),
+    subject: `${issue} ${detail}`,
+    description: `${issue} ${detail}`,
+    createdDate: "2026-11-12",
+  });
+  const tickets = [
+    ticket(101, "sensoralpha", "offline"), ticket(102, "sensoralpha", "offline"),
+    ticket(201, "printergamma", "jammed"), ticket(202, "printergamma", "jammed"),
+  ];
+  const reader: Partial<MovideskReader> = {
+    getTicket: async (id) => tickets.find((item) => String(item.id) === id),
+    searchTickets: async (params) => params.top === 100
+      ? tickets.map(({ id, subject, createdDate }) => ({ id, subject, createdDate }))
+      : tickets.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })),
+  };
+  const session = await connectMovideskMcpClient(reader);
+  try {
+    const similar = await session.client.callTool({
+      name: "movidesk_find_similar_tickets",
+      arguments: { ticket_id: "101", top: 1, skip: 0 },
+    });
+    assert.notEqual(similar.isError, true);
+    assert.equal((similar.structuredContent as { results: unknown[] }).results.length, 1);
+    assert.equal((similar.structuredContent as { truncated: boolean }).truncated, true);
+    assert.match(JSON.stringify(similar.content), /limitada pelo número de candidatos/i);
+
+    const recurrence = await session.client.callTool({
+      name: "movidesk_detect_recurrent_issues",
+      arguments: { min_occurrences: 2, top: 1, skip: 0 },
+    });
+    assert.notEqual(recurrence.isError, true);
+    assert.equal((recurrence.structuredContent as { returned: number }).returned, 1);
+    assert.equal((recurrence.structuredContent as { hasMore: boolean }).hasMore, true);
+    assert.match(JSON.stringify(recurrence.content), /mais grupos/i);
+  } finally {
+    await session.close();
+  }
+
+  const emptySession = await connectMovideskMcpClient({
+    getTicket: async () => undefined,
+    searchTickets: async () => [],
+  });
+  try {
+    const similarEmpty = await emptySession.client.callTool({
+      name: "movidesk_find_similar_tickets",
+      arguments: { keyword: "sensor sem correspondência", top: 1, skip: 0 },
+    });
+    assert.notEqual(similarEmpty.isError, true);
+    assert.deepEqual((similarEmpty.structuredContent as { results: unknown[] }).results, []);
+    assert.equal((similarEmpty.structuredContent as { truncated: boolean }).truncated, false);
+
+    const recurrenceEmpty = await emptySession.client.callTool({
+      name: "movidesk_detect_recurrent_issues",
+      arguments: { min_occurrences: 2, top: 1, skip: 0 },
+    });
+    assert.notEqual(recurrenceEmpty.isError, true);
+    assert.deepEqual((recurrenceEmpty.structuredContent as { groups: unknown[] }).groups, []);
+    assert.equal((recurrenceEmpty.structuredContent as { hasMore: boolean }).hasMore, false);
+  } finally {
+    await emptySession.close();
   }
 });
 

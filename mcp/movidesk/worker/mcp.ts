@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { createMcpHandler, fromJsonSchema, McpServer as McpServerV2, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
+import { createMcpHandler, fromJsonSchema, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { GET as getTickets } from "../app/api/tickets/route";
 import { GET as getPersons } from "../app/api/persons/route";
@@ -11,6 +11,7 @@ import { registerWorkProcessTools } from "./work-process-tools";
 import { SupabaseWorkProcessStore } from "./supabase-work-processes";
 import { registerWorkProcessResources } from "./mcp-work-process-resources";
 import { registerIrisPrompts } from "./mcp-prompts";
+import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
@@ -19,7 +20,7 @@ import { McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorization
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
 import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
-import { MCP_SERVER_INFO } from "./mcp-identity";
+import { MCP_SERVER_INFO, mcpServerInfo } from "./mcp-identity";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
@@ -253,7 +254,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2(MCP_SERVER_INFO);
+    const modernServer = new McpServerV2(mcpServerInfo(url.origin));
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,
@@ -294,18 +295,29 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     if (!originalListTools) throw new Error("MCP v2 tool-list handler is unavailable.");
     modernHandlers.set("tools/list", async (listRequest, extra) => {
       const result = await originalListTools(listRequest, extra) as { tools?: Array<Record<string, unknown>> };
+      const tools = (result.tools ?? []).map((tool) => {
+        const schemas = schemasByTool.get(String(tool.name));
+        const schemes = schemesByTool.get(String(tool.name));
+        return {
+          ...tool,
+          ...(schemas?.inputSchema ? { inputSchema: schemas.inputSchema } : {}),
+          ...(schemas?.outputSchema ? { outputSchema: schemas.outputSchema } : {}),
+          ...(schemes ? { securitySchemes: schemes } : {}),
+        };
+      });
+      const params = (listRequest as { params?: { cursor?: unknown } }).params;
+      const cursor = params?.cursor;
+      if (cursor !== undefined && typeof cursor !== "string") throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid catalog cursor.");
+      let page: Awaited<ReturnType<typeof paginateMcpCatalog<Record<string, unknown> & { name: string }>>>;
+      try {
+        page = await paginateMcpCatalog(tools as Array<Record<string, unknown> & { name: string }>, cursor);
+      } catch {
+        throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid or expired catalog cursor.");
+      }
       return {
         ...result,
-        tools: (result.tools ?? []).map((tool) => {
-          const schemas = schemasByTool.get(String(tool.name));
-          const schemes = schemesByTool.get(String(tool.name));
-          return {
-            ...tool,
-            ...(schemas?.inputSchema ? { inputSchema: schemas.inputSchema } : {}),
-            ...(schemas?.outputSchema ? { outputSchema: schemas.outputSchema } : {}),
-            ...(schemes ? { securitySchemes: schemes } : {}),
-          };
-        }),
+        tools: page.items,
+        ...(page.nextCursor ? { nextCursor: page.nextCursor } : {}),
       };
     });
     return modernServer;

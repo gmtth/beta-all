@@ -1,6 +1,6 @@
 # Plano de evolução das capacidades MCP da Íris
 
-**Estado:** execução autorizada em 2026-12-14; 0/15 ondas formalmente aceitas pelos critérios de ponta a ponta. Ondas 8–10 têm MVP implementado localmente nesta branch e testes wire focados; faltam revisão, CI e validação de cliente/Homologação. O dossier MCP continua sendo a fonte do estado implementado, da validação e das pendências operacionais.
+**Estado:** execução autorizada em 2026-12-14. Ondas 8–10 têm MVP local implementado no commit `5be1d24d14094d090166bc9f7e07a0219f277fd5`; ondas 13 e 15 estão em implementação/teste na PR #115. Ondas 11, 12 e 14 continuam abertas por dependência de sessão/canal bidirecional e estado operacional. Nenhuma onda 8–15 foi formalmente aceita em cliente; o dossier MCP mantém evidências e pendências atualizadas.
 **Escopo:** implementar e validar as 15 ondas nesta fase. Ondas 8–15 deixaram de ser apenas uma avaliação condicional por pedido explícito do usuário; limitações de suporte do host serão registradas e testadas sem declarar consumo que não foi observado.
 **Fora do escopo:** publicar ou alterar ambientes externos sem o fluxo e autorização próprios, mudar escopos sem necessidade, ou iniciar expansões posteriores antes da revisão final.
 **Fonte normativa:** [contrato de capacidades MCP](../../mcp/movidesk/AGENTS.md#contrato-de-capacidades-e-metadados-mcp).
@@ -27,7 +27,9 @@ Cada onda é uma unidade de entrega: verificar baseline, construir o MVP mínimo
 - **Onda 1:** `server/discover`, catálogo moderno e transporte legado foram implementados e a Homologação v6 respondeu discovery/rota sem bearer. O catálogo autenticado no ChatGPT e uma leitura real ainda aguardam reconexão do usuário, então a onda segue parcial.
 - **Onda 2:** dossier registra handlers com identidade/versão `movidesk-mcp`/`1.1.0` em mais de um ponto; nome público desejado `iris-mcp` e versão central ainda não estão satisfeitos.
 - **Ondas 3–7:** catálogo de 17 ferramentas, schemas e `securitySchemes` existem, mas a revisão estática identificou falta de assertions integrais de wire para metadados/capabilities, cache e comportamento completo. Não contar existência de código como aceite.
-- **Ondas 8–15:** capabilities opcionais não devem ser consideradas implementadas ou suportadas; exigir o spike e os critérios específicos de cada onda.
+- **Ondas 8–10:** recursos, prompts e completion têm implementação local; faltam CI/revisão/validação do cliente.
+- **Ondas 11, 12 e 14:** elicitation, Tasks e notificações/subscriptions seguem abertas; não anunciar antes de comprovar sessão, estado, isolamento e operação ponta a ponta.
+- **Ondas 13 e 15:** paginação moderna e ícone do servidor estão em implementação local na PR #115; faltam suíte integral, CI e validação de exibição pelo host.
 
 Os pontos acima são um resumo de baseline; SHAs, deployment e limites da evidência estão no dossier MCP e devem ser revalidados quando cada onda começar.
 
@@ -157,9 +159,10 @@ Os pontos acima são um resumo de baseline; SHAs, deployment e limites da evidê
 
 - **Benefício:** permite que listas grandes cresçam sem truncamento, omissão ou duplicidade.
 - **MVP:** implementar cursor MCP opaco, versionado e estável sem dados de usuário, validando cobertura sem salto/duplicidade com catálogo sintético maior que o limite.
-- **Limites:** catálogo atual de 17 ferramentas permanece sem paginação própria; não inventar limite arbitrário nem implementar paginação paralela incompatível.
+- **Limites:** a lista atual de 17 ferramentas continua em uma página; a paginação MCP moderna usa o cursor padrão do protocolo, com teto de 100 itens por página. Não alterar o transporte legado nem criar paginação paralela incompatível.
 - **Dependências:** medição de tamanho/limites do cliente, capability/protocolo da onda 1 e ordem estável da onda 7.
-- **Aceite:** fixture maior que o limite valida todas as páginas, cursor inválido/expirado, atualização de versão e ausência de duplicatas; cliente suporta percurso completo.
+- **Estado de implementação (2026-12-14):** helper moderno de cursor opaco, versionado e vinculado ao SHA-256 do catálogo completo; fixture de 237 itens percorre páginas de 100 sem salto ou duplicação, e cursor malformado, adulterado ou obsoleto é recusado. O catálogo real de 17 permanece uma página. Falta exercitar listagem em múltiplas páginas através do handler MCP completo e do cliente host.
+- **Aceite:** fixture maior que o limite valida todas as páginas, cursor inválido/obsoleto, mudança de metadados e ausência de duplicatas; cliente suporta percurso completo.
 - **Fechar sem código:** somente após demonstrar incompatibilidade técnica incontornável e obter nova decisão explícita do usuário; a lista pequena pode continuar como uma página.
 - **Expansão pós-fase:** paginação incremental de catálogo dinâmico após métricas mostrarem necessidade.
 
@@ -177,6 +180,7 @@ Os pontos acima são um resumo de baseline; SHAs, deployment e limites da evidê
 
 - **Benefício:** facilita reconhecer visualmente a conexão Íris no cliente.
 - **MVP:** reutilizar apenas asset de marca já aprovado, servido em URL estável e no campo/forma compatíveis com o protocolo; testar a resposta do asset e registrar separadamente sua exibição no host.
+- **Estado de implementação (2026-12-14):** a resposta moderna `serverInfo` recebe o asset aprovado `iris-wireframe.svg` com URL absoluta, MIME SVG e tamanho `any`; o teste confirma que o arquivo existe. Ainda falta teste HTTP do asset servido no Worker e comprovação visual no host.
 - **Limites:** não criar novo asset sem solicitação/design aprovado; não adicionar ícones por ferramenta, que não mostraram benefício.
 - **Dependências:** asset aprovado e suporte comprovado em discovery/cliente.
 - **Aceite:** metadado do ícone aparece no local correto do JSON wire, URL carrega sem autenticação perigosa ou redirecionamento, asset não inclui tracking e cliente o renderiza corretamente em tema claro/escuro.

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -334,9 +335,14 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.equal(discovery.status, 200, await discovery.clone().text());
       assert.equal(discovery.headers.get("cache-control"), "private, no-store");
       assert.equal(discovery.headers.get("pragma"), "no-cache");
-      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string } } } };
+      const discovered = await discovery.json() as { result?: { supportedVersions?: string[]; _meta?: { "io.modelcontextprotocol/serverInfo"?: { name?: string; version?: string; icons?: Array<{ src?: string; mimeType?: string; sizes?: string[] }> } } } };
       assert.ok(discovered.result?.supportedVersions?.includes("2026-07-28"));
-      assert.deepEqual(discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"], { name: "iris-mcp", version: "1.1.0" });
+      const serverInfo = discovered.result?._meta?.["io.modelcontextprotocol/serverInfo"];
+      assert.equal(serverInfo?.name, "iris-mcp");
+      assert.equal(serverInfo?.version, "1.1.0");
+      assert.deepEqual(serverInfo?.icons, [{ src: `${RESOURCE_ORIGIN}/iris-wireframe.svg`, mimeType: "image/svg+xml", sizes: ["any"] }]);
+      const serverIcon = await readFile(new URL("../public/iris-wireframe.svg", import.meta.url), "utf8");
+      assert.match(serverIcon, /<svg\b/);
 
       const listing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",

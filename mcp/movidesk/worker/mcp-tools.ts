@@ -4,6 +4,7 @@ import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
 import { buildTicketTimeline } from "./movidesk-timeline";
 import { findSimilarTickets } from "./movidesk-similarity";
 import { detectRecurrentIssues } from "./movidesk-recurrence";
+import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 
 export interface MovideskReader {
@@ -61,10 +62,18 @@ const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
 const pick = (value: unknown, keys: string[]) => { const object = (value && typeof value === "object" ? value : {}) as Record<string, unknown>; return Object.fromEntries(keys.map((key) => [key, object[key]]).filter(([, item]) => item !== undefined && item !== null)); };
 const apiParams = (args: z.infer<typeof searchSchema>) => ({ id: args.id, protocol: args.protocol, filter: args.filter, keyword: args.keyword, from_date: args.from_date ?? args.created_date, to_date: args.to_date, date_field: args.last_update ? "lastUpdate" : args.date_field, responsible_id: args.responsible_id, responsible_email: args.responsible_email, owner_team: args.owner_team, status: args.status, base_status: args.base_status, urgency: args.urgency, category: args.category, service: args.service, client_id: args.client_id, include_past: args.include_past, select: args.select, expand: args.expand, orderby: args.orderby, top: args.top, skip: args.skip });
-const collectionResult = (label: string, value: unknown) => { const results = Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results) ? (value as { results: unknown[] }).results : []; return { content: [{ type: "text" as const, text: `${label}: ${results.length} registro(s) encontrado(s).` }], structuredContent: { results } }; };
+const collectionResult = (label: string, value: unknown, limit: number, allowSingleRecord = false) => {
+  let results: unknown[];
+  try { results = readMovideskCollection(value, allowSingleRecord); }
+  catch (error) {
+    if (!(error instanceof InvalidMovideskResponseError)) throw error;
+    return { isError: true, content: [{ type: "text" as const, text: `A fonte Movidesk devolveu uma resposta inválida ao consultar ${label.toLocaleLowerCase()}; tente novamente. (diagnóstico: invalid_upstream_response)` }] };
+  }
+  const truncated = results.length >= limit;
+  return { content: [{ type: "text" as const, text: `${label}: ${results.length} registro(s) encontrado(s).${truncated ? " A página atingiu o limite; podem existir mais resultados." : ""}` }], structuredContent: { results, truncated } };
+};
 // Individual ticket lookups return one object; collection lookups return an array/results envelope.
 // Normalize both shapes for the content search without changing any public route or tool contract.
-const asArray = (value: unknown) => Array.isArray(value) ? value : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results) ? (value as { results: unknown[] }).results : value && typeof value === "object" ? [value] : [];
 const stripHtml = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 const normalizeText = (value: string, caseSensitive: boolean) => { const text = stripHtml(value); return caseSensitive ? text : text.toLocaleLowerCase(); };
 const textFields = new Set(["subject", "assunto", "category", "categoria", "description", "descricao", "initialDescription", "descriptionHtml", "actions", "acoes", "interactions", "interacoes", "justification", "justificativa", "observation", "observacao", "text"]);
@@ -92,43 +101,47 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), 60_000);
   try {
-    const candidates = asArray(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: args.top, skip: args.skip, expand: undefined }, accessToken, controller.signal));
+    const pageLimit = args.top ?? 25;
+    const candidates = readMovideskCollection(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: pageLimit, skip: args.skip ?? 0, expand: undefined }, accessToken, controller.signal));
+    const truncated = candidates.length >= pageLimit;
     const keyword = normalizeText(args.keyword, args.case_sensitive);
     const results: Record<string, unknown>[] = [];
     const seen = new Set<string>();
     for (const candidate of candidates) {
       if (controller.signal.aborted) throw new Error("A busca de conteúdo excedeu o limite de 60 segundos.");
-      const summary = candidate && typeof candidate === "object" ? candidate as Record<string, unknown> : {};
+      if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new InvalidMovideskResponseError();
+      const summary = candidate as Record<string, unknown>;
       const id = summary.id ?? summary.protocol;
-      if (id === undefined || id === null) continue;
+      if (id === undefined || id === null) throw new InvalidMovideskResponseError();
       const key = String(id);
       if (seen.has(key)) continue;
       seen.add(key);
-      const ticket = first(await client.getTicket(key, accessToken, controller.signal));
+      const ticket = readMovideskTicket(await client.getTicket(key, accessToken, controller.signal));
       const matches = findMatches(ticket, keyword, args.case_sensitive);
       if (!matches.length) continue;
       const detail = ticket && typeof ticket === "object" ? ticket as Record<string, unknown> : {};
       results.push({ id: detail.id ?? summary.id, protocol: detail.protocol ?? summary.protocol, subject: detail.subject ?? detail.assunto ?? summary.subject, status: detail.status ?? summary.status, matchedIn: [...new Set(matches.map((match) => match.matchedIn))], matchedText: matches.map((match) => match.matchedText).join(" … ").slice(0, 1000) });
     }
     if (controller.signal.aborted) throw new Error("A busca de conteúdo excedeu o limite de 60 segundos.");
-    return { keyword: args.keyword, results, total: results.length };
+    return { keyword: args.keyword, results, total: results.length, truncated };
   } finally {
     clearTimeout(timeout);
   }
 };
 const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infer<typeof timelineSchema>) => {
   if (Boolean(args.ticket_id) === Boolean(args.protocol)) throw new Error("Informe exatamente um entre ticket_id e protocol.");
-  if (args.ticket_id) return session.getTicket(args.ticket_id);
-  const searched = await session.searchTickets({ protocol: args.protocol, top: 1, skip: 0 });
-  const candidate = first(searched);
+  if (args.ticket_id) return readMovideskTicket(await session.getTicket(args.ticket_id));
+  const candidates = readMovideskCollection(await session.searchTickets({ protocol: args.protocol, top: 1, skip: 0 }));
+  const candidate = first(candidates);
   if (!candidate) throw new Error("ticket_not_found");
-  const object = candidate && typeof candidate === "object" ? candidate as Record<string, unknown> : {};
-  return object.id === undefined ? candidate : session.getTicket(String(object.id));
+  if (typeof candidate !== "object" || Array.isArray(candidate)) throw new Error("Movidesk returned an invalid ticket response.");
+  const object = candidate as Record<string, unknown>;
+  return object.id === undefined ? readMovideskTicket(candidate) : readMovideskTicket(await session.getTicket(String(object.id)));
 };
 
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Consulta um ticket autorizado no Movidesk.", inputSchema: ticketSchema, outputSchema: { ticket: z.record(z.string(), z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
-    const ticket = first(await client.getTicket(args.ticket_id, accessToken));
+    const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
     return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
   });
   server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Transforma as ações e interações de um ticket em uma linha do tempo cronológica. Em cada evento, summary contém o texto integral da ação.", inputSchema: timelineSchema, outputSchema: { events: z.array(z.record(z.string(), z.unknown())), firstClientManifestation: z.record(z.string(), z.unknown()).nullable(), lastTeamResponse: z.record(z.string(), z.unknown()).nullable(), terminalStatus: z.string().nullable() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
@@ -150,11 +163,11 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     session.registerAnalyzed();
     return { content: [{ type: "text" as const, text: `Categoria: ${result.category}.` }], structuredContent: result };
   });
-  server.registerTool("movidesk_search_tickets", { title: "Pesquisar tickets", description: "Pesquisa tickets autorizados no Movidesk usando filtros e paginação.", inputSchema: searchSchema, outputSchema: { results: z.array(z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof searchSchema>) => collectionResult("Tickets", await client.searchTickets(apiParams(args), accessToken)));
-  server.registerTool("movidesk_list_open_tickets", { title: "Listar tickets abertos", description: "Lista tickets em aberto na data informada. Aceita YYYY-MM-DD, DD/MM/AAAA ou DD/MM.", inputSchema: openTicketsSchema, outputSchema: { results: z.array(z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof openTicketsSchema>) => collectionResult("Tickets", await client.searchTickets({ from_date: args.created_date, to_date: args.created_date, date_field: "createdDate", filter: args.filter ?? "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: args.orderby ?? "createdDate desc", top: args.top ?? 25, skip: args.skip ?? 0 }, accessToken)));
-  server.registerTool("movidesk_search_ticket_content", { title: "Pesquisar conteúdo dos tickets", description: "Pesquisa uma palavra ou expressão no assunto, descrição inicial e interações dos tickets. Informe keyword e ao menos um critério de escopo.", inputSchema: contentSearchSchema, outputSchema: { keyword: z.string(), results: z.array(z.unknown()), total: z.number() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof contentSearchSchema>) => { const result = await contentSearch(client, args, accessToken); return { content: [{ type: "text" as const, text: `${result.total} ticket(s) encontrado(s) para ${result.keyword}.` }], structuredContent: result }; });
-  server.registerTool("movidesk_find_similar_tickets", { title: "Encontrar tickets semelhantes", description: "Encontra tickets semelhantes por termos e sinais estruturados, com pontuação explicável. Informe ticket_id ou keyword. matchedSignals resume os sinais e signalDetails informa termo, campo de origem e peso. total/returned representam a página retornada.", inputSchema: similaritySchema, outputSchema: { reference: z.string(), results: z.array(z.unknown()), total: z.number(), returned: z.number(), top: z.number(), skip: z.number(), error: z.record(z.string(), z.unknown()).optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof similaritySchema>) => { if (!args.ticket_id && !args.keyword) throw new Error("Informe ticket_id ou keyword."); const result = await findSimilarTickets(client, args, accessToken); return { isError: Boolean(result.error), content: [{ type: "text" as const, text: result.error ? "Falha na busca upstream." : `${result.total} ticket(s) semelhante(s) encontrado(s) na página.` }], structuredContent: result }; });
-  server.registerTool("movidesk_detect_recurrent_issues", { title: "Detectar problemas recorrentes", description: "Agrupa tickets recorrentes por termos de problema, com tendência mensal e direção, evidências por campo, status, urgência, categoria, serviço, equipe, clientes distintos, exemplos e confiança. meta informa amostra, enriquecimento e truncamento. Não afirma causa raiz. total/returned representam a página de grupos.", inputSchema: recurrenceSchema, outputSchema: { groups: z.array(z.unknown()), total: z.number(), returned: z.number(), top: z.number(), skip: z.number(), meta: z.record(z.string(), z.unknown()).optional(), error: z.record(z.string(), z.unknown()).optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof recurrenceSchema>) => { const result = await detectRecurrentIssues(client, args, accessToken); return { isError: Boolean(result.error), content: [{ type: "text" as const, text: result.error ? "Falha na busca upstream." : `${result.total} grupo(s) recorrente(s) encontrado(s).` }], structuredContent: result }; });
-  server.registerTool("movidesk_search_people", { title: "Pesquisar pessoas", description: "Pesquisa pessoas autorizadas no Movidesk.", inputSchema: peopleSchema, outputSchema: { results: z.array(z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof peopleSchema>) => collectionResult("Pessoas", await client.searchPeople({ ...apiParams(args), active: args.active }, accessToken)));
-  server.registerTool("movidesk_list_services", { title: "Listar serviços", description: "Lista serviços autorizados no Movidesk.", inputSchema: servicesSchema, outputSchema: { results: z.array(z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof servicesSchema>) => collectionResult("Serviços", await client.listServices({ ...apiParams(args), active: args.active, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken)));
+  server.registerTool("movidesk_search_tickets", { title: "Pesquisar tickets", description: "Pesquisa tickets autorizados no Movidesk usando filtros e paginação. truncated indica que a página atingiu o limite e pode haver mais resultados.", inputSchema: searchSchema, outputSchema: { results: z.array(z.unknown()), truncated: z.boolean() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof searchSchema>) => collectionResult("Tickets", await client.searchTickets(apiParams(args), accessToken), args.top ?? 25, Boolean(args.id || args.protocol)));
+  server.registerTool("movidesk_list_open_tickets", { title: "Listar tickets abertos", description: "Lista tickets em aberto na data informada. Aceita YYYY-MM-DD, DD/MM/AAAA ou DD/MM. truncated indica que a página atingiu o limite e pode haver mais resultados.", inputSchema: openTicketsSchema, outputSchema: { results: z.array(z.unknown()), truncated: z.boolean() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof openTicketsSchema>) => collectionResult("Tickets", await client.searchTickets({ from_date: args.created_date, to_date: args.created_date, date_field: "createdDate", filter: args.filter ?? "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: args.orderby ?? "createdDate desc", top: args.top ?? 25, skip: args.skip ?? 0 }, accessToken), args.top ?? 25));
+  server.registerTool("movidesk_search_ticket_content", { title: "Pesquisar conteúdo dos tickets", description: "Pesquisa uma palavra ou expressão no assunto, descrição inicial e interações dos tickets. Informe keyword e ao menos um critério de escopo. truncated indica que a página de candidatos atingiu o limite e pode haver mais correspondências.", inputSchema: contentSearchSchema, outputSchema: { keyword: z.string(), results: z.array(z.unknown()), total: z.number(), truncated: z.boolean() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof contentSearchSchema>) => { const result = await contentSearch(client, args, accessToken); return { content: [{ type: "text" as const, text: `${result.total} ticket(s) encontrado(s) para ${result.keyword}.${result.truncated ? " A página de candidatos atingiu o limite; podem existir mais correspondências." : ""}` }], structuredContent: result }; });
+  server.registerTool("movidesk_find_similar_tickets", { title: "Encontrar tickets semelhantes", description: "Encontra tickets semelhantes por termos e sinais estruturados, com pontuação explicável. Informe ticket_id ou keyword. matchedSignals resume os sinais e signalDetails informa termo, campo de origem e peso. truncated indica que a análise de candidatos ou a página de resultados pode ter atingido o limite.", inputSchema: similaritySchema, outputSchema: { reference: z.string(), results: z.array(z.unknown()), total: z.number(), returned: z.number(), top: z.number(), skip: z.number(), truncated: z.boolean(), error: z.record(z.string(), z.unknown()).optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof similaritySchema>) => { if (!args.ticket_id && !args.keyword) throw new Error("Informe ticket_id ou keyword."); const result = await findSimilarTickets(client, args, accessToken); return { isError: Boolean(result.error), content: [{ type: "text" as const, text: result.error ? "Falha na busca upstream." : `${result.total} ticket(s) semelhante(s) encontrado(s) na página.${result.truncated ? " A análise pode estar limitada pelo número de candidatos ou pela página solicitada." : ""}` }], structuredContent: result }; });
+  server.registerTool("movidesk_detect_recurrent_issues", { title: "Detectar problemas recorrentes", description: "Agrupa tickets recorrentes por termos de problema, com tendência mensal e direção, evidências por campo, status, urgência, categoria, serviço, equipe, clientes distintos, exemplos e confiança. meta informa amostra, enriquecimento e truncamento; hasMore indica se há mais grupos após a página atual. Não afirma causa raiz.", inputSchema: recurrenceSchema, outputSchema: { groups: z.array(z.unknown()), total: z.number(), returned: z.number(), top: z.number(), skip: z.number(), hasMore: z.boolean(), meta: z.record(z.string(), z.unknown()).optional(), error: z.record(z.string(), z.unknown()).optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof recurrenceSchema>) => { const result = await detectRecurrentIssues(client, args, accessToken); return { isError: Boolean(result.error), content: [{ type: "text" as const, text: result.error ? "Falha na busca upstream." : `${result.total} grupo(s) recorrente(s) encontrado(s).${result.hasMore ? " Há mais grupos em outras páginas." : ""}` }], structuredContent: result }; });
+  server.registerTool("movidesk_search_people", { title: "Pesquisar pessoas", description: "Pesquisa pessoas autorizadas no Movidesk. truncated indica que a página atingiu o limite e pode haver mais resultados.", inputSchema: peopleSchema, outputSchema: { results: z.array(z.unknown()), truncated: z.boolean() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof peopleSchema>) => collectionResult("Pessoas", await client.searchPeople({ ...apiParams(args), active: args.active }, accessToken), args.top ?? 25));
+  server.registerTool("movidesk_list_services", { title: "Listar serviços", description: "Lista serviços autorizados no Movidesk. truncated indica que a página atingiu o limite e pode haver mais resultados.", inputSchema: servicesSchema, outputSchema: { results: z.array(z.unknown()), truncated: z.boolean() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof servicesSchema>) => collectionResult("Serviços", await client.listServices({ ...apiParams(args), active: args.active, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25));
 }

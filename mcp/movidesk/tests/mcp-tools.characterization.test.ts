@@ -13,7 +13,7 @@ function setup(client: Partial<MovideskReader>) {
 
 async function recurrenceResult(client: Partial<MovideskReader>, args: Record<string, unknown>) {
   const tools = setup(client);
-  return (await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0, ...args })) as { structuredContent: { groups: Array<Record<string, any>>; total: number; returned: number; top: number; skip: number; meta?: Record<string, any> } };
+  return (await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0, ...args })) as { structuredContent: { groups: Array<Record<string, any>>; total: number; returned: number; top: number; skip: number; hasMore: boolean; meta?: Record<string, any> } };
 }
 
 test("detect_recurrent_issues derives rising, falling, stable and insufficient trends from delta", async () => {
@@ -69,6 +69,8 @@ test("detect_recurrent_issues preserves filtering, pagination, truncation and pa
   assert.equal(result.structuredContent.meta?.candidateCount, 100);
   assert.equal(result.structuredContent.meta?.enrichmentFailures, 1);
   assert.equal(result.structuredContent.meta?.enrichedCount, 99);
+  assert.equal(result.structuredContent.meta?.partial, true);
+  assert.match(String(result.structuredContent.meta?.partialReason), /somente os registros enriquecidos/);
   assert.equal(result.structuredContent.meta?.maxCandidates, 100);
   assert.equal(result.structuredContent.meta?.truncated, true);
   assert.match(String(result.structuredContent.meta?.truncationNote), /limitada aos 100 candidatos/);
@@ -87,6 +89,40 @@ test("detect_recurrent_issues applies min_occurrences before pagination and hand
   assert.deepEqual(empty.structuredContent.groups, []);
   assert.equal(empty.structuredContent.total, 0);
   assert.equal(empty.structuredContent.returned, 0);
+  assert.equal(empty.structuredContent.hasMore, false);
+});
+
+test("detect_recurrent_issues signals when another group remains after the requested page", async () => {
+  const rows = [
+    { id: "a1", subject: "Sensoralpha offline", description: "Sensoralpha offline" },
+    { id: "a2", subject: "Sensoralpha offline", description: "Sensoralpha offline" },
+    { id: "b1", subject: "Printergamma jammed", description: "Printergamma jammed" },
+    { id: "b2", subject: "Printergamma jammed", description: "Printergamma jammed" },
+  ];
+  const result = await recurrenceResult({ searchTickets: async () => rows, getTicket: async (id) => rows.find((row) => row.id === id) }, { min_occurrences: 2, top: 1, skip: 0 });
+  assert.equal(result.structuredContent.total, 2);
+  assert.equal(result.structuredContent.returned, 1);
+  assert.equal(result.structuredContent.hasMore, true);
+});
+
+test("detect_recurrent_issues rejects malformed provider collections and sanitizes upstream errors", async () => {
+  for (const searchTickets of [async () => ({ results: "provider-secret" }), async () => { throw new Error("HTTP 502 provider-secret"); }]) {
+    const tools = setup({ searchTickets });
+    const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status?: number } } };
+    assert.equal(result.isError, true);
+    assert.ok(["invalid_upstream_response", "upstream_search_failed"].includes(result.structuredContent.error.code));
+    assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+    if (result.structuredContent.error.code === "upstream_search_failed") assert.equal(result.structuredContent.error.status, 502);
+  }
+});
+
+test("detect_recurrent_issues rejects rows without a ticket identity instead of reporting empty groups", async () => {
+  for (const row of [null, { subject: "Falha recorrente sem protocolo" }]) {
+    const tools = setup({ searchTickets: async () => [row] });
+    const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string } } };
+    assert.equal(result.isError, true);
+    assert.equal(result.structuredContent.error.code, "invalid_upstream_response");
+  }
 });
 
 test("characterization: stable Movidesk tools remain registered", () => {
@@ -192,6 +228,36 @@ test("find_similar_tickets does not send a full transcript and structures upstre
   assert.equal(result.structuredContent.skip, 0);
 });
 
+test("find_similar_tickets rejects malformed collections and sanitizes provider errors", async () => {
+  for (const searchTickets of [async () => ({ results: "provider-secret" }), async () => { throw new Error("HTTP 502 provider-secret"); }]) {
+    const tools = setup({ searchTickets });
+    const result = await tools.get("movidesk_find_similar_tickets")!.handler({ keyword: "máquina" }) as { isError: boolean; structuredContent: { error: { code: string; status?: number } } };
+    assert.equal(result.isError, true);
+    assert.ok(["invalid_upstream_response", "upstream_search_failed"].includes(result.structuredContent.error.code));
+    assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+    if (result.structuredContent.error.code === "upstream_search_failed") assert.equal(result.structuredContent.error.status, 502);
+  }
+});
+
+test("find_similar_tickets fails clearly when the reference ticket is empty", async () => {
+  const tools = setup({ getTicket: async () => null });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "6280", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string } } };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "invalid_upstream_response");
+});
+
+test("find_similar_tickets does not replace a failed candidate lookup with the summary", async () => {
+  const tools = setup({
+    getTicket: async (id) => id === "6280" ? { id: 6280, subject: "sensor offline", category: "Falha" } : Promise.reject(new Error("HTTP 502 provider-secret")),
+    searchTickets: async () => [{ id: 6290, subject: "sensor offline", category: "Falha" }],
+  });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "6280", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status: number } } };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "upstream_ticket_failed");
+  assert.equal(result.structuredContent.error.status, 502);
+  assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+});
+
 test("find_similar_tickets accepts text-only references and preserves scope", async () => {
   let received: Record<string, unknown> | undefined;
   const tools = setup({ searchTickets: async (params) => { received = params; return [{ id: 7001 }]; }, getTicket: async () => ({ id: 7001, subject: "Erro de login", description: "Erro de login no sistema" }) });
@@ -293,7 +359,20 @@ test("characterization: search_tickets preserves filters and collection envelope
   assert.equal(received?.owner_team, "Suporte N1");
   assert.equal(received?.top, 10);
   assert.equal(received?.skip, 5);
-  assert.deepEqual(result.structuredContent, { results: [{ id: 6280 }] });
+  assert.deepEqual(result.structuredContent, { results: [{ id: 6280 }], truncated: false });
+});
+
+test("search_tickets wraps an identified direct ticket lookup in the stable results envelope", async () => {
+  const tools = setup({ searchTickets: async () => ({ id: 6280, protocol: "20260702000000016", subject: "Ticket encontrado" }) });
+  const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280" }) as { structuredContent: unknown };
+  assert.deepEqual(result.structuredContent, { results: [{ id: 6280, protocol: "20260702000000016", subject: "Ticket encontrado" }], truncated: false });
+});
+
+test("search_tickets rejects a direct lookup object without a ticket identity", async () => {
+  const tools = setup({ searchTickets: async () => ({ subject: "Ticket sem identidade" }) });
+  const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280" }) as { isError: boolean; content: Array<{ text: string }> };
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /invalid_upstream_response/);
 });
 
 test("characterization: get_ticket preserves the ticket envelope", async () => {
@@ -304,6 +383,18 @@ test("characterization: get_ticket preserves the ticket envelope", async () => {
   assert.deepEqual(result.structuredContent, { ticket: { id: 6280, protocol: "20260702000000016", subject: "Assunto", status: "Aguardando" } });
 });
 
+test("ticket tools reject an empty provider response instead of reporting success", async () => {
+  const tools = setup({ getTicket: async () => null });
+  for (const [name, args] of [
+    ["movidesk_get_ticket", { ticket_id: "6280" }],
+    ["movidesk_get_ticket_timeline", { ticket_id: "6280" }],
+    ["movidesk_summarize_ticket", { ticket_id: "6280" }],
+    ["movidesk_classify_ticket_issue", { ticket_id: "6280" }],
+  ] as const) {
+    await assert.rejects(tools.get(name)!.handler(args), /empty or invalid ticket response/i, name);
+  }
+});
+
 test("characterization: list_open_tickets always returns a results object", async () => {
   let received: Record<string, unknown> | undefined;
   const tools = setup({ searchTickets: async (params) => { received = params; return []; } });
@@ -312,7 +403,7 @@ test("characterization: list_open_tickets always returns a results object", asyn
   assert.equal(received?.to_date, "2026-08-16");
   assert.equal(received?.top, 20);
   assert.equal(received?.skip, 0);
-  assert.deepEqual(result.structuredContent, { results: [] });
+  assert.deepEqual(result.structuredContent, { results: [], truncated: false });
 });
 
 test("characterization: search_ticket_content finds subject and action text", async () => {
@@ -343,6 +434,11 @@ test("search_ticket_content reports later action matches as interactions", async
   assert.deepEqual(result.structuredContent.results[0].matchedIn, ["interactions"]);
 });
 
+test("search_ticket_content rejects candidate rows without a ticket identifier", async () => {
+  const tools = setup({ searchTickets: async () => [{}] });
+  await assert.rejects(tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }), /invalid collection response/i);
+});
+
 test("characterization: people and services preserve known filter calls", async () => {
   const calls: Record<string, Record<string, unknown>> = {};
   const tools = setup({
@@ -356,4 +452,43 @@ test("characterization: people and services preserve known filter calls", async 
   assert.equal(calls.services.filter, "isActive eq true");
   assert.equal(calls.services.top, 10);
   assert.equal(calls.services.skip, 10);
+});
+
+test("collection tools distinguish valid empty results from malformed provider responses", async () => {
+  const emptyArrayTools = setup({ searchTickets: async () => [], searchPeople: async () => ({ results: [] }), listServices: async () => [] });
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+    const result = await emptyArrayTools.get(name)!.handler(args) as { isError?: boolean; structuredContent: { results: unknown[]; truncated: boolean } };
+    assert.notEqual(result.isError, true, `${name} should preserve a valid empty collection`);
+    assert.deepEqual(result.structuredContent.results, []);
+    assert.equal(result.structuredContent.truncated, false);
+  }
+
+  const malformedTools = setup({ searchTickets: async () => ({ results: "provider-secret" }), searchPeople: async () => null, listServices: async () => ({ error: "provider-secret" }) });
+  for (const [name, args] of [["movidesk_search_tickets", {}], ["movidesk_search_people", {}], ["movidesk_list_services", {}]] as const) {
+    const result = await malformedTools.get(name)!.handler(args) as { isError: boolean; content: Array<{ text: string }> };
+    assert.equal(result.isError, true, `${name} should mark malformed provider data as an error`);
+    assert.match(result.content[0].text, /invalid_upstream_response/);
+    assert.doesNotMatch(result.content[0].text, /provider-secret/);
+  }
+});
+
+test("collection tools signal a page that reaches its requested limit", async () => {
+  const tools = setup({ searchTickets: async () => [{ id: 1 }, { id: 2 }] });
+  const result = await tools.get("movidesk_search_tickets")!.handler({ top: 2, skip: 0 }) as { structuredContent: { truncated: boolean } };
+  assert.equal(result.structuredContent.truncated, true);
+});
+
+test("content search signals that its candidate page reached the requested limit", async () => {
+  const tools = setup({ searchTickets: async () => [{ id: 1 }], getTicket: async () => ({ id: 1, subject: "Sem relação" }) });
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "falha", id: "1", top: 1 }) as { structuredContent: { results: unknown[]; truncated: boolean } };
+  assert.deepEqual(result.structuredContent.results, []);
+  assert.equal(result.structuredContent.truncated, true);
+});
+
+test("similar-ticket search signals when its candidate page reaches the lookahead limit", async () => {
+  const ticket = (id: number) => ({ id, protocol: String(id), subject: "Falha recorrente no sensor", description: "Equipamento para ao iniciar" });
+  const tools = setup({ searchTickets: async () => [{ id: 6069 }, { id: 6070 }], getTicket: async (id) => ticket(Number(id)) });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "5871", top: 1, skip: 0 }) as { structuredContent: { results: unknown[]; truncated: boolean } };
+  assert.equal(result.structuredContent.results.length, 1);
+  assert.equal(result.structuredContent.truncated, true);
 });

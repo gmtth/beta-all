@@ -1263,11 +1263,15 @@ test("project smoke: clear teaching submits a pending proposal without MCP elici
     const listed = await session.client.listTools();
     const submitTool = listed.tools.find((tool) => tool.name === "work_process_submit_proposal");
     assert.ok(submitTool);
+    assert.match(submitTool.description ?? "", /proposed_process_summary/);
+    assert.match(submitTool.description ?? "", /síntese curta e fiel/);
+    assert.match(submitTool.inputSchema.properties?.proposed_process_summary?.description ?? "", /Obrigatório ao criar processo novo/);
 
     const result = await session.client.callTool({
       name: "work_process_submit_proposal",
       arguments: {
         proposed_process_title: "Processo sintético",
+        proposed_process_summary: "Orientação sintética para o processo de teste.",
         change_summary: "Registrar orientação clara de teste.",
         idempotency_key: proposalId,
         changes: [{
@@ -1284,6 +1288,7 @@ test("project smoke: clear teaching submits a pending proposal without MCP elici
     assert.deepEqual(submitted, {
       proposal: {
         proposed_process_title: "Processo sintético",
+        proposed_process_summary: "Orientação sintética para o processo de teste.",
         change_summary: "Registrar orientação clara de teste.",
         idempotency_key: proposalId,
         changes: [{
@@ -1312,6 +1317,7 @@ test("project smoke: proposal submission errors stay sanitized over MCP", async 
       name: "work_process_submit_proposal",
       arguments: {
         proposed_process_title: "Processo sintético",
+        proposed_process_summary: "Orientação sintética para o processo de teste.",
         change_summary: "Registrar orientação clara de teste.",
         idempotency_key: proposalId,
         changes: [{
@@ -1345,6 +1351,30 @@ test("project smoke: invalid proposal arguments are rejected over MCP without wr
     assert.ok(result.content?.some((item) => item.type === "text" && item.text.trim().length > 0));
     assert.equal(submissions, 0);
     assert.doesNotMatch(JSON.stringify(result), /database password|private endpoint/);
+  } finally {
+    await session.close();
+  }
+});
+
+test("project smoke: new process without summary is rejected over MCP before writing", async () => {
+  let submissions = 0;
+  const session = await connectMcpClient({
+    search: async () => [],
+    submit: async () => { submissions += 1; return proposalId; },
+  });
+  try {
+    const result = await session.client.callTool({
+      name: "work_process_submit_proposal",
+      arguments: {
+        proposed_process_title: "Processo sintético",
+        change_summary: "Registrar orientação clara de teste.",
+        idempotency_key: proposalId,
+        changes: [{ operation: "add_item", item_kind: "rule", content: "Regra sintética.", classification: "internal" }],
+      },
+    });
+    assert.equal(result.isError, true);
+    assert.match(JSON.stringify(result.content), /preencha proposed_process_summary/);
+    assert.equal(submissions, 0);
   } finally {
     await session.close();
   }

@@ -9,6 +9,7 @@ const MAX_RESOURCE_RESULTS = 8;
 type WorkProcessResourceOptions = {
   resource: string;
   authorizeRead: () => Promise<OAuthPrincipalAuthorization>;
+  onObservedChange?: (uri: string, content: unknown) => Promise<void>;
 };
 
 export function registerWorkProcessResources(
@@ -53,6 +54,7 @@ export function registerWorkProcessResources(
         returned: results.length,
         hasMore: fetched.length > MAX_RESOURCE_RESULTS,
       };
+      await options.onObservedChange?.(uri.href, contents);
       return {
         contents: [{
           uri: uri.href,

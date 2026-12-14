@@ -134,7 +134,7 @@ A referência é a especificação MCP `2026-07-28`. Por pedido explícito do us
 | Elicitation / resposta estruturada de informação faltante | A Íris perguntar um dado material que falta durante uma chamada e continuar a busca com a resposta. | Host declarar suporte e ciclo real passar ponta a ponta; fallback conversacional quando não suportado. Resposta é contexto do atendimento, não conhecimento validado nem aprovação. |
 | Tasks, progresso e cancelamento | Acompanhar importações ou operações de longa duração sem estourar o tempo do host. | Medições mostrarem operação longa; persistência, expiração, isolamento por usuário/tenant, reautorização em consulta/cancelamento e limpeza implementados. |
 | Paginação de catálogo | Reduzir respostas quando o catálogo crescer muito. | Lista exceder limite prático do host; cursor estável com testes de cobertura e ordem. |
-| `notifications/tools/list_changed` e assinaturas/atualizações de recursos | Atualizar clientes sem reconectar quando catálogo ou recursos mudarem dinamicamente. | Existirem mudanças dinâmicas relevantes e cliente compatível; conteúdo atualizado sozinho não exige notificação do catálogo. |
+| `subscriptions/listen` e `notifications/resources/updated` | Atualizar clientes modernos quando uma leitura posterior observar mudança em resource público já acompanhado; evento contém somente URI. | Bus ativo no Worker, URI/resource autorizado em cada leitura e fingerprint sem conteúdo. Não anunciar `tools/list_changed` enquanto o catálogo permanecer estático; validar comportamento cross-isolate e consumo do host antes de aceitar a onda. |
 | Ícone do servidor | Melhorar identificação visual na tela de conexão. | Asset oficial aprovado e host confirmar que exibe o campo; sem benefício suficiente para ícones por ferramenta. |
 | Conteúdo de imagem/áudio ou aplicações MCP | Permitir fluxo multimodal ou UI interativa dentro do host. | Caso de diagnóstico/anexo ou interação que a UI Sites não cubra, análise de segurança e compatibilidade cliente a cliente. |
 
@@ -182,7 +182,7 @@ O histórico, os tickets reais usados, as regressões e as justificativas de cad
 Use os comandos documentados no [README principal do monorepositório](../../README.md#desenvolvimento-local-e-verificações). Para mudanças nas ferramentas MCP, a verificação padrão é:
 
 ```text
-node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/mcp-catalog-pagination.test.ts tests/project-smoke.test.ts tests/oauth-mcp-local-runtime.test.ts tests/rendered-html.test.mjs
+node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/mcp-catalog-pagination.test.ts tests/mcp-resource-change-tracker.test.ts tests/project-smoke.test.ts tests/oauth-mcp-local-runtime.test.ts tests/rendered-html.test.mjs
 node_modules/.bin/vinext.cmd build
 node scripts/validate-semantic-catalog.mjs
 ```

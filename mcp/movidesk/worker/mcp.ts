@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
+import { acceptedContent, createMcpHandler, fromJsonSchema, InMemoryServerEventBus, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ServerEventBus, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { GET as getTickets } from "../app/api/tickets/route";
 import { GET as getPersons } from "../app/api/persons/route";
@@ -11,6 +11,7 @@ import { registerWorkProcessTools } from "./work-process-tools";
 import { SupabaseWorkProcessStore } from "./supabase-work-processes";
 import { registerWorkProcessResources } from "./mcp-work-process-resources";
 import { registerIrisPrompts } from "./mcp-prompts";
+import { ResourceChangeTracker } from "./mcp-resource-change-tracker";
 import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
@@ -27,6 +28,8 @@ import { z } from "zod";
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const processClarificationSchema = z.object({ detail: z.string().trim().min(3).max(500) }).strict();
 const PROCESS_CLARIFICATION_KEY = "work_process_missing_detail";
+const modernMcpEventBus: ServerEventBus = new InMemoryServerEventBus();
+const resourceChangeTracker = new ResourceChangeTracker();
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
 type TelemetryContext = { waitUntil(promise: Promise<unknown>): void };
 const knowledgeImportDiagnostics = new Set([
@@ -263,6 +266,9 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
+      onObservedChange: async (uri, content) => {
+        await resourceChangeTracker.observe(uri, content, (event) => modernMcpEventBus.publish(event));
+      },
     });
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
     const schemasByTool = new Map<string, { inputSchema?: unknown; outputSchema?: unknown }>();
@@ -366,7 +372,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       };
     });
     return modernServer;
-  }, { legacy: "reject" });
+  }, { legacy: "reject", bus: modernMcpEventBus });
 
   return handler.fetch(request);
 }

@@ -16,12 +16,12 @@ CREATE TABLE IF NOT EXISTS mcp_resource_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   created_at INTEGER NOT NULL,
   kind TEXT NOT NULL CHECK (kind = 'resource_updated'),
-  uri TEXT NOT NULL
+  uri_hash TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS mcp_resource_events_created_at_idx ON mcp_resource_events(created_at);
 
 CREATE TABLE IF NOT EXISTS mcp_resource_fingerprints (
-  uri TEXT PRIMARY KEY NOT NULL,
+  uri_hash TEXT PRIMARY KEY NOT NULL,
   fingerprint TEXT NOT NULL,
   observed_at INTEGER NOT NULL
 );

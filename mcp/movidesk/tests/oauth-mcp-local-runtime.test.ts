@@ -726,6 +726,12 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.ok(templates.result?.resourceTemplates?.some(({ name, uriTemplate }) => name === "approved-work-process-search" && uriTemplate === "iris://work-processes/search/{query}"));
 
         const resourceUri = "iris://work-processes/search/procedimento%20de%20calibra%C3%A7%C3%A3o%20compartilhado";
+        const deniedSubscription = await request("subscriptions/listen", 90, { notifications: { resourceSubscriptions: [resourceUri] } }, undefined, writeOnlyTokenBody.access_token!);
+        const deniedSubscriptionPayload = await deniedSubscription.json() as { error?: { message?: string } };
+        assert.equal(deniedSubscription.status, 403);
+        assert.match(deniedSubscription.headers.get("www-authenticate") ?? "", /knowledge:read/);
+        assert.match(deniedSubscriptionPayload.error?.message ?? "", /not authorized/i);
+
         const readResponse = await request("resources/read", 91, { uri: resourceUri }, resourceUri);
         assert.equal(readResponse.status, 200, await readResponse.clone().text());
         const read = await readResponse.json() as { result?: { contents?: Array<{ uri?: string; mimeType?: string; text?: string }> } };

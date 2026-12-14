@@ -11,14 +11,14 @@ import { registerWorkProcessTools } from "./work-process-tools";
 import { SupabaseWorkProcessStore } from "./supabase-work-processes";
 import { registerWorkProcessResources } from "./mcp-work-process-resources";
 import { registerIrisPrompts } from "./mcp-prompts";
-import { D1ResourceChangeTracker, D1ServerEventBus } from "./mcp-runtime-events";
+import { D1ResourceChangeTracker, D1ServerEventBus, workProcessResourceSubscriptionsFromRpc } from "./mcp-runtime-events";
 import { handleTaskRequest } from "./mcp-tasks";
 import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
-import { McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorizationResponse } from "./oauth-auth-challenge";
+import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorizationResponse } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
 import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
@@ -29,10 +29,11 @@ import { z } from "zod";
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
 const processClarificationSchema = z.object({ detail: z.string().trim().min(3).max(500) }).strict();
 const PROCESS_CLARIFICATION_KEY = "work_process_missing_detail";
+const resourceEventSecret = process.env.SUPABASE_SECRET_KEY?.trim() ?? "";
 const modernMcpEventBuses = new WeakMap<object, D1ServerEventBus>();
 function modernMcpEventBus(db: D1Database): D1ServerEventBus {
   let bus = modernMcpEventBuses.get(db as object);
-  if (!bus) { bus = new D1ServerEventBus(db); modernMcpEventBuses.set(db as object, bus); }
+  if (!bus) { bus = new D1ServerEventBus(db, resourceEventSecret); modernMcpEventBuses.set(db as object, bus); }
   return bus;
 }
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
@@ -233,7 +234,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
   if (!accessToken) return missingMcpAuthorizationResponse(resource);
   if (!db) return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "MCP runtime storage is unavailable." } }, { status: 503 });
   const eventBus = modernMcpEventBus(db);
-  const resourceChangeTracker = new D1ResourceChangeTracker(db);
+  const resourceChangeTracker = new D1ResourceChangeTracker(db, resourceEventSecret);
 
   const handler = createMcpHandler(async ({ requestInfo }) => {
     const requestToken = bearerToken(requestInfo?.headers.get("authorization") ?? null);
@@ -386,6 +387,20 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
   let rpc: { method?: unknown; id?: string | number | null; params?: Record<string, unknown> };
   try { rpc = await request.clone().json() as typeof rpc; }
   catch { return handler.fetch(request); }
+  if (rpc.method === "subscriptions/listen") {
+    const searchUris = workProcessResourceSubscriptionsFromRpc(rpc);
+    if (searchUris.length) {
+      const authorization = await authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp");
+      if (!authorization.authorized) {
+        const status = authorization.error === "invalid_token" ? 401 : 403;
+        return json({ jsonrpc: "2.0", id: rpc.id ?? null, error: { code: status === 401 ? -32001 : -32003, message: "Resource subscription is not authorized." } }, {
+          status,
+          headers: { "WWW-Authenticate": bearerAuthenticateChallenge(authorization.error, resource, [KNOWLEDGE_READ_SCOPE]) },
+        });
+      }
+      await eventBus.rememberSubscribedUris(searchUris);
+    }
+  }
   const taskResponse = await handleTaskRequest({ request, rpc, db, resource, context, execute: (taskRequest) => handler.fetch(taskRequest) });
   if (taskResponse) return taskResponse;
   const result = await handler.fetch(request);

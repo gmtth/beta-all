@@ -70,11 +70,11 @@ export const mcpResourceEvents = sqliteTable("mcp_resource_events", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   createdAt: integer("created_at").notNull(),
   kind: text("kind", { enum: ["resource_updated"] }).notNull(),
-  uri: text("uri").notNull(),
+  uriHash: text("uri_hash").notNull(),
 }, (table) => [index("mcp_resource_events_created_at_idx").on(table.createdAt)]);
 
 export const mcpResourceFingerprints = sqliteTable("mcp_resource_fingerprints", {
-  uri: text("uri").primaryKey(),
+  uriHash: text("uri_hash").primaryKey(),
   fingerprint: text("fingerprint").notNull(),
   observedAt: integer("observed_at").notNull(),
 });

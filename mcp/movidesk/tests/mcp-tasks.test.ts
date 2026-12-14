@@ -26,7 +26,7 @@ test("MCP task admission atomically enforces the per-user and resource concurren
   }
 });
 
-test("scheduled MCP task cleanup physically removes payloads at expiry", async () => {
+test("opportunistic MCP task cleanup physically removes payloads at expiry", async () => {
   const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-task-cleanup" } });
   try {
     const db = await miniflare.getD1Database("DB");

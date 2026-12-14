@@ -121,6 +121,7 @@ Estas regras são a fonte única para branch/worktree, codificação, commit, PR
 
 ### Worktree e isolamento por conversa
 
+- **Uma PR por vez em cada worktree.** É proibido começar a trabalhar em outra PR na mesma worktree antes de confirmar no GitHub que a PR anterior foi mesclada (`MERGED`). A regra vale desde a primeira edição, mesmo que a branch mude, a worktree esteja limpa ou a PR anterior esteja em rascunho ou fechada sem merge. Enquanto o merge não estiver confirmado, continue nessa worktree apenas o trabalho da PR anterior. Para uma demanda independente, use outra worktree e outra branch. Esta regra não autoriza merge automático.
 - Cada conversa que altera este repositório trabalha em uma worktree própria e em uma branch exclusiva daquela conversa. Nunca misture commits, mudanças ou PRs de conversas/worktrees diferentes nem reutilize uma branch pertencente a outra conversa.
 - Antes de editar, confira a raiz Git, a worktree, a branch, o estado completo do working tree e a relação com `origin/main`. Se a worktree ainda não tiver uma branch exclusiva, crie automaticamente uma `codex/<escopo-curto>` antes da primeira alteração; nunca trabalhe diretamente em `main`.
 - Se a worktree estiver em `main`, detached HEAD, ou contiver mudanças preexistentes que possam ser misturadas, crie uma worktree/branch separada a partir do `origin/main` atualizado e preserve integralmente o checkout e as mudanças originais. Não faça checkout, reset, limpeza ou stash que arrisque trabalho de outra conversa.
@@ -142,6 +143,7 @@ Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ati
 
 ### Commit, push, PR e merge
 
+- **Nunca crie uma PR em rascunho (Draft).** Abra toda PR do projeto diretamente como pronta para revisão e confirme no GitHub que `state=OPEN` e `isDraft=false`.
 - Ao final de cada prompt do usuário que resultar em alterações rastreadas feitas pelo agente, revise o diff e faça commit do conjunto coerente e validado naquela worktree; envie-o à branch remota exclusiva da conversa. Não espere um pedido separado de commit. Perguntas/status sem alteração não geram commit.
 - Inclua somente alterações atribuíveis ao pedido e à worktree atual. Nunca inclua alterações preexistentes do usuário ou de outra conversa, arquivos temporários/gerados, dependências, segredos ou dados operacionais. Se não for possível separar com segurança, preserve tudo e informe o bloqueio.
 - Para cada branch de conversa, mantenha uma PR própria: atualize a PR aberta dessa branch ou crie uma se ainda não existir. A descrição registra escopo, testes, limitações e riscos residuais. Não inclua trabalho de outra conversa na PR.

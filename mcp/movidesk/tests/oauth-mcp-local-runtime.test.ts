@@ -215,11 +215,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       allowedRpcRequests.push({ url: url.href, method: request.method, payload });
       if (url.pathname === SEARCH_RPC_PATH) {
         const query = (payload as { p_query?: unknown }).p_query;
-        assert.equal(query, "procedimento de calibração compartilhado");
+        assert.ok([
+          "procedimento de calibração compartilhado",
+          "rotina sem resultado",
+          "rotina sem resultado sensor",
+        ].includes(String(query)));
         const clientScope = (payload as { p_client_scope_key?: unknown }).p_client_scope_key;
         assert.equal(clientScope, null);
         const limit = (payload as { p_limit?: unknown }).p_limit;
         assert.ok(limit === 9 || limit === 8);
+        if (String(query).startsWith("rotina sem resultado")) return Response.json([]);
         return Response.json([{
           process_id: "11111111-1111-4111-8111-111111111111",
           process_title: "Processo de trabalho",
@@ -750,6 +755,75 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
+    await t.test("modern process search asks one material question after a successful empty search and refines without saving knowledge", async () => {
+      process.env.SUPABASE_URL = TEST_SUPABASE_URL;
+      process.env.SUPABASE_SECRET_KEY = TEST_SUPABASE_KEY;
+      const meta = {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+      };
+      const call = (id: number, params: Record<string, unknown>, supportsFormElicitation = true) => dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${tokenBody.access_token}`,
+          "Content-Type": "application/json",
+          "mcp-protocol-version": "2026-07-28",
+          "mcp-method": "tools/call",
+          "mcp-name": "work_process_search",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: {
+          ...params,
+          _meta: { ...meta, "io.modelcontextprotocol/clientCapabilities": supportsFormElicitation ? meta["io.modelcontextprotocol/clientCapabilities"] : {} },
+        } }),
+      }));
+      try {
+        const before = allowedRpcRequests.length;
+        const first = await call(93, { name: "work_process_search", arguments: { query: "rotina sem resultado" } });
+        assert.equal(first.status, 200, await first.clone().text());
+        const pending = await first.json() as { result?: { resultType?: string; inputRequests?: Record<string, { method?: string; params?: { message?: string; requestedSchema?: unknown } }> } };
+        assert.equal(pending.result?.resultType, "input_required", JSON.stringify(pending));
+        const clarification = pending.result?.inputRequests?.work_process_missing_detail;
+        assert.equal(clarification?.method, "elicitation/create");
+        assert.match(clarification?.params?.message ?? "", /etapa, sintoma ou resultado específico/);
+        assert.deepEqual(allowedRpcRequests.slice(before).map(({ payload }) => (payload as { p_query: string }).p_query), ["rotina sem resultado"]);
+
+        const refined = await call(94, {
+          name: "work_process_search",
+          arguments: { query: "rotina sem resultado" },
+          inputResponses: { work_process_missing_detail: { action: "accept", content: { detail: "sensor" } } },
+        });
+        const result = await refined.json() as { result?: { structuredContent?: { results?: unknown[] }; content?: Array<{ text?: string }> } };
+        assert.equal(refined.status, 200, JSON.stringify(result));
+        assert.deepEqual(allowedRpcRequests.slice(before).map(({ payload }) => (payload as { p_query: string }).p_query), [
+          "rotina sem resultado", "rotina sem resultado sensor",
+        ]);
+        assert.match(JSON.stringify(result), /Nenhum processo aprovado/);
+        assert.equal(allowedRpcRequests.some(({ url }) => url.endsWith(SUBMIT_RPC_PATH)), false, "elicitation must never create or approve knowledge");
+
+        const fallback = await call(95, { name: "work_process_search", arguments: { query: "rotina sem resultado" } }, false);
+        const fallbackResult = await fallback.json() as { result?: { resultType?: string; structuredContent?: { results?: unknown[] }; content?: Array<{ text?: string }> } };
+        assert.equal(fallback.status, 200);
+        assert.equal(fallbackResult.result?.resultType, "complete");
+        assert.match(JSON.stringify(fallbackResult), /pergunte esse contexto ao analista/);
+        const cancelled = await call(96, {
+          name: "work_process_search",
+          arguments: { query: "rotina sem resultado" },
+          inputResponses: { work_process_missing_detail: { action: "cancel" } },
+        });
+        const cancelledResult = await cancelled.json() as { result?: { resultType?: string; content?: Array<{ text?: string }> } };
+        assert.equal(cancelledResult.result?.resultType, "complete");
+        assert.match(JSON.stringify(cancelledResult), /recusada ou cancelada/);
+        assert.equal(allowedRpcRequests.some(({ url }) => url.endsWith(SUBMIT_RPC_PATH)), false, "declining clarification must never save knowledge");
+        assert.deepEqual(allowedRpcRequests.slice(before).map(({ payload }) => (payload as { p_query: string }).p_query), [
+          "rotina sem resultado", "rotina sem resultado sensor", "rotina sem resultado", "rotina sem resultado",
+        ]);
+      } finally {
+        delete process.env.SUPABASE_URL;
+        delete process.env.SUPABASE_SECRET_KEY;
+      }
+    });
+
     await t.test("modern prompts provide a reusable evidence-first investigation flow without reading source data", async () => {
       const meta = {
         "io.modelcontextprotocol/protocolVersion": "2026-07-28",
@@ -908,7 +982,15 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.match(challenges[0], /error="invalid_token"/);
         assert.match(challenges[0], /resource_metadata=/);
       } finally { await session.close(); }
-      assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`, `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`]);
+      assert.deepEqual(outboundAttempts, [
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
+        `POST ${TEST_SUPABASE_URL}${SUBMIT_RPC_PATH}`,
+      ]);
       assert.deepEqual(blockedFetchAttempts, []);
     });
 

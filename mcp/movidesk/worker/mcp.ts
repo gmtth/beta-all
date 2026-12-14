@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { createMcpHandler, fromJsonSchema, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
+import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { GET as getTickets } from "../app/api/tickets/route";
 import { GET as getPersons } from "../app/api/persons/route";
@@ -21,8 +21,12 @@ import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../
 import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
 import { MCP_SERVER_INFO, mcpServerInfo } from "./mcp-identity";
+import { hasFormElicitationCapability } from "./mcp-elicitation";
+import { z } from "zod";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
+const processClarificationSchema = z.object({ detail: z.string().trim().min(3).max(500) }).strict();
+const PROCESS_CLARIFICATION_KEY = "work_process_missing_detail";
 const json = (data: unknown, init: ResponseInit = {}) => new Response(JSON.stringify(data), { ...init, headers: { "content-type": "application/json", ...(init.headers ?? {}) } });
 type TelemetryContext = { waitUntil(promise: Promise<unknown>): void };
 const knowledgeImportDiagnostics = new Set([
@@ -283,7 +287,48 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       }, async (args, extra) => {
         const parsed = await registered.inputSchema?.safeParseAsync(args);
         if (parsed && !parsed.success) return { isError: true, content: [{ type: "text", text: "Os parâmetros informados não são válidos para esta ferramenta." }] };
-        return await registered.handler(parsed?.data ?? args, extra) as CallToolResult;
+        const normalizedArgs = parsed?.data ?? args;
+        if (name !== "work_process_search" || !normalizedArgs || typeof normalizedArgs !== "object") {
+          return await registered.handler(normalizedArgs, extra) as CallToolResult;
+        }
+
+        const requestContext = extra as { mcpReq?: { inputResponses?: Record<string, unknown>; droppedInputResponseKeys?: string[] } };
+        const inputResponses = requestContext.mcpReq?.inputResponses;
+        const responseWasProvided = Object.prototype.hasOwnProperty.call(inputResponses ?? {}, PROCESS_CLARIFICATION_KEY)
+          || requestContext.mcpReq?.droppedInputResponseKeys?.includes(PROCESS_CLARIFICATION_KEY) === true;
+        const clarification = acceptedContent(inputResponses, PROCESS_CLARIFICATION_KEY, processClarificationSchema);
+        if (clarification) {
+          const searchArgs = normalizedArgs as Record<string, unknown>;
+          return await registered.handler({ ...searchArgs, query: `${String(searchArgs.query ?? "")} ${clarification.detail}`.trim() }, extra) as CallToolResult;
+        }
+
+        const result = await registered.handler(normalizedArgs, extra) as CallToolResult;
+        const structured = result.structuredContent as { results?: unknown[] } | undefined;
+        if (!result.isError && structured?.results?.length === 0 && !responseWasProvided
+          && hasFormElicitationCapability(modernServer.server.getClientCapabilities())) {
+          return inputRequired({ inputRequests: {
+            [PROCESS_CLARIFICATION_KEY]: inputRequired.elicit({
+              message: "Não encontrei um processo aprovado com esse contexto. Qual etapa, sintoma ou resultado específico ajuda a diferenciar o processo?",
+              requestedSchema: {
+                type: "object",
+                properties: { detail: { type: "string", minLength: 3, maxLength: 500, description: "Etapa, sintoma ou resultado que distingue o processo." } },
+                required: ["detail"],
+              },
+            }),
+          } });
+        }
+        if (!result.isError && structured?.results?.length === 0 && responseWasProvided) {
+          const response = inputResponse(inputResponses, PROCESS_CLARIFICATION_KEY);
+          return { ...result, content: [...result.content, { type: "text", text: response.kind === "elicit" && response.action === "accept"
+            ? "A informação adicional não encontrou um processo aprovado correspondente."
+            : response.kind === "elicit"
+              ? "A pergunta de esclarecimento foi recusada ou cancelada; nenhum conhecimento foi salvo."
+              : "A resposta de esclarecimento não pôde ser validada; nenhum conhecimento foi salvo." }] };
+        }
+        if (!result.isError && structured?.results?.length === 0) {
+          return { ...result, content: [...result.content, { type: "text", text: "Se o processo depender de um detalhe que não foi informado, pergunte esse contexto ao analista e repita a busca. Nenhuma informação foi salva." }] };
+        }
+        return result;
       });
     }
 

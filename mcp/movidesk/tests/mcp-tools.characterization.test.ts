@@ -304,6 +304,18 @@ test("characterization: get_ticket preserves the ticket envelope", async () => {
   assert.deepEqual(result.structuredContent, { ticket: { id: 6280, protocol: "20260702000000016", subject: "Assunto", status: "Aguardando" } });
 });
 
+test("ticket tools reject an empty provider response instead of reporting success", async () => {
+  const tools = setup({ getTicket: async () => null });
+  for (const [name, args] of [
+    ["movidesk_get_ticket", { ticket_id: "6280" }],
+    ["movidesk_get_ticket_timeline", { ticket_id: "6280" }],
+    ["movidesk_summarize_ticket", { ticket_id: "6280" }],
+    ["movidesk_classify_ticket_issue", { ticket_id: "6280" }],
+  ] as const) {
+    await assert.rejects(tools.get(name)!.handler(args), /empty or invalid ticket response/i, name);
+  }
+});
+
 test("characterization: list_open_tickets always returns a results object", async () => {
   let received: Record<string, unknown> | undefined;
   const tools = setup({ searchTickets: async (params) => { received = params; return []; } });

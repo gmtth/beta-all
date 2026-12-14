@@ -39,6 +39,14 @@ test("knowledge_list_sources fails closed without knowledge:read authorization",
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="invalid_token"'));
 });
 
+test("knowledge_list_sources reports an empty catalog as a valid empty result", async () => {
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const result = await tools.get("knowledge_list_sources")!.handler({});
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(result.structuredContent, { sources: [], total: 0 });
+  assert.match(result.content[0].text, /^0 fonte\(s\) listada\(s\)\.$/);
+});
+
 test("knowledge_list_sources challenges for insufficient scope and names the requested scope", async () => {
   const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => insufficientScope);
   const result = await tools.get("knowledge_list_sources")!.handler({});
@@ -92,6 +100,14 @@ test("knowledge_search rejects invalid arguments before authorization or backend
   assert.match(result.content[0].text, /3 a 500 caracteres/);
   assert.equal(authorizedCalls, 0);
   assert.equal(searched, false);
+});
+
+test("knowledge_search distinguishes an empty index result from an unavailable backend", async () => {
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const result = await tools.get("knowledge_search")!.handler({ query: "equipamento sem correspondência" });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(result.structuredContent, { query: "equipamento sem correspondência", mode: "lexical", results: [], returned: 0 });
+  assert.match(result.content[0].text, /não retornou correspondências/);
 });
 
 test("knowledge_search does not query the index without knowledge:read", async () => {

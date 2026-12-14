@@ -4,7 +4,8 @@
 
 - **Conector:** Íris MCP (Homologação), operação `knowledge_search`, conectado com autorização `knowledge:read`.
 - **Modo/parâmetro observado:** `lexical`, `limit=5`, 11 perguntas da avaliação versionada [`knowledge-search-v1-2026-10-24.json`](knowledge-search-v1-2026-10-24.json), executadas sequencialmente.
-- **Runtime:** versão não exposta pela conexão MCP; não identificada.
+- **Homologação Sites:** leitura de metadados confirmou o Site `appgprj_6b1d6e73142c8191b258adbbe464b01e`, versão 8, deployment `appgdep_6b1feb9b532c8191aa097bb36c8f7eff` (`succeeded`), fonte Sites `895ce31478991288db193b6369717bc282b870a3`, revisão de ambiente 10.
+- **Handshake MCP:** a conexão de ferramentas não expôs `serverInfo`/versão. O código em `main` define `MCP_SERVER_INFO.version = 1.1.0`, mas não foi possível correlacionar diretamente esse SHA do repositório GitHub à fonte separada do Site nem observar o handshake desta conexão; não afirmo que a resposta veio do build correspondente.
 - **Base:** composição/snapshot da cópia indexada não expostos; não identificados.
 - **Dados persistidos neste relatório:** somente contagens por pergunta, posição do primeiro alvo, métricas e tempos. Nenhum título, trecho ou protocolo retornado fora dos alvos da avaliação foi retido.
 - **Interpretação:** captura exploratória do que o conector retornou nesta rodada. Como versão e snapshot não foram confirmados, não é uma baseline reproduzível nem diretamente comparável a outubro. `relevance` é score de busca e não foi interpretado como probabilidade nem como julgamento de relevância.
@@ -40,7 +41,7 @@ Latência medida no cliente em sequência: mínimo 3,307 s, mediana 4,396 s, p95
 
 Depois da rodada, pesquisei separadamente por cada protocolo-alvo ausente em #1 e #7. Os três protocolos exatos apareceram cada um em primeiro lugar, com um resultado retornado. Isso comprova que os registros são localizáveis pela busca lexical por protocolo nessa conexão e reduz a hipótese de ausência total da cópia; não comprova que todos os trechos/campos foram copiados ou indexados. O contraste aponta para investigar formulação/seleção lexical e ranking das perguntas originais, ainda sem determinar qual etapa é responsável.
 
-O conector Sites nesta sessão não listou Sites acessíveis; a consulta de metadados ao projeto anotado no dossier também não forneceu detalhes de versão MCP. Portanto, runtime/deployment e composição da cópia continuam sem confirmação independente.
+`list_sites` retornou uma lista vazia nesta sessão, mas a consulta direta pelo `project_id` canônico do dossier confirmou os metadados de Homologação acima. Isso identifica a versão publicada no Site, sem provar qual versão do protocolo foi observada pela conexão MCP; também não identifica o snapshot/composição da cópia indexada.
 
 ## Paráfrases exploratórias (aprovadas pelo analista)
 
@@ -54,4 +55,4 @@ Reexecutei as mesmas quatro consultas após a aprovação. O padrão de recupera
 
 ## Próximo passo
 
-Ampliar o benchmark separado com paráfrases para ambiguidades e controles negativos. Identificar com o responsável pelo Sites a versão/deployment efetivamente associado à conexão MCP e obter descrição verificável do snapshot acessível sem exportar dados pessoais. Revisar os candidatos adicionais e investigar as diferenças de formulação/seleção para #1 e #7; verificar a presença integral dos trechos por meio autorizado antes de concluir sobre cópia/indexação. Só então propor qualquer mudança de ranking.
+Ampliar o benchmark separado com paráfrases para ambiguidades e controles negativos. Correlacionar o handshake da conexão com o deployment v8 (ou registrar se o conector usa outra origem) e obter descrição verificável do snapshot acessível sem exportar dados pessoais. Revisar os candidatos adicionais e investigar as diferenças de formulação/seleção para #1 e #7; verificar a presença integral dos trechos por meio autorizado antes de concluir sobre cópia/indexação. Só então propor qualquer mudança de ranking.

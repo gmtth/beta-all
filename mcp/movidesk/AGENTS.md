@@ -6,8 +6,6 @@ O repositório Git é `beta-all/`; cada conversa usa sua worktree/branch exclusi
 
 Este arquivo é a fonte operacional obrigatória para qualquer trabalho neste repositório. Antes de analisar, editar, testar, commitar, abrir PR, mesclar ou publicar, leia este arquivo e o [`DOSSIER.md`](./DOSSIER.md).
 
-O [`CONVERSA_LEGADA.md`](./CONVERSA_LEGADA.md) é um arquivo histórico opcional. Ele não precisa ser lido no fluxo normal e nunca substitui este arquivo ou o dossiê; consulte-o apenas para recuperar contexto conversacional antigo.
-
 ## Como uma LLM deve ler este projeto
 
 Este documento é o manual normativo e o `DOSSIER.md` é o registro histórico/probatório. Eles têm papéis diferentes:

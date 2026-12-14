@@ -21,9 +21,9 @@ Use este bloco quando for necessário entender o projeto antes de uma ação cur
 | Qual o próximo caminho? | A baseline pré-reranking e seus resultados estão em [`infra/supabase/evaluations/knowledge-search-baseline-2026-10-22.md`](../../infra/supabase/evaluations/knowledge-search-baseline-2026-10-22.md); o conjunto adjudicado v1 está em [`infra/supabase/evaluations/knowledge-search-v1.md`](../../infra/supabase/evaluations/knowledge-search-v1.md). O reranking não mostrou ganho geral; próximos passos de busca estão no dossier Supabase. |
 | O que nunca inferir? | Commit ≠ merge; merge ≠ deploy; deploy ≠ manifesto ativo; teste local ≠ produção. |
 
-### Arquivo histórico opcional
+### Remoção de documentos legados da árvore ativa — 2026-12-13
 
-[`CONVERSA_LEGADA.md`](./CONVERSA_LEGADA.md) preserva uma exportação histórica da conversa. Ele não é fonte normativa, não precisa ser lido no trabalho cotidiano e não deve receber decisões novas. Use `AGENTS.md` para regras e este dossiê para fatos, evidências, estado e planejamento.
+Por solicitação do usuário, `CONVERSA_LEGADA.md` e `legado/README.md` foram removidos da árvore ativa. Seus conteúdos continuam recuperáveis no histórico Git anterior a esta alteração. O contexto normativo e operacional permanece em `AGENTS.md` e neste dossiê; não depende da exportação antiga da conversa.
 
 ### Classificação das informações deste dossiê
 
@@ -2064,7 +2064,7 @@ Dependências instaladas no checkout reconciliado; build final concluído com su
 
 Os pacotes de `_site-package-stage/`, o `dist/` local e os 35 arquivos `.tar.gz` da raiz foram consolidados em `legado/artefatos-publicacao-20261019.zip`. O ZIP contém 1.323 arquivos e preserva os caminhos relativos originais; os SHA-256 de todos os arquivos extraídos do ZIP foram conferidos contra as fontes antes de removê-las das localizações originais. Tamanho dos arquivos-fonte: 47.344.594 bytes; ZIP: 31.066.825 bytes.
 
-Os originais `dist/`, `_site-package-stage/` e os 35 `.tar.gz` foram removidos da raiz somente após a verificação integral do arquivo. `legado/README.md` descreve o conteúdo e a restauração. O ZIP está excluído do Git pelo `.gitignore`, por ser backup local de artefatos, não fonte do Site. `work/legacy-preservation/` permanece separado e intacto; não foi incluído nesse lote. Nenhum build, teste, commit, push, merge ou deploy foi executado.
+Os originais `dist/`, `_site-package-stage/` e os 35 `.tar.gz` foram removidos da raiz somente após a verificação integral do arquivo. O README com descrição e restauração do ZIP foi removido da árvore ativa em 2026-12-13; sua versão anterior continua no histórico Git. O ZIP está excluído do Git pelo `.gitignore`, por ser backup local de artefatos, não fonte do Site. `work/legacy-preservation/` permanece separado e intacto; não foi incluído nesse lote. Nenhum build, teste, commit, push, merge ou deploy foi executado nessa preservação de 2026-10-19.
 
 ## Remoção da prévia Skeleton não referenciada (2026-10-19)
 

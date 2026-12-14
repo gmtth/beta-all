@@ -141,11 +141,48 @@ test("work_process_submit_proposal accepts an update to an existing process and 
   assert.deepEqual(result.structuredContent, { submitted: true, proposal_id: proposalId, status: "pending" });
 });
 
+test("work_process_submit_proposal teaches and requires a faithful summary for a new process", async () => {
+  let submitted = false;
+  let authorized = false;
+  const tools = setup({ submit: async () => { submitted = true; return proposalId; } }, async () => readAuthorization, async () => { authorized = true; return writeAuthorization; });
+  const tool = tools.get("work_process_submit_proposal")!;
+  assert.match(String(tool.config.description), /proposed_process_summary[\s\S]*síntese curta e fiel[\s\S]*não invente regras/);
+  const summaryProperty = (tool.config.inputSchema as { proposed_process_summary?: { description?: string } }).proposed_process_summary;
+  assert.match(summaryProperty?.description ?? "", /Obrigatório ao criar processo novo/);
+  assert.match(summaryProperty?.description ?? "", /sem acrescentar regras não ensinadas/);
+
+  const result = await invoke(tool, {
+    proposed_process_title: "Processo novo", change_summary: "Adicionar processo.", idempotency_key: proposalId,
+    changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
+  });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /preencha proposed_process_summary/);
+  assert.equal(authorized, false, "invalid new-process metadata must be rejected before authorization or storage");
+  assert.equal(submitted, false);
+
+  const nullSummary = await invoke(tool, {
+    proposed_process_title: "Processo novo", proposed_process_summary: null,
+    change_summary: "Adicionar processo.", idempotency_key: proposalId,
+    changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
+  });
+  assert.equal(nullSummary.isError, true);
+  assert.match(nullSummary.content[0].text, /preencha proposed_process_summary/);
+  assert.equal(submitted, false);
+
+  const accepted = await invoke(tool, {
+    proposed_process_title: "Processo novo", proposed_process_summary: "Aplicar a regra geral ensinada pelo analista.",
+    change_summary: "Adicionar processo.", idempotency_key: proposalId,
+    changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
+  });
+  assert.equal(accepted.isError, undefined);
+  assert.equal(submitted, true);
+});
+
 test("work_process_submit_proposal does not write without knowledge:write", async () => {
   let submitted = false;
   const tools = setup({ submit: async () => { submitted = true; return proposalId; } }, async () => readAuthorization, async () => insufficientScope);
   const result = await invoke(tools.get("work_process_submit_proposal")!, {
-    proposed_process_title: "Processo novo", change_summary: "Adicionar processo.", idempotency_key: proposalId,
+    proposed_process_title: "Processo novo", proposed_process_summary: "Aplicar a regra geral ensinada pelo analista.", change_summary: "Adicionar processo.", idempotency_key: proposalId,
     changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
   });
   assert.equal(result.isError, true);
@@ -158,7 +195,7 @@ test("work_process_submit_proposal refuses missing authenticated user identity",
   const noUserId: OAuthPrincipalAuthorization = { authorized: true, principal: { email: "analista@example.com", role: "support" } };
   const tools = setup({ submit: async () => { submitted = true; return proposalId; } }, async () => readAuthorization, async () => noUserId);
   const result = await invoke(tools.get("work_process_submit_proposal")!, {
-    proposed_process_title: "Processo novo", change_summary: "Adicionar processo.", idempotency_key: proposalId,
+    proposed_process_title: "Processo novo", proposed_process_summary: "Aplicar a regra geral ensinada pelo analista.", change_summary: "Adicionar processo.", idempotency_key: proposalId,
     changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
   });
   assert.equal(result.isError, true);
@@ -169,7 +206,7 @@ test("work_process_submit_proposal refuses missing authenticated user identity",
 test("work_process_submit_proposal reports an oversized payload without leaking backend details", async () => {
   const tools = setup({ submit: async () => { throw new WorkProcessStoreError("payload_too_large"); } });
   const result = await invoke(tools.get("work_process_submit_proposal")!, {
-    proposed_process_title: "Processo novo", change_summary: "Adicionar processo.", idempotency_key: proposalId,
+    proposed_process_title: "Processo novo", proposed_process_summary: "Aplicar a regra geral ensinada pelo analista.", change_summary: "Adicionar processo.", idempotency_key: proposalId,
     changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
   });
   assert.equal(result.isError, true);

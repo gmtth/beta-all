@@ -608,6 +608,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             name: "work_process_submit_proposal",
             arguments: {
               proposed_process_title: "Processo sintético",
+              proposed_process_summary: "Registrar a regra ensinada no cenário de teste.",
               change_summary: "Validar negação de scope no protocolo moderno.",
               idempotency_key: "66666666-6666-4666-8666-666666666666",
               changes: [{ operation: "add_item", item_kind: "step", content: "Etapa sintética.", classification: "shareable" }],
@@ -648,6 +649,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.deepEqual(wireMovideskSearch?.securitySchemes, [{ type: "oauth2", scopes: [MOVIDESK_READ_SCOPE] }]);
         const wireSubmit = session.wireTools().find((tool) => tool.name === "work_process_submit_proposal");
         assert.deepEqual(wireSubmit?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]);
+        assert.match(wireSubmit?.description ?? "", /proposed_process_summary/);
+        assert.match(wireSubmit?.description ?? "", /não invente regras/);
+        assert.match(wireSubmit?.inputSchema.properties?.proposed_process_summary?.description ?? "", /Obrigatório ao criar processo novo/);
       } finally { await session.close(); }
     });
 
@@ -927,6 +931,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           name: "work_process_submit_proposal",
           arguments: {
             proposed_process_title: "Procedimento de calibração",
+            proposed_process_summary: "Registrar o desvio medido antes do ciclo de calibração.",
             change_summary: "Registrar etapa de medição antes do ciclo.",
             idempotency_key: "55555555-5555-4555-8555-555555555555",
             changes: [{ operation: "add_item", item_kind: "step", content: "Etapa de teste.", classification: "shareable" }],
@@ -997,6 +1002,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             name: "work_process_submit_proposal",
             arguments: {
               proposed_process_title: "Procedimento de calibração",
+              proposed_process_summary: "Registrar o desvio medido antes do ciclo de calibração.",
               change_summary: "Registrar etapa de medição antes do ciclo.",
               idempotency_key: "44444444-4444-4444-8444-444444444444",
               changes: [{ operation: "add_item", item_kind: "step", content: "Registre o desvio medido antes de iniciar o ciclo de calibração.", classification: "shareable" }],
@@ -1008,6 +1014,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           assert.deepEqual(allowedRpcRequests.find(({ url }) => url.endsWith(SUBMIT_RPC_PATH))?.payload, {
             p_proposal: {
               proposed_process_title: "Procedimento de calibração",
+              proposed_process_summary: "Registrar o desvio medido antes do ciclo de calibração.",
               change_summary: "Registrar etapa de medição antes do ciclo.",
               idempotency_key: "44444444-4444-4444-8444-444444444444",
               changes: [{ operation: "add_item", item_kind: "step", content: "Registre o desvio medido antes de iniciar o ciclo de calibração.", classification: "shareable", client_scope_key: null }],

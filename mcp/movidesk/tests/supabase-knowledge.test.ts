@@ -87,7 +87,84 @@ test("Supabase source listing rejects rows without source identity", async () =>
   process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
   globalThis.fetch = async () => Response.json([{ id: null, name: null }]);
   try {
-    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) => error instanceof InvalidKnowledgeResponseError);
+    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) =>
+      error instanceof InvalidKnowledgeResponseError && error.reason === "missing_identifier");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("Supabase source listing identifies malformed JSON without exposing its body", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => new Response("private provider response", { headers: { "Content-Type": "application/json" } });
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) =>
+      error instanceof InvalidKnowledgeResponseError && error.reason === "invalid_json" && !error.message.includes("private provider response"));
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("Supabase source listing identifies a non-array backend payload", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json({ error: "private provider response" });
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) =>
+      error instanceof InvalidKnowledgeResponseError && error.reason === "unexpected_shape" && !error.message.includes("private provider response"));
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("Supabase source listing identifies malformed rows without exposing provider values", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json(["private provider value"]);
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) =>
+      error instanceof InvalidKnowledgeResponseError && error.reason === "invalid_row" && !error.message.includes("private provider value"));
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("Supabase source listing identifies an oversized backend page", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json(Array.from({ length: 11 }, (_, id) => ({ id: id + 1, name: "Fonte" })));
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().listSources(), (error: unknown) =>
+      error instanceof InvalidKnowledgeResponseError && error.reason === "response_limit_exceeded");
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.SUPABASE_URL;

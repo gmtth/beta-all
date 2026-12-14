@@ -203,7 +203,8 @@ export class SupabaseWorkProcessStore {
       if (!isObject(value) || !validUuid(value.proposal_id)
         || !(value.target_process_id === null || validUuid(value.target_process_id))
         || typeof value.process_title !== "string" || value.process_title.length > 180
-        || typeof value.process_summary !== "string" || value.process_summary.length > 1200
+        || !(value.process_summary === null || typeof value.process_summary === "string")
+        || (typeof value.process_summary === "string" && value.process_summary.length > 1200)
         || typeof value.change_summary !== "string" || value.change_summary.length > 1200
         || (value.status !== "pending" && value.status !== "approved" && value.status !== "rejected")
         || typeof value.created_by_email !== "string" || value.created_by_email.length > 320
@@ -246,7 +247,7 @@ export class SupabaseWorkProcessStore {
         proposalId: value.proposal_id,
         targetProcessId: typeof value.target_process_id === "string" ? value.target_process_id : null,
         processTitle: value.process_title,
-        processSummary: value.process_summary,
+        processSummary: typeof value.process_summary === "string" ? value.process_summary : "",
         changeSummary: value.change_summary,
         status: value.status,
         createdByEmail: value.created_by_email,

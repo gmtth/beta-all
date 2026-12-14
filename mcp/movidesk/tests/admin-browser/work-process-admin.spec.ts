@@ -59,6 +59,26 @@ test("keeps the loaded queue after a paging error and retries from the same offs
   expect(attempts).toBe(2);
 });
 
+test("does not report an empty queue after a failed load and recovers on refresh", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/admin/work-processes**", async (route) => {
+    attempts += 1;
+    if (attempts === 1) return route.fulfill({
+      status: 503,
+      json: { error: "work_process_store_unavailable", diagnostic: "invalid_response" },
+    });
+    return route.fulfill({ json: { data: [makeProposal(1)] } });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("formato inesperado");
+  await expect(page.getByText("Não há propostas pendentes.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Atualizar propostas" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 1" })).toBeVisible();
+  await expect(page.getByText("Não há propostas pendentes.")).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
+
 test("edits classification before approval and refreshes the queue", async ({ page }) => {
   let postBody: Record<string, unknown> | undefined;
   await page.route("**/api/admin/work-processes**", async (route) => {

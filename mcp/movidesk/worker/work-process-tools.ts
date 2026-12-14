@@ -44,13 +44,16 @@ const searchSchema = z.object({
 const proposalSchema = z.object({
   target_process_id: uuidSchema.optional().describe("UUID do processo existente a alterar; omita para propor um novo processo."),
   proposed_process_title: z.string().trim().min(1).max(180).optional().describe("Título obrigatório para processo novo; proibido ao editar processo existente."),
-  proposed_process_summary: z.string().max(1200).optional().describe("Resumo inicial de processo novo; não altera resumo de processo existente."),
+  proposed_process_summary: z.string().trim().min(1).max(1200).optional().describe("Obrigatório ao criar processo novo: síntese curta e fiel das mudanças propostas, sem acrescentar regras não ensinadas pelo analista. Não envie ao editar processo existente."),
   change_summary: z.string().trim().min(1).max(1200).describe("Resumo conciso da justificativa e das mudanças propostas."),
   idempotency_key: uuidSchema.describe("UUID único desta tentativa lógica; reutilize somente ao repetir a mesma proposta após falha incerta."),
   changes: z.array(changeSchema).min(1).max(30).describe("Uma ou mais alterações estruturadas. Operações e IDs devem corresponder ao processo e às evidências consultadas."),
 }).strict().superRefine((proposal, context) => {
   if (!proposal.target_process_id && !proposal.proposed_process_title) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "proposed_process_title is required for a new process" });
+  }
+  if (!proposal.target_process_id && !proposal.proposed_process_summary) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["proposed_process_summary"], message: "proposed_process_summary is required for a new process" });
   }
   if (proposal.target_process_id && (proposal.proposed_process_title || proposal.proposed_process_summary)) {
     context.addIssue({ code: z.ZodIssueCode.custom, message: "process metadata cannot be changed in an item proposal" });
@@ -123,7 +126,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     "work_process_submit_proposal",
     {
       title: "Enviar proposta de processo de trabalho",
-      description: "Use somente quando um analista tiver fornecido um ensinamento suficientemente claro para propor conhecimento duradouro. Não pede confirmação de escrita via MCP: esclareça ambiguidades antes de chamar. Informe target_process_id para alterar processo existente ou proposed_process_title para criar um novo; cada mudança descreve uma operação estruturada e usa a revisão-base observada. A proposta fica pendente e só vira conhecimento ativo após decisão humana no painel. Requer knowledge:write.",
+      description: "Use somente quando um analista tiver fornecido um ensinamento suficientemente claro para propor conhecimento duradouro. Não pede confirmação de escrita via MCP: esclareça ambiguidades antes de chamar. Para criar processo novo, informe proposed_process_title e proposed_process_summary: redija no resumo uma síntese curta e fiel das mudanças propostas, usando somente o que o analista ensinou; não invente regras. Para alterar processo existente, informe target_process_id e omita os metadados do processo. Cada mudança descreve uma operação estruturada e usa a revisão-base observada. A proposta fica pendente e só vira conhecimento ativo após decisão humana no painel. Requer knowledge:write.",
       inputSchema: {
         target_process_id: proposalSchema.shape.target_process_id,
         proposed_process_title: proposalSchema.shape.proposed_process_title,
@@ -138,7 +141,13 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     },
     async (rawArgs: unknown) => {
       const parsed = proposalSchema.safeParse(rawArgs);
-      if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "A proposta está incompleta ou inconsistente. Revise processo, mudanças, escopo do cliente e versão-base dos itens." }] };
+      if (!parsed.success) {
+        const missingSummary = parsed.error.issues.some(({ path, message }) => path.includes("proposed_process_summary") || message === "proposed_process_summary is required for a new process");
+        const text = missingSummary
+          ? "Para criar um processo novo, preencha proposed_process_summary com uma síntese curta e fiel do que o analista ensinou; não acrescente regras não informadas."
+          : "A proposta está incompleta ou inconsistente. Revise processo, mudanças, escopo do cliente e versão-base dos itens.";
+        return { isError: true, content: [{ type: "text" as const, text }] };
+      }
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeWrite(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para propor um processo." }] }; }

@@ -1170,6 +1170,28 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const expiredCount = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tasks WHERE task_id = ?").bind(expiredTaskId).first<{ count: number }>();
       assert.equal(expiredCount?.count, 0, "expired task payloads are physically removed from D1");
 
+      const expiredBeforeToolLogId = "synthetic-expired-before-tool-log";
+      await database.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, result_json) VALUES (?, ?, ?, 'completed', ?, ?, ?, ?, ?)")
+        .bind(expiredBeforeToolLogId, ANALYST_ID, RESOURCE, resumeAt - 120_000, resumeAt - 120_000, resumeAt - 1, resumeAt - 1, "synthetic expired result").run();
+      const toolEventsBefore = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tool_events WHERE tool_name = 'movidesk_get_ticket'").first<{ count: number }>();
+      const cleanupSession = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const cleanupCall = await cleanupSession.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
+        assert.equal(cleanupCall.isError, undefined, JSON.stringify(cleanupCall));
+      } finally { await cleanupSession.close(); }
+      let toolEventCount = toolEventsBefore?.count ?? 0;
+      let expiredAfterToolLogCount = 1;
+      for (let attempt = 0; attempt < 40 && (toolEventCount <= (toolEventsBefore?.count ?? 0) || expiredAfterToolLogCount !== 0); attempt++) {
+        while (pendingTasks.length) await Promise.all(pendingTasks.splice(0));
+        const toolEvents = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tool_events WHERE tool_name = 'movidesk_get_ticket'").first<{ count: number }>();
+        toolEventCount = toolEvents?.count ?? 0;
+        const expiredAfterToolLog = await database.prepare("SELECT COUNT(*) AS count FROM mcp_tasks WHERE task_id = ?").bind(expiredBeforeToolLogId).first<{ count: number }>();
+        expiredAfterToolLogCount = expiredAfterToolLog?.count ?? 0;
+        if (toolEventCount <= (toolEventsBefore?.count ?? 0) || expiredAfterToolLogCount !== 0) await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      assert.equal(toolEventCount, (toolEventsBefore?.count ?? 0) + 1, "the successful MCP tool invocation writes a new telemetry event");
+      assert.equal(expiredAfterToolLogCount, 0, "recording a normal MCP tool event opportunistically removes expired task payloads");
+
       holdMovideskReadUntilCancelled = true;
       heldMovideskReadWasCancelled = false;
       const movideskReadStarted = new Promise<void>((resolve) => { signalMovideskReadStarted = resolve; });

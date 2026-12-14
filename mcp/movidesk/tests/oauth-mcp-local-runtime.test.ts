@@ -179,7 +179,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
       if (isSyntheticMovideskRead) {
-        assert.equal(url.searchParams.get("id"), "6246");
+        assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
         assert.equal(request.headers.get("accept"), "application/json");
         if (movideskResponseOverride) return movideskResponseOverride;
         return Response.json({
@@ -715,6 +715,42 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         });
         assert.equal(result.isError, true);
         assert.match(JSON.stringify(result.content), /invalid collection response/);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("similar-ticket search reports malformed collection data without leaking it on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_find_similar_tickets",
+          arguments: { keyword: "sensor", top: 5, skip: 0 },
+        });
+        assert.equal(result.isError, true);
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("recurrence detection reports malformed collection data without leaking it on the MCP wire", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ results: "provider-secret" });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({
+          name: "movidesk_detect_recurrent_issues",
+          arguments: { min_occurrences: 2, top: 5, skip: 0 },
+        });
+        assert.equal(result.isError, true);
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();

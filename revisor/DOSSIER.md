@@ -2,6 +2,21 @@
 
 Atualizado em 2026-12-14. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
+## Revisão e merge da PR #145 — limpeza oportunista de Tasks MCP — 2026-12-14
+
+Revisei a PR [#145](https://github.com/gmtth/beta-all/pull/145), head final `03a65faef100d1fe9e4910fb770752ce4dcfc779`, contra `main` `a5656281c66f31f5eaed7387e52b9da2db1727ba`. O ajuste remove o handler Worker `scheduled` e aciona a limpeza física de `mcp_tasks` expiradas após o registro de um evento de ferramenta. A captura síncrona do binding D1 garante que a limpeza de fundo use o mesmo banco recebido no runtime. As tasks continuam logicamente inacessíveis após expirar; sem tráfego, a remoção física espera o próximo evento MCP ou chamada Tasks.
+
+A primeira execução da CI #309 identificou a falha da regressão integrada: a checagem era feita antes de `waitUntil` concluir e a limpeza não usava binding D1 capturado. O head corrigido aguarda os trabalhos pendentes, confere o incremento de telemetria e a remoção do payload. Não identifiquei outro bloqueador no diff atualizado.
+
+| Verificação | Resultado |
+|---|---|
+| CI da PR | Quality checks run [#310](https://github.com/gmtth/beta-all/actions/runs/49364895241) concluiu com sucesso em 8/8 jobs no head final, incluindo testes Node/MCP, build/typecheck, catálogo, Supabase isolado, browser, plugin e scripts. |
+| Validação local | O autor reportou 201/201 testes MCP, typecheck, build Vinext, catálogo semântico e `git diff --check` aprovados; não repeti testes no papel de Revisor. |
+| Base e conflito | `main` permaneceu em `a565628`; `git merge-tree` não apresentou conflito e GitHub reportou `mergeable=true`. |
+| Merge | A pedido explícito do usuário, a PR foi marcada pronta e mesclada por squash. GitHub confirmou merge SHA `226f000beacfd5c4f1fbde890125305940d9488f`, confirmado em `origin/main`. |
+| Publicação | Nenhuma publicação em Homologação ou Produção foi feita nesta revisão. A validação operacional em Homologação permanece pendente. |
+
+**Conclusão:** merge aprovado após corrigir a falha concreta de sincronização indicada pela CI. A alteração elimina a necessidade de Cron para limpeza física oportunista; sem chamadas, linhas expiradas continuam armazenadas, porém não podem ser consultadas. Não publiquei nenhum Site.
 ## Integração de #124/#125/#126 e publicação Produção v128 — 2026-12-14
 
 Após o registro da Homologação v8 abaixo, foi concluída a integração do restante do lote e a publicação autorizada em Produção. Revisei a #124 contra a `main` atual após reconciliação; as #125 e #126 eram atualizações documentais. Não identifiquei perda ou regressão bloqueadora no diff revisado da #124. A main final é `4b22dbfe76373c9bccc6b4bdb0ab9b0f65fa42d5`.

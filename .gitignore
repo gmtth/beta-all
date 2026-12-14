@@ -1,0 +1,31 @@
+# Local secrets and environment configuration
+.env
+.env.*
+*.env
+*.env.*
+!.env*.example
+!*.env.example
+
+# Dependencies installed at the repository root
+/node_modules/
+
+# Python local environments and generated caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local logs and operating-system files
+*.log
+npm-debug.log*
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor swap and backup files
+*.swp
+*.swo
+*~

@@ -723,6 +723,28 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("Movidesk 401 preserves the MCP OAuth challenge without exposing the provider response", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "invalid_token", detail: "provider-private credential diagnostics" }, { status: 401 });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const upstreamStart = outboundAttempts.length;
+        const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
+        assert.equal(result.isError, true);
+        const challengeMeta = (result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"];
+        assert.ok(Array.isArray(challengeMeta), "the error response keeps its MCP OAuth challenge metadata");
+        const challengeText = (challengeMeta as string[]).join(" ");
+        assert.ok(challengeText.includes('error="invalid_token"'), challengeText);
+        assert.ok(challengeText.includes('resource_metadata="http://127.0.0.1:43123/.well-known/oauth-protected-resource"'), challengeText);
+        assert.deepEqual(outboundAttempts.slice(upstreamStart), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
+        assert.doesNotMatch(JSON.stringify(result), /provider-private credential diagnostics/);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
     await t.test("open-ticket listing reports malformed collection data on the MCP wire", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       movideskResponseOverride = Response.json({ results: "provider-secret" });

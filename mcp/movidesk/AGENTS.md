@@ -181,7 +181,7 @@ O histórico, os tickets reais usados, as regressões e as justificativas de cad
 Use os comandos documentados no [README principal do monorepositório](../../README.md#desenvolvimento-local-e-verificações). Para mudanças nas ferramentas MCP, a verificação padrão é:
 
 ```text
-node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/project-smoke.test.ts tests/rendered-html.test.mjs
+node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/project-smoke.test.ts tests/oauth-mcp-local-runtime.test.ts tests/rendered-html.test.mjs
 node_modules/.bin/vinext.cmd build
 node scripts/validate-semantic-catalog.mjs
 ```
@@ -228,6 +228,8 @@ node_modules/.bin/tsx.cmd --test tests/oauth-clients.test.ts
 
 Protege o OAuth MCP com PKCE S256 e rejeita o antigo client ID da GPT Action, cliente desconhecido, scope inválido e redirect não autorizado. Não prova que o callback publicado está acessível.
 
+`oauth-mcp-local-runtime.test.ts` exerce o Worker empacotado com D1 isolado, incluindo descoberta/lista/chamadas modernas e legadas, OAuth positivo/negativo, isolamento das fontes externas e sanitização. Inclui a regressão de upstream Movidesk 401 preservando o desafio `mcp/www_authenticate`; não acessa Movidesk real nem Homologação.
+
 ### Comando de contrato/renderização
 
 ```text
@@ -251,6 +253,7 @@ node_modules/.bin/tsx.cmd --test \
   tests/project-smoke.test.ts \
   tests/supabase-knowledge.test.ts \
   tests/tool-security-schemes.test.ts \
+  tests/oauth-mcp-local-runtime.test.ts \
   tests/oauth-clients.test.ts \
   tests/rendered-html.test.mjs
 ```

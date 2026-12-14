@@ -522,6 +522,8 @@ Achados revalidados em 2026-10-22 contra o `main` consultado no SHA `aeaebb4ae51
 | #25 e #31 | Abertas e não mergeable no inventário de 2026-10-22. | Recomendações registradas acima; reconsultar base, diff e checks na próxima rodada. |
 | Branches remotas sem PR | Nenhuma encontrada na busca de 2026-10-22. | Os refs listados pertencem a PRs conhecidas, além de `main`; `feat/site-loading-spinners` e `docs/knowledge-search-publication-status` não aparecem. |
 
+**Cobertura adicional de #142** — Revisão e CI #305 (8/8) registradas abaixo. Merge a565628, sem publicação nessa etapa. Reconciliação da entrada MCP concluída pela #143.
+
 ## Próximos passos
 
 | Prioridade | Trabalho | Contexto/evidência | Condição de conclusão |
@@ -963,6 +965,14 @@ Não encontrei perda funcional demonstrável no código de apresentação/feedba
 
 **Limites:** sem publicação em Homologação ou Produção, sem smoke autenticado no runtime e sem alteração/migration/escrita remota no Supabase. Revisão limitada ao diff, contratos/dossiers relevantes e CI citada; não constitui garantia absoluta de ausência de regressões.
 
+**Complemento histórico da PR #132 após a revisão inicial**
+
+**Publicação posterior autorizada:** em 2026-12-14, após pedido explícito do usuário para publicar em Produção, confirmei o Site correto `appgprj_6a7e4b46e0488191bf0e58066ab738d6` (“Beta MCP”), URL `https://beta-mcp.thngrns.chatgpt.site`, audiência `public` e ambiente revision `17`. O projeto/manifesto correspondem; nenhuma configuração, variável, secret ou audiência foi alterada. A origem anterior era versão 128, Site source `ba4ca990c7f7b27c391b20978653d6b5aa5a2675`. O dry-run do helper oficial indicou 105 arquivos a copiar, 0 remoções e 0 reescritas de URL; o diff de runtime contra Produção resultou em 10 arquivos (+80/−25), precisamente alterações das PRs #128 e #130, sem alterações adicionais de runtime ou manifesto. `git diff --check` passou. O build Vinext e pacote passaram; `npm ci` reportou 31 advisories (1 baixa, 16 moderadas, 14 altas), não corrigidos nesta publicação. O pacote contém 122 arquivos, 2.570.240 bytes, SHA-256 `5e36a45b9ea73d506dc2f3290938a5b5e5685fb19617df002e42df2b6ad8f473`.
+
+Sites salvou a versão **129**, vinculada ao Site source SHA `542c6c9ecf059b027f85eba3dfc26568e3b5f518`, e publicou com sucesso no deployment `appgdep_6b2012c6b2d8819181bbbc55c3952e93` (`succeeded`, 2026-12-14 16:01:24 UTC). `get_site_version` e `get_deployment_status` confirmaram versão, source SHA e ambiente revision 17. Smokes anônimos: `/` respondeu 307 para login; `/.well-known/oauth-authorization-server` e `/.well-known/oauth-protected-resource/mcp/` responderam 200 JSON; POST JSON-RPC `tools/list` em `/mcp/` respondeu 401 com `WWW-Authenticate: Bearer`, confirmando proteção OAuth no runtime. O GET `/mcp/` redireciona 308 para `/mcp`; POST direto a `/mcp` retorna 404, portanto a rota atendida é `/mcp/` e o smoke autenticado/`tools/list` permanece não executado. O controle Sites ainda reportou `has_mcp=false`; isso se refere à declaração de MCP nativo do Sites e não invalida a evidência das rotas customizadas acima. Nenhuma chamada autenticada, escrita ou migration remota no Supabase foi feita; nenhum secret foi lido ou alterado.
+
+**Limites:** a publicação valida runtime, discovery OAuth e proteção anônima, mas não prova listagem de ferramentas nem operações MCP autenticadas no cliente. A avaliação de dependências reportou advisories sem remediação. A revisão limita-se ao escopo das PRs #128/#130, aos contratos/dossiers relevantes, CI citada, build e smokes registrados; não constitui garantia absoluta de ausência de regressões.
+
 ## Revisão e merge da PR #134 — ondas MCP 12 e 14 — 2026-12-14
 
 **Estado e escopo:** PR [#134 — Implementa as ondas MCP 12 e 14](https://github.com/gmtth/beta-all/pull/134), head final `a51931b034653ff369a3729769f5a9c5df2e6d7c`, base `main` `d364e19056f9b019ef48ecdd768ab79f83e43add`. Revisei diff integral, contrato MCP, dossier/plano, tarefas D1, eventos/subscriptions, autorização, concorrência, retenção, testes e estado remoto. A atualização final acrescentou limpeza programada de tasks expiradas, Cron documentado como pré-requisito de deploy e admissão atômica para o teto de três tasks ativas.
@@ -974,3 +984,23 @@ Não encontrei perda funcional demonstrável no código de apresentação/feedba
 **Integração:** por pedido explícito, PR #134 mesclada por squash. GitHub confirmou `merged=true` em 2026-12-14, merge SHA `9060357cf2ee8c6542b9fbd8c4e5256f9b55eb9f`; `origin/main` foi atualizado e confirmou exatamente esse SHA como HEAD e como ancestral da branch integrada.
 
 **Correção complementar PR #135:** revisão independente confirmou o ajuste do teto de fingerprints; CI [Quality checks #288](https://github.com/gmtth/beta-all/actions/runs/49349017768) passou 8/8 no head `97bda3bf914886e78230d25bfd047060ff0fa71f`. A PR foi mesclada por squash em 2026-12-14; SHA `22ca6aff6247115ed59323450312b8f59149d4b5` foi confirmado como HEAD e ancestral em `origin/main`. **Registro documental complementar PR #137:** o dossier MCP foi atualizado após revisão exclusiva do diff de um arquivo; base `0f0f2586d5434a4caf33f80690be3a603f6c95ee`, CI [Quality checks #292](https://github.com/gmtth/beta-all/actions/runs/49350516583) 8/8 verde, PR mesclada por squash em `6cddcf378abb5c1bc0aeb046490edbd2639ef289`, confirmado em `origin/main`. **Limites:** nenhum ambiente foi publicado; Cron no Site, smoke de Tasks/subscriptions no host MCP real e validação autenticada permanecem pendentes. CI usa banco Supabase isolado e não prova execução remota no Site. Não publiquei Homologação ou Produção.
+
+## Revisão e merge da PR #142 — 2026-12-14
+
+**Estado e escopo:** PR [#142 — remover explicações redundantes de scopes](https://github.com/gmtth/beta-all/pull/142), head `3aabfda37b9bba681948ce1d242c390e5c3162e8`, contra `main` `e718194217efc227ea3c492c54e43f67f5be1e94`. Compare de refs: branch 2 commits à frente, 0 atrás; diff em quatro arquivos (`mcp/movidesk/DOSSIER.md`, CSS, painel de administração e teste de renderização). Sem reviews ou threads pendentes.
+
+**Revisão de comportamento:** o runtime não altera concessões, OAuth ou identidade. `ensureUserScopeDefaults` habilita todos os scopes suportados para master; o GET do painel retorna todos os grants habilitados; os checkboxes refletem `enabledScopes` e seguem desabilitados para master; a rota de alteração rejeita desativar scope master; e o fluxo OAuth continua filtrando os grants efetivos. A mudança remove somente duas frases auxiliares e seus estilos sem uso; o teste passa a proteger a remoção da cópia e mantém a asserção de bloqueio/escopo permanente. Não identifiquei perda de comportamento no escopo.
+
+**Checks e integração:** [Quality checks #305](https://github.com/gmtth/beta-all/actions/runs/49360095081) concluiu com sucesso nos 8 jobs. Não executei testes locais nesta revisão. PR mergeada por squash em `2026-12-14`; SHA `a5656281c66f31f5eaed7387e52b9da2db1727ba` confirmado na `main` pelo GitHub; compare contra `main` retornou `identical`.
+
+**Pendência documental e limites:** o dossier MCP incorporado pela própria PR ainda descreve #142 como aberta/não integrada. Recomenda-se reconciliar essa proveniência em uma PR documental própria. Não publiquei o Site, nem alterei permissões, tokens, contas, dados ou ambiente remoto. A revisão cobre o diff, contratos existentes e CI; não é garantia absoluta de ausência de regressão nem prova de disponibilidade publicada.
+
+A PR #143 resolveu a pendência documental em a542776.
+
+## Revisão, merge e bloqueio de publicação da PR #146 — 2026-12-14
+
+**Revisão e CI:** PR [#146 — Detalhes sanitizados dos Logs do Worker](https://github.com/gmtth/beta-all/pull/146), head final `e2febfa1de89473714f97cbd7bf3c75dd4a7718c`. Revisei o diff completo atualizado, contratos/dossiers MCP, persistência D1 aditiva, autorização master, redação de dados, compatibilidade, testes e integração. A correção final alinhou as datas dos Termos e do Aviso de Privacidade a 14/12/2026. Não identifiquei achado bloqueador no escopo revisado; limites da sanitização heurística permanecem documentados. CI do head [Quality checks #315](https://github.com/gmtth/beta-all/actions/runs/49370448223) e CI pós-merge [Quality checks #316](https://github.com/gmtth/beta-all/actions/runs/49371130560) passaram em 8/8 jobs cada. Não executei testes locais.
+
+**Integração:** PR mesclada por squash em `main`; SHA integrado `f3495600b69534bd1b530a72d86a6b165cdc76fc`, confirmado como HEAD de `origin/main` em 2026-12-14.
+
+**Publicação:** Produção Sites `appgprj_6a7e4b46e0488191bf0e58066ab738d6` permaneceu na versão 131, audiência `public`. O workflow oficial `sites:workflow` com helper do plugin Sites v1.1.7 falhou duas vezes na abertura do checkout, retornando `Git must be rooted at the selected Site checkout`. A inspeção do workspace preservado encontrou somente um repositório vazio, sem arquivos do Site ou commit. Diagnóstico do caminho local confirmou que o Git reconhece a raiz e que `realpathSync(root)` coincide com o diretório selecionado; causa operacional ainda não localizada. Conforme o procedimento, parei antes de sincronização/build/push/salvamento/deploy; nenhum smoke pós-publicação foi executado. Próximo passo: corrigir a resolução do checkout no fluxo oficial ou obter suporte da plataforma e então retomar a publicação do SHA integrado, sem usar o checkout vazio.

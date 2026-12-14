@@ -2,7 +2,7 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { handleMcp, handleModernMcp } from "./mcp";
-import { normalizedWorkerMethod, recordWorkerRuntimeEvent, workerRouteClass } from "../app/worker-runtime-events";
+import { normalizedWorkerMethod, recordWorkerRuntimeEvent, sanitizeWorkerException, sanitizeWorkerRoutePath, workerRouteClass } from "../app/worker-runtime-events";
 
 interface Env {
   ASSETS: Fetcher;
@@ -53,14 +53,14 @@ const worker = {
 
       return await trackResponse(await handler.fetch(request, env, ctx));
     } catch (error) {
-      ctx.waitUntil(recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass, method: normalizedWorkerMethod(request.method), status: 500, durationMs: Date.now() - startedAt, category: "worker_exception" }));
+      ctx.waitUntil(recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass, routePath: sanitizeWorkerRoutePath(url.pathname), method: normalizedWorkerMethod(request.method), status: 500, durationMs: Date.now() - startedAt, category: "worker_exception", ...sanitizeWorkerException(error) }));
       throw error;
     }
 
     async function trackResponse(response: Response) {
       const shouldLogFailure = response.status >= 500 || response.status >= 400 && ["mcp", "oauth", "admin_api", "api"].includes(routeClass);
       if (shouldLogFailure && url.pathname !== "/api/admin/worker-logs") {
-        ctx.waitUntil(recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass, method: normalizedWorkerMethod(request.method), status: response.status, durationMs: Date.now() - startedAt, category: response.status >= 500 ? "http_5xx" : "http_4xx" }));
+        ctx.waitUntil(recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass, routePath: sanitizeWorkerRoutePath(url.pathname), method: normalizedWorkerMethod(request.method), status: response.status, durationMs: Date.now() - startedAt, category: response.status >= 500 ? "http_5xx" : "http_4xx" }));
       }
       return response;
     }

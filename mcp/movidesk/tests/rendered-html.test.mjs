@@ -49,12 +49,15 @@ test("process tools and feedback keep their public names and human approval boun
   assert.match(terms, /só passa a ser orientação ativa depois de aprovada/);
 });
 
-test("work-process admin proposal queue can page beyond the first 50 rows", async () => {
+test("work-process admin proposal queue presents one proposal and can page beyond the first 50 rows", async () => {
   const panel = await read("app/work-process-admin-panel.tsx");
   assert.match(panel, /fetchPendingProposals\(proposals\.length\)/);
   assert.match(panel, /setProposals\(\(current\) => \[\.\.\.current, \.\.\.rows\]\)/);
   assert.match(panel, /setHasMore\(rows\.length === proposalPageSize\)/);
-  assert.match(panel, /Carregar mais propostas/);
+  assert.match(panel, /setCurrentProposalIndex\(nextIndex\)/);
+  assert.match(panel, /aria-label="Navegação das propostas"/);
+  assert.match(panel, /Ex\.: 999 - Cenci/);
+  assert.doesNotMatch(panel, /Ex\.: Librelato/);
 });
 
 test("feedback admin shows the Iris label while retaining the stored beta target", async () => {
@@ -184,7 +187,7 @@ test("OAuth authorization grants MCP request scopes within the active account gr
   assert.doesNotMatch(route, /areUserScopesEnabled/);
 });
 
-test("master grants and scopes present in active tokens are distinguished in the admin panel", async () => {
+test("scope account controls omit repeated explanatory copy and preserve master locking", async () => {
   const [panel, usersApi, scopeDefaults] = await Promise.all([
     read("app/user-admin-panel.tsx"),
     read("app/api/admin/users/route.ts"),
@@ -193,7 +196,9 @@ test("master grants and scopes present in active tokens are distinguished in the
   assert.match(panel, /Escopos em tokens ativos \(união\):/);
   assert.match(panel, /item\.tokenScopes\.join\(", "\)/);
   assert.match(panel, /Escopos habilitados para a conta/);
-  assert.match(panel, /Todos os escopos são habilitados automaticamente/);
+  assert.doesNotMatch(panel, /Cada token recebe apenas os escopos que o ChatGPT solicitou nesta conexão/);
+  assert.doesNotMatch(panel, /Todos os escopos são habilitados automaticamente/);
+  assert.match(panel, /item\.role === "master" \? "Escopo permanente"/);
   assert.match(panel, /disabled=\{locked\}/);
   assert.match(usersApi, /target\.role === "master" && !body\.enabled/);
   assert.match(scopeDefaults, /account\?\.role === "master"/);

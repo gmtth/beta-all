@@ -19,7 +19,7 @@ const makeProposal = (index: number) => ({
   }],
 });
 
-test("loads the next 50-item page without losing the first page", async ({ page }) => {
+test("shows one proposal at a time and loads the next 50-item page in sequence", async ({ page }) => {
   const requestedOffsets: string[] = [];
   await page.route("**/api/admin/work-processes**", async (route) => {
     const url = new URL(route.request().url());
@@ -31,11 +31,18 @@ test("loads the next 50-item page without losing the first page", async ({ page 
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Processo sintético 50", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Carregar mais propostas" }).click();
-  await expect(page.getByRole("heading", { name: "Processo sintético 51", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Processo sintético 50", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("progressbar", { name: "Posição entre propostas carregadas" })).toHaveAttribute("aria-valuetext", "1 de 50 propostas carregadas; há mais na fila");
+  await page.getByRole("button", { name: "Próxima" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 2", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Anterior" }).click();
   await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Carregar mais propostas" })).toHaveCount(0);
+  for (let index = 2; index <= 50; index += 1) await page.getByRole("button", { name: "Próxima" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 50", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Próxima" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 51", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Processo sintético 50", exact: true })).toHaveCount(0);
   expect(requestedOffsets).toEqual(["0", "50"]);
 });
 
@@ -51,11 +58,71 @@ test("keeps the loaded queue after a paging error and retries from the same offs
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Carregar mais propostas" }).click();
+  for (let index = 2; index <= 50; index += 1) await page.getByRole("button", { name: "Próxima" }).click();
+  await page.getByRole("button", { name: "Próxima" }).click();
   await expect(page.getByRole("alert")).toContainText("base ou as RPCs");
-  await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Carregar mais propostas" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 50", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Próxima" }).click();
   await expect(page.getByRole("heading", { name: "Processo sintético 51" })).toBeVisible();
+  expect(attempts).toBe(2);
+});
+
+test("presents one proposal as a readable decision card with a neutral client example", async ({ page }) => {
+  await page.route("**/api/admin/work-processes**", async (route) => {
+    await route.fulfill({ json: { data: [
+      { ...makeProposal(1), processSummary: "Orientação para o expediente de suporte.", changes: [
+        { ...makeProposal(1).changes[0], content: "Acompanhar os chamados em atendimento." },
+        { ...makeProposal(2).changes[0], id: "change-2", target_item_id: "item-2", content: "Encerrar o expediente sem chamados nas filas.", base_revision_number: 2, base_revision_content: "Contar os chamados ao final do expediente." },
+      ] },
+      makeProposal(2),
+    ] } });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Processo sintético 2", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "O que muda" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Itens para revisar" })).toBeVisible();
+  await expect(page.getByText("Acompanhar os chamados em atendimento.")).toBeVisible();
+  await expect(page.getByText("Conteúdo atual")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Conteúdo proposto", exact: true })).toHaveCount(2);
+  await expect(page.getByPlaceholder("Ex.: 999 - Cenci")).toHaveCount(2);
+  await page.getByRole("button", { name: "Próxima" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 2", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toHaveCount(0);
+});
+
+test("keeps the proposal card and decision controls usable on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/admin/work-processes**", async (route) => {
+    await route.fulfill({ json: { data: [makeProposal(1)] } });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Recusar proposta" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Aprovar e ativar" })).toBeVisible();
+  const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  expect(hasHorizontalOverflow).toBe(false);
+});
+
+test("does not report an empty queue after a failed load and recovers on refresh", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/admin/work-processes**", async (route) => {
+    attempts += 1;
+    if (attempts === 1) return route.fulfill({
+      status: 503,
+      json: { error: "work_process_store_unavailable", diagnostic: "invalid_response" },
+    });
+    return route.fulfill({ json: { data: [makeProposal(1)] } });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText("formato inesperado");
+  await expect(page.getByText("Não há propostas pendentes.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Atualizar propostas" }).click();
+  await expect(page.getByRole("heading", { name: "Processo sintético 1" })).toBeVisible();
+  await expect(page.getByText("Não há propostas pendentes.")).toHaveCount(0);
   expect(attempts).toBe(2);
 });
 
@@ -110,7 +177,7 @@ test("canceling rejection sends no decision; confirming it records the rejection
   });
 
   await page.goto("/");
-  const reject = page.getByRole("button", { name: "Recusar" });
+  const reject = page.getByRole("button", { name: "Recusar proposta" });
   page.once("dialog", (dialog) => dialog.dismiss());
   await reject.click();
   expect(postBody).toBeUndefined();

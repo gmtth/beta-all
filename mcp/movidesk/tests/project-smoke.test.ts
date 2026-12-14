@@ -514,12 +514,12 @@ test("project smoke: similar-ticket and recurrence tools preserve empty and pagi
 });
 
 test("project smoke: people and service searches preserve success, empty, and paginated states over MCP", async () => {
-  let state: "success" | "empty" | "truncated" = "success";
+  let emptyResults = false;
   const personRows = [{ id: "person-1", name: "Pessoa sintética" }, { id: "person-2", name: "Outra pessoa sintética" }];
   const serviceRows = [{ id: "service-1", name: "Serviço sintético" }, { id: "service-2", name: "Outro serviço sintético" }];
   const session = await connectMovideskMcpClient({
-    searchPeople: async (params) => (state === "empty" ? [] : personRows).slice(0, Number(params.top ?? 25)),
-    listServices: async (params) => (state === "empty" ? [] : serviceRows).slice(0, Number(params.top ?? 25)),
+    searchPeople: async (params) => (emptyResults ? [] : personRows).slice(0, Number(params.top ?? 25)),
+    listServices: async (params) => (emptyResults ? [] : serviceRows).slice(0, Number(params.top ?? 25)),
   });
   try {
     for (const [name, expected] of [
@@ -531,14 +531,14 @@ test("project smoke: people and service searches preserve success, empty, and pa
       assert.deepEqual(result.structuredContent, { results: expected, truncated: false }, name);
     }
 
-    state = "empty";
+    emptyResults = true;
     for (const name of ["movidesk_search_people", "movidesk_list_services"] as const) {
       const result = await session.client.callTool({ name, arguments: {} });
       assert.equal(result.isError, undefined);
       assert.deepEqual(result.structuredContent, { results: [], truncated: false }, name);
     }
 
-    state = "truncated";
+    emptyResults = false;
     const peoplePage = await session.client.callTool({ name: "movidesk_search_people", arguments: { top: 1 } });
     assert.deepEqual(peoplePage.structuredContent, { results: [personRows[0]], truncated: true });
     assert.match(JSON.stringify(peoplePage.content), /página atingiu o limite/i);
@@ -546,6 +546,72 @@ test("project smoke: people and service searches preserve success, empty, and pa
     const servicePage = await session.client.callTool({ name: "movidesk_list_services", arguments: { page_size: 1 } });
     assert.deepEqual(servicePage.structuredContent, { results: [serviceRows[0]], truncated: true });
     assert.match(JSON.stringify(servicePage.content), /página atingiu o limite/i);
+  } finally {
+    await session.close();
+  }
+});
+
+test("project smoke: ticket lookup, timeline, summary, and classification distinguish evidence from no ticket over MCP", async () => {
+  const completeTicket = {
+    id: 6280,
+    protocol: "SYNTHETIC-6280",
+    subject: "Máquina inoperante",
+    description: "A máquina parou e não liga.",
+    category: "Equipamento",
+    status: "Aguardando",
+    actions: [
+      { description: "Reinício da máquina realizado", createdDate: "2026-11-12T09:00:00Z", createdBy: "Equipe" },
+      { description: "Aguardar confirmação da visita técnica", createdDate: "2026-11-12T10:00:00Z", createdBy: "Equipe" },
+    ],
+  };
+  const incompleteTicket = {
+    id: 6281,
+    subject: "Dúvida sintética",
+    description: "O terminal inicia e apaga após dois segundos.",
+    historyIncomplete: true,
+  };
+  const session = await connectMovideskMcpClient({
+    getTicket: async (id) => id === "6280" ? completeTicket : id === "6281" ? incompleteTicket : null,
+    searchTickets: async () => [],
+  });
+  try {
+    const ticket = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6280" } });
+    assert.equal(ticket.isError, undefined);
+    assert.equal((ticket.structuredContent as { ticket: { id: number } }).ticket.id, 6280);
+
+    const timeline = await session.client.callTool({ name: "movidesk_get_ticket_timeline", arguments: { ticket_id: "6280" } });
+    assert.equal(timeline.isError, undefined);
+    assert.equal((timeline.structuredContent as { events: unknown[] }).events.length, 2);
+
+    const summary = await session.client.callTool({ name: "movidesk_summarize_ticket", arguments: { ticket_id: "6280" } });
+    assert.equal(summary.isError, undefined);
+    assert.match((summary.structuredContent as { reportedProblem: string }).reportedProblem, /máquina parou/i);
+
+    const classification = await session.client.callTool({ name: "movidesk_classify_ticket_issue", arguments: { ticket_id: "6280" } });
+    assert.equal(classification.isError, undefined);
+    assert.equal((classification.structuredContent as { officialCategory: string }).officialCategory, "Equipamento");
+    assert.equal((classification.structuredContent as { category: string }).category, "máquina inoperante");
+    assert.ok((classification.structuredContent as { evidence: string[] }).evidence.some((item) => /Máquina inoperante/i.test(item)));
+
+    const emptyTimeline = await session.client.callTool({ name: "movidesk_get_ticket_timeline", arguments: { ticket_id: "6281" } });
+    assert.equal(emptyTimeline.isError, undefined);
+    assert.deepEqual((emptyTimeline.structuredContent as { events: unknown[] }).events, []);
+
+    const incompleteSummary = await session.client.callTool({ name: "movidesk_summarize_ticket", arguments: { ticket_id: "6281" } });
+    assert.equal(incompleteSummary.isError, undefined);
+    assert.equal((incompleteSummary.structuredContent as { incomplete: boolean }).incomplete, true);
+    assert.match((incompleteSummary.structuredContent as { reportedProblem: string }).reportedProblem, /apaga após dois segundos/i);
+
+    for (const [name, args] of [
+      ["movidesk_get_ticket", { ticket_id: "9999" }],
+      ["movidesk_get_ticket_timeline", { ticket_id: "9999" }],
+      ["movidesk_summarize_ticket", { ticket_id: "9999" }],
+      ["movidesk_classify_ticket_issue", { ticket_id: "9999" }],
+    ] as const) {
+      const missing = await session.client.callTool({ name, arguments: args });
+      assert.equal(missing.isError, true, `${name} must not turn a missing ticket into an empty success`);
+      assert.doesNotMatch(JSON.stringify(missing), /private endpoint|provider-secret/);
+    }
   } finally {
     await session.close();
   }

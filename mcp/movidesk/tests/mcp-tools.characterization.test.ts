@@ -16,7 +16,7 @@ async function recurrenceResult(client: Partial<MovideskReader>, args: Record<st
   return (await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0, ...args })) as { structuredContent: { groups: Array<Record<string, any>>; total: number; returned: number; top: number; skip: number; hasMore: boolean; meta?: Record<string, any> } };
 }
 
-test("detect_recurrent_issues derives rising, falling, stable and insufficient trends from delta", async () => {
+test("detect_recurrent_issues derives rising, falling and stable trends from delta", async () => {
   const rows = [
     { id: "r1", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-01-01" },
     { id: "r2", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-02-01" },
@@ -26,15 +26,12 @@ test("detect_recurrent_issues derives rising, falling, stable and insufficient t
     { id: "f3", subject: "Access denied", description: "Access denied", createdDate: "2026-02-01" },
     { id: "s1", subject: "Printergamma jammed", description: "Printergamma jammed", createdDate: "2026-01-01" },
     { id: "s2", subject: "Printergamma jammed", description: "Printergamma jammed", createdDate: "2026-02-01" },
-    { id: "i1", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-03" },
-    { id: "i2", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-04" },
   ];
   const result = await recurrenceResult({ searchTickets: async () => rows.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })), getTicket: async (id) => rows.find((row) => row.id === id) }, {});
   const byKey = Object.fromEntries(result.structuredContent.groups.map((group) => [String(group.key), group]));
   const rising = Object.values(byKey).find((group) => String(group.key).includes("sensoralpha"))!;
   const falling = Object.values(byKey).find((group) => String(group.key).includes("access"))!;
   const stable = Object.values(byKey).find((group) => String(group.key).includes("printergamma"))!;
-  const insufficient = Object.values(byKey).find((group) => String(group.key).includes("queueomega"))!;
   for (const group of [rising, falling, stable]) {
     const trend = group.trend;
     assert.equal(trend.direction, trend.deltaPercentage > 0 ? "rising" : trend.deltaPercentage < 0 ? "falling" : "stable");
@@ -48,8 +45,35 @@ test("detect_recurrent_issues derives rising, falling, stable and insufficient t
   assert.equal(falling.trend.direction, "falling");
   assert.equal(stable.trend.deltaPercentage, 0);
   assert.equal(stable.trend.direction, "stable");
-  assert.equal(insufficient.trend.deltaPercentage, null);
-  assert.equal(insufficient.trend.direction, "insufficient_data");
+});
+
+test("detect_recurrent_issues paginates historical candidates and enriches them from the archive", async () => {
+  let search: Record<string, unknown> | undefined;
+  const archiveFlags: boolean[] = [];
+  const rows = ["1", "2", "3"].map((id) => ({ id, subject: "Archive scanner offline", description: "Archive scanner offline", createdDate: "2025-01-01" }));
+  const result = await recurrenceResult({
+    searchTickets: async (params) => { search = params; return rows.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })); },
+    getTicket: async (id, _token, _signal, includePast) => { archiveFlags.push(Boolean(includePast)); return rows.find((row) => row.id === id); },
+  }, { candidate_source: "historical", candidate_top: 3, candidate_skip: 6, min_occurrences: 2 });
+  assert.equal(search?.include_past, true);
+  assert.equal(search?.skip, 6);
+  assert.ok(archiveFlags.every(Boolean));
+  assert.equal(result.structuredContent.meta?.candidateSource, "historical");
+  assert.equal(result.structuredContent.meta?.candidateSkip, 6);
+  assert.equal(result.structuredContent.meta?.candidateNextSkip, 9);
+});
+
+test("detect_recurrent_issues marks trends with fewer than two months as insufficient", async () => {
+  const rows = [
+    { id: "i1", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-03" },
+    { id: "i2", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-04" },
+    { id: "i3", subject: "", description: "", createdDate: "2026-01-05" },
+  ];
+  const result = await recurrenceResult({ searchTickets: async () => rows, getTicket: async (id) => rows.find((row) => row.id === id) }, {});
+  assert.equal(result.structuredContent.groups[0]?.trend.direction, "insufficient_data");
+  assert.equal(result.structuredContent.groups[0]?.trend.deltaPercentage, null);
+  assert.equal(result.structuredContent.meta?.eligibleTicketCount, 2);
+  assert.equal(result.structuredContent.meta?.excludedNoProblemTerms, 1);
 });
 
 test("detect_recurrent_issues preserves filtering, pagination, truncation and partial enrichment metadata", async () => {
@@ -62,18 +86,21 @@ test("detect_recurrent_issues preserves filtering, pagination, truncation and pa
   assert.equal(received?.from_date, "2026-01-01");
   assert.equal(received?.to_date, "2026-03-31");
   assert.equal(received?.date_field, "createdDate");
-  assert.equal(received?.top, 100);
+  assert.equal(received?.top, 8);
   assert.equal(result.structuredContent.top, 2);
   assert.equal(result.structuredContent.skip, 1);
   assert.equal(result.structuredContent.returned, result.structuredContent.groups.length);
-  assert.equal(result.structuredContent.meta?.candidateCount, 100);
+  assert.equal(result.structuredContent.meta?.candidateCount, 8);
   assert.equal(result.structuredContent.meta?.enrichmentFailures, 1);
-  assert.equal(result.structuredContent.meta?.enrichedCount, 99);
+  assert.equal(result.structuredContent.meta?.enrichedCount, 7);
   assert.equal(result.structuredContent.meta?.partial, true);
   assert.match(String(result.structuredContent.meta?.partialReason), /somente os registros enriquecidos/);
-  assert.equal(result.structuredContent.meta?.maxCandidates, 100);
-  assert.equal(result.structuredContent.meta?.truncated, true);
-  assert.match(String(result.structuredContent.meta?.truncationNote), /limitada aos 100 candidatos/);
+  assert.equal(result.structuredContent.meta?.maxCandidates, 8);
+  assert.equal(result.structuredContent.meta?.candidateTruncated, true);
+  assert.equal(result.structuredContent.meta?.candidateNextSkip, 8);
+  assert.equal(result.structuredContent.meta?.eligibleTicketCount, 7);
+  assert.equal(result.structuredContent.meta?.excludedNoProblemTerms, 0);
+  assert.match(String(result.structuredContent.meta?.candidateCoverageNote), /analisada isoladamente/);
 });
 
 test("detect_recurrent_issues applies min_occurrences before pagination and handles empty results", async () => {
@@ -385,7 +412,7 @@ test("detect_recurrent_issues groups problem terms with trend, status and client
     ["3", { id: 3, protocol: "p3", subject: "Sensor offline", description: "Sensor da gaveta offline", status: "Aguardando", clientId: "A", createdDate: "2026-09-01" }],
     ["4", { id: 4, protocol: "p4", subject: "Relatório vencido", description: "Relatório obrigatório vencido", status: "Resolvido", clientId: "C", createdDate: "2026-09-02" }],
   ]);
-  const tools = setup({ searchTickets: async (params) => { assert.equal(params.top, 100); return [...data.values()].map(({ id, subject, createdDate, status, clientId }) => ({ id, subject, createdDate, status, clientId })); }, getTicket: async (id) => data.get(id) });
+  const tools = setup({ searchTickets: async (params) => { assert.equal(params.top, 8); return [...data.values()].map(({ id, subject, createdDate, status, clientId }) => ({ id, subject, createdDate, status, clientId })); }, getTicket: async (id) => data.get(id) });
   const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ from_date: "2026-01-01", to_date: "2026-09-16", min_occurrences: 3, top: 10, skip: 0 }) as { structuredContent: { groups: Array<{ issue: string; occurrences: number; uniqueClients: number; sameClientDominant: boolean; trendByMonth: Record<string, number>; trendDirection: string; trend: { deltaPercentage: number | null }; statusCounts: Record<string, number>; signalDetails: Array<{ term: string; fields: Record<string, number>; examples: string[] }>; confidence: string }> } };
   const group = result.structuredContent.groups[0];
   assert.match(group.issue, /sensor|offline/);

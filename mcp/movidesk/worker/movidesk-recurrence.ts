@@ -2,7 +2,7 @@ import type { MovideskReader } from "./mcp-tools";
 import { semanticCatalog } from "./semantic-catalog";
 import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
 
-type RecurrenceArgs = { from_date?: string; to_date?: string; date_field?: string; owner_team?: string; category?: string; service?: string; status?: string; min_occurrences: number; top: number; skip: number };
+type RecurrenceArgs = { from_date?: string; to_date?: string; date_field?: string; owner_team?: string; category?: string; service?: string; status?: string; candidate_source?: "current" | "historical"; candidate_top?: number; candidate_skip?: number; min_occurrences: number; top: number; skip: number };
 type Ticket = Record<string, unknown>;
 
 const stopWords = new Set(semanticCatalog.semantic_policy!.stopwords);
@@ -82,13 +82,16 @@ export async function detectRecurrentIssues(client: MovideskReader, args: Recurr
   const today = new Date().toISOString().slice(0, 10);
   const fromDate = args.from_date ?? `${today.slice(0, 4)}-01-01`;
   const toDate = args.to_date ?? today;
-  const params: Record<string, string | number | undefined> = { from_date: fromDate, to_date: toDate, date_field: args.date_field, owner_team: args.owner_team, category: args.category, service: args.service, status: args.status, top: 100, skip: 0 };
+  const candidateSource = args.candidate_source ?? "current";
+  const candidateTop = args.candidate_top ?? 8;
+  const candidateSkip = args.candidate_skip ?? 0;
+  const params: Record<string, string | number | boolean | undefined> = { from_date: fromDate, to_date: toDate, date_field: args.date_field, owner_team: args.owner_team, category: args.category, service: args.service, status: args.status, include_past: candidateSource === "historical", top: candidateTop, skip: candidateSkip };
   let summaries: Ticket[];
   try {
     summaries = readMovideskCollection(await client.searchTickets(params, accessToken, signal)).map((candidate) => {
       if (!candidate || typeof candidate !== "object" || Array.isArray(candidate) || value(candidate as Ticket, "id", "ticket_id", "protocol") === undefined) throw new InvalidMovideskResponseError();
       return candidate as Ticket;
-    });
+    }).slice(0, candidateTop);
   } catch (error) {
     return { groups: [], total: 0, returned: 0, top: args.top, skip: args.skip, hasMore: false, error: safeMovideskError(error) };
   }
@@ -97,13 +100,17 @@ export async function detectRecurrentIssues(client: MovideskReader, args: Recurr
     const id = value(summary, "id", "ticket_id", "protocol");
     if (id === undefined) { enrichmentFailures += 1; return null; }
     try {
-      return readMovideskTicket(await client.getTicket(String(id), accessToken, signal));
+      return readMovideskTicket(await client.getTicket(String(id), accessToken, signal, candidateSource === "historical"));
     } catch { enrichmentFailures += 1; return null; }
   }, signal);
   const tickets: Ticket[] = details.filter((ticket): ticket is Ticket => Boolean(ticket));
   const clusters: { tickets: Ticket[]; terms: Set<string> }[] = [];
+  let eligibleTicketCount = 0;
+  let excludedNoProblemTerms = 0;
   for (const ticket of tickets) {
-    const ticketTerms = new Set(problemTerms(ticket)); if (!ticketTerms.size) continue;
+    const ticketTerms = new Set(problemTerms(ticket));
+    if (!ticketTerms.size) { excludedNoProblemTerms += 1; continue; }
+    eligibleTicketCount += 1;
     let cluster = clusters.find((candidate) => { const shared = [...ticketTerms].filter((term) => candidate.terms.has(term)).length; return shared >= 2 || shared / Math.max(ticketTerms.size, candidate.terms.size) >= 0.45; });
     if (!cluster) { cluster = { tickets: [], terms: ticketTerms }; clusters.push(cluster); }
     cluster.tickets.push(ticket); ticketTerms.forEach((term) => cluster!.terms.add(term));
@@ -142,6 +149,8 @@ export async function detectRecurrentIssues(client: MovideskReader, args: Recurr
     return { key: recurringTerms.join(", "), issue: recurringTerms.join(", "), occurrences: cluster.tickets.length, uniqueClients: clients.size, clientRepeatRatio: clients.size ? Math.round((cluster.tickets.length / clients.size) * 100) / 100 : null, clientDistribution: Object.fromEntries([...clientCounts.entries()].sort((a, b) => b[1] - a[1])), sameClientDominant, trendByMonth: Object.fromEntries(trendEntries), trendDirection: trend.direction, trend, statusCounts: Object.fromEntries(statuses), urgencyCounts: Object.fromEntries(urgencies), categoryCounts: Object.fromEntries(categories), serviceCounts: Object.fromEntries(services), ownerTeamCounts: Object.fromEntries(teams), evidenceCoverage, signalDetails, examples: cluster.tickets.slice(0, 3).map((ticket) => ({ id: value(ticket, "id", "ticket_id"), protocol: value(ticket, "protocol"), subject: value(ticket, "subject", "assunto"), category: value(ticket, "category", "categoria"), service: value(ticket, "service", "servico", "serviço") })), confidence: adjustedConfidence };
   }).sort((a, b) => b.occurrences - a.occurrences || a.issue.localeCompare(b.issue));
   const limited = groups.slice(args.skip, args.skip + args.top);
-  const truncated = summaries.length >= 100;
-  return { groups: limited, total: groups.length, returned: limited.length, top: args.top, skip: args.skip, hasMore: groups.length > args.skip + args.top, meta: { fromDate, toDate, dateField: args.date_field ?? "createdDate", candidateCount: summaries.length, enrichedCount: tickets.length, enrichmentFailures, partial: enrichmentFailures > 0, ...(enrichmentFailures ? { partialReason: "Alguns tickets não puderam ser carregados; os grupos refletem somente os registros enriquecidos." } : {}), maxCandidates: 100, truncated, ...(truncated ? { truncationNote: "Análise limitada aos 100 candidatos disponíveis; não representa necessariamente todos os tickets do período." } : {}) } };
+  const candidateTruncated = summaries.length >= candidateTop;
+  const candidateNextSkip = candidateTruncated && candidateSkip + summaries.length <= 10000 ? candidateSkip + summaries.length : null;
+  const candidateLimitReached = candidateTruncated && candidateSkip + summaries.length > 10000;
+  return { groups: limited, total: groups.length, returned: limited.length, top: args.top, skip: args.skip, hasMore: groups.length > args.skip + args.top, meta: { fromDate, toDate, dateField: args.date_field ?? "createdDate", candidateSource, candidateSkip, candidatePageSize: candidateTop, candidateCount: summaries.length, candidateTruncated, candidateNextSkip, candidateLimitReached, candidatePageIsolated: true, ...(candidateTruncated ? { candidateCoverageNote: "Esta página foi analisada isoladamente; recorra todas as páginas e consolide as evidências antes de calcular frequência ou tendência global." } : {}), enrichedCount: tickets.length, eligibleTicketCount, excludedNoProblemTerms, enrichmentFailures, partial: enrichmentFailures > 0, ...(enrichmentFailures ? { partialReason: "Alguns tickets não puderam ser carregados; os grupos refletem somente os registros enriquecidos." } : {}), maxCandidates: candidateTop } };
 }

@@ -157,19 +157,21 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 **Entrega a avaliar:** `movidesk_get_attendance_metrics` e `movidesk_get_sla_metrics` com tempos e cumprimento/descumprimento.
 
-**Condição de início:** localizar e validar a configuração verdadeira de SLA, horário útil, categoria, urgência e calendário. Se a API não expuser configuração suficiente, registrar lacuna e não calcular um SLA presumido.
+**Condição de início:** a investigação documental confirmou campos de prazo e resultado por ticket (`slaResponseTime`, `slaSolutionTime`, `slaResponseDate`, `slaRealResponseDate`, `slaSolutionDate`, `stoppedTimeWorkingTime` e `lifetimeWorkingTime`). A documentação também confirma que contrato, regra, calendário/feriados, horas úteis/corridas e pausas variam por configuração. Ainda falta verificar a configuração efetiva deste ambiente e a completude dos campos em tickets atuais e arquivados; não recalcular prazo nem classificar descumprimento sem essa verificação. Métricas descritivas diretamente reportadas pelo Movidesk podem avançar sem reinterpretar regras, desde que valores ausentes e cobertura sejam explícitos.
 **Aceite:** fórmula, fonte, fuso, população e exclusões documentados e aprovados por analistas.
 **Testes:** fronteiras de horário útil/fuso, pausas e status, urgência/categoria, tickets históricos e configuração ausente.
-**Decisão pendente:** regras de negócio e fonte oficial de SLA.
+**Decisão/validação pendente:** origem autorizada para consultar a configuração efetiva do ambiente e validação dos analistas sobre população, pausas e classificação de cumprimento. Referências: [parâmetros de SLA na API](https://atendimento.movidesk.com/kb/pt-br/article/486412/parametros-de-sla-na-api-de-tickets) e [regras dentro do contrato SLA](https://atendimento.movidesk.com/kb/pt-br/article/150270/regra-dentro-do-contrato-de-sla).
 **Complexidade:** muito alta.
 
 #### Onda 4.3 — Escala e análise de recorrência
 
-**Entrega:** explicitar candidatos analisados, enriquecidos, falhos, população elegível, amostra, período e evidências por grupo em `movidesk_detect_recurrent_issues`; permitir paginação/partições para grandes volumes.
+**Entrega:** explicitar candidatos analisados, enriquecidos, falhos, população elegível, amostra, período e evidências por grupo em `movidesk_detect_recurrent_issues`; permitir paginação/partições para grandes volumes. A paginação separa candidatos de grupos de saída; cada página de candidatos constitui uma análise isolada e não pode ser tratada como frequência/tendência consolidada.
 
 **Tasks:** opcionais. Só considerar aceitas após testes reais nos clientes; sempre manter fallback síncrono funcional em Codex Windows e ChatGPT Web.
 **Testes:** população/amostra, truncamento, falha parcial, paginação, alto volume, cancelamento, expiração, retomada e cliente sem Tasks.
 **Complexidade:** alta.
+
+**Execução local — primeira entrega da Onda 4.3 (2026-12-15):** `movidesk_detect_recurrent_issues` agora seleciona `/tickets` ou `/tickets/past` com `candidate_source`, pagina candidatos separadamente (`candidate_top` até 8, `candidate_skip`) e passa a origem correta também ao enriquecimento por ID. A limitação de até oito detalhes por chamada reduz o pico desta consulta a uma busca de candidatos mais oito leituras, diante do rate limit oficial de 10 req/min; chamadas concorrentes ainda dependem do rate limiting global do Movidesk. A resposta registra fonte, período, offset, tamanho, truncamento, próximo offset, teto de paginação, candidatos enriquecidos, elegíveis por evidência textual, exclusões e que páginas devem ser consolidadas antes de inferir tendências globais. Suíte TypeScript integral 382 aprovados, 1 teste opcional ignorado, 0 falhas; build/render 24/24; typecheck, validador semântico e `git diff --check` passaram. ESLint focado sinalizou sete `any` preexistentes nos arquivos abrangidos; ESLint de `movidesk-recurrence.ts` passou. CI da nova alteração, revisão independente e smokes autenticados ainda pendentes. Não houve chamada remota, publicação ou merge.
 
 ### Fase 5 — Correção das ferramentas existentes (P0/P2)
 

@@ -763,12 +763,13 @@ test("project smoke: similarity and recurrence expose partial source outcomes ov
       arguments: { min_occurrences: 2, top: 1, skip: 0 },
     });
     assert.notEqual(capped.isError, true);
-    assert.equal(requestedCandidateLimit, 100);
-    const metadata = (capped.structuredContent as { meta: { candidateCount: number; maxCandidates: number; truncated: boolean; truncationNote?: string } }).meta;
-    assert.equal(metadata.candidateCount, 100);
-    assert.equal(metadata.maxCandidates, 100);
-    assert.equal(metadata.truncated, true);
-    assert.match(metadata.truncationNote ?? "", /limitada aos 100 candidatos/);
+    assert.equal(requestedCandidateLimit, 8);
+    const metadata = (capped.structuredContent as { meta: { candidateCount: number; maxCandidates: number; candidateTruncated: boolean; candidateNextSkip: number | null; candidateCoverageNote?: string } }).meta;
+    assert.equal(metadata.candidateCount, 8);
+    assert.equal(metadata.maxCandidates, 8);
+    assert.equal(metadata.candidateTruncated, true);
+    assert.equal(metadata.candidateNextSkip, 8);
+    assert.match(metadata.candidateCoverageNote ?? "", /analisada isoladamente/);
   } finally {
     await cappedSession.close();
   }

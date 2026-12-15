@@ -67,6 +67,23 @@ test("production Worker entry allows unauthenticated MCP discovery through Worke
   });
 
   try {
+    const origin = "https://iris-workerd.test";
+    for (const path of [
+      "/.well-known/oauth-protected-resource/mcp",
+      "/.well-known/oauth-protected-resource/mcp/",
+      "/.well-known/oauth-protected-resource",
+      "/mcp/.well-known/oauth-protected-resource",
+    ]) {
+      const metadata = await miniflare.dispatchFetch(origin + path, { redirect: "manual" });
+      assert.equal(metadata.status, 200, path);
+      assert.deepEqual(await metadata.json(), {
+        resource: origin + "/mcp/",
+        authorization_servers: [origin],
+        scopes_supported: ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write"],
+        bearer_methods_supported: ["header"],
+      }, path);
+    }
+
     const response = await miniflare.dispatchFetch("https://iris-workerd.test/mcp/", {
       method: "POST",
       headers: {

@@ -2,6 +2,8 @@
 
 O runtime canônico está em `mcp/movidesk/`, com projetos Sites separados para Produção e Homologação. Os endpoints MCP usam a origem atual `https://beta-mcp.thngrns.chatgpt.site/mcp/` e `https://beta-mcp-homolog.thngrns.chatgpt.site/mcp/`.
 
+A [arquitetura OAuth da Íris](../architecture/iris-mcp-oauth.md) define a propriedade das rotas públicas, os bloqueios de publicação e os critérios de aceite.
+
 A nomenclatura de marca neste registro foi normalizada para Íris por solicitação do usuário em 2026-12-05. Hosts e IDs são identificadores de infraestrutura preservados; estados abaixo são evidências datadas, não confirmação do estado remoto atual.
 
 **Política atual de publicação:** Homologação só deve receber versão nova após pedido explícito do usuário. Implementação e validação locais, commit, push ou atualização de PR não autorizam publicar. Produção permanece sob autoridade exclusiva do Revisor, conforme os AGENTS do projeto.

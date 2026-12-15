@@ -16,6 +16,13 @@ const siteManifests = {
   homolog: path.join(monorepoRoot, "mcp", "movidesk-environments", "homolog", ".openai", "hosting.json"),
 };
 
+function requireWorkerOwnedMcp(manifest) {
+  if (manifest.capabilities !== undefined &&
+      (!Array.isArray(manifest.capabilities) || manifest.capabilities.includes("mcp"))) {
+    throw new Error("Pré-voo bloqueado: o Worker da Íris é o único servidor OAuth de /mcp. Remova a capability nativa mcp do manifesto Sites.");
+  }
+}
+
 function usage() {
   process.stdout.write(
     [
@@ -51,12 +58,13 @@ function parseArgs(args) {
     throw new Error("Informe --target production|homolog, o caminho absoluto do helper oficial e o project_id exato do Site.");
   }
 
-  let expectedProjectId;
-  try { expectedProjectId = JSON.parse(readFileSync(siteManifests[target], "utf8")).project_id; }
+  let expectedManifest;
+  try { expectedManifest = JSON.parse(readFileSync(siteManifests[target], "utf8")); }
   catch { throw new Error(`O manifesto do destino ${target} está ausente ou inválido.`); }
-  if (!expectedProjectId || projectId !== expectedProjectId) {
+  if (!expectedManifest?.project_id || projectId !== expectedManifest.project_id) {
     throw new Error(`O project_id não corresponde ao manifesto do destino ${target}.`);
   }
+  requireWorkerOwnedMcp(expectedManifest);
 
   const helperPath = validateOfficialHelper(helper);
   return { helperPath, projectId, target };
@@ -158,6 +166,7 @@ function parseWorkflowInput(inputText, projectId, helperPath) {
     let manifest;
     try { manifest = JSON.parse(readFileSync(manifestPath, "utf8")); } catch { throw new Error("O checkout não contém um .openai/hosting.json válido."); }
     if (manifest?.project_id !== projectId) throw new Error("O project_id do checkout não corresponde ao Site selecionado.");
+    requireWorkerOwnedMcp(manifest);
 
     if (request.archivePath !== undefined) {
       if (request.commands !== undefined && !validCommands(request.commands)) {

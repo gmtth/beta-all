@@ -1649,7 +1649,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { keyword: "sensor", top: 5, skip: 0 },
         });
         assert.equal(result.isError, true);
-        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "INTERNAL_ERROR");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();
@@ -1667,7 +1667,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { min_occurrences: 2, top: 5, skip: 0 },
         });
         assert.equal(result.isError, true);
-        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "INTERNAL_ERROR");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();
@@ -1685,7 +1685,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { min_occurrences: 2, top: 5, skip: 0 },
         });
         assert.equal(result.isError, true);
-        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "INTERNAL_ERROR");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret|Falha recorrente sem protocolo/);
       } finally {
         await session.close();

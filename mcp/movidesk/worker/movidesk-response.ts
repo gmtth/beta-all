@@ -18,12 +18,12 @@ export function mcpTicketError(error: unknown) {
   const requestedCode = error && typeof error === "object" && typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
   const retryAfter = error && typeof error === "object" ? (error as { retryAfterSeconds?: unknown }).retryAfterSeconds : null;
   const code = requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
-    : requestedCode === "attachment_too_large" || /Informe exatamente um entre ticket_id e protocol|Informe um critério seletivo|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números|cursor é inválido/i.test(message) ? "INVALID_ARGUMENT"
+    : requestedCode === "attachment_too_large" || /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números|cursor é inválido/i.test(message) ? "INVALID_ARGUMENT"
     : status === 400 ? "INVALID_ARGUMENT"
     : status === 401 ? "UNAUTHENTICATED"
     : status === 403 ? "PERMISSION_DENIED"
     : status === 429 ? "RATE_LIMITED"
-    : status === 504 || /timeout|timed out/i.test(message) ? "TIMEOUT"
+    : status === 504 || (error instanceof Error && error.name === "AbortError") || /timeout|timed out|excedeu o limite de 60 segundos/i.test(message) ? "TIMEOUT"
     : error instanceof InvalidMovideskResponseError ? "INTERNAL_ERROR"
     : status && status >= 500 ? "UPSTREAM_UNAVAILABLE"
     : "INTERNAL_ERROR";
@@ -73,8 +73,10 @@ export function readMovideskTicket(value: unknown): Record<string, unknown> {
 export function safeMovideskError(error: unknown, fallbackCode = "upstream_search_failed") {
   const message = error instanceof Error ? error.message : "";
   const status = /HTTP\s+(\d{3})/i.exec(message)?.[1];
+  const retryAfter = error && typeof error === "object" ? (error as { retryAfterSeconds?: unknown }).retryAfterSeconds : null;
   return {
     code: error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : fallbackCode,
     ...(status ? { status: Number(status) } : {}),
+    ...(typeof retryAfter === "number" && Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? { retryAfterSeconds: retryAfter } : {}),
   };
 }

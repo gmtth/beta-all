@@ -707,7 +707,10 @@ test("project smoke: similarity and recurrence expose partial source outcomes ov
       arguments: { ticket_id: "1001", top: 5, skip: 0 },
     });
     assert.equal(failedCandidate.isError, true);
-    assert.equal((failedCandidate.structuredContent as { error: { code: string } }).error.code, "upstream_ticket_failed");
+    assert.equal((failedCandidate.structuredContent as { error: { code: string; origin: string; status: number; retryable: boolean } }).error.code, "UPSTREAM_UNAVAILABLE");
+    assert.equal((failedCandidate.structuredContent as { error: { origin: string } }).error.origin, "movidesk_api");
+    assert.equal((failedCandidate.structuredContent as { error: { status: number } }).error.status, 502);
+    assert.equal((failedCandidate.structuredContent as { error: { retryable: boolean } }).error.retryable, true);
     assert.doesNotMatch(JSON.stringify(failedCandidate), /provider-secret|private endpoint/);
   } finally {
     await similarSession.close();

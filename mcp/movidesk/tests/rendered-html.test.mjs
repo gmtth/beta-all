@@ -290,6 +290,13 @@ test("individual ticket lookups use Movidesk direct identifiers", async () => {
   assert.match(route, /else target\.searchParams\.set\("\$filter", filters\.join\(" and "\)\)/);
 });
 
+test("ticket proxy sanitizes Movidesk authentication and rate-limit errors", async () => {
+  const route = await read("app/api/tickets/route.ts");
+  assert.match(route, /upstream\.status === 401\) return json\(\{ error: "movidesk_unauthenticated" \}/);
+  assert.match(route, /upstream\.status === 429\) return json\(\{ error: "movidesk_rate_limited" \}/);
+  assert.match(route, /safeRetryAfter\(upstream\.headers\.get\("retry-after"\)\)/);
+});
+
 test("ticket date filters use the documented UTC literal", async () => {
   const route = await read("app/api/tickets/route.ts");
   assert.match(route, /23:59:59.*00:00:00.*Z/);

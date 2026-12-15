@@ -19,9 +19,21 @@ export interface MovideskReader {
 }
 
 const ticketSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").describe("ID interno numérico do ticket. Use para consultar um ticket específico.") });
+const mcpTicketErrorSchema = z.object({
+  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT", "INTERNAL_ERROR"]),
+  message: z.string(), origin: z.enum(["movidesk_proxy", "movidesk_api", "mcp_tool"]), status: z.number().int().optional(), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+}).describe("Erro estruturado; quando presente, a ferramenta não concluiu a consulta com sucesso.");
 // Keep this as a plain Zod object: MCP schema generation exposes its optional fields.
 // The XOR rule is enforced at runtime by loadAnalysisTicket.
 const timelineSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").optional().describe("ID interno numérico do ticket. Informe ticket_id ou protocol, nunca ambos."), protocol: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/, "protocol inválido").optional().describe("Protocolo do ticket; informe protocol ou ticket_id, nunca ambos.") });
+function mcpTicketToolFailure(error: unknown) {
+  if (error instanceof McpAuthorizationFailure) throw error;
+  const normalized = mcpTicketError(error);
+  const originalMessage = error instanceof Error ? error.message : "";
+  const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : normalized.code;
+  const message = /Informe exatamente um entre ticket_id e protocol/i.test(originalMessage) ? originalMessage : normalized.message;
+  return { isError: true, content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+}
 const attachmentsSchema = timelineSchema.extend({
   include_past: z.coerce.boolean().default(false).describe("false consulta tickets atuais; true consulta somente o arquivo /tickets/past."),
   limit: z.coerce.number().int().min(1).max(100).default(50).describe("Máximo de anexos por página (1–100; padrão 50)."),
@@ -251,10 +263,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
   server = sanitizeToolErrors(server);
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: {
     ticket: z.record(z.string(), z.unknown()).optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
-    error: z.object({
-      code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT", "INTERNAL_ERROR"]),
-      message: z.string(), origin: z.enum(["movidesk_proxy", "movidesk_api", "mcp_tool"]), status: z.number().int().optional(), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
-    }).optional().describe("Erro estruturado; quando presente, a consulta não foi bem-sucedida e ticket não será incluído."),
+    error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
     try {
       const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
@@ -267,12 +276,14 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       return { isError: true, content: [{ type: "text" as const, text: `${normalized.message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
     }
   });
-  server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(z.record(z.string(), z.unknown())), firstClientManifestation: z.record(z.string(), z.unknown()).nullable(), lastTeamResponse: z.record(z.string(), z.unknown()).nullable(), terminalStatus: z.string().nullable() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
-    const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
-    const ticket = await loadAnalysisTicket(session, args);
-    session.registerAnalyzed();
-    const timeline = buildTicketTimeline(ticket);
-    return { content: [{ type: "text" as const, text: `${timeline.events.length} evento(s) encontrado(s) na linha do tempo.` }], structuredContent: timeline };
+  server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. Se a chamada retornar error estruturado, ela falhou e não equivale a uma timeline vazia. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(z.record(z.string(), z.unknown())), firstClientManifestation: z.record(z.string(), z.unknown()).nullable(), lastTeamResponse: z.record(z.string(), z.unknown()).nullable(), terminalStatus: z.string().nullable(), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+    try {
+      const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
+      const ticket = await loadAnalysisTicket(session, args);
+      session.registerAnalyzed();
+      const timeline = buildTicketTimeline(ticket);
+      return { content: [{ type: "text" as const, text: `${timeline.events.length} evento(s) encontrado(s) na linha do tempo.` }], structuredContent: timeline };
+    } catch (error) { return mcpTicketToolFailure(error); }
   });
   server.registerTool("movidesk_list_ticket_attachments", {
     title: "Listar anexos do ticket",
@@ -487,17 +498,21 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       return { isError: true, content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: { code: diagnostic, status, retryable: diagnostic === "rate_limited" || diagnostic === "timeout" || diagnostic === "upstream_unavailable", retryAfterSeconds } } };
     }
   });
-  server.registerTool("movidesk_summarize_ticket", { title: "Resumir ticket", description: "Use para obter uma síntese factual de um ticket identificado por ticket_id ou protocol. Separa manifestação, ações registradas, pendências explícitas, evidências e hipóteses já escritas no ticket; não infere causa raiz. Leia evidence e, se necessário, consulte movidesk_get_ticket_timeline para interpretar a sequência. confidence e incomplete qualificam a cobertura da fonte, não a certeza de uma causa.", inputSchema: timelineSchema, outputSchema: { id: z.unknown().optional(), protocol: z.unknown().optional(), summary: z.string().describe("Síntese factual do ticket."), reportedProblem: z.string().nullable().describe("Problema explicitamente relatado, se identificado."), actionsTaken: z.array(z.string()).describe("Ações registradas."), pendingItems: z.array(z.string()).describe("Pendências explicitamente registradas."), evidence: z.array(z.string()).describe("Evidências observáveis do ticket."), hypotheses: z.array(z.string()).describe("Hipóteses já registradas, sem confirmação de causa."), confidence: z.enum(["high", "medium", "low"]).describe("Confiança da extração, não certeza causal."), incomplete: z.boolean().describe("Indica histórico ou conteúdo incompleto.") }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
-    const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
-    const result = summarizeTicket(await loadAnalysisTicket(session, args));
-    session.registerAnalyzed();
-    return { content: [{ type: "text" as const, text: "Resumo estruturado gerado." }], structuredContent: result };
+  server.registerTool("movidesk_summarize_ticket", { title: "Resumir ticket", description: "Use para obter uma síntese factual de um ticket identificado por ticket_id ou protocol. Separa manifestação, ações registradas, pendências explícitas, evidências e hipóteses já escritas no ticket; não infere causa raiz. Leia evidence e, se necessário, consulte movidesk_get_ticket_timeline para interpretar a sequência. confidence e incomplete qualificam a cobertura da fonte, não a certeza de uma causa. Se a chamada retornar error estruturado, ela falhou e não equivale a um resumo vazio.", inputSchema: timelineSchema, outputSchema: { id: z.unknown().optional(), protocol: z.unknown().optional(), summary: z.string().describe("Síntese factual do ticket."), reportedProblem: z.string().nullable().describe("Problema explicitamente relatado, se identificado."), actionsTaken: z.array(z.string()).describe("Ações registradas."), pendingItems: z.array(z.string()).describe("Pendências explicitamente registradas."), evidence: z.array(z.string()).describe("Evidências observáveis do ticket."), hypotheses: z.array(z.string()).describe("Hipóteses já registradas, sem confirmação de causa."), confidence: z.enum(["high", "medium", "low"]).describe("Confiança da extração, não certeza causal."), incomplete: z.boolean().describe("Indica histórico ou conteúdo incompleto."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+    try {
+      const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
+      const result = summarizeTicket(await loadAnalysisTicket(session, args));
+      session.registerAnalyzed();
+      return { content: [{ type: "text" as const, text: "Resumo estruturado gerado." }], structuredContent: result };
+    } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_classify_ticket_issue", { title: "Classificar problema do ticket", description: "Use para classificar sinais explícitos de um ticket identificado por ticket_id ou protocol. officialCategory preserva a categoria original do Movidesk; category/categories são rótulos analíticos e não confirmam causa raiz. Considere evidence e confidence antes de usar a classificação como hipótese de diagnóstico.", inputSchema: timelineSchema, outputSchema: { id: z.unknown().optional(), protocol: z.unknown().optional(), category: z.string(), categories: z.array(z.string()), officialCategory: z.string().nullable(), evidence: z.array(z.string()), confidence: z.enum(["high", "medium", "low"]) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
-    const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
-    const result = classifyTicketIssue(await loadAnalysisTicket(session, args));
-    session.registerAnalyzed();
-    return { content: [{ type: "text" as const, text: `Categoria: ${result.category}.` }], structuredContent: result };
+  server.registerTool("movidesk_classify_ticket_issue", { title: "Classificar problema do ticket", description: "Use para classificar sinais explícitos de um ticket identificado por ticket_id ou protocol. officialCategory preserva a categoria original do Movidesk; category/categories são rótulos analíticos e não confirmam causa raiz. Considere evidence e confidence antes de usar a classificação como hipótese de diagnóstico. Se a chamada retornar error estruturado, ela falhou e não equivale a ausência de categoria.", inputSchema: timelineSchema, outputSchema: { id: z.unknown().optional(), protocol: z.unknown().optional(), category: z.string(), categories: z.array(z.string()), officialCategory: z.string().nullable(), evidence: z.array(z.string()), confidence: z.enum(["high", "medium", "low"]), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+    try {
+      const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
+      const result = classifyTicketIssue(await loadAnalysisTicket(session, args));
+      session.registerAnalyzed();
+      return { content: [{ type: "text" as const, text: `Categoria: ${result.category}.` }], structuredContent: result };
+    } catch (error) { return mcpTicketToolFailure(error); }
   });
   server.registerTool("movidesk_search_tickets", { title: "Pesquisar tickets", description: "Use para localizar um ticket por ID/protocolo ou pesquisar uma coleção por assunto e filtros. Para intervalo, envie from_date e to_date (inclusivos) e escolha date_field: createdDate (padrão), lastUpdate, resolvedIn ou closedIn. last_update é alias de um dia completo em lastUpdate; status é igualdade exata com um nome de status configurado, enquanto base_status usa a categoria de ciclo do Movidesk. 'Aberto' não é alias para vários status. Omitir status retorna tickets de todos os status. include_past=false consulta somente /tickets; include_past=true consulta somente /tickets/past. Se o período atravessar esses conjuntos, repita a busca e deduplique. top/skip paginam a coleção. truncated avisa que a página atingiu o limite. Leitura somente.", inputSchema: searchSchema, outputSchema: { results: z.array(z.unknown()).describe("Tickets correspondentes à consulta."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais resultados.") }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof searchSchema>) => collectionResult("Tickets", await client.searchTickets(apiParams(args), accessToken), args.top ?? 25, Boolean(args.id || args.protocol)));
   server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; continue somente a fonte truncada. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, a ferramenta falha sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {

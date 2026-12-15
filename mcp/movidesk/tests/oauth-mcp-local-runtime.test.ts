@@ -1470,6 +1470,49 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("timeline, summary, and classification expose upstream failures as structured MCP errors", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = Array.from({ length: 3 }, () => Response.json({ error: "provider-secret", detail: "private upstream diagnostics" }, { status: 503 }));
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const upstreamStart = outboundAttempts.length;
+        for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"] as const) {
+          const result = await session.client.callTool({ name, arguments: { ticket_id: "6246" } });
+          assert.equal(result.isError, true, name);
+          const error = (result.structuredContent as { error?: { code?: string; status?: number; origin?: string; retryable?: boolean; traceId?: string } } | undefined)?.error;
+          assert.equal(error?.code, "UPSTREAM_UNAVAILABLE", name);
+          assert.equal(error?.status, 503, name);
+          assert.equal(error?.origin, "movidesk_api", name);
+          assert.equal(error?.retryable, true, name);
+          assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i, name);
+          assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream diagnostics/, name);
+        }
+        movideskResponseQueue = Array.from({ length: 3 }, () => Response.json({ error: "provider-secret", detail: "private not-found diagnostics" }, { status: 404 }));
+        for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"] as const) {
+          const result = await session.client.callTool({ name, arguments: { ticket_id: "999999" } });
+          assert.equal(result.isError, true, name);
+          const error = (result.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean; traceId?: string } } | undefined)?.error;
+          assert.equal(error?.code, "NOT_FOUND", name);
+          assert.equal(error?.status, 404, name);
+          assert.equal(error?.retryable, false, name);
+          assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i, name);
+          assert.doesNotMatch(JSON.stringify(result), /provider-secret|private not-found diagnostics/, name);
+        }
+        assert.deepEqual(outboundAttempts.slice(upstreamStart), [
+          "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+          "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+          "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+          "GET https://api.movidesk.com/public/v1/tickets?id=999999",
+          "GET https://api.movidesk.com/public/v1/tickets?id=999999",
+          "GET https://api.movidesk.com/public/v1/tickets?id=999999",
+        ]);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+    });
+
     await t.test("open-ticket listing reports malformed collection data on the MCP wire", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       movideskResponseOverride = Response.json({ results: "provider-secret" });

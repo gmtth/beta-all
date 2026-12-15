@@ -65,6 +65,7 @@ export async function GET(request: Request) {
     if (upstream.status === 401) return json({ error: "movidesk_unauthenticated" }, { status: 401 });
     if (upstream.status === 404 || (individual && upstream.ok && Array.isArray(data) && data.length === 0) || (individual && upstream.ok && data === null)) return json({ error: "ticket_not_found" }, { status: 404 });
     const retryAfter = upstream.status === 429 ? safeRetryAfter(upstream.headers.get("retry-after")) : null;
+    if (upstream.status === 429) return json({ error: "movidesk_rate_limited" }, { status: 429, ...(retryAfter === null ? {} : { headers: { "retry-after": String(retryAfter) } }) });
     return json(data, { status: upstream.status, ...(retryAfter === null ? {} : { headers: { "retry-after": String(retryAfter) } }) });
   } catch (error) {
     if (error instanceof MovideskTimeoutError) return json({ error: "Movidesk indisponível." }, { status: 504 });

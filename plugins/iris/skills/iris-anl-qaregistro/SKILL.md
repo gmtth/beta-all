@@ -2,7 +2,7 @@
 name: iris-anl-qaregistro
 description: Organizar resultados de QA por item e evidência, manter Word obrigatório por tarefa atualizado a cada problema e devolver checklist marcado quando solicitado. Inicie após publicar o checklist ou pedido de análise; exija link/ID da tarefa.
 metadata:
-  version: "8"
+  version: "9"
 ---
 
 # iris-anl-qaregistro

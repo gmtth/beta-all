@@ -5,7 +5,7 @@ import { build } from "esbuild";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { Miniflare } from "miniflare";
+import { createTestMiniflare } from "./miniflare-v4-compat";
 import { IRIS_TERMS_VERSION } from "../app/oauth/clients";
 
 const RESOURCE_ORIGIN = "http://127.0.0.1:43123";
@@ -140,7 +140,7 @@ async function connectClient(dispatch: (request: Request) => Promise<Response>, 
 }
 
 test("production Worker wrapper uses isolated D1, allows only the exact synthetic RPC, and blocks other outbound fetches", async (t) => {
-  const miniflare = new Miniflare({
+  const miniflare = createTestMiniflare({
     name: "iris-oauth-mcp-node-test",
     modules: true,
     script: "export default { fetch() { return new Response('D1 fixture only'); } }",

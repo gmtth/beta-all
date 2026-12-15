@@ -45,7 +45,7 @@
     "eslint-plugin-react": "7.37.5",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "16.5.0",
-    "miniflare": "4.20260730.0",
+    "miniflare": "5.20261208.1",
     "react-server-dom-webpack": "19.3.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
@@ -58,7 +58,8 @@
   "allowScripts": {
     "sharp@0.34.5": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20260730.1": true
+    "workerd@1.20260730.1": true,
+    "workerd@1.20261208.1": true
   },
   "packageManager": "npm@12.2.3"
 }

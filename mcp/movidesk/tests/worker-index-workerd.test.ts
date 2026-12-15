@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { test } from "node:test";
-import { Miniflare } from "miniflare";
+import { createTestMiniflare } from "./miniflare-v4-compat";
 
 test("production Worker entry routes unauthenticated MCP requests through Workerd and makes no outbound fetch", async () => {
   const bundle = await build({
@@ -52,7 +52,7 @@ test("production Worker entry routes unauthenticated MCP requests through Worker
   const script = bundle.outputFiles[0]?.text;
   assert.ok(script, "esbuild should bundle the production Worker entry");
   const outboundAttempts: string[] = [];
-  const miniflare = new Miniflare({
+  const miniflare = createTestMiniflare({
     name: "iris-worker-entry-workerd-smoke",
     modules: true,
     script,

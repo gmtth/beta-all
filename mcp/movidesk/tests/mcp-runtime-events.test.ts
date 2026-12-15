@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Miniflare } from "miniflare";
+import { createTestMiniflare } from "./miniflare-v4-compat";
 import { D1ResourceChangeTracker, D1ServerEventBus, ensureMcpRuntimeSchema, workProcessResourceSubscriptionsFromRpc } from "../worker/mcp-runtime-events";
 
 test("resource changes persist only fingerprints and cross-isolate notifications contain only a URI", async () => {
-  const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events" } });
+  const miniflare = createTestMiniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events" } });
   try {
     const db = await miniflare.getD1Database("DB");
     await ensureMcpRuntimeSchema(db);
@@ -41,7 +41,7 @@ test("resource changes persist only fingerprints and cross-isolate notifications
 });
 
 test("active resource subscriptions renew the private URI mapping beyond its initial cache lease", async () => {
-  const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events-long-subscription" } });
+  const miniflare = createTestMiniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events-long-subscription" } });
   const originalNow = Date.now;
   let now = 10_000;
   try {
@@ -73,7 +73,7 @@ test("active resource subscriptions renew the private URI mapping beyond its ini
 });
 
 test("resource fingerprints never exceed the 500-URI D1 retention bound", async () => {
-  const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events-fingerprint-bound" } });
+  const miniflare = createTestMiniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-runtime-events-fingerprint-bound" } });
   try {
     const db = await miniflare.getD1Database("DB");
     const tracker = new D1ResourceChangeTracker(db, "synthetic-test-key");

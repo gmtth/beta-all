@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { build } from "esbuild";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { Miniflare } from "miniflare";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const workerModule = await build({
   stdin: {
@@ -30,14 +30,14 @@ const workerModule = await build({
 });
 
 test("Worker runtime logs upgrade the existing D1 schema, redact details, and prune events older than seven days", async () => {
-  const miniflare = new Miniflare({
+  const miniflare = new Miniflare(convertV4MiniflareOptions({
     name: "iris-worker-runtime-logs-test",
     modules: true,
     script: workerModule.outputFiles[0].text,
     d1Databases: { DB: "iris-worker-runtime-logs-test" },
     d1Persist: false,
     compatibilityDate: "2026-05-15",
-  });
+  }));
   try {
     const response = await miniflare.dispatchFetch("https://iris.test/", { method: "GET" });
     assert.equal(response.status, 200);

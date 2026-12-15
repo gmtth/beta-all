@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Miniflare } from "miniflare";
+import { createTestMiniflare } from "./miniflare-v4-compat";
 import { cleanupExpiredMcpTasks, insertMcpTaskIfBelowLimit } from "../worker/mcp-task-store";
 import { ensureMcpRuntimeSchema } from "../worker/mcp-runtime-events";
 
 test("MCP task admission atomically enforces the per-user and resource concurrency limit", async () => {
-  const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-task-admission" } });
+  const miniflare = createTestMiniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-task-admission" } });
   try {
     const db = await miniflare.getD1Database("DB");
     await ensureMcpRuntimeSchema(db);
@@ -27,7 +27,7 @@ test("MCP task admission atomically enforces the per-user and resource concurren
 });
 
 test("opportunistic MCP task cleanup physically removes payloads at expiry", async () => {
-  const miniflare = new Miniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-task-cleanup" } });
+  const miniflare = createTestMiniflare({ modules: true, script: "export default { fetch() { return new Response('ok') } }", compatibilityDate: "2026-01-01", d1Databases: { DB: "mcp-task-cleanup" } });
   try {
     const db = await miniflare.getD1Database("DB");
     await ensureMcpRuntimeSchema(db);

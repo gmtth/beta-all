@@ -68,12 +68,14 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 #### Onda 1.4 — Sinalização consultiva de conflitos/duplicatas
 
-**Entrega:** identificar regras potencialmente conflitantes e propostas semelhantes com referências e razões; resultado é aviso para analista, sem bloquear, promover ou aprovar automaticamente.
+**Estado (2026-12-15): adiada após análise da implementação atual.** Regras, condições e exceções são conteúdo textual livre, com `item_kind`, escopo de cliente e revisão, mas sem predicados estruturados ou modelo de negação/precedência. A busca atual é lexical. Ela consegue localizar termos compartilhados, mas isso não prova contradição; tratar sobreposição lexical como conflito criaria alertas potencialmente enganosos. O contrato de idempotência já cobre repetição da mesma tentativa, mas não propostas independentes com conteúdo parecido.
 
-**Aceite:** cada alerta inclui evidências e limitações; falso positivo não altera fluxo.
-**Testes:** conflito confirmado, sem conflito, falso positivo, escopos distintos e repetição idempotente.
-**Dependência:** ondas 1.1–1.3.
-**Complexidade:** média; pode ser adiada se não houver heurística confiável.
+**Entrega futura, após definir sinais confiáveis:** identificar candidatos a duplicidade/sobreposição e possíveis conflitos de regra, sempre com referências e razões; resultado é aviso para analista, sem bloquear, promover ou aprovar automaticamente. Um match textual exato normalizado e no mesmo escopo pode ser investigado separadamente como sinal de duplicidade; nunca equivale a conclusão semântica.
+
+**Aceite futuro:** cada alerta inclui evidências e limitações; falso positivo não altera fluxo.
+**Testes futuros:** conflito confirmado, sem conflito, falso positivo, escopos distintos e repetição idempotente.
+**Dependência:** ondas 1.1–1.3; decisão explícita sobre a semântica de duplicidade e sinais auditáveis.
+**Complexidade:** média; sem heurística confiável, permanece adiada.
 
 ### Fase 2 — Novas ferramentas de conhecimento e diagnóstico (P1)
 
@@ -269,6 +271,8 @@ Erro preliminar comum: `error { code, message, origin, httpStatus?, retryable, r
 **CI run #398 — Onda 1.2 validada:** todos os 8 jobs passaram. Migration, lint SQL e 115 assertions pgTAP no conjunto (10 novas nesta onda) executaram no Supabase efêmero; integração MCP/Supabase e regressão de navegador também passaram. Nenhuma migration foi aplicada remotamente. A revisão independente e os smokes no Codex Windows/ChatGPT Web seguem pendentes.
 
 **2026-12-15 — Fase 1/Onda 1.3, PR #174:** adicionadas `work_process_get_proposal` e `work_process_list_proposals` com scope `knowledge:read`, schemas tipados, cursor keyset estável e saída para estados, alterações, revisão-base, autoria e decisão/motivo registrados. Migration `20261215120000_read_work_process_proposals.sql` e rollback acrescentam RPCs `get_work_process_proposal_v1` e `list_work_process_proposals_v1`, restritas a `service_role`; pgTAP foi ampliado de 10 para 17 assertions. O painel humano ganhou acesso para contas ativas `support` e `master`, link dedicado e observação opcional de decisão; administração geral segue master-only. Suíte TypeScript passou 320/321 (um teste opcional de integração pulado), `npm run typecheck` passou, build e 23/23 testes de renderização passaram, assim como 27/27 testes `.mjs` e o validador semântico. CI #49596899194 passou integralmente: testes de navegador, migration/lint/pgTAP em banco Supabase efêmero, integração MCP/Supabase, workflow lint, regressão de scripts e catálogo/plugin. Sem migration remota, merge, homologação ou publicação.
+
+**2026-12-15 — Fase 1/Onda 1.4, análise de viabilidade:** adiada porque o modelo atual armazena regras e condições como texto livre e a busca existente mede correspondência lexical; não há campos estruturados de predicado, negação ou precedência para distinguir contradição de simples assunto compartilhado. Nenhum alerta será apresentado como conflito factual com esses sinais. A possibilidade de identificar duplicidade textual exata no mesmo escopo fica para uma decisão de escopo e critério auditável; não implementada nesta etapa.
 
 **2026-12-15 — Fase 1/Onda 1.1, implementação local parcial:** `work_process_search` consulta RPC v2 aditiva, busca lexicalmente título/resumo/conteúdo, identifica o campo correspondente e pagina com cursor limitado e vinculado à consulta/escopo. Decisão do usuário: títulos e resumos são genéricos e visíveis à equipe; detalhes de clientes ficam nos itens, cujo conteúdo mantém filtro por escopo. A ferramenta de proposta e a fila de aprovação orientam que o revisor confira essa regra. O Resource MCP não expõe metadados. Migration e rollback estão criados e não aplicados. Typecheck passou; os testes focados passaram 78/78 (mais um teste de integração opcional pulado); navegador passou 21/21; build Vinext e `git diff --check` passaram, com avisos do Vite/Vinext. O pgTAP foi atualizado, mas não pôde rodar localmente porque Supabase CLI e Docker não estão instalados neste executor. O job SQL isolado do CI, revisão independente, homologação em Codex Windows/ChatGPT Web e publicação continuam pendentes; a onda segue parcial.
 

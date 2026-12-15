@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { Miniflare } from "miniflare";
+import { createTestMiniflare } from "./miniflare-v4-compat";
 import { IRIS_TERMS_VERSION, KNOWLEDGE_READ_SCOPE, MCP_CLIENT_ID } from "../app/oauth/clients.js";
 
 const TOKEN_PREFIX = "synthetic-workerd-token-";
@@ -21,7 +21,7 @@ test("OAuth principal authorization runs inside Workerd against an isolated D1 b
     target: "es2022",
     write: false,
   });
-  const miniflare = new Miniflare({
+  const miniflare = createTestMiniflare({
     modules: true,
     script: bundle.outputFiles[0].text,
     d1Databases: { DB: "iris-oauth-principal-test" },

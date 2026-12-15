@@ -131,6 +131,7 @@ test("characterization: stable Movidesk tools remain registered", () => {
     "movidesk_get_ticket",
     "movidesk_search_tickets",
     "movidesk_get_backlog",
+    "movidesk_get_ticket_metrics",
     "movidesk_list_open_tickets",
     "movidesk_search_ticket_content",
     "movidesk_find_similar_tickets",
@@ -155,6 +156,7 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
     "movidesk_classify_ticket_issue",
     "movidesk_search_tickets",
     "movidesk_get_backlog",
+    "movidesk_get_ticket_metrics",
     "movidesk_list_open_tickets",
     "movidesk_search_ticket_content",
     "movidesk_find_similar_tickets",
@@ -205,6 +207,25 @@ test("get_backlog fails closed when either source is malformed or unavailable", 
   const failed = await unavailable.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
   assert.equal(failed.isError, true);
   assert.match(failed.content?.[0]?.text ?? "", /não foi possível concluir/i);
+});
+
+test("get_backlog reports the upstream skip ceiling instead of inventing a continuation", async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const tools = setup({ searchTickets: async (params) => {
+    calls.push(params);
+    return [{ id: String(params.include_past ? "old" : "current") }];
+  } });
+  const result = await tools.get("movidesk_get_backlog")!.handler({ top: 50, current_skip: 10000, historical_skip: 10000 }) as {
+    structuredContent: { current_truncated: boolean; historical_truncated: boolean; current_next_skip: number | null; historical_next_skip: number | null; current_limit_reached: boolean; historical_limit_reached: boolean; complete: boolean };
+  };
+  assert.deepEqual(calls.map(({ top }) => top), [1, 1]);
+  assert.equal(result.structuredContent.current_truncated, true);
+  assert.equal(result.structuredContent.historical_truncated, true);
+  assert.equal(result.structuredContent.current_next_skip, null);
+  assert.equal(result.structuredContent.historical_next_skip, null);
+  assert.equal(result.structuredContent.current_limit_reached, true);
+  assert.equal(result.structuredContent.historical_limit_reached, true);
+  assert.equal(result.structuredContent.complete, false);
 });
 
 test("list_metadata returns a bounded service catalog and labels unavailable metadata explicitly", async () => {

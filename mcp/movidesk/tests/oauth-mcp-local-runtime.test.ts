@@ -389,7 +389,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         movidesk_list_ticket_attachments: [MOVIDESK_READ_SCOPE],
         movidesk_get_attachment: [MOVIDESK_READ_SCOPE],
         movidesk_summarize_ticket: [MOVIDESK_READ_SCOPE], movidesk_classify_ticket_issue: [MOVIDESK_READ_SCOPE],
-        movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_get_backlog: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
+        movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_get_backlog: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_metrics: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_search_ticket_content: [MOVIDESK_READ_SCOPE], movidesk_find_similar_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_detect_recurrent_issues: [MOVIDESK_READ_SCOPE], movidesk_search_people: [MOVIDESK_READ_SCOPE],
         movidesk_list_services: [MOVIDESK_READ_SCOPE], movidesk_list_metadata: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
@@ -407,7 +407,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const catalogOrder = listed.result?.tools?.map(({ name }) => name);
       assert.deepEqual(catalogOrder, [
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
-        "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
+        "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
         "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata", "knowledge_list_sources",
         "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
       ], "catalog order is a stable public contract");
@@ -1103,6 +1103,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           ["movidesk_classify_ticket_issue", { ticket_id: "6246" }],
           ["movidesk_search_tickets", { keyword: "reconectar" }],
           ["movidesk_get_backlog", {}],
+          ["movidesk_get_ticket_metrics", { metric: "pending" }],
           ["movidesk_list_open_tickets", { created_date: "2026-12-01" }],
           ["movidesk_search_ticket_content", { id: "6246", keyword: "reconectar" }],
           ["movidesk_find_similar_tickets", { keyword: "reconectar" }],

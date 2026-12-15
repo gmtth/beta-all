@@ -1279,7 +1279,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       try {
         const result = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { id: "6246" } });
         assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result.content), /HTTP 502/);
+        assert.match(JSON.stringify(result.content), /UPSTREAM_UNAVAILABLE/);
         assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
       } finally {
         await session.close();

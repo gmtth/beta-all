@@ -1231,6 +1231,9 @@ test("project smoke: Movidesk tool failures remain errors without provider detai
       assert.equal(result.isError, true, `${name} should remain an MCP error when Movidesk is unavailable`);
       assert.doesNotMatch(JSON.stringify(result), /provider-secret|private endpoint/);
       assert.match(JSON.stringify(result), /HTTP 503|upstream_search_failed|upstream_ticket_failed|UPSTREAM_UNAVAILABLE/i);
+      if (["movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_people", "movidesk_list_services"].includes(name)) {
+        assert.equal((result.structuredContent as { error?: { code?: string } } | undefined)?.error?.code, "UPSTREAM_UNAVAILABLE", name);
+      }
     }
   } finally {
     await session.close();

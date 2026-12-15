@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 (`knowledge_get_record`, busca lexical filtrável/paginada e catálogo paginado de fontes) passou CI #49608198332 integralmente. A Onda 2.2 (importação controlada) passou CI #49613075382. A Onda 2.3 (`iris_health_check`) passou CI #49617545473 (8/8); build/typecheck, suíte Node e lint focado também passaram localmente. Homologação em Codex Windows e ChatGPT Web e revisão independente seguem pendentes. Nenhuma migration foi aplicada remotamente e não houve publicação.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. As Ondas 2.1–2.3 passaram CI (#49608198332, #49613075382 e #49617545473). Fase 3/Onda 3.1 está implementada localmente na mesma PR #174; testes focados passaram 104/104, suíte Node 338/338 com um teste opcional pulado, typecheck/build passaram. Lint focado nos arquivos elegíveis e CI/revisão independente/clientes ainda pendentes. A API de tickets documenta hash, nome e data do anexo, mas não tamanho/MIME; a Onda 3.1 devolve estes campos como null. Nenhuma migration foi aplicada remotamente e não houve publicação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 
@@ -118,11 +118,11 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 #### Onda 3.1 — Listagem de anexos
 
-**Entrega:** `movidesk_list_ticket_attachments(ticket_id/protocol)` com anexos por interação: identificador, nome, tamanho, MIME, relação com interação e referência rastreável.
+**Entrega:** `movidesk_list_ticket_attachments(ticket_id/protocol)` lista metadados por interação (hash `path`, nome e datas), com paginação e estado de completude. A API pública consultada não documenta tamanho ou MIME; ambos retornam `null` com disponibilidade explicitamente indicada. A ferramenta não baixa conteúdo. O id do anexo não confirma, por si só, que existe um endpoint de download.
 
-**Aceite:** cobertura das interações; permissões do ticket aplicadas; arquivo ausente explicitamente indicado.
-**Testes:** ticket sem anexo, vários anexos/interações, item removido, autorização negada e paginação.
-**Dependência:** confirmar endpoints/campos disponíveis na API Movidesk.
+**Aceite:** interações e metadados disponíveis cobertos; permissões OAuth `movidesk:read` aplicadas; vazio diferenciado de resposta inválida/incompleta; paginação vinculada ao ticket/modo/limite. Remoção do arquivo só poderá ser distinguida quando a API oferecer leitura do conteúdo.
+**Testes:** ticket sem anexo, vários anexos/interações, metadados incompletos, autorização negada, cursor inválido/desatualizado e paginação; chamadas MCP sintéticas no transporte moderno e cliente local legado.
+**Dependência/limite confirmado:** documentação oficial `https://support.movidesk.com/kb/pt-br/article/161485/tickets-api` descreve `actions[].attachments[]` com `fileName`, `path`, `createdBy` e `createdDate`, sem tamanho/MIME. A descoberta do endpoint de download e de seu contrato fica na Onda 3.2.
 **Complexidade:** média.
 
 #### Onda 3.2 — Recuperação de qualquer arquivo
@@ -289,3 +289,5 @@ Erro preliminar comum: `error { code, message, origin, httpStatus?, retryable, r
 **CI atualizado da PR #174:** após corrigir `GREATEST`, lint passou e a integração MCP/Supabase em Supabase descartável passou. pgTAP encontrou somente o caso 26, que combinava metadado global com evidência de texto exclusivamente client-scoped e não produziu a linha prevista. A fixture foi ajustada para comprovar metadados genéricos numa consulta com cliente que tem evidência geral; a asserção separada de conteúdo foi reforçada para negar cliente ausente e outro cliente. Lint e pgTAP precisam rodar novamente; não houve alteração em Produção.
 
 **Resultado da rodada final do CI (commit `94fd517`, PR #174):** todos os 11 checks passaram. `supabase-sql` validou a migration, lint e 33 asserções pgTAP neste arquivo (105 testes SQL no total); a integração MCP/Supabase descartável também passou. As correções intermediárias foram: usar `GREATEST` sem qualificação de schema e desacoplar a prova de metadados genéricos da asserção de conteúdo exclusivo de cliente. Onda 1.1: implementação validada em CI, aguardando revisão independente e homologação no Codex Windows/ChatGPT Web. Não houve merge, aplicação remota de migration ou publicação.
+
+**2026-12-15 — Fase 3/Onda 3.1, implementação local na PR #174:** ferramenta `movidesk_list_ticket_attachments` lista hash `path`, nome e datas associados à interação, aceita ID ou protocolo, consulta tickets atuais/arquivados e pagina com cursor vinculado ao ticket, modo e limite. A API oficial não documenta tamanho/MIME; esses campos permanecem `null`. Lista vazia é sucesso; resposta sem coleção de ações é erro; metadados incompletos são sinalizados. Testes focados dos contratos e transportes moderno/local passaram 104/104; suíte Node passou 338 testes, com 1 teste opcional pulado e nenhuma falha; typecheck e build passaram. ESLint passou nos testes e UI elegíveis; nos workers, a checagem precisou desativar somente `no-explicit-any` devido a usos preexistentes, e `user-admin-panel.tsx` mantém alerta preexistente `react-hooks/set-state-in-effect`. Revisão final do diff e CI ainda pendentes. Sem acesso a ticket real, download, migration remota, publicação ou teste autenticado nos clientes. A Onda 3.2 começa pela confirmação do endpoint de conteúdo e dos limites, antes de definir a ferramenta de recuperação.

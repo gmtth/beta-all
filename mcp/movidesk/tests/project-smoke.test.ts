@@ -903,7 +903,7 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     category: "Equipamento",
     status: "Aguardando",
     actions: [
-      { description: "Reinício da máquina realizado", createdDate: "2026-11-12T09:00:00Z", createdBy: "Equipe" },
+      { id: 62800, description: "Reinício da máquina realizado", createdDate: "2026-11-12T09:00:00Z", createdBy: "Equipe", attachments: [{ fileName: "diagnostico.log", path: "A1B2C3D4E5F60718", createdDate: "2026-11-12T09:01:00Z" }] },
       { description: "Aguardar confirmação da visita técnica", createdDate: "2026-11-12T10:00:00Z", createdBy: "Equipe" },
     ],
   };
@@ -929,6 +929,12 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     const timeline = await session.client.callTool({ name: "movidesk_get_ticket_timeline", arguments: { ticket_id: "6280" } });
     assert.equal(timeline.isError, undefined);
     assert.equal((timeline.structuredContent as { events: unknown[] }).events.length, 2);
+
+    const attachments = await session.client.callTool({ name: "movidesk_list_ticket_attachments", arguments: { ticket_id: "6280" } });
+    assert.equal(attachments.isError, undefined);
+    const listedAttachments = attachments.structuredContent as { attachments: Array<{ fileName: string; interactionId: string }> };
+    assert.equal(listedAttachments.attachments[0].fileName, "diagnostico.log");
+    assert.equal(listedAttachments.attachments[0].interactionId, "62800");
 
     const summary = await session.client.callTool({ name: "movidesk_summarize_ticket", arguments: { ticket_id: "6280" } });
     assert.equal(summary.isError, undefined);

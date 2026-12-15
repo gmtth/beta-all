@@ -60,6 +60,7 @@ const knowledgeDiagnostics: Record<KnowledgeDiagnostic, string> = {
 const toolTitles: Record<string, string> = {
   movidesk_get_ticket: "Consultar chamado",
   movidesk_get_ticket_timeline: "Linha do tempo do chamado",
+  movidesk_list_ticket_attachments: "Listar anexos do chamado",
   movidesk_summarize_ticket: "Resumir chamado",
   movidesk_classify_ticket_issue: "Classificar problema",
   movidesk_search_tickets: "Pesquisar chamados",

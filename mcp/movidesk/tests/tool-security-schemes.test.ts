@@ -200,6 +200,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     const expectedScopes: Record<string, string[]> = {
       movidesk_get_ticket: ["movidesk:read"],
       movidesk_get_ticket_timeline: ["movidesk:read"],
+      movidesk_list_ticket_attachments: ["movidesk:read"],
       movidesk_summarize_ticket: ["movidesk:read"],
       movidesk_classify_ticket_issue: ["movidesk:read"],
       movidesk_search_tickets: ["movidesk:read"],
@@ -229,11 +230,13 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
         ? { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
         : name === "iris_health_check"
           ? { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
+        : name === "movidesk_list_ticket_attachments"
+          ? { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
         : name === "work_process_submit_proposal" || name === "record_feedback"
           ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
           : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 23);
+    assert.equal(catalog.tools.length, 24);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     for (const tool of catalog.tools) {
@@ -264,7 +267,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
-      if (tool.name === "iris_health_check") assertDescribed(wireTool.outputSchema, "output.");
+      if (tool.name === "iris_health_check" || tool.name === "movidesk_list_ticket_attachments") assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);

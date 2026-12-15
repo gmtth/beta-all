@@ -375,6 +375,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const listed = await listing.json() as { result?: { tools?: Array<Record<string, unknown> & { name: string; securitySchemes?: unknown[]; inputSchema?: { type?: unknown; properties?: unknown }; outputSchema?: unknown; annotations?: Record<string, unknown>; description?: unknown }> } };
       const expectedScopes: Record<string, string[]> = {
         movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
+        movidesk_list_ticket_attachments: [MOVIDESK_READ_SCOPE],
         movidesk_summarize_ticket: [MOVIDESK_READ_SCOPE], movidesk_classify_ticket_issue: [MOVIDESK_READ_SCOPE],
         movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_search_ticket_content: [MOVIDESK_READ_SCOPE], movidesk_find_similar_tickets: [MOVIDESK_READ_SCOPE],
@@ -393,7 +394,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.match(String(recurrenceDescription), /resultType='task'.*tasks\/get.*pollIntervalMs.*tasks\/cancel/);
       const catalogOrder = listed.result?.tools?.map(({ name }) => name);
       assert.deepEqual(catalogOrder, [
-        "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
+        "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_list_ticket_attachments", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
         "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
         "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "knowledge_list_sources",
         "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
@@ -1270,6 +1271,39 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         await session.close();
         movideskResponseOverride = null;
       }
+    });
+
+    await t.test("attachment listing returns interaction metadata over Streamable HTTP for current and archived tickets", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = [false, true].map(() => Response.json({
+        id: 6246,
+        protocol: "SYNTHETIC-6246",
+        actions: [{ id: 17, createdDate: "2026-12-01T10:00:00Z", attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718", createdDate: "2026-12-01T10:01:00Z" }] }],
+      }));
+      const before = outboundAttempts.length;
+      const pastBefore = movideskIncludePastAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        for (const includePast of [false, true]) {
+          const result = await session.client.callTool({ name: "movidesk_list_ticket_attachments", arguments: { ticket_id: "6246", include_past: includePast } });
+          assert.equal(result.isError, undefined, JSON.stringify(result));
+          const structured = result.structuredContent as { attachments: Array<{ fileName: string; interactionId: string; sizeBytes: null; mimeType: null }>; complete: boolean };
+          assert.equal(structured.complete, true);
+          assert.equal(structured.attachments[0].fileName, "fixture.pdf");
+          assert.equal(structured.attachments[0].interactionId, "17");
+          assert.equal(structured.attachments[0].sizeBytes, null);
+          assert.equal(structured.attachments[0].mimeType, null);
+        }
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+      assert.deepEqual(outboundAttempts.slice(before), [
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/tickets/past?id=6246",
+      ]);
+      assert.deepEqual(movideskIncludePastAttempts.slice(pastBefore), [false, true]);
+      assert.deepEqual(blockedFetchAttempts, []);
     });
 
     await t.test("knowledge import maps a Movidesk 503 to a sanitized unavailable error without retrying as an old ticket", async () => {

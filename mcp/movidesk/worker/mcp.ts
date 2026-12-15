@@ -159,7 +159,7 @@ class LocalMovideskClient implements MovideskReader {
     if (!response.ok) throw new Error(`Movidesk request failed with HTTP ${response.status}`);
     return data;
   }
-  getTicket(id: string, accessToken: string, signal?: AbortSignal) { return this.get("tickets", { id }, accessToken, signal); }
+  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false) { return this.get("tickets", { id, include_past: includePast || undefined }, accessToken, signal); }
   async getTicketForKnowledge(id: string, accessToken: string) {
     const lookup = async (kind: "id" | "protocol", value: string): Promise<unknown | null> => {
       const params = { [kind]: value };

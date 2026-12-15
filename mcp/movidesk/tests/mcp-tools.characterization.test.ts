@@ -138,6 +138,7 @@ test("characterization: stable Movidesk tools remain registered", () => {
     "movidesk_list_services",
   ]) assert.equal(tools.has(name), true, name);
   assert.equal(tools.has("movidesk_get_ticket_timeline"), true);
+  assert.equal(tools.has("movidesk_list_ticket_attachments"), true);
 });
 
 test("every Movidesk MCP tool declares its required OAuth scope", () => {
@@ -145,6 +146,7 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
   for (const name of [
     "movidesk_get_ticket",
     "movidesk_get_ticket_timeline",
+    "movidesk_list_ticket_attachments",
     "movidesk_summarize_ticket",
     "movidesk_classify_ticket_issue",
     "movidesk_search_tickets",
@@ -158,6 +160,66 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
     const config = tools.get(name)?.config as { securitySchemes?: unknown } | undefined;
     assert.deepEqual(config?.securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read"] }], name);
   }
+});
+
+test("list_ticket_attachments returns interaction-linked metadata and paginates a stable ticket snapshot", async () => {
+  let ticketReads = 0;
+  const tools = setup({ getTicket: async (id, _token, _signal, includePast) => {
+    ticketReads += 1;
+    assert.equal(includePast, false);
+    return { id, protocol: `P-${id}`, actions: [
+      { id: 10, createdDate: "2026-12-01T10:00:00Z", attachments: [{ fileName: "manual.pdf", path: "A1B2C3D4E5F60718", createdDate: "2026-12-01T10:01:00Z" }] },
+      { id: 11, createdDate: "2026-12-02T10:00:00Z", attachments: [{ fileName: "log.txt", path: "1122334455667788", createdDate: "2026-12-02T10:01:00Z" }] },
+    ] };
+  } });
+  const tool = tools.get("movidesk_list_ticket_attachments")!;
+  const first = await tool.handler({ ticket_id: "6280", include_past: false, limit: 1 }) as { structuredContent: { attachments: Array<Record<string, unknown>>; total: number; hasMore: boolean; nextCursor: string; complete: boolean; metadataAvailability: Record<string, unknown> } };
+  assert.equal(first.structuredContent.total, 2);
+  assert.equal(first.structuredContent.complete, true);
+  assert.equal(first.structuredContent.attachments[0].attachmentId, "A1B2C3D4E5F60718");
+  assert.equal(first.structuredContent.attachments[0].interactionId, "10");
+  assert.equal(first.structuredContent.attachments[0].sizeBytes, null);
+  assert.equal(first.structuredContent.attachments[0].mimeType, null);
+  assert.equal(first.structuredContent.metadataAvailability.sizeBytes, "not_provided_by_ticket_api");
+  assert.ok(first.structuredContent.hasMore && first.structuredContent.nextCursor);
+  const second = await tool.handler({ ticket_id: "6280", include_past: false, limit: 1, cursor: first.structuredContent.nextCursor }) as { structuredContent: { attachments: Array<Record<string, unknown>>; hasMore: boolean } };
+  assert.equal(second.structuredContent.attachments[0].interactionId, "11");
+  assert.equal(second.structuredContent.hasMore, false);
+  assert.equal(ticketReads, 2, "each page revalidates the ticket and cursor snapshot");
+  const stale = await tool.handler({ ticket_id: "6281", include_past: false, limit: 1, cursor: first.structuredContent.nextCursor }) as { isError?: boolean; content?: Array<{ text: string }> };
+  assert.equal(stale.isError, true);
+  assert.match(stale.content?.[0]?.text ?? "", /cursor é inválido/);
+});
+
+test("list_ticket_attachments distinguishes no attachments from unavailable or malformed attachment metadata", async () => {
+  const noAttachments = setup({ getTicket: async () => ({ id: 1, actions: [] }) });
+  const empty = await noAttachments.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { structuredContent: { attachments: unknown[]; total: number; complete: boolean } };
+  assert.deepEqual(empty.structuredContent.attachments, []);
+  assert.equal(empty.structuredContent.total, 0);
+  assert.equal(empty.structuredContent.complete, true);
+
+  const malformed = setup({ getTicket: async () => ({ id: 1 }) });
+  const failed = await malformed.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  assert.equal(failed.isError, true);
+  assert.match(failed.content?.[0]?.text ?? "", /invalid_upstream_response/);
+
+  const partial = setup({ getTicket: async () => ({ id: 1, actions: [{ id: 2, attachments: [{ fileName: "no-hash.bin" }] }] }) });
+  const incomplete = await partial.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { structuredContent: { complete: boolean; warnings: string[]; attachments: Array<{ attachmentId: string | null }> } };
+  assert.equal(incomplete.structuredContent.complete, false);
+  assert.deepEqual(incomplete.structuredContent.warnings, ["incomplete_attachment_metadata"]);
+  assert.equal(incomplete.structuredContent.attachments[0].attachmentId, null);
+});
+
+test("list_ticket_attachments resolves protocol and preserves the current versus archived lookup", async () => {
+  const calls: unknown[] = [];
+  const tools = setup({
+    searchTickets: async (params) => { calls.push(["search", params]); return [{ id: 42 }]; },
+    getTicket: async (id, _token, _signal, includePast) => { calls.push(["get", id, includePast]); return { id: Number(id), protocol: "P-42", actions: [] }; },
+  });
+  const result = await tools.get("movidesk_list_ticket_attachments")!.handler({ protocol: "P-42", include_past: true }) as { structuredContent: { includePast: boolean; complete: boolean } };
+  assert.equal(result.structuredContent.includePast, true);
+  assert.equal(result.structuredContent.complete, true);
+  assert.deepEqual(calls, [["search", { protocol: "P-42", include_past: true, top: 1, skip: 0 }], ["get", "42", true]]);
 });
 
 test("detect_recurrent_issues groups problem terms with trend, status and client counts", async () => {

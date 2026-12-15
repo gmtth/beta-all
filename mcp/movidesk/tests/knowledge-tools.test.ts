@@ -28,8 +28,30 @@ test("knowledge_list_sources returns only bounded source summaries to authorized
   assert.equal(registered.config.annotations.destructiveHint, false);
   assert.deepEqual(await registered.handler({}), {
     content: [{ type: "text", text: "1 fonte(s) listada(s)." }],
-    structuredContent: { sources: [{ id: "movidesk", name: "Movidesk" }], total: 1, truncated: false },
+    structuredContent: { sources: [{ id: "movidesk", name: "Movidesk" }], total: 1, truncated: false, nextCursor: null, complete: true },
   });
+});
+
+test("knowledge_list_sources returns index and sync status and binds the next page to its limit", async () => {
+  const calls: Array<{ limit: number; afterId: number | null }> = [];
+  const tools = setup({
+    listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    listSourcePage: async (limit, afterId) => {
+      calls.push({ limit, afterId });
+      return afterId === null
+        ? { sources: [{ id: "2", name: "Movidesk", active: true, indexStatus: "indexed", syncStatus: "not_checked", indexedRecordCount: 10, indexedChunkCount: 40, lastImportedAt: "2026-12-01T00:00:00.000Z", latestSourceUpdatedAt: "2026-11-30T00:00:00.000Z" }], hasMore: true }
+        : { sources: [{ id: "3", name: "Documentos", active: true, indexStatus: "empty", syncStatus: "not_checked", indexedRecordCount: 0, indexedChunkCount: 0, lastImportedAt: null, latestSourceUpdatedAt: null }], hasMore: false };
+    },
+  }, async () => authorized);
+  const registered = tools.get("knowledge_list_sources")!;
+  const first = await registered.handler({ limit: 1 });
+  assert.equal(first.structuredContent.sources[0].syncStatus, "not_checked");
+  assert.equal(first.structuredContent.sources[0].indexedRecordCount, 10);
+  assert.equal(first.structuredContent.complete, false);
+  const second = await registered.handler({ limit: 1, cursor: first.structuredContent.nextCursor });
+  assert.deepEqual(calls, [{ limit: 1, afterId: null }, { limit: 1, afterId: 2 }]);
+  assert.equal(second.structuredContent.sources[0].id, "3");
+  assert.equal(second.structuredContent.complete, true);
 });
 
 test("knowledge_list_sources fails closed without knowledge:read authorization", async () => {
@@ -44,7 +66,7 @@ test("knowledge_list_sources reports an empty catalog as a valid empty result", 
   const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, undefined);
-  assert.deepEqual(result.structuredContent, { sources: [], total: 0, truncated: false });
+  assert.deepEqual(result.structuredContent, { sources: [], total: 0, truncated: false, nextCursor: null, complete: true });
   assert.match(result.content[0].text, /^0 fonte\(s\) listada\(s\)\.$/);
 });
 
@@ -56,7 +78,7 @@ test("knowledge_list_sources marks a catalog page that reaches the 10-source lim
   assert.equal(requestedLimit, 11);
   assert.equal(result.structuredContent.sources.length, 10);
   assert.equal(result.structuredContent.truncated, true);
-  assert.match(result.content[0].text, /podem existir mais fontes/);
+  assert.match(result.content[0].text, /limite disponível/);
 });
 
 test("knowledge_list_sources rejects source rows without an identifier", async () => {
@@ -154,7 +176,7 @@ test("knowledge_search returns bounded lexical evidence to authorized callers", 
   assert.equal(registered.config.annotations.readOnlyHint, true);
   const result = await registered.handler({ query: "  máquina reinicia  ", limit: 3 });
   assert.deepEqual(received, { query: "máquina reinicia", limit: 4 });
-  assert.deepEqual(result.structuredContent, { query: "máquina reinicia", mode: "lexical", results: [evidence], returned: 1, truncated: false });
+  assert.deepEqual(result.structuredContent, { query: "máquina reinicia", mode: "lexical", results: [evidence], returned: 1, truncated: false, hasMore: false, nextCursor: null, complete: true });
   assert.match(result.content[0].text, /cópia indexada/);
 });
 
@@ -169,7 +191,7 @@ test("knowledge_search rejects invalid arguments before authorization or backend
   const tools = setup(reader, async () => { authorizedCalls++; return authorized; });
   const result = await tools.get("knowledge_search")!.handler({ query: "xy", limit: 11 });
   assert.equal(result.isError, true);
-  assert.match(result.content[0].text, /3 a 500 caracteres/);
+  assert.match(result.content[0].text, /3–500 caracteres/);
   assert.equal(authorizedCalls, 0);
   assert.equal(searched, false);
 });
@@ -178,30 +200,48 @@ test("knowledge_search distinguishes an empty index result from an unavailable b
   const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
   const result = await tools.get("knowledge_search")!.handler({ query: "equipamento sem correspondência" });
   assert.equal(result.isError, undefined);
-  assert.deepEqual(result.structuredContent, { query: "equipamento sem correspondência", mode: "lexical", results: [], returned: 0, truncated: false });
+  assert.deepEqual(result.structuredContent, { query: "equipamento sem correspondência", mode: "lexical", results: [], returned: 0, truncated: false, hasMore: false, nextCursor: null, complete: true });
   assert.match(result.content[0].text, /não retornou correspondências/);
 });
 
 test("knowledge_search returns only the requested page and signals when more evidence exists", async () => {
   const evidence = (index: number) => ({
     recordId: String(index), externalId: `EXT-${index}`, protocol: null, recordType: "document", title: `Fonte ${index}`,
-    sourceName: "Documentos", sourceCreatedAt: null, sectionTitle: "Seção", excerpt: `Trecho ${index}`, relevance: 0.5,
+    sourceId: "2", sourceName: "Documentos", sourceCreatedAt: null, sourceUpdatedAt: null, importedAt: "2026-12-01T00:00:00.000Z",
+    sectionTitle: "Seção", chunkOrdinal: 0, excerpt: `Trecho ${index}`, relevance: 0.5,
   });
-  let requestedLimit = 0;
-  const tools = setup({ listSources: async () => [], searchRecords: async (_query, limit) => { requestedLimit = limit; return [evidence(1), evidence(2), evidence(3)]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const calls: Array<{ query: string; limit: number; filters?: any; offset?: number }> = [];
+  const tools = setup({ listSources: async () => [], searchRecords: async (query, limit, filters, offset) => { calls.push({ query, limit, filters, offset }); return offset ? [evidence(3)] : [evidence(1), evidence(2), evidence(3)]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
   const result = await tools.get("knowledge_search")!.handler({ query: "falha equipamento", limit: 2 });
-  assert.equal(requestedLimit, 3);
+  assert.deepEqual(calls[0], { query: "falha equipamento", limit: 3, filters: { sourceId: undefined, recordType: undefined, createdFrom: undefined, createdTo: undefined }, offset: 0 });
   assert.equal(result.structuredContent.results.length, 2);
   assert.equal(result.structuredContent.returned, 2);
   assert.equal(result.structuredContent.truncated, true);
-  assert.match(result.content[0].text, /podem existir mais evidências/);
+  assert.equal(result.structuredContent.complete, false);
+  assert.match(result.content[0].text, /continue com nextCursor/);
+  const next = await tools.get("knowledge_search")!.handler({ query: "falha equipamento", limit: 2, cursor: result.structuredContent.nextCursor });
+  assert.equal(calls[1].offset, 2);
+  assert.equal(next.structuredContent.results[0].recordId, "3");
+  assert.equal(next.structuredContent.complete, true);
 
-  requestedLimit = 0;
+  let requestedLimit = 0;
   const maximumPage = setup({ listSources: async () => [], searchRecords: async (_query, limit) => { requestedLimit = limit; return Array.from({ length: limit }, (_, index) => evidence(index + 1)); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
   const maximumResult = await maximumPage.get("knowledge_search")!.handler({ query: "falha equipamento", limit: 10 });
-  assert.equal(requestedLimit, 10, "the backend RPC caps search results at 10");
+  assert.equal(requestedLimit, 11, "the backend fetches one lookahead row for a 10-result page");
   assert.equal(maximumResult.structuredContent.results.length, 10);
-  assert.equal(maximumResult.structuredContent.truncated, true, "a full maximum-size page may have additional results");
+  assert.equal(maximumResult.structuredContent.truncated, true, "a lookahead row signals additional results");
+});
+
+test("knowledge_search binds pagination to normalized filters and rejects a changed filter", async () => {
+  let storeCalls = 0;
+  const evidence = { recordId: "42", externalId: "5835", protocol: null, recordType: "ticket", title: "Ticket", sourceId: "2", sourceName: "Movidesk", sourceCreatedAt: null, sourceUpdatedAt: null, importedAt: "2026-12-01T00:00:00.000Z", sectionTitle: "", chunkOrdinal: 0, excerpt: "Conteúdo", relevance: 0.5 };
+  const tools = setup({ listSources: async () => [], searchRecords: async () => { storeCalls++; return [evidence, { ...evidence, recordId: "43" }]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const first = await tools.get("knowledge_search")!.handler({ query: "ticket falha", limit: 1, sourceId: "2", recordType: "ticket", createdFrom: "2026-12-01T00:00:00-03:00" });
+  assert.equal(storeCalls, 1);
+  assert.equal(first.structuredContent.complete, false);
+  const changed = await tools.get("knowledge_search")!.handler({ query: "ticket falha", limit: 1, sourceId: "3", recordType: "ticket", createdFrom: "2026-12-01T00:00:00-03:00", cursor: first.structuredContent.nextCursor });
+  assert.equal(changed.isError, true);
+  assert.equal(storeCalls, 1);
 });
 
 test("knowledge_search does not query the index without knowledge:read", async () => {

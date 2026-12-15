@@ -1,4 +1,4 @@
-import type { KnowledgeStore, KnowledgeRecordPage, KnowledgeSearchResult, KnowledgeSourceSummary } from "./knowledge-tools";
+import type { KnowledgeStore, KnowledgeRecordPage, KnowledgeSearchFilters, KnowledgeSearchResult, KnowledgeSourcePage, KnowledgeSourceSummary } from "./knowledge-tools";
 import type { MovideskKnowledgeRecord } from "./knowledge-ingest";
 import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
 import {
@@ -204,9 +204,9 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     });
   }
 
-  async searchRecords(query: string, limit: number): Promise<KnowledgeSearchResult[]> {
+  async listSourcePage(limit: number, afterId: number | null): Promise<KnowledgeSourcePage> {
     const { base, secretKey } = this.configuration();
-    const endpoint = new URL("/rest/v1/rpc/search_knowledge", base);
+    const endpoint = new URL("/rest/v1/rpc/list_knowledge_sources_v1", base);
     let response: Response;
     try {
       response = await fetch(endpoint, {
@@ -217,7 +217,77 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           "Content-Type": "application/json",
           "Content-Profile": "beta",
         },
-        body: JSON.stringify({ p_query: query, p_limit: limit }),
+        body: JSON.stringify({ p_limit: limit, p_after_id: afterId }),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new Error("Knowledge source catalog request failed.");
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error("Knowledge source catalog RPC is unavailable.");
+    }
+    let payload: unknown;
+    try { payload = await response.json(); }
+    catch { throw new InvalidKnowledgeResponseError("invalid_json"); }
+    if (!isObject(payload) || !Array.isArray(payload.sources) || typeof payload.has_more !== "boolean"
+      || typeof payload.complete !== "boolean" || payload.complete === payload.has_more) {
+      throw new InvalidKnowledgeResponseError("unexpected_shape");
+    }
+    const sources: KnowledgeSourceSummary[] = [];
+    for (const value of payload.sources) {
+      if (!isObject(value)) throw new InvalidKnowledgeResponseError("invalid_row");
+      const id = safeSourceId(value.id);
+      const name = safeText(value.name);
+      const indexStatus = value.index_status;
+      const syncStatus = value.sync_status;
+      const lastImportedAt = value.last_imported_at === null ? null : safeIsoDate(value.last_imported_at);
+      const latestSourceUpdatedAt = value.latest_source_updated_at === null ? null : safeIsoDate(value.latest_source_updated_at);
+      if (!id || !/^\d{1,5}$/.test(id) || !name || typeof value.active !== "boolean"
+        || (indexStatus !== "indexed" && indexStatus !== "empty" && indexStatus !== "inactive")
+        || (syncStatus !== "not_checked" && syncStatus !== "not_applicable")
+        || !Number.isSafeInteger(value.indexed_record_count) || (value.indexed_record_count as number) < 0
+        || !Number.isSafeInteger(value.indexed_chunk_count) || (value.indexed_chunk_count as number) < 0
+        || (value.last_imported_at !== null && !lastImportedAt)
+        || (value.latest_source_updated_at !== null && !latestSourceUpdatedAt)) {
+        throw new InvalidKnowledgeResponseError("invalid_row");
+      }
+      sources.push({
+        id, name, active: value.active, indexStatus, syncStatus,
+        indexedRecordCount: value.indexed_record_count as number,
+        indexedChunkCount: value.indexed_chunk_count as number,
+        lastImportedAt, latestSourceUpdatedAt,
+      });
+    }
+    if (sources.length > limit + 1 || (payload.has_more && sources.length < limit + 1)
+      || sources.some((source, index) => index > 0 && Number(source.id) <= Number(sources[index - 1].id))) {
+      throw new InvalidKnowledgeResponseError("invalid_response");
+    }
+    return { sources: sources.slice(0, limit), hasMore: payload.has_more || sources.length > limit };
+  }
+
+  async searchRecords(query: string, limit: number, filters: KnowledgeSearchFilters = {}, offset = 0): Promise<KnowledgeSearchResult[]> {
+    const { base, secretKey } = this.configuration();
+    const endpoint = new URL("/rest/v1/rpc/search_knowledge_v2", base);
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          ...supabaseRestApiKeyHeaders(secretKey),
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "Content-Profile": "beta",
+        },
+        body: JSON.stringify({
+          p_query: query,
+          p_source_id: filters.sourceId ? Number(filters.sourceId) : null,
+          p_record_type: filters.recordType ?? null,
+          p_created_from: filters.createdFrom ?? null,
+          p_created_to: filters.createdTo ?? null,
+          p_limit: limit,
+          p_offset: offset,
+        }),
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
@@ -239,16 +309,21 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       const protocol = value.protocol === null || value.protocol === undefined ? null : safeText(value.protocol);
       const recordType = safeText(value.record_type);
       const title = safeSearchText(value.title, 500);
+      const sourceId = safeSourceId(value.source_id);
       const sourceName = safeText(value.source_name);
-      const sectionTitle = safeText(value.section_title);
+      const sectionTitle = typeof value.section_title === "string" && value.section_title.length <= 500 ? value.section_title : null;
       const excerpt = safeSearchText(value.excerpt, 1600);
       const relevance = typeof value.relevance === "number" && Number.isFinite(value.relevance) ? value.relevance : null;
       const sourceCreatedAt = value.source_created_at === null ? null : safeIsoDate(value.source_created_at);
-      if (!recordId || !externalId || (value.protocol !== null && value.protocol !== undefined && (!protocol || !/^\d{1,30}$/.test(protocol))) || !recordType || !title || !sourceName || !sectionTitle || !excerpt || relevance === null
-          || (value.source_created_at !== null && sourceCreatedAt === null)) {
+      const sourceUpdatedAt = value.source_updated_at === null ? null : safeIsoDate(value.source_updated_at);
+      const importedAt = safeIsoDate(value.imported_at);
+      if (!recordId || !externalId || (value.protocol !== null && value.protocol !== undefined && (!protocol || !/^\d{1,30}$/.test(protocol))) || !recordType || !title || !sourceId || !sourceName || sectionTitle === null || !excerpt || relevance === null
+          || (value.source_created_at !== null && sourceCreatedAt === null)
+          || (value.source_updated_at !== null && sourceUpdatedAt === null) || !importedAt
+          || !Number.isSafeInteger(value.chunk_ordinal) || (value.chunk_ordinal as number) < 0) {
         throw new InvalidKnowledgeResponseError();
       }
-      results.push({ recordId, externalId, protocol, recordType, title, sourceName, sourceCreatedAt, sectionTitle, excerpt, relevance });
+      results.push({ recordId, externalId, protocol, recordType, title, sourceId, sourceName, sourceCreatedAt, sourceUpdatedAt, importedAt, sectionTitle, chunkOrdinal: value.chunk_ordinal as number, excerpt, relevance });
     }
     return results;
   }

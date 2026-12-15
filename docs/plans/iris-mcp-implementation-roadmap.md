@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A primeira fatia da Onda 2.1 (`knowledge_get_record` e RPC paginada) passou integralmente CI #49603219759, incluindo pgTAP, integração MCP/Supabase e browser. A onda segue em andamento: faltam filtros/cursor da busca e sinais explícitos de atualização/indexação. Nenhuma migration foi aplicada remotamente e não houve publicação.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 está implementada localmente na mesma PR #174: `knowledge_get_record`, busca lexical filtrável e paginada, catálogo paginado de fontes e metadados do índice. Testes locais passaram; CI das migrations novas e validação nos clientes ainda pendem. Nenhuma migration foi aplicada remotamente e não houve publicação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 
@@ -83,12 +83,14 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 **Entrega:** `knowledge_get_record(record_id)` e evolução de `knowledge_search`/`knowledge_list_sources` com filtros úteis, cursor, referência rastreável, origem, data de atualização, estado de indexação e indicação de truncamento/completude.
 
-**Implementação em andamento (2026-12-15, PR #174):** primeira fatia adiciona `knowledge_get_record` com `knowledge:read`, paginação estável por ordinal dos chunks, cursor vinculado ao registro e limite, metadados de origem e datas `sourceUpdatedAt`/`importedAt`, sinalização de conteúdo indexado e `complete`. RPC `get_knowledge_record_v1` só retorna registros não excluídos de fontes ativas nas classificações `internal`/`shareable`; não expõe `attributes`, hash ou URL. O conteúdo é tratado como dado não confiável. A ferramenta recupera texto já indexado, não anexos nem a versão atual da origem. Busca com filtros e estado de sincronização/indexação permanecem pendentes; timestamps não comprovam atualização em tempo real.
+**Implementação na PR #174 (2026-12-15):** `knowledge_get_record` usa `knowledge:read`, pagina chunks por ordinal e vincula o cursor ao registro/limite. `get_knowledge_record_v1` só retorna registros não excluídos, de fontes ativas e classificados `internal`/`shareable`; não expõe `attributes`, hash ou URL. A leitura é do texto indexado, não de anexos ou versão atual da origem.
 
-**Validação da primeira fatia:** CI #49603219759 passou migration/lint/pgTAP (10 assertions), integração MCP/Supabase, browser, Node/build/typecheck, catálogo/plugin, scripts, actionlint e CodeQL. Nenhuma migration foi aplicada remotamente.
+`knowledge_search` aceita filtros exatos de fonte e tipo e intervalo inclusivo de criação na origem; devolve ID da fonte, datas de atualização/importação, ordinal do trecho e `recordId` para leitura integral. O cursor é vinculado à consulta/filtros/limite, com no máximo 100 resultados de deslocamento. A ordem é estável enquanto o índice não muda; após importação/atualização, reinicie a busca porque páginas podem mudar. `knowledge_list_sources` pagina por ID e apresenta contagens de registros/trechos, estado do índice e datas conhecidas. Seu `syncStatus=not_checked` é deliberado: listar metadados não verifica a origem em tempo real. A ACL das três RPCs limita execução a `service_role`; o conteúdo recuperado é dado não confiável.
+
+**Validação local das três fatias:** TypeScript 327/327 (um teste opcional pulado), typecheck, build/render 23/23, testes `.mjs` 27/27, catálogo semântico e `git diff --check` passaram. CI #49603219759 validou somente a migration inicial de leitura integral; as migrations `20261215140000_search_knowledge_v2.sql` e `20261215150000_read_knowledge_sources.sql`, seus rollbacks e pgTAP ainda aguardam CI. Nenhuma migration foi aplicada remotamente.
 
 **Aceite:** leitura integral só de registros autorizados; busca vazia significa ausência no índice consultado, não prova de ausência na fonte; registros desatualizados e sincronização pendente são identificáveis.
-**Testes:** fontes/tipos/períodos, cursor, vazio, registro ausente, acesso negado, atualizado/desatualizado, grande registro e índice indisponível.
+**Testes:** filtros de fonte/tipo/período, cursor ligado à consulta e páginas, vazio, registro ausente, acesso negado, timestamps, grande registro e índice indisponível. Localmente cobrem os contratos MCP; os novos SQL/pgTAP precisam passar no CI. Smokes Codex Windows e ChatGPT Web ainda são necessários.
 **Dependência/risco:** confirmar modelo atual de escopo dos registros antes de introduzir filtros de cliente; não criar um filtro superficial que dê falsa garantia de isolamento.
 **Rollback:** preservar busca atual e manter as tools novas aditivas.
 **Complexidade:** média/alta.

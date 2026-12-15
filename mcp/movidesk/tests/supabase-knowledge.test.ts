@@ -174,6 +174,42 @@ test("Supabase source listing identifies an oversized backend page", async () =>
   }
 });
 
+test("Supabase source page uses the safe catalog RPC and returns bounded index metadata", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  let requestUrl: URL | undefined;
+  let requestBody: unknown;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async (input, init) => {
+    requestUrl = new URL(String(input));
+    requestBody = JSON.parse(String(init?.body));
+    return Response.json({
+      sources: [
+        { id: "2", name: "Movidesk", active: true, index_status: "indexed", sync_status: "not_checked", indexed_record_count: 12, indexed_chunk_count: 60, last_imported_at: "2026-12-01T00:00:00Z", latest_source_updated_at: "2026-11-30T00:00:00Z" },
+        { id: "3", name: "Docs", active: true, index_status: "empty", sync_status: "not_checked", indexed_record_count: 0, indexed_chunk_count: 0, last_imported_at: null, latest_source_updated_at: null },
+        { id: "4", name: "Another", active: true, index_status: "indexed", sync_status: "not_checked", indexed_record_count: 1, indexed_chunk_count: 1, last_imported_at: "2026-12-02T00:00:00Z", latest_source_updated_at: null },
+      ], has_more: true, next_cursor: 4, complete: false,
+    });
+  };
+  try {
+    const result = await new SupabaseKnowledgeStore().listSourcePage(2, 1);
+    assert.equal(requestUrl?.pathname, "/rest/v1/rpc/list_knowledge_sources_v1");
+    assert.deepEqual(requestBody, { p_limit: 2, p_after_id: 1 });
+    assert.equal(result.sources.length, 2);
+    assert.equal(result.sources[0].syncStatus, "not_checked");
+    assert.equal(result.sources[0].indexedRecordCount, 12);
+    assert.equal(result.hasMore, true);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
 test("Supabase knowledge search calls the beta RPC and maps bounded source evidence", async () => {
   const previousUrl = process.env.SUPABASE_URL;
   const previousKey = process.env.SUPABASE_SECRET_KEY;
@@ -189,21 +225,21 @@ test("Supabase knowledge search calls the beta RPC and maps bounded source evide
     requestBody = JSON.parse(String(init?.body));
     return Response.json([{
       record_id: "42", external_id: "5835", protocol: "20260702000000016", record_type: "ticket", title: "Falha na máquina",
-      source_name: "Movidesk", source_created_at: "2026-07-02T00:00:00Z", section_title: "Interação 2",
+      source_id: "7", source_name: "Movidesk", source_created_at: "2026-07-02T00:00:00Z", source_updated_at: "2026-07-03T00:00:00Z", imported_at: "2026-07-04T00:00:00Z", section_title: "Interação 2", chunk_ordinal: 2,
       excerpt: "O equipamento voltou após reiniciar.", relevance: 0.42,
     }]);
   };
 
   try {
-    const result = await new SupabaseKnowledgeStore().searchRecords("máquina reinicia", 3);
-    assert.equal(requestUrl?.pathname, "/rest/v1/rpc/search_knowledge");
+    const result = await new SupabaseKnowledgeStore().searchRecords("máquina reinicia", 3, { sourceId: "7", recordType: "ticket", createdFrom: "2026-07-01T00:00:00.000Z", createdTo: "2026-07-05T00:00:00.000Z" }, 2);
+    assert.equal(requestUrl?.pathname, "/rest/v1/rpc/search_knowledge_v2");
     assert.equal(requestHeaders?.get("Content-Profile"), "beta");
     assert.equal(requestHeaders?.get("apikey"), "sb_secret_unit-test-secret");
     assert.equal(requestHeaders?.get("Authorization"), null);
-    assert.deepEqual(requestBody, { p_query: "máquina reinicia", p_limit: 3 });
+    assert.deepEqual(requestBody, { p_query: "máquina reinicia", p_source_id: 7, p_record_type: "ticket", p_created_from: "2026-07-01T00:00:00.000Z", p_created_to: "2026-07-05T00:00:00.000Z", p_limit: 3, p_offset: 2 });
     assert.deepEqual(result, [{
       recordId: "42", externalId: "5835", protocol: "20260702000000016", recordType: "ticket", title: "Falha na máquina",
-      sourceName: "Movidesk", sourceCreatedAt: "2026-07-02T00:00:00.000Z", sectionTitle: "Interação 2",
+      sourceId: "7", sourceName: "Movidesk", sourceCreatedAt: "2026-07-02T00:00:00.000Z", sourceUpdatedAt: "2026-07-03T00:00:00.000Z", importedAt: "2026-07-04T00:00:00.000Z", sectionTitle: "Interação 2", chunkOrdinal: 2,
       excerpt: "O equipamento voltou após reiniciar.", relevance: 0.42,
     }]);
   } finally {
@@ -283,7 +319,7 @@ test("Supabase knowledge search accepts historical records with null protocol me
   process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
   globalThis.fetch = async () => Response.json([{
     record_id: "42", external_id: "5835", protocol: null, record_type: "ticket", title: "Falha na máquina",
-    source_name: "Movidesk", source_created_at: null, section_title: "Interação 2",
+    source_id: "7", source_name: "Movidesk", source_created_at: null, source_updated_at: null, imported_at: "2026-07-04T00:00:00Z", section_title: "Interação 2", chunk_ordinal: 1,
     excerpt: "O equipamento voltou após reiniciar.", relevance: 0.42,
   }]);
 
@@ -300,7 +336,7 @@ test("Supabase knowledge search accepts historical records with null protocol me
   }
 });
 
-test("Supabase knowledge search remains compatible with the pre-protocol RPC shape", async () => {
+test("Supabase knowledge search rejects stale RPC shapes without required provenance metadata", async () => {
   const previousUrl = process.env.SUPABASE_URL;
   const previousKey = process.env.SUPABASE_SECRET_KEY;
   const previousFetch = globalThis.fetch;
@@ -313,9 +349,7 @@ test("Supabase knowledge search remains compatible with the pre-protocol RPC sha
   }]);
 
   try {
-    const result = await new SupabaseKnowledgeStore().searchRecords("máquina reinicia", 3);
-    assert.equal(result[0].externalId, "5835");
-    assert.equal(result[0].protocol, null);
+    await assert.rejects(new SupabaseKnowledgeStore().searchRecords("máquina reinicia", 3), (error: unknown) => error instanceof InvalidKnowledgeResponseError);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.SUPABASE_URL;

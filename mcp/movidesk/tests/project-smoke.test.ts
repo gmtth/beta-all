@@ -302,9 +302,13 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     protocol: "20260702000000016",
     recordType: "ticket",
     title: "Sintoma sintético",
+    sourceId: "1",
     sourceName: "Movidesk",
     sourceCreatedAt: "2026-12-03T12:00:00.000Z",
+    sourceUpdatedAt: "2026-12-03T12:00:00.000Z",
+    importedAt: "2026-12-04T12:00:00.000Z",
     sectionTitle: "Descrição inicial",
+    chunkOrdinal: 0,
     excerpt: "Trecho sintético de teste.",
     relevance: 0.9,
   };
@@ -325,8 +329,10 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
       sources: Array.from({ length: 10 }, (_, index) => ({ id: `source-${index + 1}`, name: `Fonte sintética ${index + 1}` })),
       total: 10,
       truncated: true,
+      nextCursor: null,
+      complete: false,
     });
-    assert.match(JSON.stringify(sources.content), /podem existir mais fontes/);
+    assert.match(JSON.stringify(sources.content), /limite disponível/);
 
     const invalidQuery = await session.client.callTool({
       name: "knowledge_search",
@@ -342,9 +348,9 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.equal(successful.isError, undefined);
     assert.deepEqual(successful.structuredContent, {
-      query: "sintoma com evidência", mode: "lexical", results: [evidence, { ...evidence, recordId: "44444444-4444-4444-8444-444444444444", externalId: "20260702000000017" }], returned: 2, truncated: false,
+      query: "sintoma com evidência", mode: "lexical", results: [evidence, { ...evidence, recordId: "44444444-4444-4444-8444-444444444444", externalId: "20260702000000017" }], returned: 2, truncated: false, hasMore: false, nextCursor: null, complete: true,
     });
-    assert.match(JSON.stringify(successful.content), /trecho\(s\) encontrado/);
+    assert.match(JSON.stringify(successful.content), /registro\(s\) correspondente/);
 
     searchMode = "empty";
     const empty = await session.client.callTool({
@@ -353,7 +359,7 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.equal(empty.isError, undefined);
     assert.deepEqual(empty.structuredContent, {
-      query: "sintoma sem correspondências", mode: "lexical", results: [], returned: 0, truncated: false,
+      query: "sintoma sem correspondências", mode: "lexical", results: [], returned: 0, truncated: false, hasMore: false, nextCursor: null, complete: true,
     });
     assert.match(JSON.stringify(empty.content), /não retornou correspondências/);
 
@@ -364,10 +370,15 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.equal(requestedSearchLimit, 2, "the knowledge source receives one lookahead result");
     assert.equal(limited.isError, undefined);
-    assert.deepEqual(limited.structuredContent, {
-      query: "sintoma parecido", mode: "lexical", results: [evidence], returned: 1, truncated: true,
-    });
-    assert.match(JSON.stringify(limited.content), /podem existir mais evidências/);
+    assert.equal(limited.structuredContent.query, "sintoma parecido");
+    assert.equal(limited.structuredContent.mode, "lexical");
+    assert.deepEqual(limited.structuredContent.results, [evidence]);
+    assert.equal(limited.structuredContent.returned, 1);
+    assert.equal(limited.structuredContent.truncated, true);
+    assert.equal(limited.structuredContent.hasMore, true);
+    assert.equal(typeof limited.structuredContent.nextCursor, "string");
+    assert.equal(limited.structuredContent.complete, false);
+    assert.match(JSON.stringify(limited.content), /continue com nextCursor/);
 
     searchMode = "unavailable";
     const unavailable = await session.client.callTool({
@@ -388,7 +399,7 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
   try {
     const empty = await emptySession.client.callTool({ name: "knowledge_list_sources", arguments: {} });
     assert.notEqual(empty.isError, true);
-    assert.deepEqual(empty.structuredContent, { sources: [], total: 0, truncated: false });
+    assert.deepEqual(empty.structuredContent, { sources: [], total: 0, truncated: false, nextCursor: null, complete: true });
   } finally {
     await emptySession.close();
   }

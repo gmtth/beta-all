@@ -6,9 +6,49 @@ import { McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-cha
 import { knowledgeImportFailure } from "./knowledge-import-errors";
 import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
 
+const knowledgeToolErrorSchema = z.object({
+  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),
+  message: z.string(), origin: z.enum(["mcp_tool", "movidesk_api", "knowledge_store", "oauth"]), status: z.number().int().optional(),
+  retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()),
+  partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+}).describe("Falha tipada; quando presente, a operação não deve ser interpretada como resultado vazio.");
+
 const knowledgeReadFailure = (error: unknown) => error instanceof InvalidKnowledgeResponseError
   ? `A base de conhecimento devolveu uma resposta inválida; tente novamente. (diagnóstico: invalid_backend_response; motivo: ${error.reason})`
   : "A base de conhecimento está indisponível ou não configurada.";
+
+const knowledgeError = (code: z.infer<typeof knowledgeToolErrorSchema>["code"], message: string, origin: z.infer<typeof knowledgeToolErrorSchema>["origin"], details: Record<string, unknown> = {}, sideEffectsOccurred = false) => ({
+  code, message, origin, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE",
+  retryAfterSeconds: null, traceId: crypto.randomUUID(), details, partial: false, sideEffectsOccurred,
+});
+const knowledgeInputFailure = (message: string) => ({ isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: knowledgeError("INVALID_ARGUMENT", message, "mcp_tool") } });
+
+const knowledgeReadToolFailure = (error: unknown, replacePrefix = false) => {
+  const message = knowledgeReadFailure(error);
+  const invalid = error instanceof InvalidKnowledgeResponseError;
+  const errorDetails = knowledgeError(invalid ? "INTERNAL_ERROR" : "UPSTREAM_UNAVAILABLE", replacePrefix ? message.replace("A base de conhecimento", "A busca na base de conhecimento") : message, "knowledge_store", {
+    diagnostic: invalid ? "invalid_backend_response" : "knowledge_store_unavailable",
+    ...(invalid ? { reason: error.reason } : {}),
+  });
+  return { isError: true, content: [{ type: "text" as const, text: `${errorDetails.message}${invalid ? "" : " (diagnóstico: knowledge_store_unavailable)"}` }], structuredContent: { error: errorDetails } };
+};
+
+const knowledgeImportToolFailure = (error: unknown) => {
+  const failure = knowledgeImportFailure(error);
+  const diagnostic = failure.diagnostic;
+  const code = diagnostic === "ticket_not_found" ? "NOT_FOUND"
+    : diagnostic === "movidesk_unavailable" ? "UPSTREAM_UNAVAILABLE"
+    : diagnostic === "ticket_missing_title" || diagnostic === "ticket_missing_content" || diagnostic === "ticket_too_large" || diagnostic === "supabase_payload_rejected" ? "INVALID_ARGUMENT"
+    : diagnostic === "supabase_permission_denied" ? "PERMISSION_DENIED"
+    : diagnostic === "supabase_revision_conflict" ? "REVISION_CONFLICT"
+    : diagnostic === "supabase_rate_limited" ? "RATE_LIMITED"
+    : diagnostic === "supabase_timeout" ? "TIMEOUT"
+    : diagnostic === "supabase_configuration" || diagnostic === "supabase_rpc_unavailable" || diagnostic === "supabase_source_not_configured" || diagnostic === "supabase_unavailable" || diagnostic === "supabase_network_error" ? "UPSTREAM_UNAVAILABLE"
+    : "INTERNAL_ERROR";
+  const origin = diagnostic.startsWith("ticket_") || diagnostic === "movidesk_unavailable" ? "movidesk_api" : diagnostic === "unexpected" ? "mcp_tool" : "knowledge_store";
+  const errorDetails = knowledgeError(code, failure.message, origin, { diagnostic }, diagnostic === "supabase_timeout");
+  return { isError: true, content: [{ type: "text" as const, text: `${failure.message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: errorDetails } };
+};
 
 export interface KnowledgeSourceSummary {
   id: string | null;
@@ -175,13 +215,13 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
       title: "Listar fontes da base de conhecimento",
       description: "Lista fontes por páginas estáveis e mostra metadados agregados da cópia: contagens de registros/trechos, última importação, atualização de origem mais recente conhecida e disponibilidade do índice. syncStatus=not_checked significa que esta ferramenta não consulta o sistema de origem nem comprova sincronização atual. Não retorna conteúdo nem identidade de quem importou. Requer knowledge:read.",
       inputSchema: { limit: listSourcesSchema.shape.limit, cursor: listSourcesSchema.shape.cursor },
-      outputSchema: { sources: z.array(z.object({ id: z.string().describe("Identificador da fonte."), name: z.string().nullable().describe("Nome da fonte, quando disponível."), active: z.boolean().optional(), indexStatus: z.enum(["indexed", "empty", "inactive"]).optional(), syncStatus: z.enum(["not_checked", "not_applicable"]).optional(), indexedRecordCount: z.number().optional(), indexedChunkCount: z.number().optional(), lastImportedAt: z.string().nullable().optional(), latestSourceUpdatedAt: z.string().nullable().optional() })).describe("Fontes cadastradas e estado conhecido da cópia indexada."), total: z.number(), truncated: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean() },
+      outputSchema: { sources: z.array(z.object({ id: z.string().describe("Identificador da fonte."), name: z.string().nullable().describe("Nome da fonte, quando disponível."), active: z.boolean().optional(), indexStatus: z.enum(["indexed", "empty", "inactive"]).optional(), syncStatus: z.enum(["not_checked", "not_applicable"]).optional(), indexedRecordCount: z.number().optional(), indexedChunkCount: z.number().optional(), lastImportedAt: z.string().nullable().optional(), latestSourceUpdatedAt: z.string().nullable().optional() })).describe("Fontes cadastradas e estado conhecido da cópia indexada."), total: z.number(), truncated: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(), error: knowledgeToolErrorSchema.optional() },
       securitySchemes: [{ type: "oauth2" as const, scopes: [KNOWLEDGE_READ_SCOPE] }],
       annotations: readOnlyAnnotations,
     },
     async (rawArgs: unknown) => {
       const parsed = listSourcesSchema.safeParse(rawArgs);
-      if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Informe um limite de 1 a 50 e um cursor válido." }] };
+      if (!parsed.success) return knowledgeInputFailure("Informe um limite de 1 a 50 e um cursor válido.");
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeRead(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para consultar a base de conhecimento." }] }; }
@@ -190,7 +230,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
         const limit = parsed.data.limit ?? 10;
         const cursor = parsed.data.cursor ? decodeKnowledgeSourceCursor(parsed.data.cursor) : null;
         if (parsed.data.cursor && (!cursor || cursor.limit !== limit || !reader.listSourcePage)) {
-          return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro limite. Reinicie sem cursor." }] };
+          return knowledgeInputFailure("O cursor é inválido ou pertence a outro limite. Reinicie sem cursor.");
         }
         let sourceRows: KnowledgeSourceSummary[];
         let hasMore: boolean;
@@ -224,7 +264,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
           structuredContent: { sources, total: sources.length, truncated, nextCursor, complete: !hasMore },
         };
       } catch (error) {
-        return { isError: true, content: [{ type: "text" as const, text: knowledgeReadFailure(error) }] };
+        return knowledgeReadToolFailure(error);
       }
     },
   );
@@ -240,13 +280,14 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
         record: z.object({ recordId: z.string(), externalId: z.string(), protocol: z.string().nullable(), recordType: z.string(), title: z.string(), status: z.string().nullable(), classification: z.enum(["internal", "shareable"]), sourceName: z.string(), sourceCreatedAt: z.string().nullable(), sourceUpdatedAt: z.string().nullable(), importedAt: z.string() }).nullable(),
         chunks: z.array(z.object({ ordinal: z.number(), sectionTitle: z.string(), content: z.string() })),
         returned: z.number(), hasIndexedChunks: z.boolean(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(),
+        error: knowledgeToolErrorSchema.optional(),
       },
       securitySchemes: [{ type: "oauth2" as const, scopes: [KNOWLEDGE_READ_SCOPE] }],
       annotations: readOnlyAnnotations,
     },
     async (rawArgs: unknown) => {
       const parsed = getRecordSchema.safeParse(rawArgs);
-      if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Informe o recordId interno retornado pela busca e parâmetros de paginação válidos." }] };
+      if (!parsed.success) return knowledgeInputFailure("Informe o recordId interno retornado pela busca e parâmetros de paginação válidos.");
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeRead(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para consultar a base de conhecimento." }] }; }
@@ -254,7 +295,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
       const limit = parsed.data.limit ?? 25;
       const cursor = parsed.data.cursor ? decodeKnowledgeRecordCursor(parsed.data.cursor) : null;
       if (parsed.data.cursor && (!cursor || cursor.recordId !== parsed.data.recordId || cursor.limit !== limit)) {
-        return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro registro ou limite. Reinicie sem cursor." }] };
+        return knowledgeInputFailure("O cursor é inválido ou pertence a outro registro ou limite. Reinicie sem cursor.");
       }
       try {
         if (!reader.getRecord) throw new InvalidKnowledgeResponseError("invalid_response");
@@ -269,7 +310,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
           structuredContent: { ...page, returned: page.chunks.length, nextCursor, complete: !page.hasMore },
         };
       } catch (error) {
-        return { isError: true, content: [{ type: "text" as const, text: knowledgeReadFailure(error) }] };
+        return knowledgeReadToolFailure(error);
       }
     },
   );
@@ -291,13 +332,14 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
         returned: z.number().describe("Trechos retornados."),
         truncated: z.boolean().describe("O limite foi atingido e podem existir mais evidências."),
         hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(),
+        error: knowledgeToolErrorSchema.optional(),
       },
       securitySchemes: [{ type: "oauth2" as const, scopes: [KNOWLEDGE_READ_SCOPE] }],
       annotations: readOnlyAnnotations,
     },
     async (rawArgs: unknown) => {
       const parsed = searchSchema.safeParse(rawArgs);
-      if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Informe uma busca válida (3–500 caracteres), filtros compatíveis e um limite entre 1 e 10 resultados." }] };
+      if (!parsed.success) return knowledgeInputFailure("Informe uma busca válida (3–500 caracteres), filtros compatíveis e um limite entre 1 e 10 resultados.");
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeRead(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para consultar a base de conhecimento." }] }; }
@@ -313,7 +355,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
         const fingerprint = await knowledgeSearchFingerprint(parsed.data.query, limit, filters);
         const cursor = parsed.data.cursor ? decodeKnowledgeSearchCursor(parsed.data.cursor) : null;
         if (parsed.data.cursor && (!cursor || cursor.fingerprint !== fingerprint)) {
-          return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outra consulta, filtro ou limite. Reinicie sem cursor." }] };
+          return knowledgeInputFailure("O cursor é inválido ou pertence a outra consulta, filtro ou limite. Reinicie sem cursor.");
         }
         const offset = cursor?.offset ?? 0;
         const resultPage = await reader.searchRecords(parsed.data.query, limit + 1, filters, offset);
@@ -331,7 +373,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
           structuredContent: { query: parsed.data.query, mode: "lexical" as const, results, returned: results.length, truncated, hasMore, nextCursor, complete: !hasMore },
         };
       } catch (error) {
-        return { isError: true, content: [{ type: "text" as const, text: knowledgeReadFailure(error).replace("A base de conhecimento", "A busca na base de conhecimento") }] };
+        return knowledgeReadToolFailure(error, true);
       }
     },
   );
@@ -342,13 +384,13 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
       title: "Adicionar chamado do Movidesk à base compartilhada",
       description: "Use somente quando o analista pedir explicitamente para importar um chamado à base compartilhada; não use numa consulta/diagnóstico comum. Aceita identificador numérico e resolve o ID interno canônico, indexando descrição e interações. Não altera o ticket no Movidesk. outcome distingue created, updated e unchanged; repetições sem mudança preservam os trechos existentes. Uma versão mais antiga que a já importada é recusada para evitar regressão. Requer movidesk:read e knowledge:write.",
       inputSchema: { ticket_id: importSchema.shape.ticket_id },
-      outputSchema: { imported: z.boolean().describe("Indica que o chamado foi conferido e sua cópia está atualizada."), outcome: z.enum(["created", "updated", "unchanged"]).describe("Resultado da ingestão: novo registro, conteúdo alterado ou conteúdo já idêntico."), ticket_id: z.string().describe("ID interno canônico do ticket importado."), chunks: z.number().describe("Número de trechos presentes no registro após a operação.") },
+      outputSchema: { imported: z.boolean().describe("Indica que o chamado foi conferido e sua cópia está atualizada."), outcome: z.enum(["created", "updated", "unchanged"]).describe("Resultado da ingestão: novo registro, conteúdo alterado ou conteúdo já idêntico."), ticket_id: z.string().describe("ID interno canônico do ticket importado."), chunks: z.number().describe("Número de trechos presentes no registro após a operação."), error: knowledgeToolErrorSchema.optional() },
       securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE] }],
       annotations: importAnnotations,
     },
     async (rawArgs: unknown) => {
       const parsed = importSchema.safeParse(rawArgs);
-      if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Informe um identificador numérico válido para o chamado." }] };
+      if (!parsed.success) return knowledgeInputFailure("Informe um identificador numérico válido para o chamado.");
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeImport(); }
       catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para importar conhecimento." }] }; }
@@ -364,8 +406,7 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
         };
       } catch (error) {
         if (error instanceof McpAuthorizationFailure) return mcpAuthorizationError(error.reason, options.resource, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE]);
-        const failure = knowledgeImportFailure(error);
-        return { isError: true, content: [{ type: "text" as const, text: `${failure.message} (diagnóstico: ${failure.diagnostic})` }] };
+        return knowledgeImportToolFailure(error);
       }
     },
   );

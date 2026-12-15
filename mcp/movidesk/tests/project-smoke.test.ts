@@ -386,7 +386,9 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
       arguments: { query: "sintoma sem acesso à base", limit: 1 },
     });
     assert.equal(unavailable.isError, true);
-    assert.equal(unavailable.structuredContent, undefined);
+    assert.equal(unavailable.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+    assert.equal(unavailable.structuredContent.error.origin, "knowledge_store");
+    assert.ok(unavailable.structuredContent.error.traceId);
     assert.match(JSON.stringify(unavailable.content), /indisponível ou não configurada/);
     assert.doesNotMatch(JSON.stringify(unavailable), /private database endpoint|password/);
   } finally {

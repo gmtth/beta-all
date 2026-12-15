@@ -221,11 +221,13 @@ Revisar `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_
 
 **Execução local — subonda 5.3b (2026-12-15):** `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue` agora devolvem `evidenceReferences`, ligando cada trecho de `evidence` à origem e, para interações, ao ID/índice e data quando disponíveis. IDs numéricos de ação são normalizados para texto; os campos de evidência existentes permanecem. Testes focados 76/76; suíte TypeScript 364 testes, 363 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI #49676810399 passou integralmente.
 
-**Execução local — subonda 5.3c (2026-12-15):** timeline retorna `returnedActionCount`, `expectedActionCount` e `complete`; `complete=null` quando não há contador de origem, e `false` quando a quantidade recebida difere. Resumo passa a marcar `incomplete=true` quando `actionCount` da API supera as ações retornadas. Testes direcionados 87/87; suíte TypeScript 366 testes, 365 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI pendente. Fonte: [API oficial de Tickets/Past](https://atendimento.movidesk.com/kb/pt-br/article/446011/movidesk-ticket-api-past) (campo `actionCount`).
+**Execução local — subonda 5.3c (2026-12-15):** timeline retorna `returnedActionCount`, `expectedActionCount` e `complete`; `complete=null` quando não há contador de origem, e `false` quando a quantidade recebida difere. Resumo passa a marcar `incomplete=true` quando `actionCount` da API supera as ações retornadas. Testes direcionados 87/87; suíte TypeScript 366 testes, 365 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI #49677422742 passou integralmente. Fonte: [API oficial de Tickets/Past](https://atendimento.movidesk.com/kb/pt-br/article/446011/movidesk-ticket-api-past) (campo `actionCount`).
 
 #### Onda 5.4 — Conhecimento e feedback
 
 Revisar `knowledge_list_sources`, `knowledge_search`, `knowledge_import_movidesk_ticket` e `record_feedback`: tipagem explícita, origem/data, atualização inalterada, dedupe, completude e referências. Preservar scopes, minimização de PII e moderação humana. Nenhum feedback passa automaticamente a fato ou regra.
+
+**Execução local — subonda 5.4a (2026-12-15):** ferramentas de leitura/importação da base agora incluem o envelope de erro MCP tipado (`code`, `message`, `origin`, status quando disponível, retry, `traceId`, detalhes sanitizados, parcialidade e efeitos colaterais). Erros de backend e cursor/argumentos inválidos não se confundem com resultado vazio; timeout de gravação sinaliza que o resultado pode ter sido persistido. Testes focados 36/36; suíte TypeScript 367 testes, 366 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI pendente.
 
 #### Onda 5.5 — Anotações, instruções e catálogo das 19 tools
 

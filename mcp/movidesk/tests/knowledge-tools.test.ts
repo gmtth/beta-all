@@ -86,6 +86,9 @@ test("knowledge_list_sources rejects source rows without an identifier", async (
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /diagnóstico: invalid_backend_response; motivo: missing_identifier/);
+  assert.equal(result.structuredContent.error.code, "INTERNAL_ERROR");
+  assert.equal(result.structuredContent.error.origin, "knowledge_store");
+  assert.equal(result.structuredContent.error.details.reason, "missing_identifier");
   assert.doesNotMatch(result.content[0].text, /Movidesk|secret|source_system/);
 });
 
@@ -277,6 +280,8 @@ test("knowledge_search distinguishes an invalid backend response from an unavail
   const result = await tools.get("knowledge_search")!.handler({ query: "máquina offline" });
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /invalid_backend_response/);
+  assert.equal(result.structuredContent.error.code, "INTERNAL_ERROR");
+  assert.equal(result.structuredContent.error.origin, "knowledge_store");
   assert.doesNotMatch(result.content[0].text, /returned an invalid response|Knowledge backend/);
 });
 
@@ -336,7 +341,19 @@ test("knowledge_import_movidesk_ticket explains persistence failures without exp
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /causa não classificada/);
   assert.match(result.content[0].text, /diagnóstico: unexpected/);
+  assert.equal(result.structuredContent.error.code, "INTERNAL_ERROR");
+  assert.equal(result.structuredContent.error.details.diagnostic, "unexpected");
   assert.doesNotMatch(result.content[0].text, /private database error/);
+});
+
+test("knowledge_import_movidesk_ticket marks timeout outcome and possible side effects", async () => {
+  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => { throw new KnowledgeImportError("supabase_timeout"); } };
+  const tools = setup(reader, async () => authorized, async () => authorized, async () => ({ id: "20260702000000016", subject: "Falha", description: "Problema técnico" }));
+  const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "20260702000000016" });
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "TIMEOUT");
+  assert.equal(result.structuredContent.error.retryable, true);
+  assert.equal(result.structuredContent.error.sideEffectsOccurred, true);
 });
 
 test("knowledge_import_movidesk_ticket identifies preparation failures before persistence", async () => {

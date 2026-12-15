@@ -687,6 +687,21 @@ test("search_tickets wraps an identified direct ticket lookup in the stable resu
   assert.deepEqual(result.structuredContent, { results: [{ id: 6280, protocol: "20260702000000016", subject: "Ticket encontrado" }], truncated: false });
 });
 
+test("search_tickets rejects combining internal ID and protocol before calling Movidesk", async () => {
+  let calls = 0;
+  const tools = setup({ searchTickets: async () => { calls++; return []; } });
+  const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280", protocol: "20260702000000016" }) as {
+    isError?: boolean;
+    content: Array<{ text: string }>;
+    structuredContent: { error: { code: string } };
+  };
+
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /Informe exatamente um entre ticket_id e protocol/);
+  assert.equal(result.structuredContent.error.code, "INVALID_ARGUMENT");
+  assert.equal(calls, 0);
+});
+
 test("search_tickets rejects a direct lookup object without a ticket identity", async () => {
   const tools = setup({ searchTickets: async () => ({ subject: "Ticket sem identidade" }) });
   const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280" }) as { isError: boolean; content: Array<{ text: string }> };

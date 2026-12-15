@@ -209,13 +209,15 @@ Revisar `movidesk_search_tickets`, `movidesk_list_open_tickets`, `movidesk_searc
 
 **Execução local — subonda 5.2b (2026-12-15):** identificado que a descrição de `movidesk_search_tickets` proibia combinar ID e protocolo, mas o handler não aplicava a regra. O handler agora retorna `INVALID_ARGUMENT` antes da consulta ao Movidesk quando ambos forem enviados. Testes focados 62/62; suíte TypeScript 363 testes, 362 aprovados, 1 opcional ignorado, 0 falhas; typecheck passou; build/render 25/25; `git diff --check` passou. CI desta subonda pendente. Sem consulta real, publicação ou merge.
 
-**Execução local — subonda 5.2c (2026-12-15):** busca textual e similaridade agora expõem `candidateCount`, `candidateSkip`, `candidatePageSize`, `candidateTruncated` e `candidatePageIsolated`. Descrições e schemas esclarecem que `total` conta somente resultados daquela página analisada, e que `skip` pagina candidatos do Movidesk. Testes focados e contrato MCP HTTP passaram; suíte TypeScript 363 testes, 362 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI pendente. Sem consulta real, publicação ou merge.
+**Execução local — subonda 5.2c (2026-12-15):** busca textual e similaridade agora expõem `candidateCount`, `candidateSkip`, `candidatePageSize`, `candidateTruncated` e `candidatePageIsolated`. Descrições e schemas esclarecem que `total` conta somente resultados daquela página analisada, e que `skip` pagina candidatos do Movidesk. Testes focados e contrato MCP HTTP passaram; suíte TypeScript 363 testes, 362 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI #49675359501 passou integralmente. Sem consulta real, publicação ou merge.
 
 #### Onda 5.3 — Evidências e classificações
 
 Revisar `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue`: relacionar resumo/classificação a interações; datas/fuso consistentes; distinguir evidência, hipótese, classificação oficial e classificação analítica; sinalizar timeline incompleta e anexos apenas listados, sem fingir que seu conteúdo foi lido.
 
 **Testes:** ordem/autoria, dados ausentes, histórico parcial, evidência sem interação, classificação oficial não alterada e regressões dos contratos existentes.
+
+**Execução local — subonda 5.3a (2026-12-15):** análise do contrato demonstrou que timeline, resumo e classificação consultavam somente `/tickets`, mesmo para tickets arquivados. `timelineSchema` agora expõe `include_past`; IDs e protocolos são buscados no conjunto escolhido e o modo é mantido ao carregar o ticket completo. Testes direcionados 76/76; suíte TypeScript 364 testes, 363 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI desta subonda pendente.
 
 #### Onda 5.4 — Conhecimento e feedback
 

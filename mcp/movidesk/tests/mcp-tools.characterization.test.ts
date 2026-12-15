@@ -625,6 +625,32 @@ test("new timeline tool preserves event order and returns analysis fields", asyn
   assert.deepEqual(result.structuredContent.events.map((event) => event.summary), ["problema", "resposta"]);
 });
 
+test("timeline, summary, and classification can load archived tickets by ID or protocol", async () => {
+  const ticketReads: Array<{ id: string; includePast: boolean | undefined }> = [];
+  const searches: Record<string, unknown>[] = [];
+  const tools = setup({
+    getTicket: async (id, _token, _signal, includePast) => {
+      ticketReads.push({ id, includePast });
+      return { id: Number(id), protocol: "ARCHIVE-6280", subject: "Falha arquivada", actions: [{ createdDate: "2026-01-01", origin: "client", description: "Falha observada" }] };
+    },
+    searchTickets: async (params) => { searches.push(params); return [{ id: 6281, protocol: "ARCHIVE-6281" }]; },
+  });
+
+  for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"]) {
+    await tools.get(name)!.handler({ ticket_id: "6280", include_past: true });
+  }
+  await tools.get("movidesk_get_ticket_timeline")!.handler({ protocol: "ARCHIVE-6281", include_past: true });
+
+  assert.deepEqual(ticketReads, [
+    { id: "6280", includePast: true },
+    { id: "6280", includePast: true },
+    { id: "6280", includePast: true },
+    { id: "6281", includePast: true },
+  ]);
+  assert.equal(searches[0].protocol, "ARCHIVE-6281");
+  assert.equal(searches[0].include_past, true);
+});
+
 test("characterization: search_tickets preserves filters and collection envelope", async () => {
   let received: Record<string, unknown> | undefined;
   const tools = setup({ searchTickets: async (params) => { received = params; return [{ id: 6280 }]; } });

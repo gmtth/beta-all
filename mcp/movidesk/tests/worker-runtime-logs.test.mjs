@@ -16,7 +16,13 @@ const workerModule = await build({
             occurredAt: Date.now(), routeClass: workerRouteClass("/api/admin/users?email=private@example.com"), routePath: "/api/admin/users/12345?email=private@example.com",
             method: "GET", status: 503, durationMs: 31, category: "worker_exception", ...sanitizeWorkerException(exception),
           });
-          return Response.json({ ...(await listWorkerRuntimeEvents(env.DB)), preservedOAuthRoute: sanitizeWorkerRoutePath("/oauth/token"), redactedUrlSegment: sanitizeWorkerRoutePath("/redirect/https%3A%2F%2Fexample.com") });
+          const beforeCap = await listWorkerRuntimeEvents(env.DB);
+          for (let durationMs = 0; durationMs < 105; durationMs++) {
+            await recordWorkerRuntimeEvent(env.DB, { occurredAt: Date.now(), routeClass: "api", routePath: "/api/test", method: "GET", status: 500, durationMs, category: "http_5xx" });
+          }
+          const capped = await listWorkerRuntimeEvents(env.DB);
+          const stored = await env.DB.prepare("SELECT COUNT(*) AS count, MIN(duration_ms) AS oldestDuration FROM worker_runtime_events").first();
+          return Response.json({ beforeCap, capped, stored, preservedOAuthRoute: sanitizeWorkerRoutePath("/oauth/token"), redactedUrlSegment: sanitizeWorkerRoutePath("/redirect/https%3A%2F%2Fexample.com") });
       } };`,
     resolveDir: process.cwd(),
     sourcefile: "worker-runtime-logs-test.ts",
@@ -42,14 +48,19 @@ test("Worker runtime logs upgrade the existing D1 schema, redact details, and pr
     const response = await miniflare.dispatchFetch("https://iris.test/", { method: "GET" });
     assert.equal(response.status, 200);
     const result = await response.json();
-    assert.equal(result.retentionDays, 7);
-    assert.equal(result.total, 1);
-    assert.equal(result.serverErrors, 1);
-    assert.equal(result.events[0].routeClass, "admin_api");
-    assert.equal(result.events[0].routePath, "/api/admin/users/:id");
-    assert.equal(result.events[0].exceptionName, "TypeError");
-    assert.match(result.events[0].exceptionFrames, /at handler \(\[url\]/);
-    assert.doesNotMatch(JSON.stringify(result.events[0]), /TypeError:|private@example\.com|12345|token=hidden|secret=hidden/);
+    assert.equal(result.beforeCap.retentionDays, 7);
+    assert.equal(result.beforeCap.total, 1);
+    assert.equal(result.beforeCap.serverErrors, 1);
+    assert.equal(result.beforeCap.events[0].routeClass, "admin_api");
+    assert.equal(result.beforeCap.events[0].routePath, "/api/admin/users/:id");
+    assert.equal(result.beforeCap.events[0].exceptionName, "TypeError");
+    assert.match(result.beforeCap.events[0].exceptionFrames, /at handler \(\[url\]/);
+    assert.doesNotMatch(JSON.stringify(result.beforeCap.events[0]), /TypeError:|private@example\.com|12345|token=hidden|secret=hidden/);
+    assert.equal(result.stored.count, 100, "D1 storage itself must never exceed the configured event cap");
+    assert.equal(result.capped.total, 100);
+    assert.equal(result.capped.events.length, 100);
+    assert.equal(result.capped.events[0].durationMs, 104, "the newest event must remain after oldest-first eviction");
+    assert.equal(result.stored.oldestDuration, 5, "the five oldest events must be evicted");
     assert.equal(result.preservedOAuthRoute, "/oauth/token");
     assert.equal(result.redactedUrlSegment, "/redirect/[redigido]");
     const database = await miniflare.getD1Database("DB");

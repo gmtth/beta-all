@@ -107,6 +107,11 @@ test("legal documents preserve the consent version and link within docs", async 
   assert.match(docs, /Uso autorizado/);
   assert.match(docs, /Base de conhecimento/);
   assert.match(docs, /Métricas de uso/);
+  assert.match(docs, /no máximo 100 eventos/);
+  assert.match(docs, /o mais antigo é removido/);
+  assert.match(docs, /parâmetros ficam temporariamente armazenados em D1 enquanto ela está em andamento/);
+  assert.match(docs, /resultado pode permanecer armazenado por até 15 minutos/);
+  assert.match(docs, /limite de 1 MB/);
   assert.match(authorize, /href="\/docs#terms"/);
   assert.match(authorize, /href="\/docs#privacy"/);
 });

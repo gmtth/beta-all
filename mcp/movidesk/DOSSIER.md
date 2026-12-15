@@ -1,5 +1,7 @@
 # Dossiê do projeto MCP Movidesk
 
+**Privacidade e retenção operacional (PR em preparação, 2026-12-14):** o log de falhas do Worker passa a manter no máximo 100 linhas em D1; cada gravação remove os eventos mais antigos por `occurred_at` e `id`, além da retenção móvel de sete dias. A listagem também poda excedentes preexistentes. O aviso de privacidade descreve o conteúdo, isolamento e ciclo de vida atual das Tasks MCP (parâmetros durante execução; resultado até 15 minutos/1 MB; remoção oportunista depois do vencimento). A mudança material do aviso eleva `IRIS_TERMS_VERSION` de `2026-12-14-v5` para `2026-12-14-v6`, exigindo novo aceite OAuth. Isso não implementa limite agregado de payloads das Tasks nem limitação de frequência de gravações do Worker; esses controles permanecem pendentes nas issues correspondentes. Teste Miniflare cobre teto físico e descarte oldest-first; CI e revisão ainda pendentes.
+
 A nomenclatura de marca neste dossier foi normalizada para Íris por solicitação do usuário em 2026-12-05. Datas, versões, endpoints e resultados abaixo são registros históricos e não confirmam o estado remoto atual.
 
 

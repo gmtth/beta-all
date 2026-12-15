@@ -65,6 +65,7 @@ const toolTitles: Record<string, string> = {
   movidesk_summarize_ticket: "Resumir chamado",
   movidesk_classify_ticket_issue: "Classificar problema",
   movidesk_search_tickets: "Pesquisar chamados",
+  movidesk_get_backlog: "Consultar backlog aberto",
   movidesk_list_open_tickets: "Listar chamados abertos",
   movidesk_search_ticket_content: "Pesquisar conteúdo",
   movidesk_find_similar_tickets: "Encontrar similares",

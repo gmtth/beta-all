@@ -130,6 +130,7 @@ test("characterization: stable Movidesk tools remain registered", () => {
   for (const name of [
     "movidesk_get_ticket",
     "movidesk_search_tickets",
+    "movidesk_get_backlog",
     "movidesk_list_open_tickets",
     "movidesk_search_ticket_content",
     "movidesk_find_similar_tickets",
@@ -153,6 +154,7 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
     "movidesk_summarize_ticket",
     "movidesk_classify_ticket_issue",
     "movidesk_search_tickets",
+    "movidesk_get_backlog",
     "movidesk_list_open_tickets",
     "movidesk_search_ticket_content",
     "movidesk_find_similar_tickets",
@@ -164,6 +166,45 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
     const config = tools.get(name)?.config as { securitySchemes?: unknown } | undefined;
     assert.deepEqual(config?.securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read"] }], name);
   }
+});
+
+test("get_backlog queries current and historical open tickets with independent pagination", async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const tools = setup({ searchTickets: async (params) => {
+    calls.push(params);
+    return params.include_past
+      ? [{ id: "old-open", baseStatus: "Stopped" }]
+      : [{ id: "current-1", baseStatus: "New" }, { id: "current-2", baseStatus: "InAttendance" }];
+  } });
+  const result = await tools.get("movidesk_get_backlog")!.handler({ top: 2, current_skip: 4, historical_skip: 8 }) as {
+    structuredContent: { current: unknown[]; historical: unknown[]; current_truncated: boolean; historical_truncated: boolean; current_next_skip: number | null; historical_next_skip: number | null; complete: boolean };
+  };
+  assert.deepEqual(calls, [
+    { filter: "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: "createdDate desc", top: 2, skip: 4, include_past: false },
+    { filter: "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: "createdDate desc", top: 2, skip: 8, include_past: true },
+  ]);
+  assert.deepEqual(result.structuredContent.current, [{ id: "current-1", baseStatus: "New" }, { id: "current-2", baseStatus: "InAttendance" }]);
+  assert.deepEqual(result.structuredContent.historical, [{ id: "old-open", baseStatus: "Stopped" }]);
+  assert.equal(result.structuredContent.current_truncated, true);
+  assert.equal(result.structuredContent.historical_truncated, false);
+  assert.equal(result.structuredContent.current_next_skip, 6);
+  assert.equal(result.structuredContent.historical_next_skip, null);
+  assert.equal(result.structuredContent.complete, false);
+});
+
+test("get_backlog fails closed when either source is malformed or unavailable", async () => {
+  const malformed = setup({ searchTickets: async (params) => params.include_past ? { invalid: true } : [] });
+  const invalid = await malformed.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  assert.equal(invalid.isError, true);
+  assert.match(invalid.content?.[0]?.text ?? "", /nenhum resultado parcial/);
+
+  const unavailable = setup({ searchTickets: async (params) => {
+    if (params.include_past) throw new Error("HTTP 503");
+    return [];
+  } });
+  const failed = await unavailable.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  assert.equal(failed.isError, true);
+  assert.match(failed.content?.[0]?.text ?? "", /não foi possível concluir/i);
 });
 
 test("list_metadata returns a bounded service catalog and labels unavailable metadata explicitly", async () => {

@@ -125,7 +125,7 @@ Esta conclusão fecha D01 como inventário de schema, migrations, RPCs e testes 
 
 **Validação CI da Onda 2.1:** run #49608198332 passou integralmente, incluindo aplicação das migrations em Supabase isolado, lint SQL e pgTAP, além da integração MCP/Supabase. Onda 2.2 começou na PR #174 com análise do fluxo de importação; nenhuma migration foi executada em homologação ou Produção.
 
-**Fase 2/Onda 2.2 — migration local em revisão:** `20261215160000_report_controlled_knowledge_import.sql` acrescenta resultado de importação auditado sem reescrever os registros históricos; a RPC bloqueia a linha existente, preserva chunks quando conteúdo/metadata conferem, repara índice parcial em chamada explícita e rejeita revisões Movidesk mais antigas. Rollback restaura a RPC anterior e remove a coluna aditiva `outcome`. `knowledge_import_outcome_test.sql` cobre 20 assertions. A migration aguarda CI (Supabase CLI/Docker não estão disponíveis localmente) e não foi aplicada remotamente.
+**Fase 2/Onda 2.2 — importação controlada, validada:** `20261215160000_report_controlled_knowledge_import.sql` acrescenta resultado de importação auditado sem reinterpretar eventos históricos; a RPC bloqueia a linha existente, preserva chunks quando conteúdo/metadados conferem, repara índice parcial em chamada explícita e rejeita revisões Movidesk mais antigas. Rollback restaura a RPC anterior e remove a coluna aditiva `outcome`. CI #49613075382 passou migration, lint e 20 assertions pgTAP em banco isolado, além da integração MCP/Supabase. Não aplicada remotamente.
 
 **Onda 1.2 e CI #398:** `20261215110000_read_list_work_processes.sql` e rollback passaram lint e pgTAP no Supabase efêmero; 115 assertions no conjunto, 10 nesta suíte. Nada foi aplicado remotamente.
 

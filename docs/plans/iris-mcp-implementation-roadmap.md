@@ -97,12 +97,12 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 #### Onda 2.2 — Resultado de importação e atualização controlada
 
-**Estado:** implementação local na mesma PR #174 após a Onda 2.1 passar CI #49608198332. A inspeção confirmou que a RPC sempre substituía chunks e a tool retornava apenas `imported: true`. A versão atual diferencia `created`/`updated`/`unchanged`, preserva chunks quando registro e índice conferem, repara índice parcial em import explícito e rejeita timestamp de origem mais antigo. A migration e 20 assertions pgTAP aguardam CI; CLI Supabase e Docker não estão instalados neste executor. Nenhuma migration remota foi aplicada.
+**Estado:** concluída na PR #174. A inspeção confirmou que a RPC substituía chunks a cada import e a tool retornava apenas `imported: true`. Agora a tool diferencia `created`/`updated`/`unchanged`, preserva chunks quando registro e índice conferem, repara índice parcial em import explícito e rejeita timestamp de origem mais antigo. CI #49613075382 passou 9/9 jobs; migration/lint/pgTAP e integração Supabase passaram no banco isolado. Nenhuma migration remota foi aplicada. A Fase 2/Onda 2.3 começou com inspeção de implementação.
 
 **Entrega:** importação informa `created`, `updated` ou `unchanged`; hash idêntico evita regravar chunks. Definir estado de sincronização e procedimento controlado de reindexação, com checkpoint, auditoria e retomada.
 
 **Aceite:** retries preservam o mesmo registro e não regravam chunks idênticos; resposta estruturada informa `created`, `updated` ou `unchanged`; revisões antigas não substituem conteúdo mais novo; falha não publica registro parcialmente indexado; auditoria preserva ator, hash e resultado. Atualização explícita repara chunks faltantes sem criar registro duplicado.
-**Testes:** criação, atualização, conteúdo idêntico e IDs de chunks preservados, reparo de índice parcial/metadados, auditoria por resultado, revisão atrasada, payload inválido/ordinal duplicado, falha atômica e ACL. Os testes TypeScript locais passaram; 20 assertions pgTAP estão pendentes na CI isolada.
+**Testes:** criação, atualização, conteúdo idêntico e IDs de chunks preservados, reparo de índice parcial/metadados, auditoria por resultado, revisão atrasada, payload inválido/ordinal duplicado, falha atômica e ACL. Testes TypeScript locais passaram; CI #49613075382 passou migration, lint SQL, 20 assertions pgTAP e integração MCP/Supabase em ambiente descartável.
 **Migrations:** podem ser necessárias para estado de sincronização; schema expand/contract e revisão própria antes de aplicar.
 **Complexidade:** alta.
 

@@ -17,7 +17,7 @@ export function mcpTicketError(error: unknown) {
   const status = error instanceof MovideskProxyError ? error.status : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
   const requestedCode = error instanceof MovideskProxyError ? error.code : "";
   const code = requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
-    : /Informe exatamente um entre ticket_id e protocol|Informe um critério seletivo|protocol inválido|ticket_id deve conter apenas números/i.test(message) ? "INVALID_ARGUMENT"
+    : /Informe exatamente um entre ticket_id e protocol|Informe um critério seletivo|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números/i.test(message) ? "INVALID_ARGUMENT"
     : status === 400 ? "INVALID_ARGUMENT"
     : status === 401 ? "UNAUTHENTICATED"
     : status === 403 ? "PERMISSION_DENIED"

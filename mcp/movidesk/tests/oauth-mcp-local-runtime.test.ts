@@ -1513,6 +1513,41 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("backlog and ticket metrics preserve multi-source failures as structured MCP errors", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        movideskResponseQueue = [
+          Response.json([]),
+          Response.json({ error: "provider-secret", detail: "private backlog diagnostics" }, { status: 503 }),
+        ];
+        const backlog = await session.client.callTool({ name: "movidesk_get_backlog", arguments: { top: 2 } });
+        assert.equal(backlog.isError, true);
+        const backlogError = (backlog.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean } } | undefined)?.error;
+        assert.equal(backlogError?.code, "UPSTREAM_UNAVAILABLE");
+        assert.equal(backlogError?.status, 503);
+        assert.equal(backlogError?.retryable, true);
+        assert.doesNotMatch(JSON.stringify(backlog), /provider-secret|private backlog diagnostics/);
+
+        movideskResponseQueue = [
+          Response.json({ error: "provider-secret", detail: "private metric diagnostics" }, { status: 429, headers: { "retry-after": "45" } }),
+          Response.json({ error: "provider-secret", detail: "private metric diagnostics" }, { status: 429, headers: { "retry-after": "45" } }),
+        ];
+        const metrics = await session.client.callTool({ name: "movidesk_get_ticket_metrics", arguments: { metric: "pending" } });
+        assert.equal(metrics.isError, true);
+        const metricError = (metrics.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean; retryAfterSeconds?: number | null } } | undefined)?.error;
+        assert.equal(metricError?.code, "RATE_LIMITED");
+        assert.equal(metricError?.status, 429);
+        assert.equal(metricError?.retryable, true);
+        assert.equal(metricError?.retryAfterSeconds, 45);
+        assert.doesNotMatch(JSON.stringify(metrics), /provider-secret|private metric diagnostics/);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+    });
+
     await t.test("open-ticket listing reports malformed collection data on the MCP wire", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       movideskResponseOverride = Response.json({ results: "provider-secret" });

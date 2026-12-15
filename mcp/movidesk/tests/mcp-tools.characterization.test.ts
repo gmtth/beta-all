@@ -223,17 +223,20 @@ test("get_backlog queries current and historical open tickets with independent p
 
 test("get_backlog fails closed when either source is malformed or unavailable", async () => {
   const malformed = setup({ searchTickets: async (params) => params.include_past ? { invalid: true } : [] });
-  const invalid = await malformed.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  const invalid = await malformed.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code?: string; origin?: string } } };
   assert.equal(invalid.isError, true);
-  assert.match(invalid.content?.[0]?.text ?? "", /nenhum resultado parcial/);
+  assert.equal(invalid.structuredContent?.error?.code, "INTERNAL_ERROR");
+  assert.equal(invalid.structuredContent?.error?.origin, "movidesk_api");
 
   const unavailable = setup({ searchTickets: async (params) => {
     if (params.include_past) throw new Error("HTTP 503");
     return [];
   } });
-  const failed = await unavailable.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  const failed = await unavailable.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code?: string; status?: number; retryable?: boolean } } };
   assert.equal(failed.isError, true);
-  assert.match(failed.content?.[0]?.text ?? "", /não foi possível concluir/i);
+  assert.equal(failed.structuredContent?.error?.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(failed.structuredContent?.error?.status, 503);
+  assert.equal(failed.structuredContent?.error?.retryable, true);
 });
 
 test("get_backlog reports the upstream skip ceiling instead of inventing a continuation", async () => {

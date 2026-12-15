@@ -20,8 +20,16 @@ export interface MovideskReader {
 
 const ticketSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").describe("ID interno numérico do ticket. Use para consultar um ticket específico.") });
 const mcpTicketErrorSchema = z.object({
-  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT", "INTERNAL_ERROR"]),
-  message: z.string(), origin: z.enum(["movidesk_proxy", "movidesk_api", "mcp_tool"]), status: z.number().int().optional(), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT", "INTERNAL_ERROR"]).describe("Categoria estável da falha; não representa uma consulta vazia."),
+  message: z.string().describe("Resumo seguro e compreensível da falha."),
+  origin: z.enum(["movidesk_proxy", "movidesk_api", "mcp_tool"]).describe("Componente que originou a falha."),
+  status: z.number().int().optional().describe("Status HTTP relacionado, quando aplicável."),
+  retryable: z.boolean().describe("Indica se uma nova tentativa é apropriada."),
+  retryAfterSeconds: z.number().nullable().describe("Intervalo recomendado antes de tentar novamente, ou null quando desconhecido."),
+  traceId: z.string().uuid().describe("Identificador de correlação desta falha."),
+  details: z.record(z.string(), z.unknown()).describe("Detalhes adicionais já sanitizados."),
+  partial: z.boolean().describe("Indica se parte do processamento foi concluída."),
+  sideEffectsOccurred: z.boolean().describe("Indica se algum efeito colateral pode ter ocorrido."),
 }).describe("Erro estruturado; quando presente, a ferramenta não concluiu a consulta com sucesso.");
 // Keep this as a plain Zod object: MCP schema generation exposes its optional fields.
 // The XOR rule is enforced at runtime by loadAnalysisTicket.
@@ -516,7 +524,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     } catch (error) { return mcpTicketToolFailure(error); }
   });
   server.registerTool("movidesk_search_tickets", { title: "Pesquisar tickets", description: "Use para localizar um ticket por ID/protocolo ou pesquisar uma coleção por assunto e filtros. Para intervalo, envie from_date e to_date (inclusivos) e escolha date_field: createdDate (padrão), lastUpdate, resolvedIn ou closedIn. last_update é alias de um dia completo em lastUpdate; status é igualdade exata com um nome de status configurado, enquanto base_status usa a categoria de ciclo do Movidesk. 'Aberto' não é alias para vários status. Omitir status retorna tickets de todos os status. include_past=false consulta somente /tickets; include_past=true consulta somente /tickets/past. Se o período atravessar esses conjuntos, repita a busca e deduplique. top/skip paginam a coleção. truncated avisa que a página atingiu o limite; erro estruturado indica falha, nunca ausência de correspondência. Leitura somente.", inputSchema: searchSchema, outputSchema: { results: z.array(z.unknown()).describe("Tickets correspondentes à consulta."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais resultados."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof searchSchema>) => safeCollectionResult("Tickets", () => client.searchTickets(apiParams(args), accessToken), args.top ?? 25, Boolean(args.id || args.protocol)));
-  server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; continue somente a fonte truncada. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, a ferramenta falha sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {
+  server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; continue somente a fonte truncada. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, retorna erro estruturado sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {
     current: z.array(z.unknown()).describe("Página de tickets abertos da rota atual /tickets."),
     historical: z.array(z.unknown()).describe("Página de tickets abertos da rota histórica /tickets/past."),
     current_truncated: z.boolean().describe("True quando a página atual atingiu o limite; pode haver mais registros."),
@@ -526,15 +534,21 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     current_next_skip: z.number().nullable().describe("Próximo offset para /tickets; null quando a página não foi truncada."),
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past; null quando a página não foi truncada."),
     complete: z.boolean().describe("True somente quando ambas as fontes retornaram menos registros que o limite da página."),
+    error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof backlogSchema>) => {
+    try {
     const top = args.top;
     const filter = "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'";
     const currentTop = metricPageSize(top, args.current_skip);
     const historicalTop = metricPageSize(top, args.historical_skip);
-    const [currentValue, historicalValue] = await Promise.all([
+    const [currentRead, historicalRead] = await Promise.allSettled([
       client.searchTickets({ filter, orderby: "createdDate desc", top: currentTop, skip: args.current_skip, include_past: false }, accessToken),
       client.searchTickets({ filter, orderby: "createdDate desc", top: historicalTop, skip: args.historical_skip, include_past: true }, accessToken),
     ]);
+    if (currentRead.status === "rejected") throw currentRead.reason;
+    if (historicalRead.status === "rejected") throw historicalRead.reason;
+    const currentValue = currentRead.value;
+    const historicalValue = historicalRead.value;
     let current: unknown[];
     let historical: unknown[];
     try {
@@ -542,7 +556,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       historical = readMovideskCollection(historicalValue);
     } catch (error) {
       if (!(error instanceof InvalidMovideskResponseError)) throw error;
-      return { isError: true, content: [{ type: "text" as const, text: "Uma das fontes Movidesk devolveu uma resposta inválida ao consultar o backlog; nenhum resultado parcial foi apresentado. (diagnóstico: invalid_upstream_response)" }] };
+      return mcpTicketToolFailure(error);
     }
     const currentTruncated = current.length >= currentTop;
     const historicalTruncated = historical.length >= historicalTop;
@@ -561,8 +575,9 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
         complete,
       },
     };
+    } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_get_ticket_metrics", { title: "Calcular métricas de tickets", description: "Use para contar tickets criados, cuja última marcação de resolução/fechamento ocorreu em um intervalo, ou tickets pendentes no retrato atual. Escolha uma métrica por chamada. created, resolved e closed exigem intervalo de datas UTC (YYYY-MM-DD); pending não aceita datas. Pode agrupar por responsável, equipe, cliente, categoria, serviço ou urgência; essas dimensões representam os valores atuais do registro. Consulta /tickets e /tickets/past em páginas separadas e retorna contagens agregadas somente dessas páginas. complete=true significa que ambas as fontes terminaram e todos os tickets desse recorte foram agregados; se false, os grupos são parciais, continue pelos offsets independentes e some as contagens sem repetir páginas. O offset máximo é 10000; os campos *_limit_reached indicam que pode haver mais dados sem continuação disponível. Uma chamada consome uma requisição em cada endpoint; o limite oficial é 10/minuto por API, então não pagine em loop rápido. Os estados por evento são contagens separadas, não aditivas entre si. Pendentes são baseStatus New, InAttendance ou Stopped no instante as_of. Tickets com mais de um cliente contam uma vez em cada grupo e podem elevar a soma dos grupos. Somente leitura.", inputSchema: ticketMetricsSchema, outputSchema: {
+  server.registerTool("movidesk_get_ticket_metrics", { title: "Calcular métricas de tickets", description: "Use para contar tickets criados, cuja última marcação de resolução/fechamento ocorreu em um intervalo, ou tickets pendentes no retrato atual. Escolha uma métrica por chamada. created, resolved e closed exigem intervalo de datas UTC (YYYY-MM-DD); pending não aceita datas. Pode agrupar por responsável, equipe, cliente, categoria, serviço ou urgência; essas dimensões representam os valores atuais do registro. Consulta /tickets e /tickets/past em páginas separadas e retorna contagens agregadas somente dessas páginas. complete=true significa que ambas as fontes terminaram e todos os tickets desse recorte foram agregados; se false, os grupos são parciais, continue pelos offsets independentes e some as contagens sem repetir páginas. O offset máximo é 10000; os campos *_limit_reached indicam que pode haver mais dados sem continuação disponível. Uma chamada consome uma requisição em cada endpoint; o limite oficial é 10/minuto por API, então não pagine em loop rápido. Se qualquer fonte falhar, retorna erro estruturado e não reporte os grupos como resultado completo. Os estados por evento são contagens separadas, não aditivas entre si. Pendentes são baseStatus New, InAttendance ou Stopped no instante as_of. Tickets com mais de um cliente contam uma vez em cada grupo e podem elevar a soma dos grupos. Somente leitura.", inputSchema: ticketMetricsSchema, outputSchema: {
     metric: z.string().describe("Métrica selecionada: created, resolved, closed ou pending."),
     group_by: z.string().describe("Dimensão usada para agrupar os tickets."),
     definition: z.string().describe("Definição da população contada e limites do campo de data."),
@@ -583,18 +598,25 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     complete: z.boolean().describe("True somente se ambas as fontes e todos os grupos desta consulta foram agregados."),
     aggregation_scope: z.string().describe("Explica se os valores são totais do universo ou apenas da página retornada."),
     client_dimension_note: z.string().nullable().describe("Registra a semântica de tickets associados a mais de um cliente."),
+    error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketMetricsSchema>) => {
+    try {
     validateTicketMetricDates(args.metric, args.from_date, args.to_date);
     const params = { metric: args.metric as TicketMetric, groupBy: args.group_by as TicketMetricDimension, fromDate: args.from_date, toDate: args.to_date, top: args.top, currentSkip: args.current_skip, historicalSkip: args.historical_skip };
-    const [current, historical] = await Promise.all([
+    const [currentRead, historicalRead] = await Promise.allSettled([
       client.searchTickets(ticketMetricRequest(params, false), accessToken),
       client.searchTickets(ticketMetricRequest(params, true), accessToken),
     ]);
+    if (currentRead.status === "rejected") throw currentRead.reason;
+    if (historicalRead.status === "rejected") throw historicalRead.reason;
+    const current = currentRead.value;
+    const historical = historicalRead.value;
     const result = summarizeTicketMetricPages(params, current, historical);
     return {
       content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; intervalo completo nas duas fontes." : "; resultado parcial, continue pelos offsets informados antes de apresentar totais."}` }],
       structuredContent: result,
     };
+    } catch (error) { return mcpTicketToolFailure(error); }
   });
   server.registerTool("movidesk_list_open_tickets", { title: "Listar tickets abertos", description: "Use para listar tickets criados em um dia que não estejam em baseStatus Resolved, Closed ou Canceled. Aceita YYYY-MM-DD, DD/MM/AAAA ou DD/MM; filtra o dia inteiro por createdDate, ordena por createdDate desc e usa top=25/skip=0 por padrão. Não é pesquisa geral por intervalo; use movidesk_search_tickets para isso. truncated indica que a página atingiu o limite; erro estruturado indica falha, nunca ausência de correspondência. Leitura somente.", inputSchema: openTicketsSchema, outputSchema: { results: z.array(z.unknown()).describe("Tickets do dia que não estão resolvidos, fechados ou cancelados."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais resultados."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof openTicketsSchema>) => safeCollectionResult("Tickets", () => client.searchTickets({ from_date: args.created_date, to_date: args.created_date, date_field: "createdDate", filter: args.filter ?? "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: args.orderby ?? "createdDate desc", top: args.top ?? 25, skip: args.skip ?? 0 }, accessToken), args.top ?? 25));
   server.registerTool("movidesk_search_ticket_content", { title: "Pesquisar conteúdo dos tickets", description: "Use quando precisar localizar texto em assunto, descrição inicial ou ações/interações. keyword é obrigatório e deve vir com ao menos um filtro de escopo. A busca examina até top candidatos (padrão 25) e depois procura o texto; uma página cheia pode omitir correspondências posteriores. case_sensitive=false ignora caixa. Use movidesk_search_tickets para filtros estruturados sem busca no texto das interações.", inputSchema: contentSearchSchema, outputSchema: { keyword: z.string().describe("Texto pesquisado."), results: z.array(z.unknown()).describe("Tickets com correspondência e campo em que ocorreu."), total: z.number().describe("Quantidade retornada."), truncated: z.boolean().describe("O limite de candidatos pode ter omitido correspondências posteriores.") }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof contentSearchSchema>) => { const result = await contentSearch(client, args, accessToken); return { content: [{ type: "text" as const, text: `${result.total} ticket(s) encontrado(s) para ${result.keyword}.${result.truncated ? " A página de candidatos atingiu o limite; podem existir mais correspondências." : ""}` }], structuredContent: result }; });

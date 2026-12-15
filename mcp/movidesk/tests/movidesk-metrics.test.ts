@@ -100,15 +100,19 @@ test("ticket metrics tool preserves metric, dimensions, pagination, authorizatio
   ]);
 
   const beforeInvalid = calls.length;
-  const invalid = await tool.handler({ metric: "created", from_date: "2026-02-30", to_date: "2026-03-01" }) as { isError?: boolean };
+  const invalid = await tool.handler({ metric: "created", from_date: "2026-02-30", to_date: "2026-03-01" }) as { isError?: boolean; structuredContent?: { error?: { code?: string } } };
   assert.equal(invalid.isError, true);
+  assert.equal(invalid.structuredContent?.error?.code, "INVALID_ARGUMENT");
   assert.equal(calls.length, beforeInvalid, "invalid range is rejected before either upstream endpoint");
 
   const unavailable = setup({ searchTickets: async (params) => {
     if (params.include_past) throw new Error("HTTP 429 private response");
     return [];
   } });
-  const failed = await unavailable.get("movidesk_get_ticket_metrics")!.handler({ metric: "pending" }) as { isError?: boolean; content?: Array<{ text: string }> };
+  const failed = await unavailable.get("movidesk_get_ticket_metrics")!.handler({ metric: "pending" }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code?: string; status?: number; retryable?: boolean } } };
   assert.equal(failed.isError, true);
+  assert.equal(failed.structuredContent?.error?.code, "RATE_LIMITED");
+  assert.equal(failed.structuredContent?.error?.status, 429);
+  assert.equal(failed.structuredContent?.error?.retryable, true);
   assert.doesNotMatch(JSON.stringify(failed), /private response/);
 });

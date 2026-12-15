@@ -2669,3 +2669,5 @@ A implementação local evolui `work_process_search` por RPC v2 aditiva: pesquis
 **CI da PR #174:** a execução no banco descartável confirmou aplicação de todas as migrations; o linter falhou na qualificação `pg_catalog.greatest` da expressão `GREATEST`. A migration local foi corrigida. Como o lint abortou antes do pgTAP, a suíte SQL ainda não rodou; Produção não foi alterada. Aguardar novo CI.
 
 **CI da PR #174, rodada 2:** lint passou e integração MCP/Supabase em instância descartável passou. pgTAP falhou somente no teste 26; ele usava termo exclusivo de item client-scoped para afirmar metadado genérico. Fixture ajustada para evidência geral com client scope e teste de isolamento de conteúdo reforçado (sem escopo/outro cliente). Nova rodada pendente; sem migration remota.
+
+**Fase 1/Onda 1.1 — CI final da PR #174:** todos os 11 checks passaram no commit `94fd517`; lint/migration/pgTAP (105 asserts no conjunto, 33 nesta suíte) e integração MCP/Supabase descartável passaram. Continua aguardando revisão independente e homologação em Codex Windows e ChatGPT Web. A migration não foi aplicada remotamente e não houve publicação.

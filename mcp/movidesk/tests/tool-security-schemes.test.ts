@@ -130,6 +130,8 @@ test("tools/list exposes work process tools with their minimum knowledge scopes"
   assert.ok(listHandler);
   const { tools } = await listHandler({ method: "tools/list", params: {} }, {});
   assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
+    { name: "work_process_get", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_list", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_search", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_submit_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:write"] }] },
   ]);
@@ -206,6 +208,8 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       knowledge_list_sources: ["knowledge:read"],
       knowledge_search: ["knowledge:read"],
       knowledge_import_movidesk_ticket: ["movidesk:read", "knowledge:write"],
+      work_process_get: ["knowledge:read"],
+      work_process_list: ["knowledge:read"],
       work_process_search: ["knowledge:read"],
       work_process_submit_proposal: ["knowledge:write"],
       record_feedback: ["feedback:write"],
@@ -219,7 +223,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
           ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
           : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 17);
+    assert.equal(catalog.tools.length, 19);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     for (const tool of catalog.tools) {
@@ -268,6 +272,8 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.ok("ticket_id" in (catalog.tools.find(({ name }) => name === "movidesk_get_ticket")!.inputSchema.properties ?? {}));
     assert.ok("query" in (catalog.tools.find(({ name }) => name === "knowledge_search")!.inputSchema.properties ?? {}));
     assert.ok("changes" in (catalog.tools.find(({ name }) => name === "work_process_submit_proposal")!.inputSchema.properties ?? {}));
+    assert.ok("processId" in (catalog.tools.find(({ name }) => name === "work_process_get")!.inputSchema.properties ?? {}));
+    assert.ok("status" in (catalog.tools.find(({ name }) => name === "work_process_list")!.inputSchema.properties ?? {}));
     assert.ok("context" in (catalog.tools.find(({ name }) => name === "record_feedback")!.inputSchema.properties ?? {}));
   } finally {
     await client.close();

@@ -40,11 +40,15 @@ test("process tools and feedback keep their public names and human approval boun
   const panel = await read("app/user-admin-panel.tsx");
   const terms = await read("app/docs/legal-documents.tsx");
   assert.match(instructions, /name: "work_process_search"/);
+  assert.match(instructions, /name: "work_process_get"/);
+  assert.match(instructions, /name: "work_process_list"/);
   assert.match(instructions, /name: "work_process_submit_proposal"/);
   assert.match(instructions, /name: "record_feedback"/);
   assert.doesNotMatch(instructions, /beta_record_feedback|iris_record_feedback/);
   assert.match(instructions, /propostas de processos para revisão humana/);
   assert.match(panel, /work_process_submit_proposal: "Enviar proposta de processo"/);
+  assert.match(panel, /work_process_get: "Consultar processo de trabalho"/);
+  assert.match(panel, /work_process_list: "Listar processos de trabalho"/);
   assert.match(terms, /sem pedir uma confirmação separada de gravação/);
   assert.match(terms, /só passa a ser orientação ativa depois de aprovada/);
 });

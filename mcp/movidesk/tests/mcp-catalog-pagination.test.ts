@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { paginateMcpCatalog } from "../worker/mcp-catalog-pagination";
 
-test("catalog pagination covers every entry once in stable pages and leaves the current 17-tool catalog whole", async () => {
+test("catalog pagination covers every entry once in stable pages and leaves the current 19-tool catalog whole", async () => {
   const catalog = Array.from({ length: 237 }, (_, index) => ({ name: `tool_${String(index).padStart(3, "0")}` }));
   const seen: string[] = [];
   let cursor: string | undefined;
@@ -13,8 +13,8 @@ test("catalog pagination covers every entry once in stable pages and leaves the 
   } while (cursor);
   assert.deepEqual(seen, catalog.map(({ name }) => name));
 
-  const current = await paginateMcpCatalog(Array.from({ length: 17 }, (_, index) => ({ name: `tool_${index}` })));
-  assert.equal(current.items.length, 17);
+  const current = await paginateMcpCatalog(Array.from({ length: 19 }, (_, index) => ({ name: `tool_${index}` })));
+  assert.equal(current.items.length, 19);
   assert.equal(current.nextCursor, undefined);
 });
 

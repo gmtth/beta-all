@@ -85,6 +85,33 @@ test("search sends the scoped beta RPC request and validates normalized database
   } finally { restore(); }
 });
 
+test("getProcess calls the scoped read RPC and maps current items and directional relations", async () => {
+  const calls = configure([{
+    process_id: processId, title: "Processo genérico", summary: "Resumo", status: "retired", updated_at: "2026-12-10T12:00:00.000Z",
+    items: [{ item_id: itemId, item_kind: "rule", revision_number: 2, content: "Regra atual.", classification: "internal", client_scope_key: "vclient-s-valpha", approved_at: "2026-12-10T12:00:00.000Z", last_confirmed_at: null }],
+    relations: [{ relation_id: proposalId, direction: "incoming", relation_type: "depends_on", related_process_id: "44444444-4444-4444-8444-444444444444", related_process_title: "Pré-requisito", related_process_status: "active" }],
+    has_more_items: true, next_item_cursor: itemId,
+  }]);
+  try {
+    const result = await new SupabaseWorkProcessStore().getProcess(processId, "vclient-s-valpha", 10, null);
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/get_work_process_v1");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_process_id: processId, p_client_scope_key: "vclient-s-valpha", p_item_limit: 10, p_item_cursor: null });
+    assert.equal(result?.items[0].content, "Regra atual.");
+    assert.equal(result?.relations[0].direction, "incoming");
+    assert.equal(result?.status, "retired");
+  } finally { restore(); }
+});
+
+test("listProcesses maps generic metadata and stable keyset cursor", async () => {
+  const calls = configure([{ process_id: processId, title: "A", summary: "Resumo genérico", status: "active", updated_at: "2026-12-10T12:00:00.000Z" }]);
+  try {
+    const result = await new SupabaseWorkProcessStore().listProcesses("active", 10, { title: "Anterior", id: itemId });
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/list_work_processes_v1");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_status: "active", p_limit: 10, p_cursor_title: "Anterior", p_cursor_id: itemId });
+    assert.equal(result[0].title, "A");
+  } finally { restore(); }
+});
+
 test("listProposals maps base revision and related process titles returned by the hardened RPC", async () => {
   const calls = configure([{
     proposal_id: proposalId, target_process_id: processId, process_title: "Atendimento", process_summary: "Resumo",

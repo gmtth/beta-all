@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Fase 1/Onda 1.1 tem implementação local parcial e aguarda o gate SQL isolado e revisão; nenhuma migration foi aplicada nem houve publicação. Este documento organiza o plano, mas não autoriza por si só deploy ou operação remota. Cada onda precisa de escopo, testes e revisão antes da execução.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Onda 1.1 passou CI na PR #174. Onda 1.2 está implementada localmente na mesma PR; 88 testes MCP focados passaram, e migration/pgTAP aguardam CI. Nenhuma migration foi aplicada remotamente e não houve publicação. Cada onda mantém seus gates de CI, revisão e homologação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 
@@ -49,10 +49,10 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 #### Onda 1.2 — Leitura integral e listagem
 
-**Entrega:** `work_process_get(process_id)` para processo completo por UUID, com regras, etapas, condições, exceções, decisões, definições, relações e revisão vigente; `work_process_list(limit, cursor, filtros autorizados)` para navegação paginada.
+**Entrega:** adicionadas localmente `work_process_get(processId, client?, limit?, cursor?)` e `work_process_list(status?, limit?, cursor?)`. `get` retorna metadados globais, itens atuais aprovados sob o escopo exato do cliente (ou apenas itens gerais sem cliente), revisão e classificação, além das relações ativas de entrada/saída. Itens paginam por UUID estável; `list` retorna metadados genéricos e pagina por título/UUID. As respostas declaram `hasMore`, `nextCursor` e `complete`; cursores são vinculados aos parâmetros. Processos aposentados continuam consultáveis por UUID e no filtro, mas revisões antigas e itens aposentados não são retornados.
 
-**Aceite:** resposta contém conteúdo aprovado completo, relações tipadas e revisão claramente vigente; acesso mantém isolamento por cliente/classificação.
-**Testes:** ID válido/inexistente, processo sem itens, revisões antigas e atual, cada relação, limites, paginação e tentativas de acesso fora do escopo.
+**Aceite:** conteúdo vigente é recuperável por páginas até `complete=true`; relações tipadas incluem direção e processos relacionados; metadados genéricos são visíveis à equipe; itens client-scoped permanecem isolados; scope mínimo `knowledge:read`.
+**Testes:** testes MCP/store locais passaram (88/88 incluindo regressões); pgTAP novo cobre UUID existente/inexistente, metadados, itens gerais/client-scoped, revisão vigente, ambos os sentidos das relações, aposentadoria, lookahead e ACL. A suíte SQL aguarda execução no CI isolado da PR #174; smoke real nos clientes permanece pendente.
 **Risco/rollback:** respostas grandes; impor limite/paginação e permitir desregistrar as novas tools.
 **Complexidade:** média/alta.
 
@@ -185,11 +185,11 @@ Revisar `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_
 
 Revisar `knowledge_list_sources`, `knowledge_search`, `knowledge_import_movidesk_ticket` e `record_feedback`: tipagem explícita, origem/data, atualização inalterada, dedupe, completude e referências. Preservar scopes, minimização de PII e moderação humana. Nenhum feedback passa automaticamente a fato ou regra.
 
-#### Onda 5.5 — Anotações, instruções e catálogo das 17 tools
+#### Onda 5.5 — Anotações, instruções e catálogo das 19 tools
 
 Revisar `securitySchemes`, `readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint` contra a semântica MCP real. Tornar descrições autossuficientes sobre objetivo, parâmetros, limites, permissão e quando não usar. Tipar outputs hoje genéricos e manter exemplos úteis de sucesso, vazio, parcial e erro. Verificar ambas as rotas/versões de protocolo.
 
-**Critério de aceite da fase:** catálogo e schemas são coerentes entre handlers; Codex Windows e ChatGPT Web descobrem e executam as 17 ferramentas sem instrução externa específica; testes provam ausência de regressão.
+**Critério de aceite da fase:** catálogo e schemas são coerentes entre handlers; Codex Windows e ChatGPT Web descobrem e executam todas as ferramentas publicadas (19 no início desta execução) sem instrução externa específica; testes provam ausência de regressão.
 
 ### Fase 6 — Homologação e liberação por ondas
 
@@ -258,9 +258,11 @@ Erro preliminar comum: `error { code, message, origin, httpStatus?, retryable, r
 1. **SLA:** identificar configuração e fórmula oficial com analistas; sem aprovação, onda 4.2 não calcula SLA.
 2. **Arquivos grandes/representação no cliente:** limites do endpoint Movidesk e dos clientes Codex Windows/ChatGPT Web; escolher entrega binária, recurso ou referência segura após smoke real.
 3. **Knowledge scope:** verificar o modelo atual dos registros importados antes de criar filtros de cliente; não expandir visibilidade por suposição.
-4. **Aprovação universal:** validar que o conjunto de contas com permissão de escrita corresponde aos analistas que devem poder aprovar, sem manter restrição de autoria.
+4. **Aprovação universal:** decisão registrada: todos os analistas autorizados podem consultar e aprovar propostas; sem restrição por autoria. A implementação depende da onda 1.3 e deve preservar autorização por conta e auditoria.
 
 ## Registro de execução
+
+**2026-12-15 — Fase 1/Onda 1.2, implementação local na PR #174:** adicionadas `work_process_get` e `work_process_list`, RPCs `get_work_process_v1` e `list_work_processes_v1`, schemas MCP, store tipado, scope mínimo, cursores ligados a filtros, contratos de catálogo, testes MCP/store e pgTAP. Leitura exclui revisões anteriores e itens aposentados, mas permite consultar processo aposentado e metadados globais sem itens visíveis. Relações ativas incluem direção de entrada/saída. Testes locais: 88/88. Migration aditiva e rollback estão preparados, sem execução remota; CI SQL, revisão independente e smokes em Codex Windows/ChatGPT Web pendentes.
 
 **2026-12-15 — Fase 1/Onda 1.1, implementação local parcial:** `work_process_search` consulta RPC v2 aditiva, busca lexicalmente título/resumo/conteúdo, identifica o campo correspondente e pagina com cursor limitado e vinculado à consulta/escopo. Decisão do usuário: títulos e resumos são genéricos e visíveis à equipe; detalhes de clientes ficam nos itens, cujo conteúdo mantém filtro por escopo. A ferramenta de proposta e a fila de aprovação orientam que o revisor confira essa regra. O Resource MCP não expõe metadados. Migration e rollback estão criados e não aplicados. Typecheck passou; os testes focados passaram 78/78 (mais um teste de integração opcional pulado); navegador passou 21/21; build Vinext e `git diff --check` passaram, com avisos do Vite/Vinext. O pgTAP foi atualizado, mas não pôde rodar localmente porque Supabase CLI e Docker não estão instalados neste executor. O job SQL isolado do CI, revisão independente, homologação em Codex Windows/ChatGPT Web e publicação continuam pendentes; a onda segue parcial.
 

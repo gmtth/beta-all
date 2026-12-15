@@ -70,6 +70,64 @@ test("work_process_search requires knowledge:read, scopes the client, and reques
   assert.equal((result.structuredContent.results as Array<Record<string, unknown>>)[0].processTitle, "Atendimento especial");
 });
 
+test("work_process_get returns current scoped items and active incoming/outgoing relations with continuation", async () => {
+  let call: unknown[] | undefined;
+  const tools = setup({ getProcess: async (...args: unknown[]) => {
+    call = args;
+    return { processId, title: "Rotina geral", summary: "Resumo genérico", status: "active", updatedAt: "2026-12-10T12:00:00.000Z",
+      items: [{ itemId, itemKind: "rule", revisionNumber: 3, content: "Regra aprovada.", classification: "internal", clientScopeKey: null, approvedAt: "2026-12-10T12:00:00.000Z", lastConfirmedAt: null }],
+      relations: [{ relationId: "44444444-4444-4444-8444-444444444444", direction: "incoming", relationType: "depends_on", relatedProcessId: "55555555-5555-4555-8555-555555555555", relatedProcessTitle: "Pré-requisito", relatedProcessStatus: "retired" }],
+      hasMoreItems: true, nextItemCursor: itemId };
+  } });
+  const tool = tools.get("work_process_get")!;
+  assert.deepEqual(tool.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
+  assert.equal(tool.config.annotations.readOnlyHint, true);
+  const result = await invoke(tool, { processId, client: "Client Alpha", limit: 1 });
+  assert.deepEqual(call, [processId, "vclient-s-valpha", 1, null]);
+  assert.equal(result.structuredContent.found, true);
+  assert.equal(result.structuredContent.process.title, "Rotina geral");
+  assert.equal(result.structuredContent.relations[0].direction, "incoming");
+  assert.equal(result.structuredContent.hasMore, true);
+  assert.equal(result.structuredContent.complete, false);
+  const continued = await invoke(tool, { processId, client: "Client Alpha", limit: 1, cursor: result.structuredContent.nextCursor });
+  assert.deepEqual(call, [processId, "vclient-s-valpha", 1, itemId]);
+  assert.equal(continued.isError, undefined);
+});
+
+test("work_process_get rejects a cursor bound to a different client before reading", async () => {
+  let reads = 0;
+  const tools = setup({ getProcess: async () => { reads++; return null; } });
+  const tool = tools.get("work_process_get")!;
+  const first = await invoke(tool, { processId, client: "Alpha" });
+  assert.equal(first.isError, true); // missing process
+  assert.equal(reads, 1);
+  const cursor = btoa(JSON.stringify({ version: 1, fingerprint: "a".repeat(64), key: "", id: itemId })).replace(/=/g, "");
+  const second = await invoke(tool, { processId, client: "Beta", cursor });
+  assert.equal(second.isError, true);
+  assert.equal(reads, 1);
+});
+
+test("work_process_list paginates generic process metadata and binds cursors to its filter", async () => {
+  let received: unknown[] | undefined;
+  const row = (suffix: string, title: string) => ({ processId: suffix, title, summary: "Resumo genérico", status: "active" as const, updatedAt: "2026-12-10T12:00:00.000Z" });
+  const tools = setup({ listProcesses: async (...args: unknown[]) => {
+    received = args;
+    return [row(processId, "A"), row("22222222-2222-4222-8222-222222222223", "B"), row("33333333-3333-4333-8333-333333333334", "C")];
+  } });
+  const tool = tools.get("work_process_list")!;
+  const first = await invoke(tool, { status: "active", limit: 2 });
+  assert.deepEqual(received, ["active", 2, null]);
+  assert.equal(first.structuredContent.processes.length, 2);
+  assert.equal(first.structuredContent.hasMore, true);
+  assert.equal(first.structuredContent.complete, false);
+  const cursor = first.structuredContent.nextCursor;
+  const second = await invoke(tool, { status: "active", limit: 2, cursor });
+  assert.deepEqual(received, ["active", 2, { title: "B", id: "22222222-2222-4222-8222-222222222223" }]);
+  assert.equal(second.isError, undefined);
+  const wrongFilter = await invoke(tool, { status: "retired", limit: 2, cursor });
+  assert.equal(wrongFilter.isError, true);
+});
+
 test("work_process_search returns only the requested limit and signals when approved results continue", async () => {
   let fetchedLimit = 0;
   const tools = setup({ search: async (_query, _clientScopeKey, limit) => {

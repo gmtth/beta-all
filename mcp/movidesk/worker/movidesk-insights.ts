@@ -3,7 +3,7 @@ import { semanticCatalog } from "./semantic-catalog";
 
 type Actor = "client" | "agent" | "system" | "unknown";
 type AnalysisMessage = { text: string; actor: Actor; visibility: "public" | "internal"; timestamp: string | null; sourceIndex: number; actionId: string | null; boilerplate: boolean };
-type AnalysisContext = { id: unknown; protocol: unknown; subject: string | null; status: string | null; officialCategory: string | null; messages: AnalysisMessage[]; actions: Record<string, unknown>[] };
+type AnalysisContext = { id: unknown; protocol: unknown; subject: string | null; status: string | null; officialCategory: string | null; messages: AnalysisMessage[]; actions: Record<string, unknown>[]; expectedActionCount: number | null };
 
 const objectOf = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : {};
 const firstValue = (object: Record<string, unknown>, keys: string[]) => keys.map((key) => object[key]).find((value) => value !== undefined && value !== null && value !== "");
@@ -16,6 +16,7 @@ const initialDescriptionOf = (ticket: InsightTicket) => valueText(ticket, ["init
 const actionTextOf = (action: Record<string, unknown>) => valueText(action, ["htmlDescription", "description", "text", "message", "content", "observation", "observacao", "descricao"]);
 const actionDateOf = (action: Record<string, unknown>) => valueText(action, ["createdDate", "date", "timestamp", "createdAt", "data", "dataCriacao"]);
 const actionIdOf = (action: Record<string, unknown>) => { const value = firstValue(action, ["id", "actionId"]); return typeof value === "string" || typeof value === "number" ? String(value) : null; };
+const expectedActionCountOf = (ticket: InsightTicket) => { const value = firstValue(ticket, ["actionCount", "actionsCount"]); const parsed = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value) ? Number(value) : Number.NaN; return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null; };
 const unique = (values: Array<string | null>) => [...new Set(values.filter((value): value is string => Boolean(value)))];
 const ticketIdentity = (ticket: InsightTicket) => ({ id: firstValue(ticket, ["id", "ticketId"]), protocol: firstValue(ticket, ["protocol", "protocolo"]) });
 const stripHtml = (value: string) => decodeHtml(value).replace(/<br\s*\/?>/gi, "\n").replace(/<\/p\s*>/gi, "\n").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -75,7 +76,7 @@ const messagesFromAction = (action: Record<string, unknown>, sourceIndex: number
 const normalizeTicket = (ticketValue: unknown): AnalysisContext => {
   const ticket = objectOf(Array.isArray(ticketValue) ? ticketValue[0] : ticketValue);
   const actions = actionsOf(ticket);
-  return { ...ticketIdentity(ticket), subject: subjectOf(ticket), status: valueText(ticket, ["status", "baseStatus"]), officialCategory: valueText(ticket, ["category", "categoria"]), actions, messages: actions.flatMap(messagesFromAction) };
+  return { ...ticketIdentity(ticket), subject: subjectOf(ticket), status: valueText(ticket, ["status", "baseStatus"]), officialCategory: valueText(ticket, ["category", "categoria"]), actions, expectedActionCount: expectedActionCountOf(ticket), messages: actions.flatMap(messagesFromAction) };
 };
 const usefulMessages = (context: AnalysisContext) => context.messages.filter((message) => message.visibility === "public" && !message.boilerplate && message.text.length > 8);
 const explicitHypothesis = (value: string) => /\b(?:pode ser|poderia ser|poss[ií]vel|possivelmente|suspeita(?:-se)?|hip[oó]tese|rela[çc][aã]o com|causa pode|provavelmente|maybe|possibly|suspect)\b/i.test(value);
@@ -103,7 +104,7 @@ export function summarizeTicket(ticketValue: unknown) {
     return { text: item, source, interactionId: message?.actionId ?? null, interactionIndex: message?.sourceIndex ?? null, timestamp: message?.timestamp ?? null };
   });
   const summary = [reportedProblem, context.status ? `Status atual: ${context.status}.` : null].filter(Boolean).join(" ") || "Histórico sem texto suficiente para extração factual.";
-  const incomplete = Boolean(firstValue(sourceTicket, ["historyIncomplete", "historicoIncompleto"])) || (!initial && !context.actions.length);
+  const incomplete = Boolean(firstValue(sourceTicket, ["historyIncomplete", "historicoIncompleto"])) || (context.expectedActionCount !== null && context.actions.length < context.expectedActionCount) || (!initial && !context.actions.length);
   const confidence = messages.length >= 3 && evidence.length >= 2 ? "high" : messages.length || evidence.length ? "medium" : "low";
   return { ...ticketIdentity(sourceTicket), summary, reportedProblem, actionsTaken, pendingItems, evidence, evidenceReferences, hypotheses, confidence, incomplete };
 }

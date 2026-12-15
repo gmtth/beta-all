@@ -51,6 +51,20 @@ test("lastTeamResponse is null when the ticket has no public team response", () 
   assert.equal(timeline.lastTeamResponse, null);
 });
 
+test("timeline reports action completeness only when the API supplies actionCount", () => {
+  const partial = buildTicketTimeline({ actionCount: 3, actions: [clientAction("2026-08-15T09:00:00Z", 0, "relato", "client")] });
+  assert.equal(partial.returnedActionCount, 1);
+  assert.equal(partial.expectedActionCount, 3);
+  assert.equal(partial.complete, false);
+
+  const complete = buildTicketTimeline({ actionCount: "1", actions: [clientAction("2026-08-15T09:00:00Z", 0, "relato", "client")] });
+  assert.equal(complete.complete, true);
+
+  const unknown = buildTicketTimeline({ actions: [] });
+  assert.equal(unknown.expectedActionCount, null);
+  assert.equal(unknown.complete, null);
+});
+
 test("real-ticket regressions classify actors from createdBy before mapping", () => {
   const ticket6280 = buildTicketTimeline({ actions: [
     { createdDate: "2026-08-16T09:00:00Z", origin: 3, type: 2, description: "fabio relata", createdBy: { email: "fabio.farias@yara.com", profileType: 2 } },

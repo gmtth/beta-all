@@ -108,6 +108,11 @@ test("ticket without a resolution is not automatically incomplete", () => {
   assert.equal(result.incomplete, false);
 });
 
+test("summary marks an action history incomplete when actionCount exceeds returned actions", () => {
+  const result = summarizeTicket({ id: 7, subject: "Falha", description: "A falha foi observada.", actionCount: 4, actions: [{ id: 1, description: "Foi realizado um teste." }] });
+  assert.equal(result.incomplete, true);
+});
+
 test("Phase 3A segments role-marked chat and ignores boilerplate for factual extraction", () => {
   const result = summarizeTicket({
     id: 6246,

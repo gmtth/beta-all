@@ -17,6 +17,7 @@ import { cleanupExpiredMcpTasks } from "./mcp-task-store";
 import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
+import { registerHealthTools } from "./health-tools";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
 import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
@@ -92,6 +93,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
         let errorCode: string | null = null;
         let httpStatus: number | null = null;
         let userEmail: string | null = null;
+        let traceId: string | null = null;
         try {
           if (!schemes?.length) {
             outcome = "error";
@@ -106,6 +108,13 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
               return mcpAuthorizationError(authorization.error, resource, requiredScopes);
             }
             userEmail = authorization.principal.email;
+          }
+          if (name === "iris_health_check") {
+            traceId = crypto.randomUUID();
+            const previousExtra = args.length && args[args.length - 1] && typeof args[args.length - 1] === "object"
+              ? args[args.length - 1] as Record<string, unknown>
+              : {};
+            args = [...args.slice(0, -1), { ...previousExtra, traceId }];
           }
           const result = await handler(...args);
           if (result?.isError) {
@@ -122,7 +131,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
           throw error;
         } finally {
           const cleanupDatabase = taskCleanupDatabase ?? db();
-          const persistence = recordMcpToolEvent(name, outcome, errorCode, performance.now() - startedAt, httpStatus, userEmail)
+          const persistence = recordMcpToolEvent(name, outcome, errorCode, performance.now() - startedAt, httpStatus, userEmail, traceId)
             .then(() => cleanupExpiredMcpTasks(cleanupDatabase))
             .catch(() => undefined);
           if (context) context.waitUntil(persistence);
@@ -221,6 +230,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     resource,
     authorizeWrite: () => authorizeOAuthPrincipal(accessToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
   });
+  registerHealthTools(instrumentedServer, { resource, authorize: (scope) => authorizeOAuthPrincipal(accessToken, [scope], resource, "mcp") });
   instrumentedServer.exposeSecuritySchemes();
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);
@@ -266,6 +276,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       resource,
       authorizeWrite: () => authorizeOAuthPrincipal(requestToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
     });
+    registerHealthTools(instrumented, { resource, authorize: (scope) => authorizeOAuthPrincipal(requestToken, [scope], resource, "mcp") });
     instrumented.exposeSecuritySchemes();
 
     const handlers = (registry.server as unknown as { _requestHandlers: Map<string, (request: unknown, extra: unknown) => Promise<unknown>> })._requestHandlers;

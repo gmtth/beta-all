@@ -385,6 +385,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         work_process_get_proposal: [KNOWLEDGE_READ_SCOPE], work_process_list_proposals: [KNOWLEDGE_READ_SCOPE],
         work_process_search: [KNOWLEDGE_READ_SCOPE], work_process_submit_proposal: [KNOWLEDGE_WRITE_SCOPE],
         record_feedback: ["feedback:write"],
+        iris_health_check: [MOVIDESK_READ_SCOPE],
       };
       assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
@@ -395,7 +396,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
         "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
         "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "knowledge_list_sources",
-        "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback",
+        "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
       ], "catalog order is a stable public contract");
       const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",
@@ -1217,6 +1218,21 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
       assert.equal(toolEventCount, (toolEventsBefore?.count ?? 0) + 1, "the successful MCP tool invocation writes a new telemetry event");
       assert.equal(expiredAfterToolLogCount, 0, "recording a normal MCP tool event opportunistically removes expired task payloads");
+
+      const healthSession = await connectClient(dispatch, tokenBody.access_token!);
+      let healthTraceId: string | undefined;
+      try {
+        const health = await healthSession.client.callTool({ name: "iris_health_check", arguments: {} });
+        healthTraceId = (health.structuredContent as { traceId?: string } | undefined)?.traceId;
+        assert.match(healthTraceId ?? "", /^[0-9a-f-]{36}$/i, "health response returns a trace ID");
+      } finally { await healthSession.close(); }
+      let healthEvent: { trace_id: string | null } | null = null;
+      for (let attempt = 0; attempt < 40 && !healthEvent?.trace_id; attempt++) {
+        while (pendingTasks.length) await Promise.all(pendingTasks.splice(0));
+        healthEvent = await database.prepare("SELECT trace_id FROM mcp_tool_events WHERE tool_name = 'iris_health_check' ORDER BY id DESC LIMIT 1").first<{ trace_id: string | null }>();
+        if (!healthEvent?.trace_id) await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      assert.equal(healthEvent?.trace_id, healthTraceId, "D1 event correlates the response trace ID without storing it in tool arguments");
 
       holdMovideskReadUntilCancelled = true;
       heldMovideskReadWasCancelled = false;

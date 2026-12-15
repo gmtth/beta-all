@@ -13,6 +13,7 @@ import { registerWorkProcessTools } from "../worker/work-process-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
+import { registerHealthTools } from "../worker/health-tools";
 
 test("tools/list emits the configured per-tool OAuth security schemes", async () => {
   const server = new McpServer({ name: "test", version: "1.0.0" });
@@ -173,6 +174,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
   registerFeedbackTools(instrumented as unknown as McpServer, {} as SupabaseFeedbackStore, {
     resource, authorizeWrite: async () => denied,
   });
+  registerHealthTools(instrumented as unknown as McpServer, { resource, authorize: async () => denied });
   exposeToolSecuritySchemes(server, schemesByTool);
 
   const serverTransport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: () => crypto.randomUUID() });
@@ -218,17 +220,20 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       work_process_search: ["knowledge:read"],
       work_process_submit_proposal: ["knowledge:write"],
       record_feedback: ["feedback:write"],
+      iris_health_check: ["movidesk:read"],
     };
     const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
     const expectedAnnotations = Object.fromEntries(Object.keys(expectedScopes).map((name) => [
       name,
       name === "knowledge_import_movidesk_ticket"
         ? { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+        : name === "iris_health_check"
+          ? { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
         : name === "work_process_submit_proposal" || name === "record_feedback"
           ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
           : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 22);
+    assert.equal(catalog.tools.length, 23);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     for (const tool of catalog.tools) {
@@ -259,6 +264,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
+      if (tool.name === "iris_health_check") assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);

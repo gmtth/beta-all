@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { paginateMcpCatalog } from "../worker/mcp-catalog-pagination";
 
-test("catalog pagination covers every entry once in stable pages and leaves the current 21-tool catalog whole", async () => {
+test("catalog pagination covers every entry once in stable pages and leaves the current tool catalog whole", async () => {
   const catalog = Array.from({ length: 237 }, (_, index) => ({ name: `tool_${String(index).padStart(3, "0")}` }));
   const seen: string[] = [];
   let cursor: string | undefined;

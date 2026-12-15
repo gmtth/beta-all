@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 (`knowledge_get_record`, busca lexical filtrável/paginada e catálogo paginado de fontes) passou CI #49608198332 integralmente. A Fase 2/Onda 2.2 está iniciada na mesma PR; nenhuma migration foi aplicada remotamente e não houve publicação.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 (`knowledge_get_record`, busca lexical filtrável/paginada e catálogo paginado de fontes) passou CI #49608198332 integralmente. A Onda 2.2 (importação controlada) passou CI #49613075382. A Onda 2.3 (`iris_health_check`) está implementada localmente na mesma PR, com testes Node e typecheck aprovados; build, lint, CI e homologação pendentes. Nenhuma migration foi aplicada remotamente e não houve publicação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 

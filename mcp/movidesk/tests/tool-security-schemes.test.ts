@@ -57,7 +57,7 @@ test("tools/list exposes knowledge_search with only the knowledge:read scope", a
   const reader: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => [],
-    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
   };
   registerKnowledgeTools(instrumented, reader, {
     resource: "https://iris.example/mcp/",
@@ -161,7 +161,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
   const knowledge: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => [],
-    importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0 }),
+    importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0, outcome: "created" }),
   };
   registerMovideskTools(instrumented, movidesk, "synthetic-token");
   registerKnowledgeTools(instrumented, knowledge, {

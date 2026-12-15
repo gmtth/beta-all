@@ -372,7 +372,7 @@ test("Movidesk ticket import calls the narrow beta RPC and returns only bounded 
     requestUrl = new URL(String(input));
     requestHeaders = new Headers(init?.headers);
     requestBody = JSON.parse(String(init?.body));
-    return Response.json({ record_id: "42", chunk_count: 2 });
+    return Response.json({ record_id: "42", chunk_count: 2, outcome: "created" });
   };
   const record: MovideskKnowledgeRecord = {
     external_id: "20260702000000016", title: "Máquina offline", status: "Fechado",
@@ -388,7 +388,55 @@ test("Movidesk ticket import calls the narrow beta RPC and returns only bounded 
     assert.equal(requestBody.p_external_id, "20260702000000016");
     assert.deepEqual(requestBody.p_attributes, { category: "Hardware", protocol: "20260702000000016" });
     assert.equal(requestBody.p_actor_email, "analista@example.com");
-    assert.deepEqual(result, { recordId: "42", chunkCount: 2 });
+    assert.deepEqual(result, { recordId: "42", chunkCount: 2, outcome: "created" });
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("ticket import rejects an unrecognized outcome in the RPC response", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json({ record_id: "42", chunk_count: 2, outcome: "success" });
+  const record: MovideskKnowledgeRecord = { external_id: "42", title: "Teste", status: null, source_created_at: null, source_updated_at: null, attributes: {}, chunks: [{ ordinal: 0, section_title: "Descrição", content: "Conteúdo" }], content_hash: "a".repeat(64) };
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().importMovideskTicket(record, "analista@example.com"), (error: unknown) => {
+      assert.ok(error instanceof KnowledgeImportError);
+      assert.equal(error.diagnostic, "supabase_invalid_response");
+      return true;
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
+test("ticket import maps a stale source revision to a safe conflict diagnostic", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "unit-test-secret";
+  globalThis.fetch = async () => Response.json({ code: "40001", message: "stale Movidesk ticket revision; private detail" }, { status: 409 });
+  const record: MovideskKnowledgeRecord = { external_id: "42", title: "Teste", status: null, source_created_at: null, source_updated_at: null, attributes: {}, chunks: [{ ordinal: 0, section_title: "Descrição", content: "Conteúdo" }], content_hash: "a".repeat(64) };
+  try {
+    await assert.rejects(new SupabaseKnowledgeStore().importMovideskTicket(record, "analista@example.com"), (error: unknown) => {
+      assert.ok(error instanceof KnowledgeImportError);
+      assert.equal(error.diagnostic, "supabase_revision_conflict");
+      assert.match(error.message, /versão mais antiga/);
+      assert.doesNotMatch(error.message, /private detail|40001/);
+      return true;
+    });
   } finally {
     globalThis.fetch = previousFetch;
     if (previousUrl === undefined) delete process.env.SUPABASE_URL;

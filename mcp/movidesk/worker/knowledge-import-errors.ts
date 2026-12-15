@@ -1,7 +1,7 @@
 export type KnowledgeImportDiagnostic =
   | "ticket_not_found" | "movidesk_unavailable" | "ticket_mismatch" | "ticket_missing_title"
   | "ticket_missing_content" | "ticket_too_large" | "supabase_configuration" | "supabase_rpc_unavailable"
-  | "supabase_permission_denied" | "supabase_source_not_configured" | "supabase_payload_rejected"
+  | "supabase_permission_denied" | "supabase_source_not_configured" | "supabase_payload_rejected" | "supabase_revision_conflict"
   | "supabase_rate_limited" | "supabase_unavailable" | "supabase_timeout" | "supabase_network_error"
   | "supabase_invalid_response" | "unexpected";
 
@@ -17,6 +17,7 @@ const messages: Record<KnowledgeImportDiagnostic, string> = {
   supabase_permission_denied: "O chamado foi preparado, mas a API Supabase recusou a permissão de gravação. Peça ao administrador para conferir os grants da função e a chave de serviço no servidor.",
   supabase_source_not_configured: "O chamado foi preparado, mas a fonte Movidesk não está cadastrada como fonte ativa única no Supabase. Peça ao administrador para revisar o catálogo de fontes.",
   supabase_payload_rejected: "O chamado foi preparado, mas o Supabase rejeitou o formato ou os limites dos dados. Nenhuma importação foi confirmada; revise o chamado e informe o administrador se persistir.",
+  supabase_revision_conflict: "O Movidesk devolveu uma versão mais antiga do que a cópia já indexada. Nenhuma atualização foi aplicada; consulte o chamado novamente e repita a importação.",
   supabase_rate_limited: "A base de conhecimento limitou temporariamente as gravações. Aguarde um pouco e tente novamente.",
   supabase_unavailable: "A base de conhecimento está temporariamente indisponível. A gravação não foi confirmada; tente novamente mais tarde.",
   supabase_timeout: "A gravação excedeu o tempo limite. O resultado pode ser incerto; consulte o catálogo antes de repetir, pois o servidor pode ter concluído a operação.",

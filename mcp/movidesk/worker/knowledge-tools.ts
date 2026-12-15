@@ -59,7 +59,7 @@ export interface KnowledgeStore {
   listSourcePage?(limit: number, afterId: number | null): Promise<KnowledgeSourcePage>;
   searchRecords(query: string, limit: number, filters?: KnowledgeSearchFilters, offset?: number): Promise<KnowledgeSearchResult[]>;
   getRecord?(recordId: string, afterOrdinal: number | null, limit: number): Promise<KnowledgeRecordPage>;
-  importMovideskTicket(record: MovideskKnowledgeRecord, actorEmail: string): Promise<{ recordId: string; chunkCount: number }>;
+  importMovideskTicket(record: MovideskKnowledgeRecord, actorEmail: string): Promise<{ recordId: string; chunkCount: number; outcome: "created" | "updated" | "unchanged" }>;
 }
 
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
@@ -340,9 +340,9 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
     "knowledge_import_movidesk_ticket",
     {
       title: "Adicionar chamado do Movidesk à base compartilhada",
-      description: "Use somente quando o analista pedir explicitamente para importar um chamado à base compartilhada; não use numa consulta/diagnóstico comum. Aceita identificador numérico e resolve o ID interno canônico, indexando descrição e interações. A operação é idempotente e pode atualizar um registro existente; não altera o ticket no Movidesk. imported/chunks informam o resultado. Requer movidesk:read e knowledge:write.",
+      description: "Use somente quando o analista pedir explicitamente para importar um chamado à base compartilhada; não use numa consulta/diagnóstico comum. Aceita identificador numérico e resolve o ID interno canônico, indexando descrição e interações. Não altera o ticket no Movidesk. outcome distingue created, updated e unchanged; repetições sem mudança preservam os trechos existentes. Uma versão mais antiga que a já importada é recusada para evitar regressão. Requer movidesk:read e knowledge:write.",
       inputSchema: { ticket_id: importSchema.shape.ticket_id },
-      outputSchema: { imported: z.boolean().describe("Indica que a importação foi concluída."), ticket_id: z.string().describe("ID interno canônico do ticket importado."), chunks: z.number().describe("Trechos gerados ou atualizados na base compartilhada.") },
+      outputSchema: { imported: z.boolean().describe("Indica que o chamado foi conferido e sua cópia está atualizada."), outcome: z.enum(["created", "updated", "unchanged"]).describe("Resultado da ingestão: novo registro, conteúdo alterado ou conteúdo já idêntico."), ticket_id: z.string().describe("ID interno canônico do ticket importado."), chunks: z.number().describe("Número de trechos presentes no registro após a operação.") },
       securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE] }],
       annotations: importAnnotations,
     },
@@ -359,8 +359,8 @@ export function registerKnowledgeTools(server: any, reader: KnowledgeStore, opti
         const record = await buildMovideskKnowledgeRecord(ticket, parsed.data.ticket_id);
         const result = await reader.importMovideskTicket(record, principal.email);
         return {
-          content: [{ type: "text" as const, text: `Chamado ${parsed.data.ticket_id} adicionado à base interna em ${result.chunkCount} trecho(s).` }],
-          structuredContent: { imported: true, ticket_id: parsed.data.ticket_id, chunks: result.chunkCount },
+          content: [{ type: "text" as const, text: `Chamado ${parsed.data.ticket_id}: ${result.outcome === "created" ? "importado" : result.outcome === "updated" ? "cópia atualizada" : "já estava atualizado"} (${result.chunkCount} trecho(s) na base).` }],
+          structuredContent: { imported: true, outcome: result.outcome, ticket_id: parsed.data.ticket_id, chunks: result.chunkCount },
         };
       } catch (error) {
         if (error instanceof McpAuthorizationFailure) return mcpAuthorizationError(error.reason, options.resource, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE]);

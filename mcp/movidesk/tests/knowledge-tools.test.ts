@@ -21,7 +21,7 @@ function setup(reader: KnowledgeStore, authorizeRead: () => Promise<OAuthPrincip
 }
 
 test("knowledge_list_sources returns only bounded source summaries to authorized callers", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: "movidesk", name: "Movidesk" }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: "movidesk", name: "Movidesk" }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const registered = tools.get("knowledge_list_sources")!;
   assert.deepEqual(registered.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
   assert.equal(registered.config.annotations.readOnlyHint, true);
@@ -35,7 +35,7 @@ test("knowledge_list_sources returns only bounded source summaries to authorized
 test("knowledge_list_sources returns index and sync status and binds the next page to its limit", async () => {
   const calls: Array<{ limit: number; afterId: number | null }> = [];
   const tools = setup({
-    listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
     listSourcePage: async (limit, afterId) => {
       calls.push({ limit, afterId });
       return afterId === null
@@ -55,7 +55,7 @@ test("knowledge_list_sources returns index and sync status and binds the next pa
 });
 
 test("knowledge_list_sources fails closed without knowledge:read authorization", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: "movidesk", name: "Movidesk" }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => invalidToken);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: "movidesk", name: "Movidesk" }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => invalidToken);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /conexão expirou/);
@@ -63,7 +63,7 @@ test("knowledge_list_sources fails closed without knowledge:read authorization",
 });
 
 test("knowledge_list_sources reports an empty catalog as a valid empty result", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, undefined);
   assert.deepEqual(result.structuredContent, { sources: [], total: 0, truncated: false, nextCursor: null, complete: true });
@@ -73,7 +73,7 @@ test("knowledge_list_sources reports an empty catalog as a valid empty result", 
 test("knowledge_list_sources marks a catalog page that reaches the 10-source limit", async () => {
   const sources = Array.from({ length: 11 }, (_, index) => ({ id: `source-${index}`, name: `Fonte ${index}` }));
   let requestedLimit = 0;
-  const tools = setup({ searchRecords: async () => [], listSources: async (limit) => { requestedLimit = limit ?? 0; return sources; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async (limit) => { requestedLimit = limit ?? 0; return sources; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(requestedLimit, 11);
   assert.equal(result.structuredContent.sources.length, 10);
@@ -82,7 +82,7 @@ test("knowledge_list_sources marks a catalog page that reaches the 10-source lim
 });
 
 test("knowledge_list_sources rejects source rows without an identifier", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: null, name: null }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [{ id: null, name: null }], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /diagnóstico: invalid_backend_response; motivo: missing_identifier/);
@@ -90,14 +90,14 @@ test("knowledge_list_sources rejects source rows without an identifier", async (
 });
 
 test("knowledge_list_sources distinguishes an unexpected backend collection shape", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => null as never, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => null as never, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /diagnóstico: invalid_backend_response; motivo: unexpected_shape/);
 });
 
 test("knowledge_list_sources challenges for insufficient scope and names the requested scope", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => insufficientScope);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => insufficientScope);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
@@ -106,7 +106,7 @@ test("knowledge_list_sources challenges for insufficient scope and names the req
 });
 
 test("knowledge_list_sources hides backend errors", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => { throw new Error("secret backend details"); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => { throw new Error("secret backend details"); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /indisponível ou não configurada/);
@@ -117,7 +117,7 @@ test("knowledge_get_record returns full indexed chunks and a record-bound contin
   const calls: Array<{ recordId: string; afterOrdinal: number | null; limit: number }> = [];
   const record = { recordId: "42", externalId: "5835", protocol: "20260702000000016", recordType: "ticket", title: "Falha na máquina", status: "open", classification: "internal" as const, sourceName: "Movidesk", sourceCreatedAt: "2026-07-02T00:00:00.000Z", sourceUpdatedAt: "2026-07-03T00:00:00.000Z", importedAt: "2026-07-04T00:00:00.000Z" };
   const tools = setup({
-    listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
     getRecord: async (recordId, afterOrdinal, limit) => {
       calls.push({ recordId, afterOrdinal, limit });
       return afterOrdinal === null
@@ -139,7 +139,7 @@ test("knowledge_get_record returns full indexed chunks and a record-bound contin
 });
 
 test("knowledge_get_record distinguishes an absent record from a backend failure", async () => {
-  const tools = setup({ listSources: async () => [], searchRecords: async () => [], getRecord: async () => ({ found: false, record: null, chunks: [], hasIndexedChunks: false, hasMore: false }), importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ listSources: async () => [], searchRecords: async () => [], getRecord: async () => ({ found: false, record: null, chunks: [], hasIndexedChunks: false, hasMore: false }), importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_get_record")!.handler({ recordId: "42" });
   assert.equal(result.isError, undefined);
   assert.equal(result.structuredContent.found, false);
@@ -149,7 +149,7 @@ test("knowledge_get_record distinguishes an absent record from a backend failure
 
 test("knowledge_get_record rejects invalid or mismatched cursors before the store call", async () => {
   let storeCalls = 0;
-  const tools = setup({ listSources: async () => [], searchRecords: async () => [], getRecord: async () => { storeCalls++; return { found: true, record: { recordId: "42", externalId: "5835", protocol: null, recordType: "ticket", title: "Ticket", status: null, classification: "internal", sourceName: "Movidesk", sourceCreatedAt: null, sourceUpdatedAt: null, importedAt: "2026-07-04T00:00:00.000Z" }, chunks: [{ ordinal: 0, sectionTitle: "Descrição", content: "Conteúdo" }], hasIndexedChunks: true, hasMore: true }; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ listSources: async () => [], searchRecords: async () => [], getRecord: async () => { storeCalls++; return { found: true, record: { recordId: "42", externalId: "5835", protocol: null, recordType: "ticket", title: "Ticket", status: null, classification: "internal", sourceName: "Movidesk", sourceCreatedAt: null, sourceUpdatedAt: null, importedAt: "2026-07-04T00:00:00.000Z" }, chunks: [{ ordinal: 0, sectionTitle: "Descrição", content: "Conteúdo" }], hasIndexedChunks: true, hasMore: true }; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const invalidId = await tools.get("knowledge_get_record")!.handler({ recordId: "ticket-42" });
   const firstPage = await tools.get("knowledge_get_record")!.handler({ recordId: "42", limit: 1 });
   const mismatchedCursor = await tools.get("knowledge_get_record")!.handler({ recordId: "43", limit: 1, cursor: firstPage.structuredContent.nextCursor });
@@ -168,7 +168,7 @@ test("knowledge_search returns bounded lexical evidence to authorized callers", 
   const reader: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async (query, limit) => { received = { query, limit }; return [evidence]; },
-    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
   };
   const tools = setup(reader, async () => authorized);
   const registered = tools.get("knowledge_search")!;
@@ -186,7 +186,7 @@ test("knowledge_search rejects invalid arguments before authorization or backend
   const reader: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => { searched = true; return []; },
-    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
   };
   const tools = setup(reader, async () => { authorizedCalls++; return authorized; });
   const result = await tools.get("knowledge_search")!.handler({ query: "xy", limit: 11 });
@@ -197,7 +197,7 @@ test("knowledge_search rejects invalid arguments before authorization or backend
 });
 
 test("knowledge_search distinguishes an empty index result from an unavailable backend", async () => {
-  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_search")!.handler({ query: "equipamento sem correspondência" });
   assert.equal(result.isError, undefined);
   assert.deepEqual(result.structuredContent, { query: "equipamento sem correspondência", mode: "lexical", results: [], returned: 0, truncated: false, hasMore: false, nextCursor: null, complete: true });
@@ -211,7 +211,7 @@ test("knowledge_search returns only the requested page and signals when more evi
     sectionTitle: "Seção", chunkOrdinal: 0, excerpt: `Trecho ${index}`, relevance: 0.5,
   });
   const calls: Array<{ query: string; limit: number; filters?: any; offset?: number }> = [];
-  const tools = setup({ listSources: async () => [], searchRecords: async (query, limit, filters, offset) => { calls.push({ query, limit, filters, offset }); return offset ? [evidence(3)] : [evidence(1), evidence(2), evidence(3)]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ listSources: async () => [], searchRecords: async (query, limit, filters, offset) => { calls.push({ query, limit, filters, offset }); return offset ? [evidence(3)] : [evidence(1), evidence(2), evidence(3)]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_search")!.handler({ query: "falha equipamento", limit: 2 });
   assert.deepEqual(calls[0], { query: "falha equipamento", limit: 3, filters: { sourceId: undefined, recordType: undefined, createdFrom: undefined, createdTo: undefined }, offset: 0 });
   assert.equal(result.structuredContent.results.length, 2);
@@ -225,7 +225,7 @@ test("knowledge_search returns only the requested page and signals when more evi
   assert.equal(next.structuredContent.complete, true);
 
   let requestedLimit = 0;
-  const maximumPage = setup({ listSources: async () => [], searchRecords: async (_query, limit) => { requestedLimit = limit; return Array.from({ length: limit }, (_, index) => evidence(index + 1)); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const maximumPage = setup({ listSources: async () => [], searchRecords: async (_query, limit) => { requestedLimit = limit; return Array.from({ length: limit }, (_, index) => evidence(index + 1)); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const maximumResult = await maximumPage.get("knowledge_search")!.handler({ query: "falha equipamento", limit: 10 });
   assert.equal(requestedLimit, 11, "the backend fetches one lookahead row for a 10-result page");
   assert.equal(maximumResult.structuredContent.results.length, 10);
@@ -235,7 +235,7 @@ test("knowledge_search returns only the requested page and signals when more evi
 test("knowledge_search binds pagination to normalized filters and rejects a changed filter", async () => {
   let storeCalls = 0;
   const evidence = { recordId: "42", externalId: "5835", protocol: null, recordType: "ticket", title: "Ticket", sourceId: "2", sourceName: "Movidesk", sourceCreatedAt: null, sourceUpdatedAt: null, importedAt: "2026-12-01T00:00:00.000Z", sectionTitle: "", chunkOrdinal: 0, excerpt: "Conteúdo", relevance: 0.5 };
-  const tools = setup({ listSources: async () => [], searchRecords: async () => { storeCalls++; return [evidence, { ...evidence, recordId: "43" }]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ listSources: async () => [], searchRecords: async () => { storeCalls++; return [evidence, { ...evidence, recordId: "43" }]; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const first = await tools.get("knowledge_search")!.handler({ query: "ticket falha", limit: 1, sourceId: "2", recordType: "ticket", createdFrom: "2026-12-01T00:00:00-03:00" });
   assert.equal(storeCalls, 1);
   assert.equal(first.structuredContent.complete, false);
@@ -249,7 +249,7 @@ test("knowledge_search does not query the index without knowledge:read", async (
   const reader: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => { searched = true; return []; },
-    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
   };
   const tools = setup(reader, async () => insufficientScope);
   const result = await tools.get("knowledge_search")!.handler({ query: "máquina offline" });
@@ -263,7 +263,7 @@ test("knowledge_search hides backend errors", async () => {
   const reader: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => { throw new Error("private PostgREST details"); },
-    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
   };
   const tools = setup(reader, async () => authorized);
   const result = await tools.get("knowledge_search")!.handler({ query: "máquina offline" });
@@ -273,7 +273,7 @@ test("knowledge_search hides backend errors", async () => {
 });
 
 test("knowledge_search distinguishes an invalid backend response from an unavailable index", async () => {
-  const tools = setup({ listSources: async () => [], searchRecords: async () => { throw new InvalidKnowledgeResponseError(); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const tools = setup({ listSources: async () => [], searchRecords: async () => { throw new InvalidKnowledgeResponseError(); }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
   const result = await tools.get("knowledge_search")!.handler({ query: "máquina offline" });
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /invalid_backend_response/);
@@ -285,7 +285,7 @@ test("knowledge_import_movidesk_ticket requires explicit writer scope and persis
   let requestedId = "";
   const reader: KnowledgeStore = {
     searchRecords: async () => [], listSources: async () => [],
-    importMovideskTicket: async (record, actorEmail) => { received = { record, actorEmail }; return { recordId: "42", chunkCount: record.chunks.length }; },
+    importMovideskTicket: async (record, actorEmail) => { received = { record, actorEmail }; return { recordId: "42", chunkCount: record.chunks.length, outcome: "created" }; },
   };
   const ticket = { id: 20260702000000016, subject: "Máquina offline", description: "Equipamento sem conexão. Contato ana@example.com, CPF 123.456.789-00.", status: "Fechado", actions: [{ description: "Reinício concluído; telefone 11999998888" }] };
   const tools = setup(reader, async () => authorized, async () => authorized, async (id) => { requestedId = id; return ticket; });
@@ -302,12 +302,25 @@ test("knowledge_import_movidesk_ticket requires explicit writer scope and persis
   assert.ok(received.record.chunks.some((chunk: any) => chunk.content.includes("[documento removido]")));
   assert.ok(received.record.chunks.some((chunk: any) => chunk.content.includes("[telefone removido]")));
   assert.equal(JSON.stringify(result.structuredContent).includes("ana@example.com"), false);
-  assert.deepEqual(result.structuredContent, { imported: true, ticket_id: "20260702000000016", chunks: received.record.chunks.length });
+  assert.deepEqual(result.structuredContent, { imported: true, outcome: "created", ticket_id: "20260702000000016", chunks: received.record.chunks.length });
+});
+
+test("knowledge_import_movidesk_ticket reports updated and unchanged outcomes clearly", async () => {
+  for (const [outcome, expectedText] of [["updated", /cópia atualizada/], ["unchanged", /já estava atualizado/]] as const) {
+    const reader: KnowledgeStore = {
+      searchRecords: async () => [], listSources: async () => [],
+      importMovideskTicket: async () => ({ recordId: "42", chunkCount: 3, outcome }),
+    };
+    const tools = setup(reader, async () => authorized, async () => authorized, async () => ({ id: 42, subject: "Mudou", description: "Conteúdo" }));
+    const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "42" });
+    assert.deepEqual(result.structuredContent, { imported: true, outcome, ticket_id: "42", chunks: 3 });
+    assert.match(result.content[0].text, expectedText);
+  }
 });
 
 test("knowledge_import_movidesk_ticket fails closed without writer authorization", async () => {
   let fetched = false;
-  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) };
+  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) };
   const tools = setup(reader, async () => authorized, async () => invalidToken, async () => { fetched = true; return {}; });
   const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "20260702000000016" });
   assert.equal(result.isError, true);
@@ -328,7 +341,7 @@ test("knowledge_import_movidesk_ticket explains persistence failures without exp
 
 test("knowledge_import_movidesk_ticket identifies preparation failures before persistence", async () => {
   let persisted = false;
-  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => { persisted = true; return { recordId: "1", chunkCount: 1 }; } };
+  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => { persisted = true; return { recordId: "1", chunkCount: 1, outcome: "created" }; } };
   const tools = setup(reader, async () => authorized, async () => authorized, async () => ({ id: "20260702000000016", subject: "Falha", description: "" }));
   const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "20260702000000016" });
   assert.equal(result.isError, true);
@@ -338,7 +351,7 @@ test("knowledge_import_movidesk_ticket identifies preparation failures before pe
 });
 
 test("knowledge_import_movidesk_ticket distinguishes a missing source ticket", async () => {
-  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) };
+  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) };
   const tools = setup(reader, async () => authorized, async () => authorized, async () => { throw new KnowledgeImportError("ticket_not_found"); });
   const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "20260702000000016" });
   assert.equal(result.isError, true);
@@ -347,7 +360,7 @@ test("knowledge_import_movidesk_ticket distinguishes a missing source ticket", a
 });
 
 test("knowledge_import_movidesk_ticket preserves the reconnect challenge from an authorization failure", async () => {
-  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) };
+  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) };
   const tools = setup(reader, async () => authorized, async () => authorized, async () => { throw new McpAuthorizationFailure("invalid_token"); });
   const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "20260702000000016" });
   assert.equal(result.isError, true);
@@ -356,7 +369,7 @@ test("knowledge_import_movidesk_ticket preserves the reconnect challenge from an
 
 test("knowledge_import_movidesk_ticket does not persist a ticket whose returned ID differs", async () => {
   let persisted = false;
-  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => { persisted = true; return { recordId: "1", chunkCount: 1 }; } };
+  const reader: KnowledgeStore = { searchRecords: async () => [], listSources: async () => [], importMovideskTicket: async () => { persisted = true; return { recordId: "1", chunkCount: 1, outcome: "created" }; } };
   const tools = setup(reader, async () => authorized, async () => authorized, async () => ({ id: "999", subject: "Ticket diferente", description: "Descrição técnica" }));
   const result = await tools.get("knowledge_import_movidesk_ticket")!.handler({ ticket_id: "20260702000000016" });
   assert.equal(result.isError, true);
@@ -423,7 +436,7 @@ test("knowledge_import_movidesk_ticket stores by canonical ID when called with a
   let persistedExternalId = "";
   const reader: KnowledgeStore = {
     searchRecords: async () => [], listSources: async () => [],
-    importMovideskTicket: async (record) => { persistedExternalId = record.external_id; return { recordId: "42", chunkCount: record.chunks.length }; },
+    importMovideskTicket: async (record) => { persistedExternalId = record.external_id; return { recordId: "42", chunkCount: record.chunks.length, outcome: "created" }; },
   };
   const ticket = { id: 5835, protocol: "20260702000000016", subject: "Máquina sem conexão", description: "Equipamento não comunica com o sistema." };
   const tools = setup(reader, async () => authorized, async () => authorized, async () => ticket);

@@ -570,7 +570,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     return { table: tableValue, rows, nextCursor, pageSize };
   }
 
-  async importMovideskTicket(record: MovideskKnowledgeRecord, actorEmail: string): Promise<{ recordId: string; chunkCount: number }> {
+  async importMovideskTicket(record: MovideskKnowledgeRecord, actorEmail: string): Promise<{ recordId: string; chunkCount: number; outcome: "created" | "updated" | "unchanged" }> {
     const { base, secretKey } = this.configuration();
     const endpoint = new URL("/rest/v1/rpc/upsert_movidesk_knowledge_record", base);
     let response: Response;
@@ -608,6 +608,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       } catch { /* Do not expose or retain a raw provider response. */ }
       const code = typeof errorPayload.code === "string" ? errorPayload.code : "";
       const message = typeof errorPayload.message === "string" ? errorPayload.message.toLowerCase() : "";
+      if (code === "40001" && message.includes("stale movidesk ticket revision")) throw new KnowledgeImportError("supabase_revision_conflict");
       if (response.status === 404 || code === "PGRST202" || code === "PGRST204" || code === "42883") throw new KnowledgeImportError("supabase_rpc_unavailable");
       if (response.status === 401 || response.status === 403 || code === "42501") throw new KnowledgeImportError("supabase_permission_denied");
       if (response.status === 429) throw new KnowledgeImportError("supabase_rate_limited");
@@ -622,7 +623,9 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
     const row = payload && typeof payload === "object" && !Array.isArray(payload) ? payload as Record<string, unknown> : {};
     const recordId = safeText(row.record_id);
     const chunkCount = Number(row.chunk_count);
-    if (!recordId || !Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > 250) throw new KnowledgeImportError("supabase_invalid_response");
-    return { recordId, chunkCount };
+    const outcome = row.outcome;
+    if (!recordId || !Number.isInteger(chunkCount) || chunkCount < 1 || chunkCount > 250
+      || (outcome !== "created" && outcome !== "updated" && outcome !== "unchanged")) throw new KnowledgeImportError("supabase_invalid_response");
+    return { recordId, chunkCount, outcome };
   }
 }

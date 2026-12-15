@@ -536,7 +536,7 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
     importMovideskTicket: async (record, actorEmail) => {
       importedRecord = record;
       importedBy = actorEmail;
-      return { recordId: "synthetic-record", chunkCount: 2 };
+      return { recordId: "synthetic-record", chunkCount: 2, outcome: "created" };
     },
   }, async (id) => {
     fetchedId = id;
@@ -548,7 +548,7 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
       arguments: { ticket_id: "12345" },
     });
     assert.equal(result.isError, undefined);
-    assert.deepEqual(result.structuredContent, { imported: true, ticket_id: "12345", chunks: 2 });
+    assert.deepEqual(result.structuredContent, { imported: true, outcome: "created", ticket_id: "12345", chunks: 2 });
     assert.equal(fetchedId, "12345");
     assert.equal(importedBy, "support@example.test");
     assert.equal(importedRecord && typeof importedRecord === "object" && "external_id" in importedRecord

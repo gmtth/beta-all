@@ -97,12 +97,12 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 #### Onda 2.2 — Resultado de importação e atualização controlada
 
-**Estado:** iniciada após a conclusão da Onda 2.1 em CI #49608198332. Antes de alterar a implementação, inspecionar a importação atual e o schema vigente na branch; manter compatibilidade do contrato e não aplicar migrations remotas.
+**Estado:** implementação local na mesma PR #174 após a Onda 2.1 passar CI #49608198332. A inspeção confirmou que a RPC sempre substituía chunks e a tool retornava apenas `imported: true`. A versão atual diferencia `created`/`updated`/`unchanged`, preserva chunks quando registro e índice conferem, repara índice parcial em import explícito e rejeita timestamp de origem mais antigo. A migration e 20 assertions pgTAP aguardam CI; CLI Supabase e Docker não estão instalados neste executor. Nenhuma migration remota foi aplicada.
 
 **Entrega:** importação informa `created`, `updated` ou `unchanged`; hash idêntico evita regravar chunks. Definir estado de sincronização e procedimento controlado de reindexação, com checkpoint, auditoria e retomada.
 
-**Aceite:** retries idempotentes; falha não publica registro parcialmente indexado; toda atualização conserva origem e datas.
-**Testes:** criação, alteração, conteúdo idêntico, duplicata, falha no meio, retry, retomada e limpeza em ambiente isolado.
+**Aceite:** retries preservam o mesmo registro e não regravam chunks idênticos; resposta estruturada informa `created`, `updated` ou `unchanged`; revisões antigas não substituem conteúdo mais novo; falha não publica registro parcialmente indexado; auditoria preserva ator, hash e resultado. Atualização explícita repara chunks faltantes sem criar registro duplicado.
+**Testes:** criação, atualização, conteúdo idêntico e IDs de chunks preservados, reparo de índice parcial/metadados, auditoria por resultado, revisão atrasada, payload inválido/ordinal duplicado, falha atômica e ACL. Os testes TypeScript locais passaram; 20 assertions pgTAP estão pendentes na CI isolada.
 **Migrations:** podem ser necessárias para estado de sincronização; schema expand/contract e revisão própria antes de aplicar.
 **Complexidade:** alta.
 

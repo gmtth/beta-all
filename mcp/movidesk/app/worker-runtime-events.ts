@@ -118,6 +118,7 @@ export async function recordWorkerRuntimeEvent(database: D1Database, event: Work
     await database.batch([
       database.prepare("INSERT INTO worker_runtime_events (occurred_at, route_class, method, status, duration_ms, category, route_path, exception_name, exception_frames) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(occurredAt, routeClass, normalizedWorkerMethod(event.method), status, durationMs, category, routePath, exceptionName, exceptionFrames),
       database.prepare("DELETE FROM worker_runtime_events WHERE occurred_at < ?").bind(now - RETENTION_MS),
+      database.prepare("DELETE FROM worker_runtime_events WHERE id NOT IN (SELECT id FROM worker_runtime_events ORDER BY occurred_at DESC, id DESC LIMIT ?)").bind(MAX_EVENTS),
     ]);
   } catch {
     // Runtime diagnostics must never alter the response served by the Worker.
@@ -128,7 +129,10 @@ export async function listWorkerRuntimeEvents(database: D1Database) {
   await ensureWorkerRuntimeSchema(database);
   const now = Date.now();
   const cutoff = now - RETENTION_MS;
-  await database.prepare("DELETE FROM worker_runtime_events WHERE occurred_at < ?").bind(cutoff).run();
+  await database.batch([
+    database.prepare("DELETE FROM worker_runtime_events WHERE occurred_at < ?").bind(cutoff),
+    database.prepare("DELETE FROM worker_runtime_events WHERE id NOT IN (SELECT id FROM worker_runtime_events ORDER BY occurred_at DESC, id DESC LIMIT ?)").bind(MAX_EVENTS),
+  ]);
   const rows = await database.prepare("SELECT occurred_at AS occurredAt, route_class AS routeClass, route_path AS routePath, method, status, duration_ms AS durationMs, category, exception_name AS exceptionName, exception_frames AS exceptionFrames FROM worker_runtime_events WHERE occurred_at >= ? ORDER BY occurred_at DESC, id DESC LIMIT ?").bind(cutoff, MAX_EVENTS).all<WorkerRuntimeEvent>();
   const counts = await database.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status >= 500 THEN 1 ELSE 0 END) AS serverErrors FROM worker_runtime_events WHERE occurred_at >= ?").bind(cutoff).first<{ total: number; serverErrors: number | null }>();
   return { retentionDays: 7, total: counts?.total ?? 0, serverErrors: counts?.serverErrors ?? 0, events: rows.results ?? [] };

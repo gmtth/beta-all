@@ -266,6 +266,25 @@ test("get_attachment does not download an unlinked hash and preserves rate-limit
   assert.equal(failed.structuredContent.error.retryAfterSeconds, 60);
 });
 
+test("get_attachment reports a missing ticket as not found and never attempts a download", async () => {
+  let downloads = 0;
+  const tools = setup({
+    getTicket: async () => { throw new Error("Movidesk request failed with HTTP 404"); },
+    getAttachment: async () => { downloads += 1; return { bytes: new Uint8Array(), mimeType: "application/octet-stream" }; },
+  });
+  const result = await tools.get("movidesk_get_attachment")!.handler({ ticket_id: "nonexistent-test-id", attachment_id: "synthetic-test-hash" }) as {
+    isError: boolean;
+    content: Array<{ text?: string }>;
+    structuredContent: { error: { code: string; status: number; retryable: boolean } };
+  };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "ticket_not_found");
+  assert.equal(result.structuredContent.error.status, 404);
+  assert.equal(result.structuredContent.error.retryable, false);
+  assert.match(result.content[0]?.text ?? "", /Ticket não encontrado/);
+  assert.equal(downloads, 0);
+});
+
 test("detect_recurrent_issues groups problem terms with trend, status and client counts", async () => {
   const data = new Map<string, unknown>([
     ["1", { id: 1, protocol: "p1", subject: "Sensor offline", description: "Sensor da gaveta offline", status: "Resolvido", clientId: "A", createdDate: "2026-08-01" }],

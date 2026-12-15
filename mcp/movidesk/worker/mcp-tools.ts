@@ -373,16 +373,25 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     annotations: { ...readOnlyAnnotations, openWorldHint: true },
   }, async (args: z.infer<typeof attachmentDownloadSchema>, extra: unknown) => {
     if (Boolean(args.ticket_id) === Boolean(args.protocol)) throw new Error("Informe exatamente um entre ticket_id e protocol.");
-    const ticket = args.ticket_id
-      ? readMovideskTicket(await client.getTicket(args.ticket_id, accessToken, undefined, args.include_past))
-      : await (async () => {
-        const candidates = readMovideskCollection(await client.searchTickets({ protocol: args.protocol, include_past: args.include_past, top: 1, skip: 0 }, accessToken));
-        const candidate = first(candidates);
-        if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new Error("ticket_not_found");
-        const id = (candidate as Record<string, unknown>).id;
-        if (id === undefined || id === null) return readMovideskTicket(candidate);
-        return readMovideskTicket(await client.getTicket(String(id), accessToken, undefined, args.include_past));
-      })();
+    let ticket: ReturnType<typeof readMovideskTicket>;
+    try {
+      ticket = args.ticket_id
+        ? readMovideskTicket(await client.getTicket(args.ticket_id, accessToken, undefined, args.include_past))
+        : await (async () => {
+          const candidates = readMovideskCollection(await client.searchTickets({ protocol: args.protocol, include_past: args.include_past, top: 1, skip: 0 }, accessToken));
+          const candidate = first(candidates);
+          if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) throw new Error("ticket_not_found");
+          const id = (candidate as Record<string, unknown>).id;
+          if (id === undefined || id === null) return readMovideskTicket(candidate);
+          return readMovideskTicket(await client.getTicket(String(id), accessToken, undefined, args.include_past));
+        })();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "ticket_not_found" || /HTTP 404\b/.test(message)) {
+        return { isError: true, content: [{ type: "text" as const, text: "Ticket não encontrado; nenhum anexo foi baixado." }], structuredContent: { error: { code: "ticket_not_found", status: 404, retryable: false } } };
+      }
+      throw error;
+    }
     const ticketId = ticket.id === undefined || ticket.id === null ? "" : String(ticket.id);
     const actions = ticket.actions ?? ticket.acoes ?? ticket.interactions ?? ticket.interacoes;
     if (!ticketId || !Array.isArray(actions)) throw new InvalidMovideskResponseError("ticket");

@@ -10,7 +10,7 @@ const codexCimdClient = "https://chatgpt.com/oauth/codex/client.json";
 const loopbackRedirect = "http://127.0.0.1:61177/callback";
 
 test("renaming the terms version symbol preserves existing OAuth acceptances", () => {
-  assert.equal(IRIS_TERMS_VERSION, "2026-12-14-v6");
+  assert.equal(IRIS_TERMS_VERSION, "2026-12-15-v7");
 });
 
 test("MCP requires PKCE S256", () => {

@@ -1,5 +1,11 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Revisão e merge da PR #170 — identidade visual do QA Registro — 2026-12-14
+
+Revisei a PR [#170 — align QA registration branding with ANL](https://github.com/gmtth/beta-all/pull/170), head `6414746dd902c3ac4a4d8247794b9d5ae3b1a137`, contra `main` `23fc108a13a72a2bd94aeb88c7f1dc3f194d9276`. O diff está limitado a sete arquivos do plugin Íris: manifesto/versionamento, metadados e assets visuais de `iris-anl-qaregistro`, teste da identidade visual e registro da decisão no dossier do plugin. Como a skill registra resultados de QA e evidências, enquanto ClickUp é apenas uma fonte contextual/handoff, a identidade ANL é coerente com a função. A cópia do ícone ANL corresponde ao asset canônico; o teste remove corretamente a exceção antiga de branding ClickUp. O incremento das versões do plugin e da skill e o histórico documental estão consistentes. Não identifiquei achados ou perda de comportamento esperado.
+
+Antes do merge, confirmei duas PRs abertas no repositório (#170 e #133), dentro do limite do AGENT; a PR estava não draft e `mergeable=true`. O CI no head revisado passou em 8/8 jobs. GitHub confirmou o squash merge no SHA `7c32551192994011d7ecf09c572bd0d77ef705f0`. O workflow `Quality checks` pós-merge [run #49431874775](https://github.com/gmtth/beta-all/actions/runs/49431874775) também concluiu com sucesso; todos os oito jobs passaram, incluindo regressões e validação de catálogo do plugin. Não executei testes localmente nesta revisão. Nenhuma publicação de Sites foi realizada, pois a mudança é somente do plugin.
+
 Atualizado em 2026-12-14. Este dossier registra as regras de contexto, evidências, cobertura e pendências do revisor oficial de `gmtth/beta-all`. Ele segue o padrão dos dossiers ativos do monorepo e não substitui o estado canônico dos componentes. As regras completas estão em [`AGENTS.md`](AGENTS.md), subordinadas ao [`AGENTS.md` mestre](../AGENTS.md).
 
 ## Correção e integração da atualização Miniflare 5 — PR #167 — 2026-12-14

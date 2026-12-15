@@ -71,6 +71,7 @@ const toolTitles: Record<string, string> = {
   movidesk_detect_recurrent_issues: "Detectar recorrências",
   movidesk_search_people: "Pesquisar pessoas",
   movidesk_list_services: "Listar serviços",
+  movidesk_list_metadata: "Consultar metadados do Movidesk",
   knowledge_list_sources: "Listar fontes de conhecimento",
   knowledge_search: "Pesquisar na base de conhecimento",
   knowledge_get_record: "Recuperar registro da base",

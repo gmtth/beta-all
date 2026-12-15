@@ -37,6 +37,7 @@ const tools = [
   { name: "movidesk_detect_recurrent_issues", title: "Detectar recorrências", detail: "Agrupa problemas com evidências por campo, tendência, status, urgência, clientes, concentração e qualidade da amostra.", input: "período, filtros, mínimo de ocorrências e paginação" },
   { name: "movidesk_search_people", title: "Pesquisar pessoas", detail: "Pesquisa pessoas autorizadas usando filtros e paginação.", input: "filtros compartilhados + active" },
   { name: "movidesk_list_services", title: "Listar serviços", detail: "Lista serviços autorizados usando filtros e paginação.", input: "filtros compartilhados + active" },
+  { name: "movidesk_list_metadata", title: "Consultar metadados do Movidesk", detail: "Consulta serviços, categorias configuradas por serviço, urgência padrão e valores fixos de baseStatus; não inventaria status customizados nem todas as urgências.", input: "top e skip para paginação; requer movidesk:read" },
 ];
 
 const sharedFilters = "id, filter, keyword, from_date, to_date, date_field, responsible_id, responsible_email, owner_team, status, base_status, urgency, category, service, client_id, include_past, select, expand, orderby, top e skip";

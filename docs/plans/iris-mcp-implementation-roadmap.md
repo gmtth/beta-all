@@ -147,6 +147,8 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 **Dependência:** campos/filtros comprovados na API Movidesk e dicionário de status/metadados.
 **Complexidade:** alta.
 
+**Execução local — subonda 4.1a, metadados (2026-12-15):** adicionada `movidesk_list_metadata`, paginada por `top` (1–100) e `skip`, com `movidesk:read`. A leitura limitada usa o endpoint `/services` e retorna hierarquia, atividade, categorias permitidas e categoria/urgência padrão do serviço, além dos valores fixos `baseStatus` documentados. A resposta declara que a API de serviços não expõe todos os status customizados nem todas as urgências; portanto, esses campos não podem ser inferidos como catálogos completos. O proxy continua bloqueando listagem sem filtro para pesquisas normais; somente a chamada explícita do catálogo habilita a leitura não filtrada, ainda limitada por página. Fonte oficial: [API do Movidesk — Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos), que documenta os campos, filtros/paginação e limite de 10 requisições por minuto. Testes locais de ferramenta/catálogo: 56/56; renderização: 24/24; typecheck e `git diff --check` passaram. A verificação estrutural confirma o contrato da rota, mas o proxy Cloudflare não foi testado por integração local; CI, revisão e smoke autenticado no Codex Windows/ChatGPT Web ainda pendentes. A subonda segue parcial; backlog completo e métricas continuam sem implementação.
+
 #### Onda 4.2 — Atendimento e SLA
 
 **Entrega a avaliar:** `movidesk_get_attendance_metrics` e `movidesk_get_sla_metrics` com tempos e cumprimento/descumprimento.

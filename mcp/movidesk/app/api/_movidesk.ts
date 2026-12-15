@@ -97,7 +97,7 @@ export async function authorizeMovidesk(request: Request) {
   return { access, token } as const;
 }
 
-export async function fetchMovidesk(resource: string, request: Request, token: string, filterFields: string[]) {
+export async function fetchMovidesk(resource: string, request: Request, token: string, filterFields: string[], options: { allowUnfiltered?: boolean } = {}) {
   const incoming = new URL(request.url);
   const target = new URL(`https://api.movidesk.com/public/v1/${resource}`);
   const filters = filterFields
@@ -109,8 +109,8 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
   const rawFilter = incoming.searchParams.get("filter")?.trim() ?? "";
   if (rawFilter.length > 1000 || /[;\r\n]/.test(rawFilter)) return json({ error: "invalid_filter" }, { status: 400 });
   if (rawFilter) filters.push(`(${rawFilter})`);
-  if (!filters.length) return json({ error: "search_criteria_required", message: "Informe ao menos um filtro para pesquisar." }, { status: 400 });
-  target.searchParams.set("$filter", filters.join(" and "));
+  if (!filters.length && !options.allowUnfiltered) return json({ error: "search_criteria_required", message: "Informe ao menos um filtro para pesquisar." }, { status: 400 });
+  if (filters.length) target.searchParams.set("$filter", filters.join(" and "));
   for (const key of ["select", "expand", "orderby"]) {
     const value = incoming.searchParams.get(key);
     if (value) target.searchParams.set(`$${key}`, value);

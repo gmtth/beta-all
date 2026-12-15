@@ -257,6 +257,15 @@ test("ticket search exposes bounded read-only filters", async () => {
   assert.doesNotMatch(route, /export async function POST|export async function PATCH|export async function DELETE/);
 });
 
+test("service catalog access is explicit, paginated, and limited to the metadata route", async () => {
+  const route = await read("app/api/services/route.ts");
+  const proxy = await read("app/api/_movidesk.ts");
+  assert.match(route, /allowUnfiltered:\s*new URL\(request\.url\)\.searchParams\.get\("catalog"\) === "true"/);
+  assert.match(proxy, /if \(!filters\.length && !options\.allowUnfiltered\) return json\(\{ error: "search_criteria_required"/);
+  assert.match(proxy, /if \(!Number\.isInteger\(top\).*top > 100/);
+  assert.match(proxy, /skip > 10000/);
+});
+
 test("[user] MCP setup remains discoverable after retired integration routes are removed", async () => {
   const tokenRoute = await read("app/oauth/token/route.ts");
   const clients = await read("app/oauth/clients.ts");
@@ -318,7 +327,7 @@ test("MCP runs inside the OAuth proxy without a Worker-to-Worker HTTP hop", asyn
   assert.match(mcp, /getTickets\(request\)/);
   assert.match(mcp, /server\/discover/);
   assert.doesNotMatch(mcp, /OAUTH_PROXY_URL|fetch\(.*api\//);
-  for (const tool of ["movidesk_get_ticket", "movidesk_search_tickets", "movidesk_search_people", "movidesk_list_services"]) assert.match(tools, new RegExp(tool));
+  for (const tool of ["movidesk_get_ticket", "movidesk_search_tickets", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata"]) assert.match(tools, new RegExp(tool));
 });
 
 test("OAuth source does not log credentials", async () => {

@@ -91,6 +91,11 @@ const servicesSchema = z.object({
   orderby: z.string().trim().max(200).optional().describe("Ordenação OData."), top: z.coerce.number().int().min(1).max(100).optional().describe("Máximo por página (1–100; padrão 25)."), skip: z.coerce.number().int().min(0).max(10000).optional().describe("Registros a ignorar para paginação (padrão 0)."),
   page: z.coerce.number().int().min(1).max(1000).optional().describe("Número da página começando em 1; quando informado, determina skip junto com page_size."), page_size: z.coerce.number().int().min(1).max(100).optional().describe("Itens por página (1–100; por padrão usa top ou 25)."),
 });
+const metadataSchema = z.object({
+  top: z.coerce.number().int().min(1).max(100).default(25).describe("Máximo de serviços da página (1–100; padrão 25). O catálogo é lido de forma paginada para respeitar limites da API."),
+  skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Quantidade de serviços a ignorar (padrão 0). Use o próximo offset quando truncated=true."),
+});
+const baseStatuses = ["New", "InAttendance", "Stopped", "Resolved", "Closed", "Canceled"] as const;
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
@@ -472,5 +477,35 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
   server.registerTool("movidesk_list_services", { title: "Listar serviços", description: "Use para localizar serviços por id, nome ou filtro OData, por exemplo para identificar um serviço antes de pesquisar tickets. Informe ao menos um desses critérios seletivos; active sozinho não basta e só refina a busca. A chamada sem critério seletivo é recusada antes do Movidesk. active é convertido para isActive. page/page_size (page começa em 1) ou top/skip controlam a paginação. Serviço não é categoria nem evidência automática de causa. truncated sinaliza que pode haver mais resultados. Consulta somente leitura.", inputSchema: servicesSchema, outputSchema: { results: z.array(z.unknown()).describe("Serviços que correspondem aos filtros."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais serviços.") }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof servicesSchema>) => {
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");
     return collectionResult("Serviços", await client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
+  });
+  server.registerTool("movidesk_list_metadata", { title: "Consultar metadados do Movidesk", description: "Use para descobrir o catálogo de serviços e as categorias/urgências padrão configuradas em cada serviço. Retorna também os valores fixos de baseStatus. A API de serviços não fornece o catálogo completo de status customizados nem todas as urgências possíveis; não infira esses valores a partir desta resposta. A listagem é paginada; quando truncated=true, consulte a próxima página com skip + top. O limite publicado do Movidesk é 10 requisições por minuto; evite paginar em loop automático. Somente leitura.", inputSchema: metadataSchema, outputSchema: {
+    services: z.array(z.object({ id: z.string(), name: z.string(), parentServiceId: z.string().nullable(), isActive: z.boolean(), allowAllCategories: z.boolean().nullable(), categories: z.array(z.string()), defaultCategory: z.string().nullable(), defaultUrgency: z.string().nullable() })),
+    baseStatuses: z.array(z.enum(baseStatuses)), top: z.number(), skip: z.number(), truncated: z.boolean(), complete: z.boolean(),
+    coverage: z.object({ serviceCatalog: z.literal("complete_for_returned_page"), customStatuses: z.literal("not_exposed_by_services_api"), urgencyCatalog: z.literal("only_service_default"), categoryCatalog: z.literal("service_configured_categories_only") }),
+  }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof metadataSchema>) => {
+    const top = args.top ?? 25;
+    const skip = args.skip ?? 0;
+    const raw = await client.listServices({ catalog: true, select: "id,name,parentServiceId,isActive,allowAllCategories,categories,defaultCategory,defaultUrgency", orderby: "id asc", top, skip }, accessToken);
+    let rows: unknown[];
+    try { rows = readMovideskCollection(raw); }
+    catch (error) {
+      if (!(error instanceof InvalidMovideskResponseError)) throw error;
+      return { isError: true, content: [{ type: "text" as const, text: "A fonte Movidesk devolveu um catálogo de serviços inválido. (diagnóstico: invalid_upstream_response)" }] };
+    }
+    const services = rows.map((row) => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) return null;
+      const item = row as Record<string, unknown>;
+      if ((typeof item.id !== "number" && typeof item.id !== "string") || typeof item.name !== "string" || typeof item.isActive !== "boolean") return null;
+      if (item.categories !== undefined && item.categories !== null && (!Array.isArray(item.categories) || item.categories.some((category) => typeof category !== "string"))) return null;
+      if (item.allowAllCategories !== undefined && item.allowAllCategories !== null && typeof item.allowAllCategories !== "boolean") return null;
+      if (item.parentServiceId !== undefined && item.parentServiceId !== null && typeof item.parentServiceId !== "number" && typeof item.parentServiceId !== "string") return null;
+      if ([item.defaultCategory, item.defaultUrgency].some((value) => value !== undefined && value !== null && typeof value !== "string")) return null;
+      return { id: String(item.id), name: item.name, parentServiceId: item.parentServiceId == null ? null : String(item.parentServiceId), isActive: item.isActive, allowAllCategories: typeof item.allowAllCategories === "boolean" ? item.allowAllCategories : null, categories: Array.isArray(item.categories) ? item.categories as string[] : [], defaultCategory: typeof item.defaultCategory === "string" ? item.defaultCategory : null, defaultUrgency: typeof item.defaultUrgency === "string" ? item.defaultUrgency : null };
+    });
+    if (services.some((service) => service === null)) return { isError: true, content: [{ type: "text" as const, text: "A fonte Movidesk devolveu metadados de serviço incompletos ou inválidos. (diagnóstico: invalid_upstream_response)" }] };
+    const truncated = rows.length >= top;
+    const validServices = services.filter((service): service is NonNullable<typeof service> => service !== null);
+    const result = { services: validServices, baseStatuses: [...baseStatuses], top, skip, truncated, complete: !truncated, coverage: { serviceCatalog: "complete_for_returned_page" as const, customStatuses: "not_exposed_by_services_api" as const, urgencyCatalog: "only_service_default" as const, categoryCatalog: "service_configured_categories_only" as const } };
+    return { content: [{ type: "text" as const, text: `Metadados do Movidesk: ${services.length} serviço(s) nesta página.${truncated ? " A página atingiu o limite; continue com skip + top." : " Catálogo completo para os filtros consultados."}` }], structuredContent: result };
   });
 }

@@ -136,6 +136,7 @@ test("characterization: stable Movidesk tools remain registered", () => {
     "movidesk_detect_recurrent_issues",
     "movidesk_search_people",
     "movidesk_list_services",
+    "movidesk_list_metadata",
   ]) assert.equal(tools.has(name), true, name);
   assert.equal(tools.has("movidesk_get_ticket_timeline"), true);
   assert.equal(tools.has("movidesk_list_ticket_attachments"), true);
@@ -158,10 +159,40 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
     "movidesk_detect_recurrent_issues",
     "movidesk_search_people",
     "movidesk_list_services",
+    "movidesk_list_metadata",
   ]) {
     const config = tools.get(name)?.config as { securitySchemes?: unknown } | undefined;
     assert.deepEqual(config?.securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read"] }], name);
   }
+});
+
+test("list_metadata returns a bounded service catalog and labels unavailable metadata explicitly", async () => {
+  let received: Record<string, unknown> | undefined;
+  const tools = setup({ listServices: async (params) => {
+    received = params;
+    return [{ id: 42, name: "Atendimento", parentServiceId: null, isActive: true, allowAllCategories: false, categories: ["Problema"], defaultCategory: "Problema", defaultUrgency: "Alta", description: "must not leak", automationMacro: "must not leak" }];
+  } });
+  const result = await tools.get("movidesk_list_metadata")!.handler({ top: 10, skip: 20 }) as { structuredContent: { services: Array<Record<string, unknown>>; baseStatuses: string[]; coverage: Record<string, string>; truncated: boolean; complete: boolean } };
+  assert.deepEqual(received, { catalog: true, select: "id,name,parentServiceId,isActive,allowAllCategories,categories,defaultCategory,defaultUrgency", orderby: "id asc", top: 10, skip: 20 });
+  assert.deepEqual(result.structuredContent.services[0], { id: "42", name: "Atendimento", parentServiceId: null, isActive: true, allowAllCategories: false, categories: ["Problema"], defaultCategory: "Problema", defaultUrgency: "Alta" });
+  assert.deepEqual(result.structuredContent.baseStatuses, ["New", "InAttendance", "Stopped", "Resolved", "Closed", "Canceled"]);
+  assert.equal(result.structuredContent.coverage.customStatuses, "not_exposed_by_services_api");
+  assert.equal(result.structuredContent.coverage.urgencyCatalog, "only_service_default");
+  assert.equal(result.structuredContent.truncated, false);
+  assert.equal(result.structuredContent.complete, true);
+  assert.doesNotMatch(JSON.stringify(result), /must not leak/);
+});
+
+test("list_metadata marks a full page as possibly truncated and rejects malformed catalogs", async () => {
+  const fullPage = setup({ listServices: async () => Array.from({ length: 2 }, (_, index) => ({ id: index + 1, name: `Service ${index + 1}`, isActive: true })) });
+  const paged = await fullPage.get("movidesk_list_metadata")!.handler({ top: 2, skip: 0 }) as { structuredContent: { truncated: boolean; complete: boolean; services: unknown[] } };
+  assert.equal(paged.structuredContent.truncated, true);
+  assert.equal(paged.structuredContent.complete, false);
+  assert.equal(paged.structuredContent.services.length, 2);
+  const malformed = setup({ listServices: async () => [{ id: 1, name: "Missing isActive" }] });
+  const rejected = await malformed.get("movidesk_list_metadata")!.handler({ top: 25, skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  assert.equal(rejected.isError, true);
+  assert.match(rejected.content?.[0]?.text ?? "", /invalid_upstream_response/);
 });
 
 test("list_ticket_attachments returns interaction-linked metadata and paginates a stable ticket snapshot", async () => {

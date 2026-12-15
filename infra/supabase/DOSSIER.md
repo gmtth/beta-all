@@ -117,7 +117,7 @@ Esta conclusão fecha D01 como inventário de schema, migrations, RPCs e testes 
 
 ## Próximos passos
 
-**Fase 1/Onda 1.3 da evolução Íris (PR #174, 2026-12-15):** migration aditiva `20261215120000_read_work_process_proposals.sql` e rollback acrescentam as RPCs de leitura de propostas, com estados, mudanças/revisão-base e decisão registrada; cursor keyset usa prioridade, data e UUID. EXECUTE é restrito a `service_role`. O pgTAP `tests/work_process_read_rpc_test.sql` foi ampliado para 17 assertions, incluindo estados, motivo de recusa, base da revisão, lookahead, continuidade de cursor, ausência e ACL. Testes SQL não foram executados localmente (CLI/Docker ausentes neste executor); CI Supabase efêmero é o gate. Nada foi aplicado remotamente.
+**Fase 1/Onda 1.3 da evolução Íris (PR #174, 2026-12-15):** migration aditiva `20261215120000_read_work_process_proposals.sql` e rollback acrescentam as RPCs de leitura de propostas, com estados, mudanças/revisão-base e decisão registrada; cursor keyset usa prioridade, data e UUID. EXECUTE é restrito a `service_role`. O pgTAP `tests/work_process_read_rpc_test.sql` foi ampliado para 17 assertions, incluindo estados, motivo de recusa, base da revisão, lookahead, continuidade de cursor, ausência e ACL. CI #49596899194 passou migration/lint/pgTAP em banco Supabase efêmero; CLI/Docker continuam ausentes no executor local. Nada foi aplicado remotamente.
 
 **Onda 1.2 e CI #398:** `20261215110000_read_list_work_processes.sql` e rollback passaram lint e pgTAP no Supabase efêmero; 115 assertions no conjunto, 10 nesta suíte. Nada foi aplicado remotamente.
 

@@ -217,7 +217,9 @@ Revisar `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_
 
 **Testes:** ordem/autoria, dados ausentes, histórico parcial, evidência sem interação, classificação oficial não alterada e regressões dos contratos existentes.
 
-**Execução local — subonda 5.3a (2026-12-15):** análise do contrato demonstrou que timeline, resumo e classificação consultavam somente `/tickets`, mesmo para tickets arquivados. `timelineSchema` agora expõe `include_past`; IDs e protocolos são buscados no conjunto escolhido e o modo é mantido ao carregar o ticket completo. Testes direcionados 76/76; suíte TypeScript 364 testes, 363 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI desta subonda pendente.
+**Execução local — subonda 5.3a (2026-12-15):** análise do contrato demonstrou que timeline, resumo e classificação consultavam somente `/tickets`, mesmo para tickets arquivados. `timelineSchema` agora expõe `include_past`; IDs e protocolos são buscados no conjunto escolhido e o modo é mantido ao carregar o ticket completo. Testes direcionados 76/76; suíte TypeScript 364 testes, 363 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI desta subonda pendente. Referências: [API de Tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) e [API de Tickets/Past](https://atendimento.movidesk.com/kb/pt-br/article/446011/movidesk-ticket-api-past).
+
+**Execução local — subonda 5.3b (2026-12-15):** `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue` agora devolvem `evidenceReferences`, ligando cada trecho de `evidence` à origem e, para interações, ao ID/índice e data quando disponíveis. IDs numéricos de ação são normalizados para texto; os campos de evidência existentes permanecem. Testes focados 76/76; suíte TypeScript 364 testes, 363 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI pendente.
 
 #### Onda 5.4 — Conhecimento e feedback
 

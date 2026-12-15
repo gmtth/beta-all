@@ -15,6 +15,7 @@ const subjectOf = (ticket: InsightTicket) => valueText(ticket, ["subject", "assu
 const initialDescriptionOf = (ticket: InsightTicket) => valueText(ticket, ["initialDescription", "description", "descriptionHtml", "descricao"]);
 const actionTextOf = (action: Record<string, unknown>) => valueText(action, ["htmlDescription", "description", "text", "message", "content", "observation", "observacao", "descricao"]);
 const actionDateOf = (action: Record<string, unknown>) => valueText(action, ["createdDate", "date", "timestamp", "createdAt", "data", "dataCriacao"]);
+const actionIdOf = (action: Record<string, unknown>) => { const value = firstValue(action, ["id", "actionId"]); return typeof value === "string" || typeof value === "number" ? String(value) : null; };
 const unique = (values: Array<string | null>) => [...new Set(values.filter((value): value is string => Boolean(value)))];
 const ticketIdentity = (ticket: InsightTicket) => ({ id: firstValue(ticket, ["id", "ticketId"]), protocol: firstValue(ticket, ["protocol", "protocolo"]) });
 const stripHtml = (value: string) => decodeHtml(value).replace(/<br\s*\/?>/gi, "\n").replace(/<\/p\s*>/gi, "\n").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
@@ -68,7 +69,7 @@ const messagesFromAction = (action: Record<string, unknown>, sourceIndex: number
     markers.forEach((marker, index) => { const markerStart = decodedHtml.lastIndexOf("<", marker.index ?? 0); const nextMarker = markers[index + 1]?.index; const next = nextMarker === undefined ? decodedHtml.length : Math.max(0, decodedHtml.lastIndexOf("<", nextMarker)); const chunk = stripHtml(decodedHtml.slice(markerStart >= 0 ? markerStart : (marker.index ?? 0), next)); if (chunk) chunks.push({ role: marker[1], text: chunk }); });
   }
   if (!chunks.length) chunks.push({ text: stripHtml(raw) });
-  return chunks.map((chunk) => { const normalized = stripTrailingConfiguredNoise(cleanForAnalysis(chunk.text)); return { text: normalized, actor: actorFrom(action, chunk.role), visibility: visibilityOf(action), timestamp: actionDateOf(action), sourceIndex, actionId: text(firstValue(action, ["id", "actionId"])), boilerplate: boilerplate(normalized) }; }).filter((message) => Boolean(message.text));
+  return chunks.map((chunk) => { const normalized = stripTrailingConfiguredNoise(cleanForAnalysis(chunk.text)); return { text: normalized, actor: actorFrom(action, chunk.role), visibility: visibilityOf(action), timestamp: actionDateOf(action), sourceIndex, actionId: actionIdOf(action), boilerplate: boilerplate(normalized) }; }).filter((message) => Boolean(message.text));
 };
 
 const normalizeTicket = (ticketValue: unknown): AnalysisContext => {
@@ -96,10 +97,15 @@ export function summarizeTicket(ticketValue: unknown) {
   const pendingItems = terminal ? [] : unique(pendingCandidates.filter((candidate) => !isAnsweredLater(candidate.text, messages.filter((message) => message.sourceIndex > candidate.sourceIndex).map((message) => message.text))).map((message) => message.text.slice(0, 500))).slice(0, 20);
   const hypotheses = unique(messages.filter((message) => explicitHypothesis(message.text)).map((message) => message.text.slice(0, 500))).slice(0, 20);
   const evidence = unique([firstClient ? `Cliente: ${firstClient.text.slice(0, 500)}` : null, initial ? `Descrição inicial: ${initial.slice(0, 500)}` : null, ...messages.filter((message) => message.actor !== "system" && /\b(?:teste|testado|reproduz|log|retorno|integração|integracao|tentativa|aceita|aceitou|incorreta|senha|funcionário|funcionario|máquina|maquina|registro|compar|erro|offline|inoperante)\b/i.test(message.text)).map((message) => message.text.slice(0, 500)), context.subject ? `Assunto: ${context.subject}` : null]).slice(0, 20);
+  const evidenceReferences = evidence.map((item) => {
+    const message = messages.find((candidate) => item === candidate.text.slice(0, 500) || item === `Cliente: ${candidate.text.slice(0, 500)}`);
+    const source = message ? "interaction" : item.startsWith("Descrição inicial:") ? "initial_description" : item.startsWith("Assunto:") ? "subject" : "ticket_field";
+    return { text: item, source, interactionId: message?.actionId ?? null, interactionIndex: message?.sourceIndex ?? null, timestamp: message?.timestamp ?? null };
+  });
   const summary = [reportedProblem, context.status ? `Status atual: ${context.status}.` : null].filter(Boolean).join(" ") || "Histórico sem texto suficiente para extração factual.";
   const incomplete = Boolean(firstValue(sourceTicket, ["historyIncomplete", "historicoIncompleto"])) || (!initial && !context.actions.length);
   const confidence = messages.length >= 3 && evidence.length >= 2 ? "high" : messages.length || evidence.length ? "medium" : "low";
-  return { ...ticketIdentity(sourceTicket), summary, reportedProblem, actionsTaken, pendingItems, evidence, hypotheses, confidence, incomplete };
+  return { ...ticketIdentity(sourceTicket), summary, reportedProblem, actionsTaken, pendingItems, evidence, evidenceReferences, hypotheses, confidence, incomplete };
 }
 
 const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -137,8 +143,9 @@ export function classifyTicketIssue(ticketValue: unknown) {
   const match = negated ? undefined : contextualMatch ?? explicitCategories.find((candidate) => candidate.pattern.test(factualText));
   const subject = valueText(ticket, ["subject", "assunto", "title", "titulo"]);
   const evidence = match ? unique([subject && match.pattern.test(subject) ? `Assunto: ${subject}` : null, summary.reportedProblem, ...summary.evidence].filter((value) => value && match.pattern.test(value))) : [];
+  const evidenceReferences = summary.evidenceReferences.filter((reference) => evidence.includes(reference.text));
   const evidenceSources = new Set(evidence.map((item) => item.split(":", 1)[0]));
   const strongEvidence = evidence.filter((item) => /\b(?:não|nao|incorreta|falha|erro|offline|inoperante|não reconhece|não aparece|retornou erro|reproduzido|constatado|identificado)\b/i.test(item)).length;
   const confidence = !match ? "low" : strongEvidence >= 2 && evidenceSources.size >= 2 ? "high" : "medium";
-  return { ...ticketIdentity(ticket), category: match?.category ?? "não classificado", categories: match ? [match.category] : [], officialCategory: valueText(ticket, ["category", "categoria"]), evidence, confidence };
+  return { ...ticketIdentity(ticket), category: match?.category ?? "não classificado", categories: match ? [match.category] : [], officialCategory: valueText(ticket, ["category", "categoria"]), evidence, evidenceReferences, confidence };
 }

@@ -4,7 +4,7 @@ import { classifyTicketIssue, summarizeTicket } from "../worker/movidesk-insight
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
 
 const ticket = { id: 6280, protocol: "20260814000000159", subject: "Máquina inoperante", description: "A máquina parou e não liga.", category: "Equipamento", status: "Aguardando", actions: [
-  { description: "Reinício da máquina realizado" },
+  { id: 101, createdDate: "2026-08-14T09:30:00Z", description: "Reinício da máquina realizado" },
   { description: "Aguardar confirmação da visita técnica" },
   { description: "Pode ser falha de energia" },
 ] };
@@ -17,6 +17,7 @@ test("summary separates facts, actions, pending items, evidence, and hypotheses"
   assert.deepEqual(result.actionsTaken, ["Reinício da máquina realizado"]);
   assert.deepEqual(result.pendingItems, ["Aguardar confirmação da visita técnica"]);
   assert.deepEqual(result.hypotheses, ["Pode ser falha de energia"]);
+  assert.ok(result.evidenceReferences.some((reference) => reference.interactionId === "101" && reference.source === "interaction"));
   assert.equal(result.incomplete, false);
 });
 
@@ -26,6 +27,7 @@ test("classification returns explainable category without replacing official cat
   assert.deepEqual(result.categories, ["máquina inoperante"]);
   assert.equal(result.officialCategory, "Equipamento");
   assert.match(result.evidence[0], /Máquina inoperante/);
+  assert.ok(result.evidenceReferences.some((reference) => reference.interactionId === "101"));
 });
 
 test("empty or incomplete history is explicit and low confidence", () => {

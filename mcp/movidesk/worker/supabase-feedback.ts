@@ -10,6 +10,8 @@ export class FeedbackStoreError extends Error {
 }
 
 export type FeedbackEventInput = Record<string, unknown>;
+export type FeedbackClusterSuggestionInput = { clusterKey: string; label: string; summary: string; confidence: number };
+export type FeedbackClusterSuggestionResult = { clusterId: string | null; status: "suggested" | "linked_confirmed" | "already_linked" | "dismissed" | "unavailable"; inserted: boolean };
 
 export class SupabaseFeedbackStore {
   private configuration() {
@@ -69,6 +71,25 @@ export class SupabaseFeedbackStore {
     return { eventId: value.event_id, inserted: value.inserted };
   }
 
+  async suggestEventCluster(eventId: string, actorUserId: string, suggestion: FeedbackClusterSuggestionInput): Promise<FeedbackClusterSuggestionResult> {
+    const value = await this.rpc<unknown>("suggest_feedback_event_cluster", {
+      p_event_id: eventId,
+      p_actor_user_id: actorUserId,
+      p_cluster_key: suggestion.clusterKey,
+      p_label: suggestion.label,
+      p_summary: suggestion.summary,
+      p_confidence: suggestion.confidence,
+      p_grouping_version: "iris-cluster-key-v1",
+    });
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new FeedbackStoreError("invalid_response");
+    const result = value as Record<string, unknown>;
+    const statuses = ["suggested", "linked_confirmed", "already_linked", "dismissed", "unavailable"];
+    if ((result.cluster_id !== null && typeof result.cluster_id !== "string")
+      || typeof result.status !== "string" || !statuses.includes(result.status)
+      || typeof result.inserted !== "boolean") throw new FeedbackStoreError("invalid_response");
+    return { clusterId: result.cluster_id as string | null, status: result.status as FeedbackClusterSuggestionResult["status"], inserted: result.inserted };
+  }
+
   async getSummary(months: number) {
     const value = await this.rpc<unknown>("get_feedback_summary", { p_months: months });
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new FeedbackStoreError("invalid_response");
@@ -89,6 +110,21 @@ export class SupabaseFeedbackStore {
 
   async listProfanity(months: number, limit: number, offset: number) {
     const value = await this.rpc<unknown>("list_feedback_profanity", { p_months: months, p_limit: limit, p_offset: offset });
+    if (!Array.isArray(value)) throw new FeedbackStoreError("invalid_response");
+    return value;
+  }
+
+  async listProfanityEvents(input: { normalizedTerm: string; target: string; actorUserId: string | null; actorIdentified: boolean; reasonCategory: string; months: number; limit: number; offset: number }) {
+    const value = await this.rpc<unknown>("list_feedback_profanity_events", {
+      p_normalized_term: input.normalizedTerm,
+      p_target: input.target,
+      p_actor_user_id: input.actorUserId,
+      p_actor_identified: input.actorIdentified,
+      p_reason_category: input.reasonCategory,
+      p_months: input.months,
+      p_limit: input.limit,
+      p_offset: input.offset,
+    });
     if (!Array.isArray(value)) throw new FeedbackStoreError("invalid_response");
     return value;
   }
@@ -116,6 +152,28 @@ export class SupabaseFeedbackStore {
   async deleteEvent(eventId: string, actorUserId: string, actorEmail: string) {
     const value = await this.rpc<unknown>("delete_feedback_event", {
       p_event_id: eventId, p_actor_user_id: actorUserId, p_actor_email: actorEmail,
+    });
+    if (typeof value !== "boolean") throw new FeedbackStoreError("invalid_response");
+    return value;
+  }
+
+  async mergeClusters(sourceClusterId: string, targetClusterId: string, actorUserId: string, actorEmail: string) {
+    const value = await this.rpc<unknown>("merge_feedback_clusters", {
+      p_source_cluster_id: sourceClusterId,
+      p_target_cluster_id: targetClusterId,
+      p_actor_user_id: actorUserId,
+      p_actor_email: actorEmail,
+    });
+    if (typeof value !== "boolean") throw new FeedbackStoreError("invalid_response");
+    return value;
+  }
+
+  async separateClusterEvent(eventId: string, expectedClusterId: string, actorUserId: string, actorEmail: string) {
+    const value = await this.rpc<unknown>("separate_feedback_cluster_event", {
+      p_event_id: eventId,
+      p_expected_cluster_id: expectedClusterId,
+      p_actor_user_id: actorUserId,
+      p_actor_email: actorEmail,
     });
     if (typeof value !== "boolean") throw new FeedbackStoreError("invalid_response");
     return value;

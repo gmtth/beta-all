@@ -92,9 +92,12 @@ async function connectKnowledgeMcpClient(
   };
 }
 
-async function connectFeedbackMcpClient(record: SupabaseFeedbackStore["record"]) {
+async function connectFeedbackMcpClient(
+  record: SupabaseFeedbackStore["record"],
+  suggestEventCluster: SupabaseFeedbackStore["suggestEventCluster"] = async () => ({ clusterId: "cluster-smoke", status: "suggested", inserted: true }),
+) {
   const server = new McpServer({ name: "iris-feedback-project-smoke", version: "0.0.1" });
-  registerFeedbackTools(server, { record } as SupabaseFeedbackStore, {
+  registerFeedbackTools(server, { record, suggestEventCluster } as SupabaseFeedbackStore, {
     resource,
     authorizeWrite: async () => supportPrincipal,
   });
@@ -1434,9 +1437,36 @@ test("project smoke: feedback success and storage failure remain clear over MCP"
         },
       });
       assert.notEqual(result.isError, true, JSON.stringify(result));
-      assert.deepEqual(result.structuredContent, { recorded: true, duplicate: false });
+      assert.deepEqual(result.structuredContent, { recorded: true, duplicate: false, cluster_suggestion_status: "not_requested" });
     } finally {
       await success.close();
+    }
+
+    let clusterWrites = 0;
+    const clustered = await connectFeedbackMcpClient(
+      async () => ({ eventId: "synthetic-cluster-event", inserted: true }),
+      async (_eventId, _actorId, suggestion) => {
+        clusterWrites += 1;
+        assert.equal(suggestion.clusterKey, "missing_process_condition");
+        return { clusterId: "synthetic-cluster", status: "linked_confirmed", inserted: true };
+      },
+    );
+    try {
+      const result = await clustered.client.callTool({
+        name: "record_feedback",
+        arguments: {
+          idempotency_key: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          event_type: "self_diagnosis", category: "knowledge_coverage", signal_source: "agent_self_report",
+          friction_level: 0, frustration_evidence: "none", reason_category: "missing_information",
+          context: { goal_summary: "Sintético", observed_outcome: "Faltou informação", identified_gap: "Condição ausente", evidence_refs: [] },
+          cluster_suggestion: { cluster_key: "missing_process_condition", label: "Falta condição", summary: "Condição necessária ausente", confidence: 0.86 },
+        },
+      });
+      assert.notEqual(result.isError, true, JSON.stringify(result));
+      assert.deepEqual(result.structuredContent, { recorded: true, duplicate: false, cluster_suggestion_status: "linked_confirmed" });
+      assert.equal(clusterWrites, 1);
+    } finally {
+      await clustered.close();
     }
 
     const failure = await connectFeedbackMcpClient(async () => { throw new Error("database password and private endpoint"); });

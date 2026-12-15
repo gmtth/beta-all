@@ -51,6 +51,12 @@ const eventBaseSchema = z.object({
     exact_term: z.string().trim().min(1).max(80).describe("Termo literal recebido; preencha somente se palavrão for diretamente relevante e estiver escrito na mensagem."),
     target: z.enum(["beta", "other_person", "unclear"]).describe("Alvo explícito do termo; não infira alvo ambíguo."),
   }).strict().describe("Registro opcional e minimizado de termo literalmente observado.")).max(5).default([]).describe("Até cinco termos observados; nunca usar como medida automática de frustração."),
+  cluster_suggestion: z.object({
+    cluster_key: z.string().regex(/^[a-z0-9]+(?:_[a-z0-9]+){1,7}$/).max(80).describe("Chave canônica estável em snake_case, derivada do problema/gap, sem cliente, pessoa, ticket, IDs ou palavras ofensivas."),
+    label: z.string().trim().min(1).max(180).describe("Rótulo curto do padrão recorrente, sem identidade, dados de ticket ou alegação de causa confirmada."),
+    summary: z.string().trim().max(1200).describe("Resumo sanitizado do padrão e impacto, sem identidade, transcript ou cadeia de pensamento."),
+    confidence: z.number().min(0.8).max(1).describe("Confiança heurística mínima de 0.8 para sugerir associação; não é probabilidade calibrada."),
+  }).strict().optional().describe("Opcional: inclua apenas se o mesmo padrão de problema puder ser descrito de modo reutilizável e com alta confiança. A associação é uma sugestão revisável; não consulte nem solicite acesso a outros eventos."),
 }).strict();
 
 const eventSchema = eventBaseSchema.superRefine((event, context) => {
@@ -76,7 +82,7 @@ export function registerFeedbackTools(
     "record_feedback",
     {
       title: "Registrar feedback ou lacuna observada",
-      description: "Use somente para registrar feedback explícito, lacuna ou autodiagnóstico sustentado por algo realmente observado; não invoque em toda conversa. Nunca deduza frustração por palavrões, informalidade ou silêncio. Envie apenas resumos funcionais curtos e referências permitidas, sem transcript, raciocínio interno, credenciais, PII ou conteúdo integral de chamados. reason_inference exige reason_confidence; inferência sobre o usuário exige confirmação. Palavrão só pode ser literal e não aumenta fricção. Identidade vem do OAuth validado. O registro pode estar desabilitado por configuração. Requer feedback:write.",
+      description: "Registre feedback explícito quando fornecido. Ao concluir uma tarefa, use automaticamente para um único autodiagnóstico quando a Confiabilidade estiver em 0–60% por uma limitação acionável realmente observada que afetou o resultado; o score sozinho não é evidência nem exige confirmação por evento. Falha/latência externa só cabe quando observada e material, ligada por referência permitida, sem duplicar telemetria operacional. Nunca infira frustração por score, palavrões, informalidade ou silêncio. Quando o problema tiver um padrão reutilizável claro, inclua cluster_suggestion opcional com chave canônica, rótulo e resumo sem identidade; confiança mínima 0.8. A chave aproxima formulações diferentes, mas não é similaridade medida nem consulta grupos existentes. Sugestões ficam pendentes de revisão master; se a correspondência for incerta, omita-a. Não grave conversa social, hipótese sem resultado observado, nem algo que o usuário pediu para não registrar. Sem transcript, raciocínio interno, credenciais, PII ou conteúdo integral de chamados. Identidade vem do OAuth validado; aceite vigente, feedback:write e captura ativa continuam obrigatórios. Falha de gravação ou agrupamento não deve bloquear a resposta.",
       inputSchema: {
         idempotency_key: eventBaseSchema.shape.idempotency_key,
         event_type: eventBaseSchema.shape.event_type,
@@ -93,8 +99,13 @@ export function registerFeedbackTools(
         reason_confidence: eventBaseSchema.shape.reason_confidence,
         tool_event_ref: eventBaseSchema.shape.tool_event_ref,
         profanity: eventBaseSchema.shape.profanity,
+        cluster_suggestion: eventBaseSchema.shape.cluster_suggestion,
       },
-      outputSchema: { recorded: z.boolean().describe("Indica gravação confirmada."), duplicate: z.boolean().describe("true indica repetição idempotente ignorada; não foi criado novo evento.") },
+      outputSchema: {
+        recorded: z.boolean().describe("Indica gravação confirmada."),
+        duplicate: z.boolean().describe("true indica repetição idempotente ignorada; não foi criado novo evento."),
+        cluster_suggestion_status: z.enum(["not_requested", "suggested", "linked_confirmed", "already_linked", "dismissed", "not_saved", "skipped_duplicate"]).describe("Estado da sugestão opcional; apenas um master confirma o conceito do grupo."),
+      },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [FEEDBACK_WRITE_SCOPE] }]),
       annotations: writeAnnotations,
     },
@@ -146,9 +157,32 @@ export function registerFeedbackTools(
 
       try {
         const result = await store.record(payload, actor.userId, actor.email);
+        let clusterSuggestionStatus: "not_requested" | "suggested" | "linked_confirmed" | "already_linked" | "dismissed" | "not_saved" | "skipped_duplicate" = "not_requested";
+        if (event.cluster_suggestion && !result.inserted) clusterSuggestionStatus = "skipped_duplicate";
+        if (event.cluster_suggestion && result.inserted) {
+          try {
+            const cluster = await store.suggestEventCluster(result.eventId, actor.userId, {
+              clusterKey: event.cluster_suggestion.cluster_key,
+              label: sanitizeText(event.cluster_suggestion.label, 180),
+              summary: sanitizeText(event.cluster_suggestion.summary, 1200),
+              confidence: event.cluster_suggestion.confidence,
+            });
+            clusterSuggestionStatus = cluster.status === "dismissed" ? "dismissed"
+              : cluster.status === "unavailable" ? "not_saved"
+              : cluster.status === "suggested" ? "suggested"
+              : cluster.status === "linked_confirmed" ? "linked_confirmed" : "already_linked";
+          } catch { clusterSuggestionStatus = "not_saved"; }
+        }
+        const suggestionMessage = clusterSuggestionStatus === "suggested" ? " A sugestão de agrupamento aguarda revisão master."
+          : clusterSuggestionStatus === "already_linked" ? " O evento foi associado a um agrupamento existente."
+          : clusterSuggestionStatus === "linked_confirmed" ? " O evento foi associado a um conceito de agrupamento já confirmado por um master."
+          : clusterSuggestionStatus === "dismissed" ? " Uma sugestão anterior para esse padrão foi descartada; o evento ficou sem grupo."
+          : clusterSuggestionStatus === "not_saved" ? " A sugestão de agrupamento não foi salva."
+          : clusterSuggestionStatus === "skipped_duplicate" ? " A repetição foi ignorada e não alterou o agrupamento existente."
+          : "";
         return {
-          content: [{ type: "text" as const, text: result.inserted ? "Feedback registrado." : "Este feedback já havia sido registrado; a repetição foi ignorada." }],
-          structuredContent: { recorded: true, duplicate: !result.inserted },
+          content: [{ type: "text" as const, text: `${result.inserted ? "Feedback registrado." : "Este feedback já havia sido registrado; a repetição foi ignorada."}${suggestionMessage}` }],
+          structuredContent: { recorded: true, duplicate: !result.inserted, cluster_suggestion_status: clusterSuggestionStatus },
         };
       } catch (error) {
         const diagnostic = error instanceof FeedbackStoreError ? error.diagnostic : "unexpected";

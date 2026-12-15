@@ -2,7 +2,7 @@
 name: iris
 description: Orquestrar as famílias Íris ANL e Íris MOD em uma única entrada, escolhendo a análise funcional ou a modelagem adequada e fazendo handoffs entre elas somente quando isso alterar ou melhorar materialmente o resultado.
 metadata:
-  version: "27"
+  version: "30"
 ---
 
 # iris
@@ -13,11 +13,11 @@ Leia [protocolo-evidencias-e-handoffs.md](references/protocolo-evidencias-e-hand
 
 ## Apresentação comum da resposta
 
-Em respostas funcionais substantivas, aplique o contrato de cartões de encerramento definido em [protocolo-evidencias-e-handoffs.md](references/protocolo-evidencias-e-handoffs.md). A resposta principal vem primeiro; depois, mostre diretamente os cartões, sem o título “Resumo da operação”, sem cabeçalho textual “Íris”, sem linha separadora antes dos cartões e sem cartão “Próximo passo”. O cartão “Skills acionadas” é a exceção controlada: lista somente as skills realmente ativadas, pelos nomes exibidos ao usuário; nunca liste skills apenas consideradas, ferramentas ou conectores. Não coloque os cartões dentro de artefatos copiáveis ou comentários publicados.
+Em respostas funcionais substantivas, aplique o contrato de cartões de encerramento definido em [protocolo-evidencias-e-handoffs.md](references/protocolo-evidencias-e-handoffs.md). A resposta principal vem primeiro; depois, mostre diretamente os cartões, sem o título “Resumo da operação”, sem cabeçalho textual “Íris”, sem linha separadora antes dos cartões e sem cartão “Próximo passo”. Em aproximadamente 99% das respostas que atendem a uma tarefa, inclua Confiabilidade: em respostas breves, use uma linha curta; em respostas substantivas, mantenha os cartões. A mesma regra vale para ANL, MOD e skills especializadas invocadas diretamente. Preserve as exceções estreitas e os formatos de artefato definidos no protocolo. O cartão “Skills acionadas” é a exceção controlada: lista somente as skills realmente ativadas, pelos nomes exibidos ao usuário; nunca liste skills apenas consideradas, ferramentas ou conectores. Não coloque os cartões dentro de artefatos copiáveis ou comentários publicados.
 
 Quando o cliente oferecer um mecanismo documentado de cartões, use-o conforme a especificação visual do protocolo: Confiabilidade e Resultado na primeira linha; Evidências e Validação na segunda, em duas colunas iguais. Na terceira linha, Skills acionadas vem primeiro e sempre; Feedback e Ações vêm depois somente quando relevantes, com colunas iguais à quantidade de cartões visíveis. Em largura insuficiente, empilhe mantendo a ordem. Use os ícones monocromáticos fixos, os títulos, divisórias, espaçamentos e estilo pequeno definidos no protocolo; não use emojis. Não invente XML/HTML nem prometa que Markdown será renderizado como cartões. Sem componente nativo documentado, use o fallback Markdown de duas colunas por linha principal e uma a três na linha complementar, sem prometer equivalência visual ou dimensões responsivas.
 
-A Confiabilidade deve ser expressa em porcentagem inteira, em incrementos de 10 pontos, como índice heurístico da sustentação da resposta — nunca como probabilidade estatística calibrada. Use os critérios comuns do protocolo, explique a base no texto principal quando isso ajudar e não use precisão como “95%”. Em pedidos estritamente sociais/editoriais sem afirmações factuais, omita os cartões em vez de inventar uma porcentagem.
+A Confiabilidade deve ser expressa em porcentagem inteira, em incrementos de 10 pontos, como índice heurístico — nunca como probabilidade estatística calibrada. Em ANL, indica sustentação por evidência; em MOD, aderência aos requisitos explícitos e validação realmente executada, sem pontuar gosto estético. Use os critérios comuns do protocolo, explique a base no texto principal quando isso ajudar e não use precisão como “95%”.
 
 ## Papel
 
@@ -132,6 +132,10 @@ Não faça transição apenas porque uma skill relacionada existe. Preserve a in
 4. Faça handoff somente nas condições desta skill.
 5. Reúna os achados, resolva dependências e classifique pendências/divergências.
 6. Entregue uma resposta única seguindo o formato da skill primária.
+
+## Autodiagnóstico ao concluir uma tarefa
+
+Use a regra comum de autodiagnóstico definida no [protocolo compartilhado](references/protocolo-evidencias-e-handoffs.md#autodiagnóstico-ao-concluir-tarefas) para revisar o resultado e, quando os critérios forem atendidos, registrar um único evento automaticamente sem confirmação por evento. Essa regra também vale quando uma skill especializada for acionada diretamente.
 
 Não exponha nomes técnicos de skills nem fragmentação interna no corpo da resposta, salvo quando o usuário estiver configurando ou revisando a arquitetura da Íris. O cartão “Skills acionadas” é a única exceção de encerramento: usa nomes exibidos e lista apenas skills realmente ativadas, sem listar ferramentas ou conectores.
 

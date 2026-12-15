@@ -2,7 +2,7 @@
 name: iris-anl-processostrabalho
 description: Consultar processos de trabalho aprovados e transformar ensinamentos duradouros dos analistas em propostas estruturadas, esclarecendo ambiguidades e respeitando escopo e classificação por cliente.
 metadata:
-  version: "5"
+  version: "6"
 ---
 
 ## Protocolo transversal obrigatório
@@ -33,7 +33,7 @@ Esta fonte contém práticas, etapas, condições, decisões e exceções ensina
 4. Explique etapas, condições e exceções pertinentes em linguagem funcional. Diferencie orientação interna de conteúdo que pode ser compartilhado com clientes.
 5. Cite o processo ou a referência retornada quando isso ajudar a rastrear a orientação. A aprovação humana significa que a equipe aceitou o conteúdo como orientação interna; não significa verificação independente.
 6. Se a busca estiver vazia, indisponível ou sem autorização, diga o que não foi possível confirmar. Não substitua a consulta à base por lembrança de outra conversa nem afirme que a base inteira foi coberta. Quando `hasMore=true`, não alegue que a busca foi completa: o sinal indica que há pelo menos mais um resultado, mas não informa quantos itens adicionais existem nem seu conteúdo. Faça uma nova busca lexical mais específica somente quando houver contexto útil, como etapa, condição, atividade ou cliente já identificado. Se não houver contexto para refinar ou a nova busca continuar limitada, informe esse limite; não repita consultas equivalentes nem prometa cobrir os demais resultados, pois a ferramenta não oferece paginação.
-7. Se os itens aprovados e o contexto da conversa ainda não bastarem para orientar a tarefa atual, delimite a informação material que falta, como uma etapa, condição, responsável ou exceção. Não afirme que encontrou o processo inteiro. Quando essa lacuna puder mudar a orientação, pergunte proativamente ao analista por um detalhe específico, uma questão por vez. Resultado vazio após reformular a busca significa que a informação não foi localizada; não prova que ela não exista. Diferencie isso de falta de autorização ou indisponibilidade da fonte.
+7. Antes de fechar a orientação, use a Confiabilidade preliminar do protocolo transversal como sinal para verificar se falta informação de processo. Quando ela estiver na faixa parcial ou baixa (0–60%) por falta de orientação aprovada necessária — seja porque nenhum item aprovado pertinente foi localizado, seja porque faltam uma etapa, condição, responsável ou exceção — e a resposta puder alterar a orientação ou o próximo passo, pergunte proativamente ao analista pelo detalhe específico, uma questão por vez. A nota baixa, sozinha, não dispara pergunta: identifique que a causa é uma lacuna material de processo. Não pergunte se o contexto já resolve a tarefa, a lacuna não muda a orientação, o índice baixo decorre de outro motivo, ou a busca está inacessível por falha ou falta de autorização. Resultado vazio após reformular a busca significa que a informação não foi localizada; não prova que ela não exista. Não alegue que encontrou o processo inteiro.
 
 ## Reconhecimento e preparação de propostas
 

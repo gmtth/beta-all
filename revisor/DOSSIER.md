@@ -1,5 +1,13 @@
 # Dossier do Revisor Oficial — Beta All
 
+## MCP nativo pausado em Produção — Sites v135 — 2026-12-15
+
+A pedido do usuário, Produção voltou ao modelo em que o Worker responde pela descoberta e pelo OAuth da Íris. Sites v135, deployment `appgdep_6b2129be985c819198f85154101d7afe` (`succeeded`), publicou em `https://beta-mcp.thngrns.chatgpt.site` com `has_mcp=false` e env revision 18. A fonte Sites `4c0b068cfc3930b573f3b48a7a32314f21bff7bc` difere da fonte publicada da v134 somente pela remoção da capability nativa no manifesto, conforme a #173. O helper chegou a empacotar a main completa, mas esse pacote não foi salvo nem implantado. A versão mais restrita preservou o runtime v134 porque a flag de captura de feedback foi observada habilitada em Produção, em divergência com a condição de publicação registrada para a #172. Tratar essa divergência antes de publicar a #172. Variáveis e bindings foram preservados.
+
+O primeiro smoke após o sucesso ainda observou o emissor do Sites no caminho exato sem barra. A repetição confirmou a convergência e passou nos cinco endpoints, com a origem da Íris como emissor, CIMD, PKCE S256 e os escopos esperados. O MCP moderno anunciou recursos, prompts, tools e extensões. O catálogo legado listou as 17 ferramentas com esquema de segurança; a chamada sem token foi recusada. O conector existente pediu reautenticação, de modo que login novo e chamadas autenticadas em ChatGPT e Codex continuam pendentes. O retry do CI da main concluiu com sucesso após uma falha de infraestrutura no runner.
+
+**Próximo passo, plugin nativo:** revisar as duas tentativas de ativação e registrar em cada uma a versão, o caminho reservado pelo Sites, a identidade OAuth e o comportamento das instalações existentes. Antes de propor nova ativação, validar em uma entrada separada a convivência com o OAuth direto, o login novo e a reconexão em ChatGPT e Codex, a atualização do catálogo e uma chamada de leitura autenticada. Manter a entrada direta da Íris como caminho de Produção até essa evidência.
+
 ## Integração das PRs #171 e #173 — 2026-12-15
 
 Com três PRs abertas, o usuário solicitou explicitamente integrar as demais em ordem e deixar a #133 fora. A [#171](https://github.com/gmtth/beta-all/pull/171) foi reconciliada no head `6501352`, preservando os registros do deploy v134 e do feedback da #172. Quality checks e CodeQL passaram. O squash em `main` foi `e5371c1`.

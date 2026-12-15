@@ -139,6 +139,7 @@ test("characterization: stable Movidesk tools remain registered", () => {
   ]) assert.equal(tools.has(name), true, name);
   assert.equal(tools.has("movidesk_get_ticket_timeline"), true);
   assert.equal(tools.has("movidesk_list_ticket_attachments"), true);
+  assert.equal(tools.has("movidesk_get_attachment"), true);
 });
 
 test("every Movidesk MCP tool declares its required OAuth scope", () => {
@@ -147,6 +148,7 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
     "movidesk_get_ticket",
     "movidesk_get_ticket_timeline",
     "movidesk_list_ticket_attachments",
+    "movidesk_get_attachment",
     "movidesk_summarize_ticket",
     "movidesk_classify_ticket_issue",
     "movidesk_search_tickets",
@@ -220,6 +222,48 @@ test("list_ticket_attachments resolves protocol and preserves the current versus
   assert.equal(result.structuredContent.includePast, true);
   assert.equal(result.structuredContent.complete, true);
   assert.deepEqual(calls, [["search", { protocol: "P-42", include_past: true, top: 1, skip: 0 }], ["get", "42", true]]);
+});
+
+test("get_attachment returns the original bytes as an embedded resource only after ticket association is verified", async () => {
+  const expectedBytes = new Uint8Array([0, 255, 13, 10, 128, 42]);
+  let downloads = 0;
+  const tools = setup({
+    getTicket: async (id) => ({ id, protocol: `P-${id}`, actions: [{ id: 20, attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718" }] }] }),
+    getAttachment: async (id) => { downloads += 1; assert.equal(id, "A1B2C3D4E5F60718"); return { bytes: expectedBytes, mimeType: "application/pdf" }; },
+  });
+  const result = await tools.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718", include_past: false }) as {
+    content: Array<{ type: string; resource?: { mimeType?: string; blob?: string } }>;
+    structuredContent: { sizeBytes: number; fileName: string; interactionId: string; contentUntrusted: true };
+  };
+  assert.equal(downloads, 1);
+  assert.equal(result.structuredContent.sizeBytes, expectedBytes.byteLength);
+  assert.equal(result.structuredContent.fileName, "fixture.pdf");
+  assert.equal(result.structuredContent.interactionId, "20");
+  assert.equal(result.structuredContent.contentUntrusted, true);
+  const resource = result.content.find((item) => item.type === "resource")?.resource;
+  assert.equal(resource?.mimeType, "application/pdf");
+  assert.deepEqual(Buffer.from(resource?.blob ?? "", "base64"), Buffer.from(expectedBytes));
+});
+
+test("get_attachment does not download an unlinked hash and preserves rate-limit retry guidance", async () => {
+  let downloads = 0;
+  const unlinked = setup({
+    getTicket: async () => ({ id: 6280, actions: [] }),
+    getAttachment: async () => { downloads += 1; return { bytes: new Uint8Array(), mimeType: "application/octet-stream" }; },
+  });
+  const missing = await unlinked.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string } } };
+  assert.equal(missing.isError, true);
+  assert.equal(missing.structuredContent.error.code, "attachment_not_linked_to_ticket");
+  assert.equal(downloads, 0);
+
+  const limited = setup({
+    getTicket: async () => ({ id: 6280, actions: [{ id: 20, attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718" }] }] }),
+    getAttachment: async () => { throw Object.assign(new Error("HTTP 429"), { code: "rate_limited", status: 429, retryAfterSeconds: 60 }); },
+  });
+  const failed = await limited.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string; retryAfterSeconds: number } } };
+  assert.equal(failed.isError, true);
+  assert.equal(failed.structuredContent.error.code, "rate_limited");
+  assert.equal(failed.structuredContent.error.retryAfterSeconds, 60);
 });
 
 test("detect_recurrent_issues groups problem terms with trend, status and client counts", async () => {

@@ -9,6 +9,13 @@ export class MovideskTimeoutError extends Error {
   }
 }
 
+export class MovideskPayloadTooLargeError extends Error {
+  constructor() {
+    super("Movidesk attachment exceeds the configured response limit.");
+    this.name = "MovideskPayloadTooLargeError";
+  }
+}
+
 export async function fetchMovideskText(input: RequestInfo | URL, init: RequestInit = {}, operationSignal?: AbortSignal) {
   const controller = new AbortController();
   let upstreamTimedOut = false;
@@ -25,6 +32,52 @@ export async function fetchMovideskText(input: RequestInfo | URL, init: RequestI
     const text = await response.text();
     return { response, text };
   } catch (error) {
+    if (upstreamTimedOut || operationSignal?.aborted) throw new MovideskTimeoutError();
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    operationSignal?.removeEventListener("abort", abortWithOperation);
+  }
+}
+
+export async function fetchMovideskBinary(input: RequestInfo | URL, init: RequestInit = {}, maxBytes: number, operationSignal?: AbortSignal) {
+  const controller = new AbortController();
+  let upstreamTimedOut = false;
+  const abortWithOperation = () => controller.abort(operationSignal?.reason);
+  if (operationSignal?.aborted) abortWithOperation();
+  else operationSignal?.addEventListener("abort", abortWithOperation, { once: true });
+  const timeout = setTimeout(() => {
+    upstreamTimedOut = true;
+    controller.abort(new DOMException("Movidesk request timed out.", "TimeoutError"));
+  }, UPSTREAM_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    if (!response.ok || !response.body) return { response, bytes: null };
+    const declaredLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      await response.body.cancel();
+      throw new MovideskPayloadTooLargeError();
+    }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new MovideskPayloadTooLargeError();
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return { response, bytes };
+  } catch (error) {
+    if (error instanceof MovideskPayloadTooLargeError) throw error;
     if (upstreamTimedOut || operationSignal?.aborted) throw new MovideskTimeoutError();
     throw error;
   } finally {

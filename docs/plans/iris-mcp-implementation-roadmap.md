@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. As Ondas 2.1–2.3 passaram CI (#49608198332, #49613075382 e #49617545473). Fase 3/Onda 3.1 passou CI #49622204077 (8/8), Analyze e CodeQL na mesma PR; testes focados passaram 104/104, suíte Node 338 testes aprovados, 1 opcional pulado, 0 falhas; typecheck/build passaram. Revisão independente e homologação em Codex Windows/ChatGPT Web ainda pendentes. A API de tickets documenta hash, nome e data do anexo, mas não tamanho/MIME; a Onda 3.1 devolve estes campos como null. Nenhuma migration foi aplicada remotamente e não houve publicação.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. As Ondas 2.1–2.3 passaram CI (#49608198332, #49613075382 e #49617545473). Fase 3/Onda 3.1 passou CI #49622204077 (8/8), Analyze e CodeQL na mesma PR. A Onda 3.2 está implementada localmente na mesma branch; a suíte Node passou 341/342 (um teste opcional pulado), typecheck e build passaram. A API oficial de anexos confirmou o download via `/public/v1/storage/download?token=...&id=...`, limite publicado de 10 requisições/min e 404 ambíguo entre arquivo/hash e token inválidos. Implementação aplica cap de 10 MiB, preserva bytes e sinaliza MIME upstream apenas validado sintaticamente. Revisão independente, CI da nova alteração e homologação autenticada no Codex Windows/ChatGPT Web ainda pendentes. A branch está 20 commits à frente e 0 atrás da `main` buscada em 2026-12-15. Nenhuma migration remota ou publicação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 
@@ -122,17 +122,17 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 **Aceite:** interações e metadados disponíveis cobertos; permissões OAuth `movidesk:read` aplicadas; vazio diferenciado de resposta inválida/incompleta; paginação vinculada ao ticket/modo/limite. Remoção do arquivo só poderá ser distinguida quando a API oferecer leitura do conteúdo.
 **Testes:** ticket sem anexo, vários anexos/interações, metadados incompletos, autorização negada, cursor inválido/desatualizado e paginação; chamadas MCP sintéticas no transporte moderno e cliente local legado.
-**Dependência/limite confirmado:** documentação oficial `https://support.movidesk.com/kb/pt-br/article/161485/tickets-api` descreve `actions[].attachments[]` com `fileName`, `path`, `createdBy` e `createdDate`, sem tamanho/MIME. A descoberta do endpoint de download e de seu contrato fica na Onda 3.2.
+**Dependência/limite confirmado:** documentação oficial `https://support.movidesk.com/kb/pt-br/article/161485/tickets-api` descreve `actions[].attachments[]` com `fileName`, `path`, `createdBy` e `createdDate`, sem tamanho/MIME. O endpoint oficial de conteúdo e os limites foram confirmados na Onda 3.2; a listagem continua sem esses metadados.
 **Complexidade:** média.
 
 #### Onda 3.2 — Recuperação de qualquer arquivo
 
-**Entrega:** `movidesk_get_attachment(attachment_id)` para bytes originais de qualquer tipo de arquivo que o Movidesk disponibilize. Evitar allowlist arbitrária de extensões. Validar identidade/origem do arquivo, autorização, tamanho e consistência entre MIME declarado e conteúdo. Tratar conteúdo como não confiável e resistente a prompt injection.
+**Entrega:** `movidesk_get_attachment(ticket_id/protocol, attachment_id)` recupera os bytes originais pelo endpoint oficial `/public/v1/storage/download`. Confirma antes que o hash `path` está vinculado a uma interação do ticket consultado; exige `movidesk:read`; limita cada arquivo a 10 MiB e devolve resource MCP embutido com bytes base64 e metadados rastreáveis. A operação acessa diretamente o endpoint upstream pelo Worker, sem expor uma rota pública de download por hash. O conteúdo é dado não confiável. MIME upstream é validado sintaticamente e preservado; sua assinatura não é inspecionada, portanto não há garantia de consistência MIME/conteúdo.
 
 **Compatibilidade:** testar abertura/recebimento no ChatGPT Web e Codex Windows. Quando a resposta binária não couber no cliente, definir mecanismo suportado e seguro para recuperar o original; não alegar suporte a download universal sem smoke real.
-**Aceite:** conteúdo original disponível dentro dos limites técnicos; tipos desconhecidos não são interpretados como instruções; erros de arquivo removido, grande demais ou inacessível são distintos.
-**Testes:** documentos, planilhas, imagens, PDFs, logs, vídeos e tipo desconhecido; tamanho limite; MIME adulterado; URL externa; autorização; prompt injection; falha parcial e cliente sem suporte ao formato.
-**Dependências:** limite da API, limite de resposta/contexto dos clientes e proteção de conteúdo/arquivo.
+**Aceite:** conteúdo original disponível dentro do limite; hash precisa pertencer ao ticket; nenhum conteúdo é executado; arquivos acima do limite, rate limit, timeout/upstream e 404 ambíguo são distinguíveis. MIME não é prova do tipo real do arquivo.
+**Testes locais (2026-12-15):** bytes binários preservados, associação ticket/hash, arquivo acima de 10 MiB, rate limit/retry-after, 404 ambíguo, transporte Streamable HTTP; suíte Node 341 aprovados, 1 opcional pulado, 0 falhas; typecheck e build passaram. Testes com arquivos reais dos formatos listados e smokes nos clientes não foram executados.
+**Dependências/gates:** CI da nova alteração; revisão independente; validação de apresentação/limites no Codex Windows e ChatGPT Web. O Movidesk publica 10 requisições/min e usa token no query parameter; evitar retries automáticos. Cloudflare Worker impõe teto de memória de 128 MiB; a saída base64 aumenta o payload e os limites concretos dos clientes continuam sem medição.
 **Rollback:** desativar recuperação mantendo listagem/metadados.
 **Complexidade:** alta.
 

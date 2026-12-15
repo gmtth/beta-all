@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { GET as getTickets } from "../app/api/tickets/route";
+import { fetchMovideskBinary, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../app/api/_movidesk";
 import { GET as getPersons } from "../app/api/persons/route";
 import { GET as getServices } from "../app/api/services/route";
 import { authorizeOAuthPrincipal, canonicalResource, db, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE, recordMcpToolEvent, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/_lib";
@@ -19,6 +20,7 @@ import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
+import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
 import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
@@ -160,6 +162,31 @@ class LocalMovideskClient implements MovideskReader {
     return data;
   }
   getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false) { return this.get("tickets", { id, include_past: includePast || undefined }, accessToken, signal); }
+  async getAttachment(id: string, accessToken: string, signal?: AbortSignal) {
+    const token = process.env.MOVIDESK_TOKEN;
+    if (!token) throw new MovideskAttachmentFailure("upstream_unavailable", 503, null);
+    const target = new URL("https://api.movidesk.com/public/v1/storage/download");
+    target.searchParams.set("token", token);
+    target.searchParams.set("id", id);
+    try {
+      const { response, bytes } = await fetchMovideskBinary(target, { headers: { Accept: "*/*" } }, MAX_ATTACHMENT_BYTES, signal);
+      if (response.status === 404) throw new MovideskAttachmentFailure("attachment_not_found_or_invalid_upstream_credentials", 404, null);
+      if (response.status === 429) {
+        const retryAfter = Number(response.headers.get("retry-after"));
+        throw new MovideskAttachmentFailure("rate_limited", 429, Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null);
+      }
+      if (!response.ok) throw new MovideskAttachmentFailure("upstream_unavailable", response.status >= 500 ? response.status : 502, null);
+      if (!bytes) throw new MovideskAttachmentFailure("invalid_upstream_response", 502, null);
+      const declaredMimeType = response.headers.get("content-type")?.split(";", 1)[0]?.trim() ?? "";
+      const mimeType = /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$/.test(declaredMimeType) ? declaredMimeType : "application/octet-stream";
+      return { bytes, mimeType };
+    } catch (error) {
+      if (error instanceof MovideskAttachmentFailure) throw error;
+      if (error instanceof MovideskPayloadTooLargeError) throw new MovideskAttachmentFailure("attachment_too_large", 413, null);
+      if (error instanceof MovideskTimeoutError) throw new MovideskAttachmentFailure("timeout", 504, null);
+      throw new MovideskAttachmentFailure("upstream_unavailable", 502, null);
+    }
+  }
   async getTicketForKnowledge(id: string, accessToken: string) {
     const lookup = async (kind: "id" | "protocol", value: string): Promise<unknown | null> => {
       const params = { [kind]: value };
@@ -181,6 +208,13 @@ class LocalMovideskClient implements MovideskReader {
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal) { return this.get("tickets", params, accessToken, signal); }
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
+}
+
+class MovideskAttachmentFailure extends Error {
+  constructor(readonly code: string, readonly status: number, readonly retryAfterSeconds: number | null) {
+    super(`Movidesk attachment request failed with HTTP ${status}`);
+    this.name = "MovideskAttachmentFailure";
+  }
 }
 
 export function protectedResourceMetadata(origin: string) {

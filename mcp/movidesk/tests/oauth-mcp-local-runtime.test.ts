@@ -20,7 +20,7 @@ const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
 const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
 const TEST_MOVIDESK_TOKEN = "synthetic-movidesk-token-only";
-const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
+const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes_v2";
 const SUBMIT_RPC_PATH = "/rest/v1/rpc/submit_work_process_proposal";
 const PROPOSAL_ID = "33333333-3333-4333-8333-333333333333";
 
@@ -234,10 +234,13 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(clientScope, null);
         const limit = (payload as { p_limit?: unknown }).p_limit;
         assert.ok(limit === 9 || limit === 8);
+        assert.equal((payload as { p_offset?: unknown }).p_offset, 0);
         if (String(query).startsWith("rotina sem resultado")) return Response.json([]);
         return Response.json([{
           process_id: "11111111-1111-4111-8111-111111111111",
-          process_title: "Processo de trabalho",
+          process_title: "Calibração",
+          process_summary: "Resumo do procedimento de calibração.",
+          matched_in: ["content"],
           item_id: "22222222-2222-4222-8222-222222222222",
           item_kind: "procedure",
           revision_number: workProcessRevision,
@@ -663,7 +666,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const wireSubmit = session.wireTools().find((tool) => tool.name === "work_process_submit_proposal");
         assert.deepEqual(wireSubmit?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]);
         assert.match(wireSubmit?.description ?? "", /proposed_process_summary/);
-        assert.match(wireSubmit?.description ?? "", /não invente regras/);
+        assert.match(wireSubmit?.description ?? "", /proposed_process_summary genéricos e visíveis à equipe/);
+        assert.match(wireSubmit?.description ?? "", /detalhe específico de cliente/);
+        assert.match(wireSubmit?.description ?? "", /sem inventar regras/);
         assert.match(wireSubmit?.inputSchema.properties?.proposed_process_summary?.description ?? "", /Obrigatório ao criar processo novo/);
       } finally { await session.close(); }
     });
@@ -693,6 +698,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           assert.deepEqual(result.structuredContent, {
             results: [{
               processId: "11111111-1111-4111-8111-111111111111",
+              processTitle: "Calibração",
+              processSummary: "Resumo do procedimento de calibração.",
+              matchedIn: ["content"],
               itemId: "22222222-2222-4222-8222-222222222222",
               itemKind: "procedure",
               revisionNumber: 3,
@@ -703,6 +711,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             }],
             returned: 1,
             hasMore: false,
+            nextCursor: null,
+            complete: true,
+            truncated: false,
           });
         } finally { await session.close(); }
       } finally {
@@ -712,7 +723,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(allowedRpcRequests, [{
         url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         method: "POST",
-        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9, p_offset: 0, p_search_metadata: true },
       }]);
       assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
       assert.deepEqual(blockedFetchAttempts, []);
@@ -817,7 +828,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(allowedRpcRequests.at(-1), {
         url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         method: "POST",
-        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9, p_offset: 0, p_search_metadata: false },
       });
       assert.deepEqual(blockedFetchAttempts, []);
     });

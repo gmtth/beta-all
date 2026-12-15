@@ -35,11 +35,11 @@ async function invoke(tool: RegisteredTool, args: unknown): Promise<ToolResult> 
 }
 
 test("work_process_search requires knowledge:read, scopes the client, and requests one lookahead result", async () => {
-  let received: { query: string; clientScopeKey: string | null; limit: number } | undefined;
-  const tools = setup({ search: async (query, clientScopeKey, limit) => {
-    received = { query, clientScopeKey, limit };
+  let received: { query: string; clientScopeKey: string | null; limit: number; offset: number } | undefined;
+  const tools = setup({ search: async (query, clientScopeKey, limit, offset) => {
+    received = { query, clientScopeKey, limit, offset };
     return [{
-      processId, processTitle: "Processo de trabalho", itemId, itemKind: "exception", revisionNumber: 2,
+      processId, processTitle: "Atendimento especial", processSummary: "Resumo do processo", matchedIn: ["title"], itemId, itemKind: "exception", revisionNumber: 2,
       content: "Exceção específica do cliente.", classification: "internal", clientSpecific: true,
       approvedAt: "2026-12-03T12:00:00.000Z",
     }];
@@ -47,21 +47,27 @@ test("work_process_search requires knowledge:read, scopes the client, and reques
   const tool = tools.get("work_process_search")!;
   assert.deepEqual(tool.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
   assert.equal(tool.config.annotations.readOnlyHint, true);
-  assert.match(String(tool.config.description), /Títulos de processos não são pesquisados nem retornados/);
-  assert.doesNotMatch(JSON.stringify(tool.config.outputSchema), /processTitle/);
+  assert.match(String(tool.config.description), /título, resumo ou conteúdo/i);
+  assert.match(String(tool.config.description), /metadados genéricos visíveis à equipe/i);
+  assert.match(String(tool.config.description), /conteúdo dos itens continua filtrado pelo escopo/i);
+  assert.match(JSON.stringify(tool.config.outputSchema), /processTitle/);
+  assert.ok(tool.config.inputSchema.cursor);
 
   const result = await invoke(tool, { query: "  fluxo de entrega  ", client: "Thyssenkrupp do Brasil", limit: 3 });
-  assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "vthyssenkrupp-s-vdo-s-vbrasil", limit: 4 });
+  assert.deepEqual(received, { query: "fluxo de entrega", clientScopeKey: "vthyssenkrupp-s-vdo-s-vbrasil", limit: 4, offset: 0 });
   assert.deepEqual(result.structuredContent, {
     results: [{
-      processId, itemId, itemKind: "exception", revisionNumber: 2,
+      processId, processTitle: "Atendimento especial", processSummary: "Resumo do processo", matchedIn: ["title"], itemId, itemKind: "exception", revisionNumber: 2,
       content: "Exceção específica do cliente.", classification: "internal", clientSpecific: true,
       approvedAt: "2026-12-03T12:00:00.000Z",
     }],
     returned: 1,
     hasMore: false,
+    nextCursor: null,
+    complete: true,
+    truncated: false,
   });
-  assert.equal("processTitle" in (result.structuredContent.results as Array<Record<string, unknown>>)[0], false);
+  assert.equal((result.structuredContent.results as Array<Record<string, unknown>>)[0].processTitle, "Atendimento especial");
 });
 
 test("work_process_search returns only the requested limit and signals when approved results continue", async () => {
@@ -69,7 +75,7 @@ test("work_process_search returns only the requested limit and signals when appr
   const tools = setup({ search: async (_query, _clientScopeKey, limit) => {
     fetchedLimit = limit;
     return Array.from({ length: limit }, (_, index) => ({
-      processId, processTitle: "Processo de trabalho", itemId: `${index}`.padStart(36, "2"), itemKind: "step", revisionNumber: 1,
+      processId, processTitle: "Processo geral", processSummary: "Resumo geral", matchedIn: ["content"], itemId: `${index}`.padStart(36, "2"), itemKind: "step", revisionNumber: 1,
       content: `Etapa ${index + 1}.`, classification: "internal" as const, clientSpecific: false,
       approvedAt: "2026-12-03T12:00:00.000Z",
     }));
@@ -79,12 +85,55 @@ test("work_process_search returns only the requested limit and signals when appr
   assert.equal(result.structuredContent.results.length, 2);
   assert.equal(result.structuredContent.returned, 2);
   assert.equal(result.structuredContent.hasMore, true);
+  assert.equal(typeof result.structuredContent.nextCursor, "string");
+  assert.equal(result.structuredContent.complete, false);
+  assert.equal(result.structuredContent.truncated, false);
   assert.match(result.content[0].text, /há mais resultados/);
+});
+
+test("work_process_search cursor continues the same query and scope from the next offset", async () => {
+  const offsets: number[] = [];
+  const row = (suffix: string) => ({
+    processId, processTitle: "Processo geral", processSummary: "Resumo geral", matchedIn: ["content"], itemId: `22222222-2222-4222-8222-${suffix}`, itemKind: "step", revisionNumber: 1,
+    content: "Conteúdo aprovado.", classification: "shareable" as const, clientSpecific: false,
+    approvedAt: "2026-12-03T12:00:00.000Z",
+  });
+  const tools = setup({ search: async (_query, _scope, _limit, offset) => {
+    offsets.push(offset);
+    return offset === 0 ? [row("222222222221"), row("222222222222")] : [row("222222222222")];
+  } });
+  const tool = tools.get("work_process_search")!;
+  const first = await invoke(tool, { query: "processo geral", limit: 1 });
+  const cursor = first.structuredContent.nextCursor;
+  assert.equal(typeof cursor, "string");
+  const second = await invoke(tool, { query: "processo geral", limit: 1, cursor });
+  assert.deepEqual(offsets, [0, 1]);
+  assert.equal(second.structuredContent.hasMore, false);
+  assert.equal(second.structuredContent.complete, true);
+});
+
+test("work_process_search rejects a cursor from another query before touching the store", async () => {
+  let searches = 0;
+  const tools = setup({ search: async (_query, _scope, _limit, offset) => {
+    searches += 1;
+    return offset === 0 ? [
+      { processId, processTitle: "A", processSummary: "", matchedIn: ["content"], itemId, itemKind: "step", revisionNumber: 1, content: "A", classification: "shareable", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z" },
+      { processId, processTitle: "B", processSummary: "", matchedIn: ["content"], itemId: "44444444-4444-4444-8444-444444444444", itemKind: "step", revisionNumber: 1, content: "B", classification: "shareable", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z" },
+    ] : [];
+  } });
+  const tool = tools.get("work_process_search")!;
+  const first = await invoke(tool, { query: "processo geral", limit: 1 });
+  const cursor = first.structuredContent.nextCursor;
+  assert.equal(typeof cursor, "string");
+  const changed = await invoke(tool, { query: "processo diferente", limit: 1, cursor });
+  assert.equal(changed.isError, true);
+  assert.match(changed.content[0].text, /cursor/i);
+  assert.equal(searches, 1); // cursor mismatch is rejected before the second store call
 });
 
 test("work_process_search reports no more results for empty, shorter, or exact-limit pages", async () => {
   const oneResult = {
-    processId, processTitle: "Processo de trabalho", itemId, itemKind: "step", revisionNumber: 1,
+    processId, processTitle: "Processo geral", processSummary: "Resumo geral", matchedIn: ["content"], itemId, itemKind: "step", revisionNumber: 1,
     content: "Uma etapa.", classification: "internal" as const, clientSpecific: false,
     approvedAt: "2026-12-03T12:00:00.000Z",
   };
@@ -146,7 +195,9 @@ test("work_process_submit_proposal teaches and requires a faithful summary for a
   let authorized = false;
   const tools = setup({ submit: async () => { submitted = true; return proposalId; } }, async () => readAuthorization, async () => { authorized = true; return writeAuthorization; });
   const tool = tools.get("work_process_submit_proposal")!;
-  assert.match(String(tool.config.description), /proposed_process_summary[\s\S]*síntese curta e fiel[\s\S]*não invente regras/);
+  assert.match(String(tool.config.description), /proposed_process_title e proposed_process_summary genéricos e visíveis à equipe/);
+  assert.match(String(tool.config.description), /detalhe específico de cliente/);
+  assert.match(String(tool.config.description), /síntese curta e fiel[\s\S]*sem inventar regras/);
   const summaryProperty = (tool.config.inputSchema as { proposed_process_summary?: { description?: string } }).proposed_process_summary;
   assert.match(summaryProperty?.description ?? "", /Obrigatório ao criar processo novo/);
   assert.match(summaryProperty?.description ?? "", /sem acrescentar regras não ensinadas/);

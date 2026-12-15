@@ -196,7 +196,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
 
   return <div className="admin-content work-process-admin" aria-busy={loading || loadingMore}>
     <div className="section-title"><div><span className="panel-heading">CONHECIMENTO ENSINADO</span><h2>Propostas de processos</h2></div></div>
-    <p className="section-description">Somente propostas pendentes aparecem aqui. Você pode ajustar classificação e escopo antes de decidir. <strong>Shareable</strong> é geral para todos os clientes; informação específica fica como <strong>internal</strong> e vinculada ao cliente. A aprovação ativa os itens sem apagar versões anteriores.</p>
+    <p className="section-description">Somente propostas pendentes aparecem aqui. Antes de aprovar, confira se títulos e resumos são genéricos e visíveis à equipe, sem detalhes de clientes; esses detalhes devem ficar nos itens com escopo. Você pode ajustar classificação e escopo antes de decidir. <strong>Shareable</strong> é geral para todos os clientes; informação específica fica como <strong>internal</strong> e vinculada ao cliente. A aprovação ativa os itens sem apagar versões anteriores.</p>
     {error && <p className="form-message" role="alert">{error}</p>}
     {loading ? <p className="quiet-message loading-message"><LoadingSpinner label="Carregando propostas de processo" />Carregando propostas…</p>
       : proposals.length === 0 ? error

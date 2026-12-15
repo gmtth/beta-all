@@ -82,6 +82,7 @@ test("presents one proposal as a readable decision card with a neutral client ex
   await expect(page.getByRole("heading", { name: "Processo sintético 1", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Processo sintético 2", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "O que muda" })).toBeVisible();
+  await expect(page.getByText(/Antes de aprovar, confira se títulos e resumos são genéricos e visíveis à equipe/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Itens para revisar" })).toBeVisible();
   await expect(page.getByText("Acompanhar os chamados em atendimento.")).toBeVisible();
   await expect(page.getByText("Conteúdo atual")).toBeVisible();

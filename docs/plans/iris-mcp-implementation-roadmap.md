@@ -1,0 +1,265 @@
+# Plano de implantação das capacidades do Íris MCP
+
+**Data:** 2026-12-15
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Fase 1/Onda 1.1 tem implementação local parcial e aguarda o gate SQL isolado e revisão; nenhuma migration foi aplicada nem houve publicação. Este documento organiza o plano, mas não autoriza por si só deploy ou operação remota. Cada onda precisa de escopo, testes e revisão antes da execução.
+**Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
+**Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
+
+## Objetivo e ordem
+
+Entregar primeiro ferramentas novas que preencham lacunas funcionais, começando por Processos de trabalho, cujo armazenamento e fluxo de propostas já existem. Depois entregar conhecimento, diagnóstico, anexos e relatórios. Só então corrigir e padronizar as ferramentas já publicadas. Não substituir arquitetura ou componentes que funcionam sem evidência de necessidade.
+
+As ondas são aditivas e independentes sempre que possível. O plano não autoriza merge, publicação, escrita em produção nem migrations. Antes de cada onda, confirmar a baseline, os contratos efetivamente publicados e o estado da `main`.
+
+## Decisões registradas
+
+1. Começar pelas ferramentas mais simples e reutilizar stores/RPCs existentes.
+2. Não adotar embeddings agora. Melhorar e medir a busca lexical; só reabrir busca híbrida após evidência de insuficiência e avaliação de custo/qualidade.
+3. Métricas de SLA ficam na fase de relatórios e dependem da identificação e validação das regras reais; não presumir calendário, meta ou fórmula.
+4. Todos os analistas Íris autorizados podem consultar e aprovar qualquer proposta, sem restrição por autoria. O fluxo mantém autenticação e autorização da ferramenta de escrita. Isso não remove o isolamento por cliente da consulta de processos aprovados.
+5. Anexos devem permitir listar e recuperar qualquer arquivo acessível no Movidesk, sem lista arbitrária de extensões permitidas. Continuam necessários limites técnicos, autorização, validação do conteúdo e compatibilidade do transporte/cliente.
+6. Não criar integração MCP ClickUp nesta iniciativa: a conexão existente é complementar e não foi identificada necessidade de duplicá-la.
+7. Homologar principalmente Codex no Windows e ChatGPT Web. Tasks e extensões opcionais não podem ser requisito para o caminho básico.
+
+## Baseline técnico considerado
+
+- Worker TypeScript com handlers MCP moderno e legado, OAuth por escopos e tools atuais.
+- Existem `work_process_search` e `work_process_submit_proposal`; há revisões, relações, escopo/classificação, store de propostas, aprovação humana, idempotência e conflito por revisão no backend. Consulta MCP completa e acompanhamento de proposta ainda não estão expostos.
+- A busca de conhecimento atual é lexical e retorna trechos; não foi identificada geração/consulta de embeddings.
+- A importação de ticket tem identidade de origem/hash e sanitização, mas não diferencia na resposta registro criado, atualizado ou inalterado.
+- Movidesk tem consulta, timeline, busca e análise de recorrência. A lista de abertos não representa toda a carteira independentemente da idade; não há métricas SLA/atendimento nem consulta MCP de anexos.
+- Há testes de contrato, OAuth, ferramentas, Tasks e integrações isoladas. Testes reais ponta a ponta em Codex Windows e ChatGPT Web são gate desta iniciativa.
+- O caso de ticket inexistente foi caracterizado como erro genérico/retry indevido e será tratado na fase de correção das ferramentas existentes.
+
+## Fases e ondas
+
+### Fase 1 — Novas ferramentas de Processos de trabalho (P0)
+
+#### Onda 1.1 — Busca identificável
+
+**Entrega:** evoluir `work_process_search` para buscar título, resumo e conteúdo e retornar ID, título, resumo, revisão vigente, classificação/escopo visível ao usuário e evidências relevantes. Adotar cursor de continuação, ordenação determinística e sinalização de completude. A paginação não representa snapshot: se processos forem aprovados/retirados durante o percurso, reiniciar a busca.
+
+**Política de metadados (decisão do usuário, 2026-12-15):** títulos e resumos são sempre genéricos e visíveis à equipe; detalhes de clientes ficam nos itens, que continuam sujeitos ao escopo por cliente. A submissão e a revisão humana devem orientar e verificar essa regra. A busca não expõe conteúdo de item fora do escopo selecionado.
+
+**Componentes:** ferramenta MCP, store/RPC Supabase e índices se necessários.
+**Aceite:** processo identificável sem abrir cada resultado; ordenação/cursor consistentes; escopo por cliente preservado; regras conflitantes apresentadas como possíveis, acompanhadas de evidências, nunca como decisão automática.
+**Testes:** busca por cada campo, vazio, múltiplas páginas, cursor inválido/obsoleto, revisão, relações, cliente autorizado e negado, classificação compartilhada e concorrência.
+**Risco/rollback:** índice ou RPC pode alterar ordenação/custo; manter contrato aditivo e reverter ferramenta/RPC sem excluir dados.
+**Complexidade:** média/alta.
+
+#### Onda 1.2 — Leitura integral e listagem
+
+**Entrega:** `work_process_get(process_id)` para processo completo por UUID, com regras, etapas, condições, exceções, decisões, definições, relações e revisão vigente; `work_process_list(limit, cursor, filtros autorizados)` para navegação paginada.
+
+**Aceite:** resposta contém conteúdo aprovado completo, relações tipadas e revisão claramente vigente; acesso mantém isolamento por cliente/classificação.
+**Testes:** ID válido/inexistente, processo sem itens, revisões antigas e atual, cada relação, limites, paginação e tentativas de acesso fora do escopo.
+**Risco/rollback:** respostas grandes; impor limite/paginação e permitir desregistrar as novas tools.
+**Complexidade:** média/alta.
+
+#### Onda 1.3 — Consultar e aprovar propostas
+
+**Entrega:** `work_process_get_proposal(proposal_id)` e `work_process_list_proposals(status, limit, cursor)`. Expor pendente/aprovada/recusada, alterações, revisão-base, resultado e motivo de recusa quando disponível. Todos os analistas autorizados podem consultar qualquer proposta, independentemente do autor. Ajustar a autorização do fluxo humano de revisão existente para que esses analistas também possam aprovar/recusar; não criar uma ferramenta MCP de aprovação nesta onda.
+
+**Aceite:** decisão e motivo rastreáveis; idempotência e controle otimista de revisão preservados; aprovação/recusa exige ação humana no fluxo de revisão e permissão já aplicável ao analista, sem restrição por autoria. A consulta MCP não aprova nada.
+**Testes:** cada estado, motivo ausente, proposta inexistente, paginação, dois revisores concorrentes, retry/idempotência, revisão obsoleta e autorização de analistas não master.
+**Dependência:** reutilizar fluxo humano de aprovação e RPC existente; ampliar só a superfície MCP.
+**Risco/rollback:** mudança de visibilidade das propostas; conservar auditoria e escopos de autorização e remover as novas tools se necessário.
+**Complexidade:** média.
+
+#### Onda 1.4 — Sinalização consultiva de conflitos/duplicatas
+
+**Entrega:** identificar regras potencialmente conflitantes e propostas semelhantes com referências e razões; resultado é aviso para analista, sem bloquear, promover ou aprovar automaticamente.
+
+**Aceite:** cada alerta inclui evidências e limitações; falso positivo não altera fluxo.
+**Testes:** conflito confirmado, sem conflito, falso positivo, escopos distintos e repetição idempotente.
+**Dependência:** ondas 1.1–1.3.
+**Complexidade:** média; pode ser adiada se não houver heurística confiável.
+
+### Fase 2 — Novas ferramentas de conhecimento e diagnóstico (P1)
+
+#### Onda 2.1 — Recuperação integral de conhecimento
+
+**Entrega:** `knowledge_get_record(record_id)` e evolução de `knowledge_search`/`knowledge_list_sources` com filtros úteis, cursor, referência rastreável, origem, data de atualização, estado de indexação e indicação de truncamento/completude.
+
+**Aceite:** leitura integral só de registros autorizados; busca vazia significa ausência no índice consultado, não prova de ausência na fonte; registros desatualizados e sincronização pendente são identificáveis.
+**Testes:** fontes/tipos/períodos, cursor, vazio, registro ausente, acesso negado, atualizado/desatualizado, grande registro e índice indisponível.
+**Dependência/risco:** confirmar modelo atual de escopo dos registros antes de introduzir filtros de cliente; não criar um filtro superficial que dê falsa garantia de isolamento.
+**Rollback:** preservar busca atual e manter as tools novas aditivas.
+**Complexidade:** média/alta.
+
+#### Onda 2.2 — Resultado de importação e atualização controlada
+
+**Entrega:** importação informa `created`, `updated` ou `unchanged`; hash idêntico evita regravar chunks. Definir estado de sincronização e procedimento controlado de reindexação, com checkpoint, auditoria e retomada.
+
+**Aceite:** retries idempotentes; falha não publica registro parcialmente indexado; toda atualização conserva origem e datas.
+**Testes:** criação, alteração, conteúdo idêntico, duplicata, falha no meio, retry, retomada e limpeza em ambiente isolado.
+**Migrations:** podem ser necessárias para estado de sincronização; schema expand/contract e revisão própria antes de aplicar.
+**Complexidade:** alta.
+
+#### Onda 2.3 — Health check sem dados de clientes
+
+**Entrega:** `iris_health_check` retorna versão/ambiente, capacidades MCP, estado da autenticação e escopos do chamador, módulos/dependências disponíveis, degradação parcial e `traceId`, sem consultar tickets/conteúdo real nem expor segredos ou detalhes sensíveis.
+
+**Aceite:** falhas parciais identificáveis; permissões refletem usuário atual; resposta e logs não contêm credenciais, tokens ou PII desnecessária.
+**Testes:** dependências disponíveis/indisponíveis, usuário sem scope, falha parcial, sanitização e correlação.
+**Complexidade:** média.
+
+### Fase 3 — Recuperação de arquivos do Movidesk (P1/P2)
+
+#### Onda 3.1 — Listagem de anexos
+
+**Entrega:** `movidesk_list_ticket_attachments(ticket_id/protocol)` com anexos por interação: identificador, nome, tamanho, MIME, relação com interação e referência rastreável.
+
+**Aceite:** cobertura das interações; permissões do ticket aplicadas; arquivo ausente explicitamente indicado.
+**Testes:** ticket sem anexo, vários anexos/interações, item removido, autorização negada e paginação.
+**Dependência:** confirmar endpoints/campos disponíveis na API Movidesk.
+**Complexidade:** média.
+
+#### Onda 3.2 — Recuperação de qualquer arquivo
+
+**Entrega:** `movidesk_get_attachment(attachment_id)` para bytes originais de qualquer tipo de arquivo que o Movidesk disponibilize. Evitar allowlist arbitrária de extensões. Validar identidade/origem do arquivo, autorização, tamanho e consistência entre MIME declarado e conteúdo. Tratar conteúdo como não confiável e resistente a prompt injection.
+
+**Compatibilidade:** testar abertura/recebimento no ChatGPT Web e Codex Windows. Quando a resposta binária não couber no cliente, definir mecanismo suportado e seguro para recuperar o original; não alegar suporte a download universal sem smoke real.
+**Aceite:** conteúdo original disponível dentro dos limites técnicos; tipos desconhecidos não são interpretados como instruções; erros de arquivo removido, grande demais ou inacessível são distintos.
+**Testes:** documentos, planilhas, imagens, PDFs, logs, vídeos e tipo desconhecido; tamanho limite; MIME adulterado; URL externa; autorização; prompt injection; falha parcial e cliente sem suporte ao formato.
+**Dependências:** limite da API, limite de resposta/contexto dos clientes e proteção de conteúdo/arquivo.
+**Rollback:** desativar recuperação mantendo listagem/metadados.
+**Complexidade:** alta.
+
+### Fase 4 — Novas ferramentas gerenciais Movidesk (P1)
+
+#### Onda 4.1 — Backlog completo e métricas básicas
+
+**Entrega a avaliar:** `movidesk_get_backlog`, `movidesk_get_ticket_metrics` e `movidesk_list_metadata`. Backlog deve listar tickets abertos sem depender da data de criação. Indicadores devem permitir período e grupos úteis (analista, equipe, cliente, categoria, serviço, urgência), com cobertura e limites explícitos.
+
+**Aceite:** novos/resolvidos/encerrados/pendentes distinguíveis; carteira histórica aberta não é omitida; resposta declara período, fuso, filtros, população, completude e truncamento.
+**Testes:** períodos 30/60/90 dias e maiores, chamado antigo aberto, transições de status, filtros, paginação, dados ausentes e grande volume.
+**Dependência:** campos/filtros comprovados na API Movidesk e dicionário de status/metadados.
+**Complexidade:** alta.
+
+#### Onda 4.2 — Atendimento e SLA
+
+**Entrega a avaliar:** `movidesk_get_attendance_metrics` e `movidesk_get_sla_metrics` com tempos e cumprimento/descumprimento.
+
+**Condição de início:** localizar e validar a configuração verdadeira de SLA, horário útil, categoria, urgência e calendário. Se a API não expuser configuração suficiente, registrar lacuna e não calcular um SLA presumido.
+**Aceite:** fórmula, fonte, fuso, população e exclusões documentados e aprovados por analistas.
+**Testes:** fronteiras de horário útil/fuso, pausas e status, urgência/categoria, tickets históricos e configuração ausente.
+**Decisão pendente:** regras de negócio e fonte oficial de SLA.
+**Complexidade:** muito alta.
+
+#### Onda 4.3 — Escala e análise de recorrência
+
+**Entrega:** explicitar candidatos analisados, enriquecidos, falhos, população elegível, amostra, período e evidências por grupo em `movidesk_detect_recurrent_issues`; permitir paginação/partições para grandes volumes.
+
+**Tasks:** opcionais. Só considerar aceitas após testes reais nos clientes; sempre manter fallback síncrono funcional em Codex Windows e ChatGPT Web.
+**Testes:** população/amostra, truncamento, falha parcial, paginação, alto volume, cancelamento, expiração, retomada e cliente sem Tasks.
+**Complexidade:** alta.
+
+### Fase 5 — Correção das ferramentas existentes (P0/P2)
+
+#### Onda 5.1 — Corrigir erros e o 404 de ticket
+
+**Entrega:** envelope estruturado comum: código, mensagem, origem, HTTP status quando aplicável, retryabilidade, intervalo sugerido, trace ID, detalhes sanitizados, processamento parcial e efeitos colaterais. Mapear ao menos `INVALID_ARGUMENT`, `NOT_FOUND`, `UNAUTHENTICATED`, `PERMISSION_DENIED`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `REVISION_CONFLICT`, `TIMEOUT` e `INTERNAL_ERROR`.
+
+O ticket inexistente deve retornar `NOT_FOUND` sem retry. Falha de API, timeout e rate limit permanecem erros; nenhum deles pode virar lista vazia. Separar erro MCP da ferramenta de erro do protocolo JSON-RPC. Preservar `isError: true` e mensagem compatível com clientes que não consomem structured content.
+
+**Aceite:** todos os caminhos são distinguíveis e sanitizados; uma consulta bem-sucedida sem correspondências é a única que representa ausência normal.
+**Testes:** matriz de códigos, 404 real do proxy, atual/histórico, erro de autorização, indisponibilidade, timeout, rate limit, parcial, corpo malformado, trace e regressão de todas as tools.
+**Complexidade:** alta.
+
+#### Onda 5.2 — Busca, identificação e paginação
+
+Revisar `movidesk_search_tickets`, `movidesk_list_open_tickets`, `movidesk_search_ticket_content`, `movidesk_search_people`, `movidesk_list_services`, `movidesk_find_similar_tickets` e `movidesk_detect_recurrent_issues`.
+
+**Ajustes:** distinguir candidatos paginados de matches textuais; explicar atual/histórico e combinar intervalos sem duplicatas; buscar tickets abertos sem filtro de criação quando requisitado; pesquisar pessoa por nome e serviço por trecho se API permitir; padronizar ID/protocolo; explicitar limites, truncamento e completude; tornar método de similaridade e evidências claros.
+
+**Aceite/testes:** nome exato/parcial, ID/protocolo, atual/histórico, intervalo, ticket antigo aberto, zero resultados, paginação, cap de candidatos, overflow, falha de enriquecimento, PII mínima e isolamento.
+
+#### Onda 5.3 — Evidências e classificações
+
+Revisar `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue`: relacionar resumo/classificação a interações; datas/fuso consistentes; distinguir evidência, hipótese, classificação oficial e classificação analítica; sinalizar timeline incompleta e anexos apenas listados, sem fingir que seu conteúdo foi lido.
+
+**Testes:** ordem/autoria, dados ausentes, histórico parcial, evidência sem interação, classificação oficial não alterada e regressões dos contratos existentes.
+
+#### Onda 5.4 — Conhecimento e feedback
+
+Revisar `knowledge_list_sources`, `knowledge_search`, `knowledge_import_movidesk_ticket` e `record_feedback`: tipagem explícita, origem/data, atualização inalterada, dedupe, completude e referências. Preservar scopes, minimização de PII e moderação humana. Nenhum feedback passa automaticamente a fato ou regra.
+
+#### Onda 5.5 — Anotações, instruções e catálogo das 17 tools
+
+Revisar `securitySchemes`, `readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint` contra a semântica MCP real. Tornar descrições autossuficientes sobre objetivo, parâmetros, limites, permissão e quando não usar. Tipar outputs hoje genéricos e manter exemplos úteis de sucesso, vazio, parcial e erro. Verificar ambas as rotas/versões de protocolo.
+
+**Critério de aceite da fase:** catálogo e schemas são coerentes entre handlers; Codex Windows e ChatGPT Web descobrem e executam as 17 ferramentas sem instrução externa específica; testes provam ausência de regressão.
+
+### Fase 6 — Homologação e liberação por ondas
+
+1. Confirmar branch/main e baseline; revisar cada diff e migration propostos separadamente.
+2. Rodar testes unitários, integração com D1 efêmero/Supabase isolado, contratos MCP moderno/legado, autorização, segurança e regressão.
+3. Fazer UAT em Homologação com Codex Windows e ChatGPT Web: discovery, OAuth/reauth, ferramentas, erros, paginação, arquivos e respostas grandes.
+4. Analistas validam resultados de processos, propostas, classificação e métricas antes da produção.
+5. Liberar ondas aditivas de forma progressiva; observar taxa de erro, latência, respostas parciais, limites e completude por ferramenta.
+6. Para rollback, desregistrar tool/flag e reverter código sem remover dados. Migrations devem ser expand/contract, com backup e rollback documentados; nunca aplicar a produção durante planejamento.
+
+## Contratos preliminares das novas ferramentas
+
+Todos os contratos devem usar schemas Zod tipados, descrições independentes e anotações verificadas com o wire MCP. `traceId`, `complete`, `truncated`, `hasMore` e cursores aparecem onde aplicável.
+
+| Ferramenta | Entrada principal | Saída principal | Permissão e efeito |
+|---|---|---|---|
+| `work_process_get` | `processId` UUID | Processo, itens, revisão vigente, escopo e relações | `knowledge:read`; leitura, idempotente |
+| `work_process_list` | filtros autorizados, `limit`, `cursor` | resumo dos processos, `nextCursor`, completude | `knowledge:read`; leitura |
+| `work_process_search` (evoluída) | `query`, `limit`, `cursor` | hits identificados e evidências | `knowledge:read`; leitura |
+| `work_process_get_proposal` | `proposalId` UUID | estado, alterações, revisão, decisão e motivo disponível | autorização de leitura de propostas; leitura |
+| `work_process_list_proposals` | status, `limit`, `cursor` | propostas e decisão; todos os analistas autorizados | autorização de leitura; leitura |
+| `knowledge_get_record` | `recordId` | conteúdo integral autorizado, fonte e datas | `knowledge:read`; leitura |
+| `iris_health_check` | sem dado de cliente | componente/status, versão, escopos do usuário e trace | OAuth atual; leitura diagnóstica |
+| `movidesk_list_ticket_attachments` | ID/protocolo e paginação | metadados vinculados às interações | `movidesk:read`; leitura |
+| `movidesk_get_attachment` | `attachmentId` | bytes originais ou referência compatível, metadados e completude | `movidesk:read`; leitura |
+| Métricas/backlog/metadados | período/fuso, filtros, limite/cursor | valores, fórmulas, fonte e cobertura | `movidesk:read`; leitura |
+
+Erro preliminar comum: `error { code, message, origin, httpStatus?, retryable, retryAfterMs?, traceId, details?, partial, sideEffects }`. `details` não pode conter resposta bruta do fornecedor, credenciais, tokens ou PII desnecessária. Ausência normal é resultado tipado vazio; falha usa `isError: true`.
+
+## Matriz resumida de cobertura das ferramentas atuais
+
+| Tool existente | Onda de revisão |
+|---|---|
+| `movidesk_get_ticket` | 5.1 — ID/protocolo, NOT_FOUND, erro upstream |
+| `movidesk_get_ticket_timeline` | 5.3 — evidências, datas, timeline parcial e referências de anexos |
+| `movidesk_summarize_ticket` | 5.3 — referências de interação e incompletude |
+| `movidesk_classify_ticket_issue` | 5.3 — cobertura analítica e rótulo oficial preservado |
+| `movidesk_search_tickets` | 5.2 — atual/histórico, datas, filtros e dedupe |
+| `movidesk_list_open_tickets` | 5.2 — backlog sem limite de idade, sem quebrar consulta por dia |
+| `movidesk_search_ticket_content` | 5.2 — candidatos versus correspondências, cap e parcialidade |
+| `movidesk_find_similar_tickets` | 5.2 — método, cobertura e evidência |
+| `movidesk_detect_recurrent_issues` | 4.3 e 5.2 — amostra, escala, Tasks/fallback |
+| `movidesk_search_people` | 5.2 — nome e minimização de dados pessoais |
+| `movidesk_list_services` | 5.2 — busca parcial e paginação |
+| `knowledge_list_sources` | 2.1/5.4 — estado e atualização da fonte |
+| `knowledge_search` | 2.1/5.4 — filtros, cursor, completude e referências |
+| `knowledge_import_movidesk_ticket` | 2.2/5.4 — created/updated/unchanged e idempotência |
+| `work_process_search` | 1.1 — título, resumo, revisão, evidência e cursor |
+| `work_process_submit_proposal` | 1.3/1.4 — aprovação humana, idempotência e concorrência |
+| `record_feedback` | 5.4 — evidências permitidas, privacidade e tipagem |
+
+## Gate de testes por onda
+
+- Unitários de validação, mapeamento de erros, paginação, completude e sanitização.
+- Integração com stores/API e fixtures; mutações somente em Supabase isolado, nunca na base de produção para teste.
+- Contrato MCP de `tools/list` e `tools/call` em ambos handlers, schemas e `isError`.
+- Autorização por OAuth/scope, isolamento de clientes para registros de processo e dados, e acesso universal às propostas segundo a decisão registrada.
+- Negativos: argumento inválido, vazio, não encontrado, sem permissão, timeout, rate limit, indisponibilidade e resposta externa malformada.
+- Concorrência/idempotência em proposta e importação; paginação e grandes volumes.
+- Segurança de anexos e prompt injection em material recuperado.
+- Ponta a ponta no Codex Windows e ChatGPT Web antes de declarar compatibilidade ou disponibilidade.
+- Regressão da ferramenta antes de promover qualquer onda; CI e revisão exigidos pelo fluxo do projeto.
+
+## Decisões ainda necessárias antes das ondas dependentes
+
+1. **SLA:** identificar configuração e fórmula oficial com analistas; sem aprovação, onda 4.2 não calcula SLA.
+2. **Arquivos grandes/representação no cliente:** limites do endpoint Movidesk e dos clientes Codex Windows/ChatGPT Web; escolher entrega binária, recurso ou referência segura após smoke real.
+3. **Knowledge scope:** verificar o modelo atual dos registros importados antes de criar filtros de cliente; não expandir visibilidade por suposição.
+4. **Aprovação universal:** validar que o conjunto de contas com permissão de escrita corresponde aos analistas que devem poder aprovar, sem manter restrição de autoria.
+
+## Registro de execução
+
+**2026-12-15 — Fase 1/Onda 1.1, implementação local parcial:** `work_process_search` consulta RPC v2 aditiva, busca lexicalmente título/resumo/conteúdo, identifica o campo correspondente e pagina com cursor limitado e vinculado à consulta/escopo. Decisão do usuário: títulos e resumos são genéricos e visíveis à equipe; detalhes de clientes ficam nos itens, cujo conteúdo mantém filtro por escopo. A ferramenta de proposta e a fila de aprovação orientam que o revisor confira essa regra. O Resource MCP não expõe metadados. Migration e rollback estão criados e não aplicados. Typecheck passou; os testes focados passaram 78/78 (mais um teste de integração opcional pulado); navegador passou 21/21; build Vinext e `git diff --check` passaram, com avisos do Vite/Vinext. O pgTAP foi atualizado, mas não pôde rodar localmente porque Supabase CLI e Docker não estão instalados neste executor. O job SQL isolado do CI, revisão independente, homologação em Codex Windows/ChatGPT Web e publicação continuam pendentes; a onda segue parcial.

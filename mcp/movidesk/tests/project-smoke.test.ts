@@ -143,11 +143,13 @@ async function connectMovideskMcpClient(reader: Partial<MovideskReader>) {
 }
 
 test("project smoke: MCP discovery and approved-process search preserve the exact client scope", async () => {
-  let received: { query: string; clientScopeKey: string | null; limit: number } | undefined;
+  let received: { query: string; clientScopeKey: string | null; limit: number; offset: number } | undefined;
   let searchCalls = 0;
   const approved: WorkProcessSearchResult = {
     processId,
-    processTitle: "Processo de trabalho",
+    processTitle: "Processo do Cliente Alpha",
+    processSummary: "Resumo autorizado",
+    matchedIn: ["content"],
     itemId,
     itemKind: "exception",
     revisionNumber: 2,
@@ -157,9 +159,9 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     approvedAt: "2026-12-03T12:00:00.000Z",
   };
   const store: SmokeStore = {
-    search: async (query, clientScopeKey, limit) => {
+    search: async (query, clientScopeKey, limit, offset) => {
       searchCalls += 1;
-      received = { query, clientScopeKey, limit };
+      received = { query, clientScopeKey, limit, offset };
       return [approved];
     },
     submit: async () => proposalId,
@@ -169,7 +171,7 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     const listed = await session.client.listTools();
     const searchTool = listed.tools.find((tool) => tool.name === "work_process_search");
     assert.ok(searchTool);
-    assert.doesNotMatch(JSON.stringify(searchTool.outputSchema), /processTitle/);
+    assert.match(JSON.stringify(searchTool.outputSchema), /processTitle/);
 
     const result = await session.client.callTool({
       name: "work_process_search",
@@ -180,6 +182,7 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
       query: "entrega do cliente",
       clientScopeKey: "vclient-s-valpha",
       limit: 4,
+      offset: 0,
     });
 
     const invalidShortQuery = await session.client.callTool({
@@ -188,11 +191,10 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     });
     assert.equal(invalidShortQuery.isError, true);
     assert.equal(searchCalls, 1, "short queries must be rejected before searching the store");
-    const publicApproved = { ...approved };
-    delete publicApproved.processTitle;
-    assert.deepEqual(result.structuredContent, { results: [publicApproved], returned: 1, hasMore: false });
-    assert.equal(approved.processTitle, "Processo de trabalho");
-    assert.equal("processTitle" in ((result.structuredContent as { results: Array<Record<string, unknown>> }).results[0]), false);
+    assert.deepEqual(result.structuredContent, {
+      results: [approved], returned: 1, hasMore: false, nextCursor: null, complete: true, truncated: false,
+    });
+    assert.equal(approved.processTitle, "Processo do Cliente Alpha");
   } finally {
     await session.close();
   }
@@ -209,7 +211,9 @@ test("project smoke: approved-process search distinguishes an empty result from 
       arguments: { query: "procedimento sem correspondência" },
     });
     assert.equal(empty.isError, undefined);
-    assert.deepEqual(empty.structuredContent, { results: [], returned: 0, hasMore: false });
+    assert.deepEqual(empty.structuredContent, {
+      results: [], returned: 0, hasMore: false, nextCursor: null, complete: true, truncated: false,
+    });
     assert.match(JSON.stringify(empty.content), /Nenhum processo aprovado correspondeu/);
   } finally {
     await emptySession.close();
@@ -241,6 +245,8 @@ test("project smoke: approved-process search caps the response and signals addit
       return Array.from({ length: limit }, (_, index) => ({
         processId,
         processTitle: "Processo sintético",
+        processSummary: "Resumo sintético",
+        matchedIn: ["title", "content"],
         itemId: `${index + 1}`.padStart(36, "2"),
         itemKind: "step",
         revisionNumber: 1,
@@ -259,21 +265,26 @@ test("project smoke: approved-process search caps the response and signals addit
     });
     assert.equal(requestedLimit, 3, "the source fetch includes one lookahead result");
     assert.equal(result.isError, undefined);
+    const nextCursor = (result.structuredContent as { nextCursor: unknown }).nextCursor;
+    assert.equal(typeof nextCursor, "string");
     assert.deepEqual(result.structuredContent, {
       results: [
         {
-          processId, itemId: "222222222222222222222222222222222221",
+          processId, processTitle: "Processo sintético", processSummary: "Resumo sintético", matchedIn: ["title", "content"], itemId: "222222222222222222222222222222222221",
           itemKind: "step", revisionNumber: 1, content: "Etapa sintética 1.",
           classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
         },
         {
-          processId, itemId: "222222222222222222222222222222222222",
+          processId, processTitle: "Processo sintético", processSummary: "Resumo sintético", matchedIn: ["title", "content"], itemId: "222222222222222222222222222222222222",
           itemKind: "step", revisionNumber: 1, content: "Etapa sintética 2.",
           classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
         },
       ],
       returned: 2,
       hasMore: true,
+      nextCursor,
+      complete: false,
+      truncated: false,
     });
     assert.match(JSON.stringify(result.content), /há mais resultados disponíveis/);
   } finally {

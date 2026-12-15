@@ -3,6 +3,8 @@ import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
 export type WorkProcessSearchResult = {
   processId: string;
   processTitle: string;
+  processSummary: string;
+  matchedIn: Array<"title" | "summary" | "content">;
   itemId: string;
   itemKind: string;
   revisionNumber: number;
@@ -151,17 +153,22 @@ export class SupabaseWorkProcessStore {
     catch { throw new WorkProcessStoreError("invalid_response"); }
   }
 
-  async search(query: string, clientScopeKey: string | null, limit: number): Promise<WorkProcessSearchResult[]> {
-    const payload = await this.rpc("search_work_processes", {
+  async search(query: string, clientScopeKey: string | null, limit: number, offset = 0, searchMetadata = true): Promise<WorkProcessSearchResult[]> {
+    const payload = await this.rpc("search_work_processes_v2", {
       p_query: query,
       p_client_scope_key: clientScopeKey,
       p_limit: limit,
+      p_offset: offset,
+      p_search_metadata: searchMetadata,
     });
     if (!Array.isArray(payload) || payload.length > limit) throw new WorkProcessStoreError("invalid_response");
     const results: WorkProcessSearchResult[] = [];
     for (const row of payload) {
       if (!isObject(row) || !validUuid(row.process_id) || !validUuid(row.item_id)
         || typeof row.process_title !== "string" || row.process_title.length > 180
+        || typeof row.process_summary !== "string" || row.process_summary.length > 1200
+        || !Array.isArray(row.matched_in) || row.matched_in.length < 1 || row.matched_in.length > 3
+        || row.matched_in.some((value) => value !== "title" && value !== "summary" && value !== "content")
         || typeof row.item_kind !== "string" || !Number.isInteger(row.revision_number)
         || typeof row.content !== "string" || row.content.length > 4000
         || (row.classification !== "internal" && row.classification !== "shareable")
@@ -170,7 +177,9 @@ export class SupabaseWorkProcessStore {
         throw new WorkProcessStoreError("invalid_response");
       }
       results.push({
-        processId: row.process_id, processTitle: row.process_title, itemId: row.item_id,
+        processId: row.process_id, processTitle: row.process_title, processSummary: row.process_summary,
+        matchedIn: row.matched_in as WorkProcessSearchResult["matchedIn"],
+        itemId: row.item_id,
         itemKind: row.item_kind, revisionNumber: row.revision_number as number,
         content: row.content, classification: row.classification,
         clientSpecific: row.client_specific, approvedAt: new Date(row.approved_at).toISOString(),

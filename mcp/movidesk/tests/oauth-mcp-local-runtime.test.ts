@@ -1346,16 +1346,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
 
         const limited = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
         assert.equal(limited.isError, true);
-        assert.equal((limited.structuredContent as { error: { code: string; retryAfterSeconds: number } }).error.code, "rate_limited");
+        assert.equal((limited.structuredContent as { error: { code: string; retryAfterSeconds: number } }).error.code, "RATE_LIMITED");
         assert.equal((limited.structuredContent as { error: { retryAfterSeconds: number } }).error.retryAfterSeconds, 60);
 
         const tooLarge = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
         assert.equal(tooLarge.isError, true);
-        assert.equal((tooLarge.structuredContent as { error: { code: string } }).error.code, "attachment_too_large");
+        assert.equal((tooLarge.structuredContent as { error: { code: string } }).error.code, "INVALID_ARGUMENT");
 
         const missing = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
         assert.equal(missing.isError, true);
-        assert.equal((missing.structuredContent as { error: { code: string } }).error.code, "attachment_not_found_or_invalid_upstream_credentials");
+        assert.equal((missing.structuredContent as { error: { code: string } }).error.code, "NOT_FOUND");
       } finally {
         await session.close();
         movideskResponseQueue = null;

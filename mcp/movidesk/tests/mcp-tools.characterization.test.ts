@@ -282,9 +282,12 @@ test("list_metadata marks a full page as possibly truncated and rejects malforme
   assert.equal(paged.structuredContent.complete, false);
   assert.equal(paged.structuredContent.services.length, 2);
   const malformed = setup({ listServices: async () => [{ id: 1, name: "Missing isActive" }] });
-  const rejected = await malformed.get("movidesk_list_metadata")!.handler({ top: 25, skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  const rejected = await malformed.get("movidesk_list_metadata")!.handler({ top: 25, skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code: string; origin: string; traceId: string } } };
   assert.equal(rejected.isError, true);
   assert.match(rejected.content?.[0]?.text ?? "", /invalid_upstream_response/);
+  assert.equal(rejected.structuredContent?.error?.code, "INTERNAL_ERROR");
+  assert.equal(rejected.structuredContent?.error?.origin, "movidesk_api");
+  assert.ok(rejected.structuredContent?.error?.traceId);
 });
 
 test("list_ticket_attachments returns interaction-linked metadata and paginates a stable ticket snapshot", async () => {
@@ -324,9 +327,10 @@ test("list_ticket_attachments distinguishes no attachments from unavailable or m
   assert.equal(empty.structuredContent.complete, true);
 
   const malformed = setup({ getTicket: async () => ({ id: 1 }) });
-  const failed = await malformed.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { isError?: boolean; content?: Array<{ text: string }> };
+  const failed = await malformed.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code: string } } };
   assert.equal(failed.isError, true);
   assert.match(failed.content?.[0]?.text ?? "", /invalid_upstream_response/);
+  assert.equal(failed.structuredContent?.error?.code, "INTERNAL_ERROR");
 
   const partial = setup({ getTicket: async () => ({ id: 1, actions: [{ id: 2, attachments: [{ fileName: "no-hash.bin" }] }] }) });
   const incomplete = await partial.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { structuredContent: { complete: boolean; warnings: string[]; attachments: Array<{ attachmentId: string | null }> } };
@@ -374,19 +378,27 @@ test("get_attachment does not download an unlinked hash and preserves rate-limit
     getTicket: async () => ({ id: 6280, actions: [] }),
     getAttachment: async () => { downloads += 1; return { bytes: new Uint8Array(), mimeType: "application/octet-stream" }; },
   });
-  const missing = await unlinked.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string } } };
+  const missing = await unlinked.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string; origin: string; status: number; retryable: boolean; traceId: string } } };
   assert.equal(missing.isError, true);
-  assert.equal(missing.structuredContent.error.code, "attachment_not_linked_to_ticket");
+  assert.equal(missing.structuredContent.error.code, "NOT_FOUND");
+  assert.equal(missing.structuredContent.error.origin, "mcp_tool");
+  assert.equal(missing.structuredContent.error.status, 404);
+  assert.equal(missing.structuredContent.error.retryable, false);
+  assert.ok(missing.structuredContent.error.traceId);
   assert.equal(downloads, 0);
 
   const limited = setup({
     getTicket: async () => ({ id: 6280, actions: [{ id: 20, attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718" }] }] }),
     getAttachment: async () => { throw Object.assign(new Error("HTTP 429"), { code: "rate_limited", status: 429, retryAfterSeconds: 60 }); },
   });
-  const failed = await limited.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string; retryAfterSeconds: number } } };
+  const failed = await limited.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string; origin: string; status: number; retryable: boolean; retryAfterSeconds: number; traceId: string } } };
   assert.equal(failed.isError, true);
-  assert.equal(failed.structuredContent.error.code, "rate_limited");
+  assert.equal(failed.structuredContent.error.code, "RATE_LIMITED");
+  assert.equal(failed.structuredContent.error.origin, "movidesk_api");
+  assert.equal(failed.structuredContent.error.status, 429);
+  assert.equal(failed.structuredContent.error.retryable, true);
   assert.equal(failed.structuredContent.error.retryAfterSeconds, 60);
+  assert.ok(failed.structuredContent.error.traceId);
 });
 
 test("get_attachment reports a missing ticket as not found and never attempts a download", async () => {
@@ -401,7 +413,7 @@ test("get_attachment reports a missing ticket as not found and never attempts a 
     structuredContent: { error: { code: string; status: number; retryable: boolean } };
   };
   assert.equal(result.isError, true);
-  assert.equal(result.structuredContent.error.code, "ticket_not_found");
+  assert.equal(result.structuredContent.error.code, "NOT_FOUND");
   assert.equal(result.structuredContent.error.status, 404);
   assert.equal(result.structuredContent.error.retryable, false);
   assert.match(result.content[0]?.text ?? "", /Ticket não encontrado/);

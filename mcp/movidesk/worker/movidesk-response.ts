@@ -14,10 +14,11 @@ export class MovideskProxyError extends Error {
 
 export function mcpTicketError(error: unknown) {
   const message = error instanceof Error ? error.message : "";
-  const status = error instanceof MovideskProxyError ? error.status : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
-  const requestedCode = error instanceof MovideskProxyError ? error.code : "";
+  const status = error instanceof MovideskProxyError ? error.status : message === "ticket_not_found" ? 404 : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
+  const requestedCode = error && typeof error === "object" && typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
+  const retryAfter = error && typeof error === "object" ? (error as { retryAfterSeconds?: unknown }).retryAfterSeconds : null;
   const code = requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
-    : /Informe exatamente um entre ticket_id e protocol|Informe um critério seletivo|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números/i.test(message) ? "INVALID_ARGUMENT"
+    : requestedCode === "attachment_too_large" || /Informe exatamente um entre ticket_id e protocol|Informe um critério seletivo|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números|cursor é inválido/i.test(message) ? "INVALID_ARGUMENT"
     : status === 400 ? "INVALID_ARGUMENT"
     : status === 401 ? "UNAUTHENTICATED"
     : status === 403 ? "PERMISSION_DENIED"
@@ -40,10 +41,10 @@ export function mcpTicketError(error: unknown) {
   return {
     code,
     message: messages[code],
-    origin: error instanceof MovideskProxyError ? error.origin : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
+    origin: error instanceof MovideskProxyError ? error.origin : message === "ticket_not_found" ? "mcp_tool" : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
     ...(status ? { status } : {}),
     retryable,
-    retryAfterSeconds: error instanceof MovideskProxyError ? error.retryAfterSeconds : null,
+    retryAfterSeconds: typeof retryAfter === "number" && Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null,
     traceId: crypto.randomUUID(),
     details: {},
     partial: false,

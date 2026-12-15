@@ -1131,6 +1131,11 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
       keyword: "temperatura alta",
       results: [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética no sensor", matchedIn: ["initialDescription"], matchedText: "Temperatura alta no equipamento." }],
       total: 1,
+      candidateCount: 1,
+      candidateSkip: 0,
+      candidatePageSize: 25,
+      candidateTruncated: false,
+      candidatePageIsolated: true,
       truncated: false,
     });
 
@@ -1140,7 +1145,7 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
       arguments: { id: "501", keyword: "temperatura alta" },
     });
     assert.equal(empty.isError, undefined);
-    assert.deepEqual(empty.structuredContent, { keyword: "temperatura alta", results: [], total: 0, truncated: false });
+    assert.deepEqual(empty.structuredContent, { keyword: "temperatura alta", results: [], total: 0, candidateCount: 1, candidateSkip: 0, candidatePageSize: 25, candidateTruncated: false, candidatePageIsolated: true, truncated: false });
 
     const fullCandidatePage = await session.client.callTool({
       name: "movidesk_search_ticket_content",

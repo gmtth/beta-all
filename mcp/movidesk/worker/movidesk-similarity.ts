@@ -167,5 +167,5 @@ export async function findSimilarTickets(client: MovideskReader, args: Similarit
   }
   results.sort((a, b) => Number(b.similarityScore) - Number(a.similarityScore));
   const limited = results.slice(0, args.top);
-  return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: limited, total: limited.length, returned: limited.length, top: args.top, skip: args.skip, truncated: candidatePageReachedLimit || results.length > limited.length };
+  return { reference: args.ticket_id ? (referenceTicket?.protocol ?? args.ticket_id) : (args.keyword ?? ""), results: limited, total: limited.length, returned: limited.length, top: args.top, skip: args.skip, candidateCount: candidates.length, candidateSkip: args.skip, candidatePageSize: candidateLimit, candidateTruncated: candidatePageReachedLimit, candidatePageIsolated: true, truncated: candidatePageReachedLimit || results.length > limited.length };
 }

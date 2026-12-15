@@ -1141,6 +1141,11 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             matchedText: "Após reconectar o módulo, o desligamento não voltou a ocorrer.",
           }],
           total: 1,
+          candidateCount: 1,
+          candidateSkip: 0,
+          candidatePageSize: 10,
+          candidateTruncated: false,
+          candidatePageIsolated: true,
           truncated: false,
         });
       } finally { await session.close(); }

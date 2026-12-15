@@ -748,9 +748,12 @@ test("characterization: search_ticket_content finds subject and action text", as
     searchTickets: async () => [{ id: 6280, subject: "Máquina inoperante" }],
     getTicket: async () => [{ id: 6280, subject: "Máquina inoperante", actions: [{ id: 1, description: "Reinício da máquina realizado" }] }],
   });
-  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "máquina", from_date: "2026-08-10", case_sensitive: false, top: 20, skip: 0 }) as { structuredContent: { total: number; results: Array<{ matchedIn: string[] }> } };
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "máquina", from_date: "2026-08-10", case_sensitive: false, top: 20, skip: 0 }) as { structuredContent: { total: number; results: Array<{ matchedIn: string[] }>; candidateCount: number; candidateSkip: number; candidatePageIsolated: boolean } };
   assert.equal(result.structuredContent.total, 1);
   assert.deepEqual(result.structuredContent.results[0].matchedIn, ["subject", "initialDescription"]);
+  assert.equal(result.structuredContent.candidateCount, 1);
+  assert.equal(result.structuredContent.candidateSkip, 0);
+  assert.equal(result.structuredContent.candidatePageIsolated, true);
 });
 
 test("search_ticket_content accepts the individual-ticket object returned by id lookups", async () => {
@@ -891,15 +894,25 @@ test("collection tools signal when each collection reaches its requested limit",
 
 test("content search signals that its candidate page reached the requested limit", async () => {
   const tools = setup({ searchTickets: async () => [{ id: 1 }], getTicket: async () => ({ id: 1, subject: "Sem relação" }) });
-  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "falha", id: "1", top: 1 }) as { structuredContent: { results: unknown[]; truncated: boolean } };
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "falha", id: "1", top: 1 }) as { structuredContent: { results: unknown[]; truncated: boolean; candidateCount: number; candidatePageSize: number; candidateTruncated: boolean } };
   assert.deepEqual(result.structuredContent.results, []);
   assert.equal(result.structuredContent.truncated, true);
+  assert.equal(result.structuredContent.candidateCount, 1);
+  assert.equal(result.structuredContent.candidatePageSize, 1);
+  assert.equal(result.structuredContent.candidateTruncated, true);
 });
 
 test("similar-ticket search signals when its candidate page reaches the lookahead limit", async () => {
   const ticket = (id: number) => ({ id, protocol: String(id), subject: "Falha recorrente no sensor", description: "Equipamento para ao iniciar" });
-  const tools = setup({ searchTickets: async () => [{ id: 6069 }, { id: 6070 }], getTicket: async (id) => ticket(Number(id)) });
-  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "5871", top: 1, skip: 0 }) as { structuredContent: { results: unknown[]; truncated: boolean } };
+  let candidateSkip: number | undefined;
+  const tools = setup({ searchTickets: async (params) => { candidateSkip = Number(params.skip); return [{ id: 6069 }, { id: 6070 }]; }, getTicket: async (id) => ticket(Number(id)) });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "5871", top: 1, skip: 5 }) as { structuredContent: { results: unknown[]; truncated: boolean; candidateCount: number; candidateSkip: number; candidatePageSize: number; candidateTruncated: boolean; candidatePageIsolated: boolean } };
   assert.equal(result.structuredContent.results.length, 1);
   assert.equal(result.structuredContent.truncated, true);
+  assert.equal(candidateSkip, 5);
+  assert.equal(result.structuredContent.candidateCount, 2);
+  assert.equal(result.structuredContent.candidateSkip, 5);
+  assert.equal(result.structuredContent.candidatePageSize, 2);
+  assert.equal(result.structuredContent.candidateTruncated, true);
+  assert.equal(result.structuredContent.candidatePageIsolated, true);
 });

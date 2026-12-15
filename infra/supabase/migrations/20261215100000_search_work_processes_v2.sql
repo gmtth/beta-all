@@ -112,7 +112,7 @@ BEGIN
     ),
     matched AS (
         SELECT candidate.*,
-               pg_catalog.greatest(
+               GREATEST(
                    candidate.content_rank,
                    CASE WHEN p_search_metadata AND candidate.title_match THEN candidate.title_rank ELSE 0 END,
                    CASE WHEN p_search_metadata AND candidate.summary_match THEN candidate.summary_rank ELSE 0 END

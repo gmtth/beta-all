@@ -1,5 +1,11 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Integração das PRs #171 e #173 — 2026-12-15
+
+Com três PRs abertas, o usuário solicitou explicitamente integrar as demais em ordem e deixar a #133 fora. A [#171](https://github.com/gmtth/beta-all/pull/171) foi reconciliada no head `6501352`, preservando os registros do deploy v134 e do feedback da #172. Quality checks e CodeQL passaram. O squash em `main` foi `e5371c1`.
+
+A [#173](https://github.com/gmtth/beta-all/pull/173) foi integrada em seguida no squash `c26e875`. A simulação contra a main após #171 não apresentou conflitos e o head `e2b959d` tinha 12 checks aprovados. A documentação anterior e os contratos do Worker foram preservados. A retirada da capability nativa no manifesto ainda exige validar o impacto no plugin provisionado antes de publicar. Não houve deploy nesta rodada. Ao final, somente a #133 permanecia aberta.
+
 ## Revisão ampla do estado atual, reconciliação da #171 e Produção v134 — 2026-12-14
 
 Revisei a `main` `d9eccc665feaacb21ca6101f746673d75139e144`, os dossiers mestre/componentes aplicáveis, os workflows e CI atual, o estado das PRs abertas e caminhos críticos MCP/Sites, feedback administrativo e filas de aprovação. A #171 foi reconciliada por merge normal da `main` atual; head `dfc2b71d66c65c8ab43f1b96adb6af5df65cbbc1`, base `d9eccc665feaacb21ca6101f746673d75139e144`, sem conflitos. A PR é documental (`docs/components/sites.md` e `mcp/movidesk/DOSSIER.md`); CI no head passou, incluindo Node/build/typecheck, scripts, plugin, MCP/Supabase isolado, integração de processos, testes de browser e CodeQL. A PR #133 continua aberta, com base antiga `9486b3e…`; CI no head observado passou, mas a branch precisa ser reconciliada antes de qualquer integração. Não foi solicitado merge e nenhuma PR foi mesclada nesta rodada.

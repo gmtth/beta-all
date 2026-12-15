@@ -479,9 +479,27 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     return collectionResult("Serviços", await client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
   server.registerTool("movidesk_list_metadata", { title: "Consultar metadados do Movidesk", description: "Use para descobrir o catálogo de serviços e as categorias/urgências padrão configuradas em cada serviço. Retorna também os valores fixos de baseStatus. A API de serviços não fornece o catálogo completo de status customizados nem todas as urgências possíveis; não infira esses valores a partir desta resposta. A listagem é paginada; quando truncated=true, consulte a próxima página com skip + top. O limite publicado do Movidesk é 10 requisições por minuto; evite paginar em loop automático. Somente leitura.", inputSchema: metadataSchema, outputSchema: {
-    services: z.array(z.object({ id: z.string(), name: z.string(), parentServiceId: z.string().nullable(), isActive: z.boolean(), allowAllCategories: z.boolean().nullable(), categories: z.array(z.string()), defaultCategory: z.string().nullable(), defaultUrgency: z.string().nullable() })),
-    baseStatuses: z.array(z.enum(baseStatuses)), top: z.number(), skip: z.number(), truncated: z.boolean(), complete: z.boolean(),
-    coverage: z.object({ serviceCatalog: z.literal("complete_for_returned_page"), customStatuses: z.literal("not_exposed_by_services_api"), urgencyCatalog: z.literal("only_service_default"), categoryCatalog: z.literal("service_configured_categories_only") }),
+    services: z.array(z.object({
+      id: z.string().describe("ID do serviço no Movidesk."),
+      name: z.string().describe("Nome do serviço."),
+      parentServiceId: z.string().nullable().describe("ID do serviço pai, quando houver."),
+      isActive: z.boolean().describe("Indica se o serviço está ativo conforme a API."),
+      allowAllCategories: z.boolean().nullable().describe("Indica se o serviço permite todas as categorias; null significa que a API não informou o campo."),
+      categories: z.array(z.string()).describe("Categorias configuradas para este serviço; uma lista vazia pode significar que todas as categorias são permitidas."),
+      defaultCategory: z.string().nullable().describe("Categoria padrão do serviço, quando configurada."),
+      defaultUrgency: z.string().nullable().describe("Urgência padrão do serviço; não representa todas as urgências possíveis."),
+    })).describe("Página de serviços e metadados configurados que a API expõe."),
+    baseStatuses: z.array(z.enum(baseStatuses)).describe("Valores fixos de baseStatus documentados pela API de tickets; não são status customizados."),
+    top: z.number().describe("Tamanho máximo solicitado para esta página."),
+    skip: z.number().describe("Offset usado para esta página."),
+    truncated: z.boolean().describe("True indica que a página atingiu o limite e pode haver mais serviços."),
+    complete: z.boolean().describe("True somente quando esta página veio abaixo do limite solicitado."),
+    coverage: z.object({
+      serviceCatalog: z.literal("complete_for_returned_page").describe("Indica que os serviços da página retornada estão completos, não necessariamente o catálogo inteiro."),
+      customStatuses: z.literal("not_exposed_by_services_api").describe("A API de serviços não fornece o catálogo de status customizados."),
+      urgencyCatalog: z.literal("only_service_default").describe("A API de serviços fornece somente a urgência padrão por serviço."),
+      categoryCatalog: z.literal("service_configured_categories_only").describe("A API fornece categorias configuradas por serviço, não um catálogo global independente."),
+    }).describe("Limites conhecidos da cobertura dos metadados retornados."),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof metadataSchema>) => {
     const top = args.top ?? 25;
     const skip = args.skip ?? 0;

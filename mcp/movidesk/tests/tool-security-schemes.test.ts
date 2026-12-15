@@ -271,7 +271,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
-      if (tool.name === "iris_health_check" || tool.name === "movidesk_list_ticket_attachments" || tool.name === "movidesk_get_attachment") assertDescribed(wireTool.outputSchema, "output.");
+      if (tool.name === "iris_health_check" || tool.name === "movidesk_list_ticket_attachments" || tool.name === "movidesk_get_attachment" || tool.name === "movidesk_list_metadata") assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);

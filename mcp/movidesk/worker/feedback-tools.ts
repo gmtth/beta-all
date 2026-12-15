@@ -72,6 +72,16 @@ const eventSchema = eventBaseSchema.superRefine((event, context) => {
 
 const writeAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
 const storageFailure = "Não foi possível registrar este feedback com segurança. Nenhum sucesso de gravação foi confirmado.";
+const feedbackErrorSchema = z.object({
+  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),
+  message: z.string(), origin: z.enum(["mcp_tool", "knowledge_store", "oauth"]), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(),
+  traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+}).describe("Falha tipada; não interprete como gravação confirmada.");
+const feedbackToolFailure = (code: z.infer<typeof feedbackErrorSchema>["code"], message: string, diagnostic?: string, sideEffectsOccurred = false) => ({
+  isError: true,
+  content: [{ type: "text" as const, text: `${message}${diagnostic ? ` (diagnóstico: ${diagnostic})` : ""}` }],
+  structuredContent: { error: { code, message, origin: code === "INVALID_ARGUMENT" ? "mcp_tool" as const : "knowledge_store" as const, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE", retryAfterSeconds: null, traceId: crypto.randomUUID(), details: diagnostic ? { diagnostic } : {}, partial: false, sideEffectsOccurred } },
+});
 
 export function registerFeedbackTools(
   server: McpServer,
@@ -82,7 +92,7 @@ export function registerFeedbackTools(
     "record_feedback",
     {
       title: "Registrar feedback ou lacuna observada",
-      description: "Registre feedback explícito quando fornecido. Ao concluir uma tarefa, use automaticamente para um único autodiagnóstico quando a Confiabilidade estiver em 0–60% por uma limitação acionável realmente observada que afetou o resultado; o score sozinho não é evidência nem exige confirmação por evento. Falha/latência externa só cabe quando observada e material, ligada por referência permitida, sem duplicar telemetria operacional. Nunca infira frustração por score, palavrões, informalidade ou silêncio. Quando o problema tiver um padrão reutilizável claro, inclua cluster_suggestion opcional com chave canônica, rótulo e resumo sem identidade; confiança mínima 0.8. A chave aproxima formulações diferentes, mas não é similaridade medida nem consulta grupos existentes. Sugestões ficam pendentes de revisão master; se a correspondência for incerta, omita-a. Não grave conversa social, hipótese sem resultado observado, nem algo que o usuário pediu para não registrar. Sem transcript, raciocínio interno, credenciais, PII ou conteúdo integral de chamados. Identidade vem do OAuth validado; aceite vigente, feedback:write e captura ativa continuam obrigatórios. Falha de gravação ou agrupamento não deve bloquear a resposta.",
+      description: "Registre feedback explícito quando fornecido. Ao concluir uma tarefa, use automaticamente para um único autodiagnóstico quando a Confiabilidade estiver em 0–60% por uma limitação acionável realmente observada que afetou o resultado; o score sozinho não é evidência nem exige confirmação por evento. Falha/latência externa só cabe quando observada e material, ligada por referência permitida, sem duplicar telemetria operacional. Nunca infira frustração por score, palavrões, informalidade ou silêncio. Quando o problema tiver um padrão reutilizável claro, inclua cluster_suggestion opcional com chave canônica, rótulo e resumo sem identidade; confiança mínima 0.8. A chave aproxima formulações diferentes, mas não é similaridade medida nem consulta grupos existentes. Sugestões ficam pendentes de revisão master; se a correspondência for incerta, omita-a. Não grave conversa social, hipótese sem resultado observado, nem algo que o usuário pediu para não registrar. Sem transcript, raciocínio interno, credenciais, PII ou conteúdo integral de chamados. Identidade vem do OAuth validado; aceite vigente, feedback:write e captura ativa continuam obrigatórios. Se o retorno indicar timeout e efeito colateral possível, qualquer repetição deve usar a mesma idempotency_key. Falha de gravação ou agrupamento não deve bloquear a resposta.",
       inputSchema: {
         idempotency_key: eventBaseSchema.shape.idempotency_key,
         event_type: eventBaseSchema.shape.event_type,
@@ -105,13 +115,14 @@ export function registerFeedbackTools(
         recorded: z.boolean().describe("Indica gravação confirmada."),
         duplicate: z.boolean().describe("true indica repetição idempotente ignorada; não foi criado novo evento."),
         cluster_suggestion_status: z.enum(["not_requested", "suggested", "linked_confirmed", "already_linked", "dismissed", "not_saved", "skipped_duplicate"]).describe("Estado da sugestão opcional; apenas um master confirma o conceito do grupo."),
+        error: feedbackErrorSchema.optional(),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [FEEDBACK_WRITE_SCOPE] }]),
       annotations: writeAnnotations,
     },
     async (rawArgs: unknown) => {
       const parsed = eventSchema.safeParse(rawArgs);
-      if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Os dados do feedback estão incompletos ou excedem os limites permitidos; nada foi gravado." }] };
+      if (!parsed.success) return feedbackToolFailure("INVALID_ARGUMENT", "Os dados do feedback estão incompletos ou excedem os limites permitidos; nada foi gravado.");
 
       let authorization: OAuthPrincipalAuthorization;
       try { authorization = await options.authorizeWrite(); }
@@ -119,7 +130,7 @@ export function registerFeedbackTools(
       if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [FEEDBACK_WRITE_SCOPE]);
       const actor = authorization.principal;
       if (!actor.userId || process.env.FEEDBACK_CAPTURE_ENABLED !== "true") {
-        return { isError: true, content: [{ type: "text" as const, text: "O registro de feedback ainda não está habilitado neste ambiente." }] };
+        return feedbackToolFailure("PERMISSION_DENIED", "O registro de feedback ainda não está habilitado neste ambiente.");
       }
 
       const event = parsed.data;
@@ -129,7 +140,7 @@ export function registerFeedbackTools(
         target: term.target,
       }));
       if (profanity.some((term) => !term.exact_term || !term.normalized_term)) {
-        return { isError: true, content: [{ type: "text" as const, text: "O termo de linguagem ofensiva não pôde ser normalizado com segurança; nada foi gravado." }] };
+        return feedbackToolFailure("INVALID_ARGUMENT", "O termo de linguagem ofensiva não pôde ser normalizado com segurança; nada foi gravado.");
       }
       const payload = {
         schema_version: 1,
@@ -186,7 +197,13 @@ export function registerFeedbackTools(
         };
       } catch (error) {
         const diagnostic = error instanceof FeedbackStoreError ? error.diagnostic : "unexpected";
-        return { isError: true, content: [{ type: "text" as const, text: `${storageFailure} (diagnóstico: ${diagnostic})` }] };
+        const code = diagnostic === "permission_denied" ? "PERMISSION_DENIED"
+          : diagnostic === "timeout" ? "TIMEOUT"
+          : diagnostic === "configuration_missing" || diagnostic === "rpc_missing" || diagnostic === "unavailable" ? "UPSTREAM_UNAVAILABLE"
+          : diagnostic === "request_rejected" ? "INVALID_ARGUMENT"
+          : "INTERNAL_ERROR";
+        const message = diagnostic === "timeout" ? `${storageFailure} O resultado pode ser incerto; confira antes de repetir.` : storageFailure;
+        return feedbackToolFailure(code, message, diagnostic, diagnostic === "timeout");
       }
     },
   );

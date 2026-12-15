@@ -58,15 +58,16 @@ test("process tools and feedback keep their public names and human approval boun
 });
 
 test("proposal review is exposed to active support and master accounts without opening account administration", async () => {
-  const page = await read("app/work-processes/page.tsx");
+  const page = await read("app/admin/users/page.tsx");
   const home = await read("app/page.tsx");
   const handlers = await read("app/api/admin/work-processes/handlers.ts");
   const usersPage = await read("app/admin/users/page.tsx");
-  assert.match(home, /hasAccess && <a className="admin-link" href="\/work-processes">Revisar propostas/);
-  assert.match(page, /role !== "support" && !isMaster\(role\)/);
+  assert.match(home, /hasAccess && <a className="admin-link" href="\/admin\/users#work-processes">Revisar propostas/);
+  assert.match(page, /if \(role === "support"\)/);
+  assert.match(page, /id="work-processes"><WorkProcessAdminPanel \/>/);
   assert.match(handlers, /role !== "support" && !deps\.isMaster\(role\)/);
   assert.match(usersPage, /if \(!isMaster\(role\)\)/);
-  assert.match(page, /WorkProcessAdminPanel/);
+  await assert.rejects(read("app/work-processes/page.tsx"), { code: "ENOENT" });
 });
 
 test("work-process admin proposal queue presents one proposal and can page beyond the first 50 rows", async () => {

@@ -339,14 +339,14 @@ BEGIN
     INSERT INTO pg_temp.work_process_test_results VALUES (
         26,
         EXISTS (
-            SELECT 1 FROM beta.search_work_processes_v2('clientfixturezzq', 'acme', 20, 0)
+            SELECT 1 FROM beta.search_work_processes_v2('globalfixturezzq', 'acme', 20, 0)
             WHERE process_id = (
                 SELECT id FROM beta.work_process WHERE title = 'RPC isolation fixture' ORDER BY created_at DESC LIMIT 1
             )
               AND process_title = 'RPC isolation fixture'
               AND process_summary IS NOT NULL
         ),
-        'generic metadata remains visible while client item evidence stays scoped'
+        'generic metadata remains visible during a client-scoped search'
     );
 
     v_client_proposal := beta.submit_work_process_proposal(
@@ -399,8 +399,11 @@ BEGIN
         )
         AND NOT EXISTS (
             SELECT 1 FROM beta.search_work_processes_v2('clientaitemfixturezzq', NULL, 20, 0)
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('clientaitemfixturezzq', 'client-beta', 20, 0)
         ),
-        'content search continues to enforce the exact client scope'
+        'content search enforces the exact client scope against general and other-client queries'
     );
 END;
 $search_v2_test$;

@@ -4,7 +4,7 @@ import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
 import { buildTicketTimeline } from "./movidesk-timeline";
 import { findSimilarTickets } from "./movidesk-similarity";
 import { detectRecurrentIssues } from "./movidesk-recurrence";
-import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
+import { InvalidMovideskResponseError, mcpTicketError, readMovideskCollection, readMovideskTicket, safeMovideskError } from "./movidesk-response";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
@@ -249,9 +249,23 @@ const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infe
 
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
   server = sanitizeToolErrors(server);
-  server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: { ticket: z.record(z.string(), z.unknown()) }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
-    const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
-    return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
+  server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: {
+    ticket: z.record(z.string(), z.unknown()).optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
+    error: z.object({
+      code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT", "INTERNAL_ERROR"]),
+      message: z.string(), origin: z.enum(["movidesk_proxy", "movidesk_api", "mcp_tool"]), status: z.number().int().optional(), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+    }).optional().describe("Erro estruturado; quando presente, a consulta não foi bem-sucedida e ticket não será incluído."),
+  }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
+    try {
+      const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
+      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
+    } catch (error) {
+      if (error instanceof McpAuthorizationFailure) throw error;
+      const normalized = mcpTicketError(error);
+      const legacyCode = safeMovideskError(error).code;
+      const diagnostic = normalized.code === "NOT_FOUND" ? normalized.code : legacyCode;
+      return { isError: true, content: [{ type: "text" as const, text: `${normalized.message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+    }
   });
   server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(z.record(z.string(), z.unknown())), firstClientManifestation: z.record(z.string(), z.unknown()).nullable(), lastTeamResponse: z.record(z.string(), z.unknown()).nullable(), terminalStatus: z.string().nullable() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
     const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });

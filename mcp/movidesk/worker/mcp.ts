@@ -21,6 +21,7 @@ import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
+import { MovideskProxyError } from "./movidesk-response";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
 import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
@@ -47,7 +48,7 @@ const knowledgeImportDiagnostics = new Set([
   "supabase_payload_rejected", "supabase_rate_limited", "supabase_unavailable", "supabase_timeout", "supabase_network_error",
   "supabase_invalid_response", "unexpected",
 ]);
-const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed"]);
+const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed", "NOT_FOUND", "UNAUTHENTICATED", "RATE_LIMITED"]);
 
 function toolErrorCode(value: unknown): string {
   const error = value && typeof value === "object" ? value as { name?: unknown; message?: unknown; content?: unknown } : {};
@@ -123,6 +124,10 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
             outcome = "error";
             errorCode = toolErrorCode(result);
             httpStatus = toolHttpStatus(result);
+            const errorDetails = result.structuredContent && typeof result.structuredContent === "object"
+              ? (result.structuredContent as { error?: { traceId?: unknown } }).error
+              : undefined;
+            if (typeof errorDetails?.traceId === "string" && z.string().uuid().safeParse(errorDetails.traceId).success) traceId = errorDetails.traceId;
           }
           return result;
         } catch (error) {
@@ -158,7 +163,13 @@ class LocalMovideskClient implements MovideskReader {
     const data = text ? JSON.parse(text) : null;
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "invalid_token") throw new McpAuthorizationFailure("invalid_token");
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "forbidden") throw new McpAuthorizationFailure("invalid_token");
-    if (!response.ok) throw new Error(`Movidesk request failed with HTTP ${response.status}`);
+    if (!response.ok) {
+      const upstreamCode = data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string" ? String((data as { error: string }).error) : "";
+      const isProxyNotFound = upstreamCode === "ticket_not_found";
+      const retryAfter = response.status === 429 ? Number(response.headers.get("retry-after")) : Number.NaN;
+      const retryAfterSeconds = Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null;
+      throw new MovideskProxyError(isProxyNotFound ? "NOT_FOUND" : upstreamCode || "UPSTREAM_HTTP_ERROR", response.status, isProxyNotFound ? "movidesk_proxy" : "movidesk_api", retryAfterSeconds);
+    }
     return data;
   }
   getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false) { return this.get("tickets", { id, include_past: includePast || undefined }, accessToken, signal); }

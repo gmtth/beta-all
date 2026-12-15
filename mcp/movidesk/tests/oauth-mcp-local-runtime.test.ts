@@ -205,7 +205,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
       if (isSyntheticMovideskRead) {
         movideskIncludePastAttempts.push(url.pathname.endsWith("/past"));
-        assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
+        assert.ok(url.searchParams.get("id") === null || ["6246", "999999"].includes(url.searchParams.get("id") ?? ""));
         assert.equal(request.headers.get("accept"), "application/json");
         if (holdMovideskReadUntilCancelled) {
           signalMovideskReadStarted?.();
@@ -1422,7 +1422,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
-    await t.test("Movidesk 401 preserves the MCP OAuth challenge without exposing the provider response", async () => {
+    await t.test("upstream Movidesk 401 is not misreported as a ChatGPT OAuth challenge", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       movideskResponseOverride = Response.json({ error: "invalid_token", detail: "provider-private credential diagnostics" }, { status: 401 });
       const session = await connectClient(dispatch, tokenBody.access_token!);
@@ -1430,13 +1430,39 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const upstreamStart = outboundAttempts.length;
         const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
         assert.equal(result.isError, true);
-        const challengeMeta = (result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"];
-        assert.ok(Array.isArray(challengeMeta), "the error response keeps its MCP OAuth challenge metadata");
-        const challengeText = (challengeMeta as string[]).join(" ");
-        assert.ok(challengeText.includes('error="invalid_token"'), challengeText);
-        assert.ok(challengeText.includes('resource_metadata="http://127.0.0.1:43123/.well-known/oauth-protected-resource"'), challengeText);
+        const error = (result.structuredContent as { error?: { code?: string; status?: number; origin?: string; traceId?: string } } | undefined)?.error;
+        assert.equal(error?.code, "UNAUTHENTICATED");
+        assert.equal(error?.status, 401);
+        assert.equal(error?.origin, "movidesk_api");
+        assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i);
+        assert.equal((result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"], undefined);
         assert.deepEqual(outboundAttempts.slice(upstreamStart), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
         assert.doesNotMatch(JSON.stringify(result), /provider-private credential diagnostics/);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("Movidesk 429 returns a sanitized retry interval without an OAuth challenge", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "provider-secret", detail: "private throttling diagnostics" }, { status: 429, headers: { "retry-after": "120" } });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const upstreamStart = outboundAttempts.length;
+        const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
+        assert.equal(result.isError, true);
+        const error = (result.structuredContent as { error?: { code?: string; status?: number; origin?: string; retryable?: boolean; retryAfterSeconds?: number | null; traceId?: string } } | undefined)?.error;
+        assert.equal(error?.code, "RATE_LIMITED");
+        assert.equal(error?.status, 429);
+        assert.equal(error?.origin, "movidesk_api");
+        assert.equal(error?.retryable, true);
+        assert.equal(error?.retryAfterSeconds, 120);
+        assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i);
+        assert.equal((result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"], undefined);
+        assert.deepEqual(outboundAttempts.slice(upstreamStart), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|private throttling diagnostics/);
         assert.deepEqual(blockedFetchAttempts, []);
       } finally {
         await session.close();
@@ -1485,6 +1511,31 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const page = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { keyword: "falha", top: 1 } });
         assert.equal(page.isError, undefined, JSON.stringify(page));
         assert.deepEqual(page.structuredContent, { results: [{ id: 6246, subject: "Falha", protocol: "SYNTHETIC-6246" }], truncated: true });
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("an unknown direct ticket lookup returns a stable not-found diagnostic without retry", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "ticket_not_found", detail: "provider-private lookup" }, { status: 404 });
+      const before = outboundAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "999999" } });
+        assert.equal(result.isError, true);
+        const error = (result.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean; origin?: string; retryAfterSeconds?: number | null; traceId?: string; partial?: boolean; sideEffectsOccurred?: boolean } } | undefined)?.error;
+        assert.equal(error?.code, "NOT_FOUND", JSON.stringify(result));
+        assert.equal(error?.status, 404);
+        assert.equal(error?.retryable, false);
+        assert.equal(error?.origin, "movidesk_proxy");
+        assert.equal(error?.retryAfterSeconds, null);
+        assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i);
+        assert.equal(error?.partial, false);
+        assert.equal(error?.sideEffectsOccurred, false);
+        assert.equal(outboundAttempts.length - before, 1);
+        assert.doesNotMatch(JSON.stringify(result), /provider-private lookup/);
       } finally {
         await session.close();
         movideskResponseOverride = null;

@@ -5,6 +5,51 @@ export class InvalidMovideskResponseError extends Error {
   }
 }
 
+export class MovideskProxyError extends Error {
+  constructor(readonly code: string, readonly status: number, readonly origin: "movidesk_proxy" | "movidesk_api" = "movidesk_api", readonly retryAfterSeconds: number | null = null) {
+    super(`Movidesk request failed with HTTP ${status}`);
+    this.name = "MovideskProxyError";
+  }
+}
+
+export function mcpTicketError(error: unknown) {
+  const message = error instanceof Error ? error.message : "";
+  const status = error instanceof MovideskProxyError ? error.status : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
+  const requestedCode = error instanceof MovideskProxyError ? error.code : "";
+  const code = requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
+    : status === 400 ? "INVALID_ARGUMENT"
+    : status === 401 ? "UNAUTHENTICATED"
+    : status === 403 ? "PERMISSION_DENIED"
+    : status === 429 ? "RATE_LIMITED"
+    : status === 504 || /timeout|timed out/i.test(message) ? "TIMEOUT"
+    : error instanceof InvalidMovideskResponseError ? "INTERNAL_ERROR"
+    : status && status >= 500 ? "UPSTREAM_UNAVAILABLE"
+    : "INTERNAL_ERROR";
+  const messages: Record<string, string> = {
+    NOT_FOUND: "Ticket não encontrado.",
+    INVALID_ARGUMENT: "A consulta ao ticket contém parâmetros inválidos.",
+    UNAUTHENTICATED: "A integração não conseguiu autenticar a consulta ao Movidesk.",
+    PERMISSION_DENIED: "A integração não tem permissão para consultar este ticket.",
+    RATE_LIMITED: "O Movidesk limitou temporariamente as consultas.",
+    UPSTREAM_UNAVAILABLE: "O Movidesk está indisponível para esta consulta.",
+    TIMEOUT: "A consulta ao Movidesk excedeu o tempo limite.",
+    INTERNAL_ERROR: "A consulta ao ticket não pôde ser concluída.",
+  };
+  const retryable = code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE";
+  return {
+    code,
+    message: messages[code],
+    origin: error instanceof MovideskProxyError ? error.origin : error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
+    ...(status ? { status } : {}),
+    retryable,
+    retryAfterSeconds: error instanceof MovideskProxyError ? error.retryAfterSeconds : null,
+    traceId: crypto.randomUUID(),
+    details: {},
+    partial: false,
+    sideEffectsOccurred: false,
+  };
+}
+
 export function readMovideskCollection(value: unknown, allowSingleRecord = true): unknown[] {
   if (Array.isArray(value)) return value;
   if (!value || typeof value !== "object") throw new InvalidMovideskResponseError();

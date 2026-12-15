@@ -60,8 +60,12 @@ export async function GET(request: Request) {
     const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal);
     let data: unknown;
     try { data = text ? JSON.parse(text) : null; } catch { data = { error: "Movidesk returned a non-JSON response." }; }
+    // Keep an upstream credential failure distinct from this proxy's OAuth
+    // invalid_token response; the MCP client must not start the wrong reauth flow.
+    if (upstream.status === 401) return json({ error: "movidesk_unauthenticated" }, { status: 401 });
     if (upstream.status === 404 || (individual && upstream.ok && Array.isArray(data) && data.length === 0) || (individual && upstream.ok && data === null)) return json({ error: "ticket_not_found" }, { status: 404 });
-    return json(data, { status: upstream.status });
+    const retryAfter = upstream.status === 429 ? safeRetryAfter(upstream.headers.get("retry-after")) : null;
+    return json(data, { status: upstream.status, ...(retryAfter === null ? {} : { headers: { "retry-after": String(retryAfter) } }) });
   } catch (error) {
     if (error instanceof MovideskTimeoutError) return json({ error: "Movidesk indisponível." }, { status: 504 });
     return json({ error: "Movidesk indisponível." }, { status: 502 });
@@ -69,6 +73,15 @@ export async function GET(request: Request) {
 }
 
 function escapeOData(value: string) { return value.replace(/'/g, "''"); }
+function safeRetryAfter(value: string | null) {
+  if (!value) return null;
+  const seconds = Number(value);
+  if (Number.isInteger(seconds) && seconds >= 0 && seconds <= 3600) return seconds;
+  const date = Date.parse(value);
+  if (Number.isNaN(date)) return null;
+  const remaining = Math.ceil((date - Date.now()) / 1000);
+  return remaining >= 0 && remaining <= 3600 ? remaining : null;
+}
 function textFilter(field: string, value: string | null) { const text = value?.trim(); return text ? `${field} eq '${escapeOData(text)}'` : ""; }
 function keywordFilter(value: string | null) { const text = value?.trim(); return text ? `(contains(subject, '${escapeOData(text)}') or contains(category, '${escapeOData(text)}'))` : ""; }
 function utcODataLiteral(date: string, endOfDay: boolean) { return `${date}T${endOfDay ? "23:59:59" : "00:00:00"}Z`; }

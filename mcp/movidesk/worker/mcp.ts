@@ -19,7 +19,7 @@ import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
-import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError, missingMcpAuthorizationResponse } from "./oauth-auth-challenge";
+import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
 import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
@@ -193,8 +193,9 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     return json(protectedResourceMetadata(url.origin), { headers: { "cache-control": "public, max-age=300" } });
   }
   if (pathname !== "/mcp" || request.method !== "POST") return null;
-  const accessToken = bearerToken(request.headers.get("authorization"));
-  if (!accessToken) return missingMcpAuthorizationResponse(canonicalResource(url.origin));
+  // MCP discovery must complete before a client can inspect tool-level OAuth
+  // securitySchemes. Protected calls are rejected by each registered handler.
+  const accessToken = bearerToken(request.headers.get("authorization")) ?? "";
   if (request.headers.get("mcp-method") === "server/discover") {
     let id: string | number | null = null;
     try { id = ((await request.clone().json()) as { id?: string | number | null }).id ?? null; } catch { /* SDK will handle malformed JSON below. */ }
@@ -232,16 +233,16 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
   const pathname = url.pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "") || "/";
   if (pathname !== "/mcp" || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
 
-  const accessToken = bearerToken(request.headers.get("authorization"));
+  const accessToken = bearerToken(request.headers.get("authorization")) ?? "";
   const resource = canonicalResource(url.origin);
-  if (!accessToken) return missingMcpAuthorizationResponse(resource);
   if (!db) return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "MCP runtime storage is unavailable." } }, { status: 503 });
   const eventBus = modernMcpEventBus(db, eventSecret);
   const resourceChangeTracker = new D1ResourceChangeTracker(db, eventSecret);
 
   const handler = createMcpHandler(async ({ requestInfo }) => {
-    const requestToken = bearerToken(requestInfo?.headers.get("authorization") ?? null);
-    if (!requestToken) throw new Error("MCP authorization is required.");
+    // initialize and tools/list are public protocol discovery. Calls remain
+    // protected by instrumentToolUsage and return an MCP OAuth challenge.
+    const requestToken = bearerToken(requestInfo?.headers.get("authorization") ?? null) ?? "";
 
     // Register existing contracts with v1 first so its Zod schemas can be
     // exported as JSON Schema while preserving each established tool handler.

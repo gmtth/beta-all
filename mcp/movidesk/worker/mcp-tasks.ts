@@ -74,6 +74,9 @@ export async function handleTaskRequest(options: {
   if (["tasks/get", "tasks/update", "tasks/cancel"].includes(method) && request.headers.get("mcp-name") !== rpc.params?.taskId) return errorResponse(rpc.id, -32600, "Mcp-Name does not match the taskId.");
 
   const accessToken = request.headers.get("authorization")?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
+  // Let the registered tool handler return the standard MCP OAuth challenge
+  // for an unauthenticated tools/call. Task lifecycle methods remain gated.
+  if (!accessToken && method === "tools/call") return null;
   if (!accessToken) return errorResponse(rpc.id, -32001, "Unauthorized");
   const authorization = await authorizeOAuthPrincipal(accessToken, [OAUTH_SCOPE], resource, "mcp");
   if (!authorization.authorized || !authorization.principal.userId) return errorResponse(rpc.id, -32001, "Unauthorized");

@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { test } from "node:test";
 import { createTestMiniflare } from "./miniflare-v4-compat";
 
-test("production Worker entry routes unauthenticated MCP requests through Workerd and makes no outbound fetch", async () => {
+test("production Worker entry allows unauthenticated MCP discovery through Workerd without outbound fetch", async () => {
   const bundle = await build({
     stdin: {
       contents: 'import worker from "./worker/index.ts"; export default worker;',
@@ -67,18 +67,31 @@ test("production Worker entry routes unauthenticated MCP requests through Worker
   });
 
   try {
-    const response = await miniflare.dispatchFetch("https://iris-workerd.test/mcp/", { method: "POST" });
-    assert.equal(response.status, 401);
-    assert.deepEqual(await response.json(), { error: "invalid_token" });
-    assert.match(response.headers.get("www-authenticate") ?? "", /Bearer error="invalid_token"/);
-    assert.match(response.headers.get("www-authenticate") ?? "", /resource_metadata="https:\/\/iris-workerd\.test\/\.well-known\/oauth-protected-resource"/);
+    const response = await miniflare.dispatchFetch("https://iris-workerd.test/mcp/", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "server/discover",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "server/discover",
+        params: {
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": { name: "iris-workerd-smoke", version: "0.0.1" },
+            "io.modelcontextprotocol/clientCapabilities": {},
+          },
+        },
+      }),
+    });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type") ?? "", /application\/json/);
+    assert.ok((await response.json() as { result?: { supportedVersions?: string[] } }).result?.supportedVersions?.includes("2026-07-28"));
     assert.deepEqual(outboundAttempts, []);
-    const database = await miniflare.getD1Database("DB");
-    const events = await database.prepare("SELECT route_class, method, status, category FROM worker_runtime_events").all();
-    assert.deepEqual(events.results, [{ route_class: "mcp", method: "POST", status: 401, category: "http_4xx" }]);
-    await miniflare.dispatchFetch("https://iris-workerd.test/api/admin/worker-logs", { method: "GET" });
-    const afterViewer = await database.prepare("SELECT COUNT(*) AS total FROM worker_runtime_events").first();
-    assert.deepEqual(afterViewer, { total: 1 });
   } finally {
     await miniflare.dispose();
   }

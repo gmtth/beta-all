@@ -103,7 +103,7 @@ async function loadProductionWorker(): Promise<LocalRuntime> {
   return { worker: workerModule.default };
 }
 
-async function connectClient(dispatch: (request: Request) => Promise<Response>, accessToken: string) {
+async function connectClient(dispatch: (request: Request) => Promise<Response>, accessToken?: string) {
   const client = new Client({ name: "iris-local-oauth-test", version: "0.0.1" });
   let wireTools: Array<Record<string, unknown>> = [];
   let listResponseHeaders: Headers | null = null;
@@ -111,7 +111,7 @@ async function connectClient(dispatch: (request: Request) => Promise<Response>, 
     fetch: async (input, init) => {
       const request = new Request(input, init);
       const headers = new Headers(request.headers);
-      headers.set("Authorization", `Bearer ${accessToken}`);
+      if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
       const response = await dispatch(new Request(request, { headers }));
       if (request.method === "POST") {
         const payloads = (await response.clone().text()).split("\n")
@@ -492,14 +492,19 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       });
     });
 
-    await t.test("modern discovery still requires OAuth and path-scoped metadata resolves to the canonical resource", async () => {
+    await t.test("unauthenticated modern discovery succeeds and path-scoped metadata resolves to the canonical resource", async () => {
       const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } }),
+        headers: { "Content-Type": "application/json", "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": { name: "synthetic-chatgpt", version: "1.0.0" },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        } } }),
       }));
-      assert.equal(response.status, 401);
-      assert.match(response.headers.get("www-authenticate") ?? "", /resource_metadata=/);
+      assert.equal(response.status, 200, await response.clone().text());
+      const discoveryBody = await response.json() as { result?: { supportedVersions?: string[] } };
+      assert.ok(discoveryBody.result?.supportedVersions?.includes("2026-07-28"));
 
       const metadata = await dispatch(new Request(`${RESOURCE_ORIGIN}/.well-known/oauth-protected-resource/mcp/%E2%81%A0`));
       assert.equal(metadata.status, 200);
@@ -630,12 +635,20 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
-    await t.test("missing bearer token returns the production HTTP challenge", async () => {
-      const response = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/`, { method: "POST" }));
-      assert.equal(response?.status, 401);
-      assert.equal(response?.headers.get("cache-control"), "private, no-store");
-      assert.match(response?.headers.get("www-authenticate") ?? "", /error="invalid_token"/);
-      assert.match(response?.headers.get("www-authenticate") ?? "", /resource_metadata="http:\/\/127\.0\.0\.1:43123\/\.well-known\/oauth-protected-resource"/);
+    await t.test("unauthenticated MCP discovery succeeds and tool calls return an OAuth challenge", async () => {
+      const session = await connectClient(dispatch);
+      try {
+        const listed = await session.client.listTools();
+        assert.ok(listed.tools.find((tool) => tool.name === "movidesk_search_tickets"));
+        const wireTool = session.wireTools().find((tool) => tool.name === "movidesk_search_tickets");
+        assert.deepEqual(wireTool?.securitySchemes, [{ type: "oauth2", scopes: [MOVIDESK_READ_SCOPE] }]);
+
+        const result = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { top: 1 } });
+        assert.equal(result.isError, true);
+        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /invalid_token/);
+        assert.match(JSON.stringify(result._meta?.["mcp/www_authenticate"]), /resource_metadata=/);
+      } finally { await session.close(); }
+      assert.deepEqual(outboundAttempts, []);
     });
 
     await t.test("tools/list advertises minimum scopes for process search and proposal submission", async () => {

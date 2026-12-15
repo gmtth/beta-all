@@ -39,7 +39,7 @@ function mcpTicketToolFailure(error: unknown) {
   const normalized = mcpTicketError(error);
   const originalMessage = error instanceof Error ? error.message : "";
   const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
-  const message = /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
+  const message = /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
   return { isError: true, content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
 }
 function normalizeAnalysisError(error: unknown) {
@@ -124,6 +124,7 @@ const recurrenceSchema = z.object({
 });
 const peopleSchema = z.object({
   id: z.coerce.string().trim().max(100).optional().describe("ID exato da pessoa; necessário se não informar outro critério."),
+  name: z.string().trim().min(1).max(200).optional().describe("Nome exato, comparado aos campos businessName e corporateName do Movidesk; a API não documenta busca parcial."),
   email: z.string().trim().email().max(200).optional().describe("E-mail exato da pessoa."),
   profileType: z.string().trim().max(100).optional().describe("Tipo de perfil exato definido no Movidesk."),
   active: z.coerce.boolean().optional().describe("Filtra pessoas ativas (true) ou inativas (false); omitido não restringe atividade. É enviado ao Movidesk como isActive, mas não basta sozinho como critério de busca."),
@@ -172,6 +173,13 @@ const safeCollectionResult = async (label: string, load: () => Promise<unknown>,
   catch (error) { return mcpTicketToolFailure(error); }
 };
 const hasSearchCriterion = (...values: Array<string | undefined>) => values.some((value) => Boolean(value?.trim()));
+const peopleSearchFilter = (args: z.infer<typeof peopleSchema>) => {
+  const name = args.name?.trim().replace(/'/g, "''");
+  const nameFilter = name ? `(businessName eq '${name}' or corporateName eq '${name}')` : "";
+  const filter = nameFilter && args.filter?.trim() ? `${nameFilter} and (${args.filter.trim()})` : nameFilter || args.filter?.trim() || "";
+  if (filter.length > 1000) throw new Error("O filtro combinado excede o limite de 1000 caracteres da API Movidesk.");
+  return filter || undefined;
+};
 const missingSearchCriterion = (label: string) => mcpTicketToolFailure(new Error(`Informe um critério seletivo para pesquisar ${label}.`));
 // Individual ticket lookups return one object; collection lookups return an array/results envelope.
 // Normalize both shapes for the content search without changing any public route or tool contract.
@@ -662,9 +670,12 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       return { isError: false, content: [{ type: "text" as const, text: `${result.total} grupo(s) recorrente(s) encontrado(s).${result.hasMore ? " Há mais grupos em outras páginas." : ""}` }], structuredContent: result };
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_search_people", { title: "Pesquisar pessoas", description: "Use para localizar uma pessoa por id, email, profileType ou filtro OData. Informe ao menos um desses critérios seletivos; active sozinho não basta e só refina a busca. A chamada sem critério seletivo é recusada antes do Movidesk para evitar listagem ampla de pessoas. active é convertido para isActive. Não use para atribuir autoria de evento em ticket; use movidesk_get_ticket_timeline. top/skip limitam a página e truncated sinaliza que pode haver mais resultados; erro estruturado indica falha, nunca ausência de correspondência. Consulta somente leitura.", inputSchema: peopleSchema, outputSchema: { results: z.array(z.unknown()).describe("Pessoas que correspondem aos filtros."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais pessoas."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof peopleSchema>) => {
-    if (!hasSearchCriterion(args.id, args.email, args.profileType, args.filter)) return missingSearchCriterion("pessoas");
-    return safeCollectionResult("Pessoas", () => client.searchPeople({ id: args.id, email: args.email, profileType: args.profileType, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.top, skip: args.skip }, accessToken), args.top ?? 25);
+  server.registerTool("movidesk_search_people", { title: "Pesquisar pessoas", description: "Use para localizar uma pessoa por ID, nome exato, e-mail, profileType ou filtro OData. O nome é comparado exatamente com businessName e corporateName; a API não documenta busca parcial. Informe ao menos um desses critérios seletivos; active sozinho não basta e só refina a busca. A chamada sem critério seletivo é recusada antes do Movidesk para evitar listagem ampla de pessoas. active é convertido para isActive. Não use para atribuir autoria de evento em ticket; use movidesk_get_ticket_timeline. top/skip limitam a página e truncated sinaliza que pode haver mais resultados; erro estruturado indica falha, nunca ausência de correspondência. Consulta somente leitura.", inputSchema: peopleSchema, outputSchema: { results: z.array(z.unknown()).describe("Pessoas que correspondem aos filtros."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais pessoas."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof peopleSchema>) => {
+    if (!hasSearchCriterion(args.id, args.name, args.email, args.profileType, args.filter)) return missingSearchCriterion("pessoas");
+    let filter: string | undefined;
+    try { filter = peopleSearchFilter(args); }
+    catch (error) { return mcpTicketToolFailure(error); }
+    return safeCollectionResult("Pessoas", () => client.searchPeople({ id: args.id, email: args.email, profileType: args.profileType, isActive: args.active, filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.top, skip: args.skip }, accessToken), args.top ?? 25);
   });
   server.registerTool("movidesk_list_services", { title: "Listar serviços", description: "Use para localizar serviços por id, nome ou filtro OData, por exemplo para identificar um serviço antes de pesquisar tickets. Informe ao menos um desses critérios seletivos; active sozinho não basta e só refina a busca. A chamada sem critério seletivo é recusada antes do Movidesk. active é convertido para isActive. page/page_size (page começa em 1) ou top/skip controlam a paginação. Serviço não é categoria nem evidência automática de causa. truncated sinaliza que pode haver mais resultados; erro estruturado indica falha, nunca ausência de correspondência. Consulta somente leitura.", inputSchema: servicesSchema, outputSchema: { results: z.array(z.unknown()).describe("Serviços que correspondem aos filtros."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais serviços."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof servicesSchema>) => {
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");

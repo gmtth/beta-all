@@ -779,15 +779,20 @@ test("search_ticket_content turns upstream rate limits into structured errors wi
 
 test("characterization: people and services pass only filters supported by their REST routes", async () => {
   const calls: Record<string, Record<string, unknown>> = {};
+  const peopleCalls: Record<string, unknown>[] = [];
   const tools = setup({
-    searchPeople: async (params) => { calls.people = params; return [{ id: 1 }]; },
+    searchPeople: async (params) => { peopleCalls.push(params); return [{ id: 1 }]; },
     listServices: async (params) => { calls.services = params; return [{ id: 2 }]; },
   });
   await tools.get("movidesk_search_people")!.handler({ id: "1", active: true, filter: "id eq 1" });
+  await tools.get("movidesk_search_people")!.handler({ name: "O'Brien", filter: "profileType eq 2" });
+  await tools.get("movidesk_search_people")!.handler({ name: "Maria" });
   await tools.get("movidesk_list_services")!.handler({ name: "Instalação", active: false, filter: "name eq 'Instalação'", page: 2, page_size: 10 });
-  assert.equal(calls.people.id, "1");
-  assert.equal(calls.people.isActive, true);
-  assert.equal(calls.people.filter, "id eq 1");
+  assert.equal(peopleCalls[0].id, "1");
+  assert.equal(peopleCalls[0].isActive, true);
+  assert.equal(peopleCalls[0].filter, "id eq 1");
+  assert.equal(peopleCalls[1].filter, "(businessName eq 'O''Brien' or corporateName eq 'O''Brien') and (profileType eq 2)");
+  assert.equal(peopleCalls[2].filter, "(businessName eq 'Maria' or corporateName eq 'Maria')");
   assert.equal(calls.services.name, "Instalação");
   assert.equal(calls.services.isActive, false);
   assert.equal(calls.services.filter, "name eq 'Instalação'");
@@ -816,6 +821,21 @@ test("people and service tools reject broad searches before calling Movidesk", a
 
   assert.equal(peopleCalls, 0);
   assert.equal(serviceCalls, 0);
+});
+
+test("people search rejects a combined OData filter over the Movidesk limit", async () => {
+  let peopleCalls = 0;
+  const tools = setup({ searchPeople: async () => { peopleCalls++; return []; } });
+  const result = await tools.get("movidesk_search_people")!.handler({ name: "Maria", filter: "x".repeat(1000) }) as {
+    isError?: boolean;
+    content: Array<{ text: string }>;
+    structuredContent: { error: { code: string } };
+  };
+
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /filtro combinado excede/);
+  assert.equal(result.structuredContent.error.code, "INVALID_ARGUMENT");
+  assert.equal(peopleCalls, 0);
 });
 
 test("collection tools distinguish valid empty results from malformed provider responses", async () => {

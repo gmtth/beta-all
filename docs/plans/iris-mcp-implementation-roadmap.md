@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 está implementada localmente na mesma PR #174: `knowledge_get_record`, busca lexical filtrável e paginada, catálogo paginado de fontes e metadados do índice. Testes locais passaram; CI das migrations novas e validação nos clientes ainda pendem. Nenhuma migration foi aplicada remotamente e não houve publicação.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 (`knowledge_get_record`, busca lexical filtrável/paginada e catálogo paginado de fontes) passou CI #49608198332 integralmente. A Fase 2/Onda 2.2 está iniciada na mesma PR; nenhuma migration foi aplicada remotamente e não houve publicação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 
@@ -87,7 +87,7 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 
 `knowledge_search` aceita filtros exatos de fonte e tipo e intervalo inclusivo de criação na origem; devolve ID da fonte, datas de atualização/importação, ordinal do trecho e `recordId` para leitura integral. O cursor é vinculado à consulta/filtros/limite, com no máximo 100 resultados de deslocamento. A ordem é estável enquanto o índice não muda; após importação/atualização, reinicie a busca porque páginas podem mudar. `knowledge_list_sources` pagina por ID e apresenta contagens de registros/trechos, estado do índice e datas conhecidas. Seu `syncStatus=not_checked` é deliberado: listar metadados não verifica a origem em tempo real. A ACL das três RPCs limita execução a `service_role`; o conteúdo recuperado é dado não confiável.
 
-**Validação local das três fatias:** TypeScript 327/327 (um teste opcional pulado), typecheck, build/render 23/23, testes `.mjs` 27/27, catálogo semântico e `git diff --check` passaram. CI #49603219759 validou somente a migration inicial de leitura integral; as migrations `20261215140000_search_knowledge_v2.sql` e `20261215150000_read_knowledge_sources.sql`, seus rollbacks e pgTAP ainda aguardam CI. Nenhuma migration foi aplicada remotamente.
+**Validação:** TypeScript 327/327 (um teste opcional pulado), typecheck, build/render 23/23, testes `.mjs` 27/27, catálogo semântico e `git diff --check` passaram localmente. CI #49603219759 validou a primeira migration da onda; CI #49608198332 passou 9/9 jobs, incluindo migrações/lint/pgTAP das duas RPCs novas, integração MCP/Supabase, testes de navegador, Node/build/typecheck, catálogo/plugin, scripts, actionlint e CodeQL. Nenhuma migration foi aplicada remotamente. Smokes autenticados em Codex Windows e ChatGPT Web permanecem pendentes.
 
 **Aceite:** leitura integral só de registros autorizados; busca vazia significa ausência no índice consultado, não prova de ausência na fonte; registros desatualizados e sincronização pendente são identificáveis.
 **Testes:** filtros de fonte/tipo/período, cursor ligado à consulta e páginas, vazio, registro ausente, acesso negado, timestamps, grande registro e índice indisponível. Localmente cobrem os contratos MCP; os novos SQL/pgTAP precisam passar no CI. Smokes Codex Windows e ChatGPT Web ainda são necessários.
@@ -96,6 +96,8 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 **Complexidade:** média/alta.
 
 #### Onda 2.2 — Resultado de importação e atualização controlada
+
+**Estado:** iniciada após a conclusão da Onda 2.1 em CI #49608198332. Antes de alterar a implementação, inspecionar a importação atual e o schema vigente na branch; manter compatibilidade do contrato e não aplicar migrations remotas.
 
 **Entrega:** importação informa `created`, `updated` ou `unchanged`; hash idêntico evita regravar chunks. Definir estado de sincronização e procedimento controlado de reindexação, com checkpoint, auditoria e retomada.
 

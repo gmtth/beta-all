@@ -1,7 +1,7 @@
 # Plano de implantação das capacidades do Íris MCP
 
 **Data:** 2026-12-15
-**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1 e 1.2 passaram CI na PR #174 (run #398, 8/8). Onda 1.3 está implementada na mesma PR; CI #49596899194 passou integralmente, incluindo testes de navegador (9m30s), migration/lint/pgTAP em banco efêmero e integração MCP/Supabase. Nenhuma migration foi aplicada remotamente e não houve publicação.
+**Estado:** execução iniciada por solicitação explícita do usuário em 2026-12-15. Ondas 1.1–1.3 passaram CI na PR #174. A Onda 1.4 foi adiada por falta de estrutura para detectar contradições com confiabilidade. A Onda 2.1 está em andamento na mesma PR: `knowledge_get_record` e sua RPC paginada estão implementadas localmente; faltam filtros/cursor da busca e sinais explícitos de atualização/indexação. Nenhuma migration foi aplicada remotamente e não houve publicação.
 **Compatibilidade prioritária:** Codex no Windows e ChatGPT Web.
 **Fonte de estado MCP:** [`mcp/movidesk/DOSSIER.md`](../../mcp/movidesk/DOSSIER.md). Este plano complementa, não substitui, [`iris-mcp-capability-evolution.md`](iris-mcp-capability-evolution.md), que trata de capacidades do protocolo MCP.
 
@@ -82,6 +82,8 @@ As ondas são aditivas e independentes sempre que possível. O plano não autori
 #### Onda 2.1 — Recuperação integral de conhecimento
 
 **Entrega:** `knowledge_get_record(record_id)` e evolução de `knowledge_search`/`knowledge_list_sources` com filtros úteis, cursor, referência rastreável, origem, data de atualização, estado de indexação e indicação de truncamento/completude.
+
+**Implementação em andamento (2026-12-15, PR #174):** primeira fatia adiciona `knowledge_get_record` com `knowledge:read`, paginação estável por ordinal dos chunks, cursor vinculado ao registro e limite, metadados de origem e datas `sourceUpdatedAt`/`importedAt`, sinalização de conteúdo indexado e `complete`. RPC `get_knowledge_record_v1` só retorna registros não excluídos de fontes ativas nas classificações `internal`/`shareable`; não expõe `attributes`, hash ou URL. O conteúdo é tratado como dado não confiável. A ferramenta recupera texto já indexado, não anexos nem a versão atual da origem. Busca com filtros e estado de sincronização/indexação permanecem pendentes; timestamps não comprovam atualização em tempo real.
 
 **Aceite:** leitura integral só de registros autorizados; busca vazia significa ausência no índice consultado, não prova de ausência na fonte; registros desatualizados e sincronização pendente são identificáveis.
 **Testes:** fontes/tipos/períodos, cursor, vazio, registro ausente, acesso negado, atualizado/desatualizado, grande registro e índice indisponível.

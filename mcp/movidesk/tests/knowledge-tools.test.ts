@@ -91,6 +91,51 @@ test("knowledge_list_sources hides backend errors", async () => {
   assert.doesNotMatch(result.content[0].text, /secret backend details/);
 });
 
+test("knowledge_get_record returns full indexed chunks and a record-bound continuation cursor", async () => {
+  const calls: Array<{ recordId: string; afterOrdinal: number | null; limit: number }> = [];
+  const record = { recordId: "42", externalId: "5835", protocol: "20260702000000016", recordType: "ticket", title: "Falha na máquina", status: "open", classification: "internal" as const, sourceName: "Movidesk", sourceCreatedAt: "2026-07-02T00:00:00.000Z", sourceUpdatedAt: "2026-07-03T00:00:00.000Z", importedAt: "2026-07-04T00:00:00.000Z" };
+  const tools = setup({
+    listSources: async () => [], searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    getRecord: async (recordId, afterOrdinal, limit) => {
+      calls.push({ recordId, afterOrdinal, limit });
+      return afterOrdinal === null
+        ? { found: true, record, chunks: [{ ordinal: 0, sectionTitle: "Descrição", content: "Texto integral do registro, sem truncamento." }], hasIndexedChunks: true, hasMore: true }
+        : { found: true, record, chunks: [{ ordinal: 1, sectionTitle: "Interação", content: "Texto integral da interação." }], hasIndexedChunks: true, hasMore: false };
+    },
+  }, async () => authorized);
+  const registered = tools.get("knowledge_get_record")!;
+  assert.deepEqual(registered.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
+  assert.equal(registered.config.annotations.readOnlyHint, true);
+  const first = await registered.handler({ recordId: "42", limit: 1 });
+  assert.equal(first.structuredContent.complete, false);
+  assert.equal(first.structuredContent.chunks[0].content, "Texto integral do registro, sem truncamento.");
+  assert.equal(typeof first.structuredContent.nextCursor, "string");
+  const second = await registered.handler({ recordId: "42", limit: 1, cursor: first.structuredContent.nextCursor });
+  assert.deepEqual(calls, [{ recordId: "42", afterOrdinal: null, limit: 1 }, { recordId: "42", afterOrdinal: 0, limit: 1 }]);
+  assert.equal(second.structuredContent.complete, true);
+  assert.equal(second.structuredContent.chunks[0].ordinal, 1);
+});
+
+test("knowledge_get_record distinguishes an absent record from a backend failure", async () => {
+  const tools = setup({ listSources: async () => [], searchRecords: async () => [], getRecord: async () => ({ found: false, record: null, chunks: [], hasIndexedChunks: false, hasMore: false }), importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const result = await tools.get("knowledge_get_record")!.handler({ recordId: "42" });
+  assert.equal(result.isError, undefined);
+  assert.equal(result.structuredContent.found, false);
+  assert.equal(result.structuredContent.complete, true);
+  assert.match(result.content[0].text, /não foi encontrado/);
+});
+
+test("knowledge_get_record rejects invalid or mismatched cursors before the store call", async () => {
+  let storeCalls = 0;
+  const tools = setup({ listSources: async () => [], searchRecords: async () => [], getRecord: async () => { storeCalls++; return { found: true, record: { recordId: "42", externalId: "5835", protocol: null, recordType: "ticket", title: "Ticket", status: null, classification: "internal", sourceName: "Movidesk", sourceCreatedAt: null, sourceUpdatedAt: null, importedAt: "2026-07-04T00:00:00.000Z" }, chunks: [{ ordinal: 0, sectionTitle: "Descrição", content: "Conteúdo" }], hasIndexedChunks: true, hasMore: true }; }, importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }) }, async () => authorized);
+  const invalidId = await tools.get("knowledge_get_record")!.handler({ recordId: "ticket-42" });
+  const firstPage = await tools.get("knowledge_get_record")!.handler({ recordId: "42", limit: 1 });
+  const mismatchedCursor = await tools.get("knowledge_get_record")!.handler({ recordId: "43", limit: 1, cursor: firstPage.structuredContent.nextCursor });
+  assert.equal(invalidId.isError, true);
+  assert.equal(mismatchedCursor.isError, true);
+  assert.equal(storeCalls, 1);
+});
+
 test("knowledge_search returns bounded lexical evidence to authorized callers", async () => {
   let received: { query: string; limit: number } | undefined;
   const evidence = {

@@ -234,6 +234,47 @@ test("Supabase knowledge search rejects malformed responses without exposing pro
   }
 });
 
+test("Supabase knowledge record reader calls the paginated RPC and validates complete chunk content", async () => {
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousKey = process.env.SUPABASE_SECRET_KEY;
+  const previousFetch = globalThis.fetch;
+  let requestUrl: URL | undefined;
+  let requestHeaders: Headers | undefined;
+  let requestBody: unknown;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_unit-test-secret";
+  globalThis.fetch = async (input, init) => {
+    requestUrl = new URL(String(input));
+    requestHeaders = new Headers(init?.headers);
+    requestBody = JSON.parse(String(init?.body));
+    return Response.json({
+      found: true,
+      record: { record_id: "42", external_id: "5835", protocol: "20260702000000016", record_type: "ticket", title: "Falha na máquina", status: "open", classification: "internal", source_name: "Movidesk", source_created_at: "2026-07-02T00:00:00Z", source_updated_at: "2026-07-03T00:00:00Z", imported_at: "2026-07-04T00:00:00Z" },
+      chunks: [{ ordinal: 1, section_title: "Interação 1", content: "Conteúdo integral sem truncamento." }],
+      has_indexed_chunks: true, has_more: false, next_cursor: null, complete: true,
+    });
+  };
+
+  try {
+    const result = await new SupabaseKnowledgeStore().getRecord("42", 0, 5);
+    assert.equal(requestUrl?.pathname, "/rest/v1/rpc/get_knowledge_record_v1");
+    assert.equal(requestHeaders?.get("Content-Profile"), "beta");
+    assert.equal(requestHeaders?.get("apikey"), "sb_secret_unit-test-secret");
+    assert.equal(requestHeaders?.get("Authorization"), null);
+    assert.deepEqual(requestBody, { p_record_id: "42", p_after_ordinal: 0, p_limit: 5 });
+    assert.equal(result.found, true);
+    assert.equal(result.record?.protocol, "20260702000000016");
+    assert.equal(result.chunks[0].content, "Conteúdo integral sem truncamento.");
+    assert.equal(result.hasMore, false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = previousUrl;
+    if (previousKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = previousKey;
+  }
+});
+
 test("Supabase knowledge search accepts historical records with null protocol metadata", async () => {
   const previousUrl = process.env.SUPABASE_URL;
   const previousKey = process.env.SUPABASE_SECRET_KEY;

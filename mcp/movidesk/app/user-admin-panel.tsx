@@ -71,6 +71,7 @@ const toolTitles: Record<string, string> = {
   movidesk_list_services: "Listar serviços",
   knowledge_list_sources: "Listar fontes de conhecimento",
   knowledge_search: "Pesquisar na base de conhecimento",
+  knowledge_get_record: "Recuperar registro da base",
   knowledge_import_movidesk_ticket: "Importar chamado para a base",
   work_process_get: "Consultar processo de trabalho",
   work_process_list: "Listar processos de trabalho",

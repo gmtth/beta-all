@@ -209,6 +209,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       movidesk_list_services: ["movidesk:read"],
       knowledge_list_sources: ["knowledge:read"],
       knowledge_search: ["knowledge:read"],
+      knowledge_get_record: ["knowledge:read"],
       knowledge_import_movidesk_ticket: ["movidesk:read", "knowledge:write"],
       work_process_get: ["knowledge:read"],
       work_process_list: ["knowledge:read"],
@@ -227,7 +228,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
           ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
           : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 21);
+    assert.equal(catalog.tools.length, 22);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     for (const tool of catalog.tools) {

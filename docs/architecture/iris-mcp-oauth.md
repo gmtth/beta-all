@@ -1,0 +1,28 @@
+# Arquitetura OAuth da Íris MCP
+
+## Decisão
+
+ChatGPT e Codex conectam-se ao URL `https://beta-mcp.thngrns.chatgpt.site/mcp/`. O Worker da Íris é a autoridade para descoberta, autenticação e autorização desse recurso. Os Sites de Produção e Homologação hospedam o Worker. Seus manifestos devem manter desabilitada a capability nativa `mcp`, pois o OAuth gerenciado pelo Sites ocupa o mesmo caminho de descoberta e anuncia outro emissor. A reversão dessa decisão exige revisão explícita da arquitetura e evidência de compatibilidade nos dois clientes. Um eventual plugin nativo do Sites precisa de um endpoint separado e de uma decisão específica sobre identidade e permissões.
+
+| Superfície | Contrato |
+| --- | --- |
+| Discovery do recurso | `/.well-known/oauth-protected-resource/mcp`, variante com barra, variante na raiz e alias sob `/mcp` retornam a mesma identidade de recurso, com a barra final e o emissor do próprio ambiente. Preservar aliases históricos para clientes existentes. |
+| Discovery do emissor | `/.well-known/oauth-authorization-server` anuncia `/oauth/authorize`, `/oauth/token`, CIMD, PKCE S256, identificação do emissor na resposta, cliente público e refresh. A seleção de CIMD pode depender do cliente. DCR e OIDC não fazem parte deste contrato. |
+| Escopos | O recurso anuncia `movidesk:read`, `knowledge:read`, `knowledge:write` e `feedback:write`. Cada ferramenta declara o mínimo necessário. `offline_access` é do emissor e habilita renovação para os clientes previstos. A concessão efetiva respeita o pedido, a conta e o aceite vigente. |
+| Login | Preservar callbacks aceitos do ChatGPT e o loopback do Codex, validação de redirecionamento, PKCE, vínculo do token ao recurso, expiração, renovação e revogação. Preservar também o cliente predefinido compatível. |
+| MCP | Descoberta e catálogo públicos nos transportes moderno e legado. Operações protegidas exigem token e permissões. Os desafios OAuth apontam para os metadados da Íris. Manter o catálogo e as capacidades existentes do Worker. |
+
+## Evidência e evolução
+
+- A [#112](https://github.com/gmtth/beta-all/pull/112) corrigiu a descoberta moderna e preservou os aliases do OAuth. A [#168](https://github.com/gmtth/beta-all/pull/168) tornou descoberta e catálogo públicos com autorização nas ferramentas.
+- A [#147](https://github.com/gmtth/beta-all/pull/147) ativou a capability nativa do Sites, registrada em Produção v133. A intenção era provisionar e sincronizar um plugin nativo. O plugin nativo e a conexão manual pelo URL são superfícies distintas. A retirada da capability pode afetar o provisionamento, a atualização ou o uso daquele plugin. A integração precisa considerar instalações existentes.
+- Em 2026-12-15, Produção retornou `auth.openai.com` e `openid resource.invoke email offline_access profile` no caminho exato `/.well-known/oauth-protected-resource/mcp`, o mesmo emissor e escopos das capturas. Nesse mesmo host a variante com barra, a raiz e o alias sob `/mcp` retornaram os dados da Íris. Homologação, cujo manifesto não ativa a capability, retornou os dados da Íris nas duas variantes do caminho. A evidência histórica disponível descreve os metadados e o fluxo, sem capturas da interface anterior.
+
+## Bloqueios e aceite
+
+1. O teste de manifesto no workflow Quality checks e o pré-voo de publicação rejeitam a capability nativa. O pré-voo confere tanto a fonte do monorepo quanto o checkout de publicação.
+2. Os testes Workerd exercitam todas as rotas públicas de discovery listadas acima. A suíte OAuth preserva PKCE, clientes, escopos, recursos e renovação. A suíte MCP preserva o catálogo, a autorização e os transportes.
+3. Após publicação autorizada, rodar `node scripts/smoke-iris-oauth-discovery.mjs production` ou o workflow manual **Iris OAuth live discovery**. O smoke exige concordância entre as variantes do recurso e os metadados do emissor, sem seguir redirecionamentos. Workerd sozinho não representa o roteamento da plataforma.
+4. Em conexão nova no ChatGPT e no Codex, começar apenas pelo URL MCP, conferir emissor, endpoints, CIMD e escopos descobertos, concluir login e testar uma ferramenta de leitura. Conferir também reconexão de uma instalação existente. Testar separadamente um plugin nativo já provisionado, caso esteja em uso. A interface pode exigir selecionar CIMD e aceitar os termos. O smoke público não valida esse fluxo interativo.
+
+Referência externa: [Autenticação para plugins — OpenAI](https://developers.openai.com/plugins/build/auth).

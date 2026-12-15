@@ -1,0 +1,26 @@
+name: Iris OAuth live discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Published Sites environment
+        type: choice
+        options: [production, homolog]
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.23.0
+      - run: node scripts/smoke-iris-oauth-discovery.mjs "$TARGET"
+        env:
+          TARGET: ${{ inputs.target }}

@@ -54,6 +54,8 @@ Há regressão? -> bloquear entrega; preservar a ferramenta que já funcionava.
 
 ## Escopo e princípios
 
+- Preserve a [arquitetura OAuth da Íris](../../docs/architecture/iris-mcp-oauth.md): o Worker é a autoridade de descoberta e autenticação em `/mcp/`. Mudanças em issuer, recurso, escopos, CIMD, callbacks ou ownership da rota exigem revisão explícita do contrato e atualização dos testes. Antes de considerar uma publicação validada, execute o smoke público de descoberta nos dois caminhos com e sem barra e confira o login nos clientes afetados.
+
 - Preserve o caráter somente leitura das operações no Movidesk: não alterar tickets, status, responsáveis ou comentários. Na base Supabase, a importação de chamado segue solicitação explícita com `knowledge:write` + `movidesk:read`, proveniência OAuth e trilha de auditoria; propostas de Processos de trabalho são enviadas automaticamente por analistas autorizados com `knowledge:write` e permanecem pendentes até decisão humana. Nenhuma dessas capacidades altera o Movidesk.
 - Trabalhe somente no escopo solicitado. Não aproveite uma correção para alterar outras ferramentas, contratos, schemas, OAuth ou UI.
 - Preserve comportamento validado. Antes de modificar uma ferramenta, identifique seus testes e invariantes; qualquer regressão deve bloquear a entrega.

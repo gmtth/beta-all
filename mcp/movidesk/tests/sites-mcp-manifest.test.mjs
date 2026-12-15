@@ -4,7 +4,10 @@ import test from "node:test";
 
 const manifest = JSON.parse(readFileSync(new URL("../.openai/hosting.json", import.meta.url), "utf8"));
 
-test("production Sites manifest declares the MCP server capability", () => {
-  assert.ok(Array.isArray(manifest.capabilities));
-  assert.ok(manifest.capabilities.includes("mcp"));
+const homologManifest = JSON.parse(readFileSync(new URL("../../movidesk-environments/homolog/.openai/hosting.json", import.meta.url), "utf8"));
+
+test("the Worker owns MCP OAuth discovery in both Sites manifests", () => {
+  for (const candidate of [manifest, homologManifest]) {
+    assert.equal(candidate.capabilities?.includes("mcp") ?? false, false);
+  }
 });

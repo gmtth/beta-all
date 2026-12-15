@@ -22,14 +22,14 @@ function routeDeps(overrides: Partial<WorkProcessRouteDependencies> = {}) {
   return { deps, calls };
 }
 
-test("work-process admin GET denies unauthenticated and non-master users before reading proposals", async () => {
+test("work-process review GET denies unauthenticated and unauthorized users before reading proposals", async () => {
   const unauthenticated = routeDeps({ getUser: async () => null });
   const noSession = await getWorkProcessProposals(new Request("https://site.test/api/admin/work-processes"), unauthenticated.deps);
   assert.equal(noSession.status, 401);
   assert.equal(noSession.headers.get("cache-control"), "no-store, private");
   assert.deepEqual(unauthenticated.calls, []);
 
-  const analyst = routeDeps({ getUserRole: async (email) => { return email === "master@example.test" ? "analyst" : null; } });
+  const analyst = routeDeps({ getUserRole: async () => "analyst" });
   const forbidden = await getWorkProcessProposals(new Request("https://site.test/api/admin/work-processes"), analyst.deps);
   assert.equal(forbidden.status, 403);
   assert.deepEqual(analyst.calls, [["ensureSchema"]]);
@@ -51,7 +51,7 @@ test("work-process admin GET validates query and bounds pagination before readin
   assert.deepEqual(calls.at(-1), ["listProposals", "pending", 100, 12]);
 });
 
-test("work-process admin POST denies unauthenticated and non-master reviewers before writing", async () => {
+test("work-process review POST denies unauthenticated and unauthorized reviewers before writing", async () => {
   const unauthenticated = routeDeps({ getUser: async () => null });
   const noSession = await reviewWorkProcessProposal(new Request("https://site.test/api/admin/work-processes", {
     method: "POST", body: JSON.stringify({ proposal_id: proposalId, decision: "approved", classification_edits: [] }),
@@ -101,6 +101,15 @@ test("work-process admin POST rejects invalid classifications without calling th
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "invalid_classification_edit" });
   assert.equal(calls.some(([name]) => name === "reviewProposal"), false);
+});
+
+test("support analysts can review any proposal and their authenticated identity is audited", async () => {
+  const { deps, calls } = routeDeps({ getUser: async () => ({ userId: "support-user", email: "support@example.test" }), getUserRole: async () => "support" });
+  const response = await reviewWorkProcessProposal(new Request("https://site.test/api/admin/work-processes", {
+    method: "POST", body: JSON.stringify({ proposal_id: proposalId, decision: "rejected", decision_note: "Falta evidência.", classification_edits: [] }),
+  }), deps);
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.at(-1), ["reviewProposal", proposalId, "rejected", "support-user", "support@example.test", "Falta evidência.", []]);
 });
 
 test("work-process admin POST reports safe diagnostics when the store is unavailable", async () => {

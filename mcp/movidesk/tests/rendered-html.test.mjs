@@ -42,6 +42,8 @@ test("process tools and feedback keep their public names and human approval boun
   assert.match(instructions, /name: "work_process_search"/);
   assert.match(instructions, /name: "work_process_get"/);
   assert.match(instructions, /name: "work_process_list"/);
+  assert.match(instructions, /name: "work_process_get_proposal"/);
+  assert.match(instructions, /name: "work_process_list_proposals"/);
   assert.match(instructions, /name: "work_process_submit_proposal"/);
   assert.match(instructions, /name: "record_feedback"/);
   assert.doesNotMatch(instructions, /beta_record_feedback|iris_record_feedback/);
@@ -49,8 +51,22 @@ test("process tools and feedback keep their public names and human approval boun
   assert.match(panel, /work_process_submit_proposal: "Enviar proposta de processo"/);
   assert.match(panel, /work_process_get: "Consultar processo de trabalho"/);
   assert.match(panel, /work_process_list: "Listar processos de trabalho"/);
+  assert.match(panel, /work_process_get_proposal: "Consultar proposta de processo"/);
+  assert.match(panel, /work_process_list_proposals: "Listar propostas de processos"/);
   assert.match(terms, /sem pedir uma confirmação separada de gravação/);
   assert.match(terms, /só passa a ser orientação ativa depois de aprovada/);
+});
+
+test("proposal review is exposed to active support and master accounts without opening account administration", async () => {
+  const page = await read("app/work-processes/page.tsx");
+  const home = await read("app/page.tsx");
+  const handlers = await read("app/api/admin/work-processes/handlers.ts");
+  const usersPage = await read("app/admin/users/page.tsx");
+  assert.match(home, /hasAccess && <a className="admin-link" href="\/work-processes">Revisar propostas/);
+  assert.match(page, /role !== "support" && !isMaster\(role\)/);
+  assert.match(handlers, /role !== "support" && !deps\.isMaster\(role\)/);
+  assert.match(usersPage, /if \(!isMaster\(role\)\)/);
+  assert.match(page, /WorkProcessAdminPanel/);
 });
 
 test("work-process admin proposal queue presents one proposal and can page beyond the first 50 rows", async () => {

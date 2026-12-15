@@ -382,6 +382,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         movidesk_list_services: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
         knowledge_search: [KNOWLEDGE_READ_SCOPE], knowledge_import_movidesk_ticket: [MOVIDESK_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE],
         work_process_get: [KNOWLEDGE_READ_SCOPE], work_process_list: [KNOWLEDGE_READ_SCOPE],
+        work_process_get_proposal: [KNOWLEDGE_READ_SCOPE], work_process_list_proposals: [KNOWLEDGE_READ_SCOPE],
         work_process_search: [KNOWLEDGE_READ_SCOPE], work_process_submit_proposal: [KNOWLEDGE_WRITE_SCOPE],
         record_feedback: ["feedback:write"],
       };
@@ -394,7 +395,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
         "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
         "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "knowledge_list_sources",
-        "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_search", "work_process_submit_proposal", "record_feedback",
+        "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback",
       ], "catalog order is a stable public contract");
       const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",

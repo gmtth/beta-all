@@ -132,6 +132,8 @@ test("tools/list exposes work process tools with their minimum knowledge scopes"
   assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
     { name: "work_process_get", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_list", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_get_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_list_proposals", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_search", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_submit_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:write"] }] },
   ]);
@@ -210,6 +212,8 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       knowledge_import_movidesk_ticket: ["movidesk:read", "knowledge:write"],
       work_process_get: ["knowledge:read"],
       work_process_list: ["knowledge:read"],
+      work_process_get_proposal: ["knowledge:read"],
+      work_process_list_proposals: ["knowledge:read"],
       work_process_search: ["knowledge:read"],
       work_process_submit_proposal: ["knowledge:write"],
       record_feedback: ["feedback:write"],
@@ -223,7 +227,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
           ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
           : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 19);
+    assert.equal(catalog.tools.length, 21);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     for (const tool of catalog.tools) {

@@ -280,12 +280,7 @@ export class SupabaseWorkProcessStore {
     return payload;
   }
 
-  async listProposals(status: "pending" | "approved" | "rejected", limit: number, offset: number): Promise<WorkProcessProposalAdminRow[]> {
-    const payload = await this.rpc("list_work_process_proposals", {
-      p_status: status,
-      p_limit: limit,
-      p_offset: offset,
-    });
+  private parseProposalRows(payload: unknown, limit: number): WorkProcessProposalAdminRow[] {
     if (!Array.isArray(payload) || payload.length > limit) throw new WorkProcessStoreError("invalid_response");
     return payload.map((value) => {
       if (!isObject(value) || !validUuid(value.proposal_id)
@@ -346,6 +341,27 @@ export class SupabaseWorkProcessStore {
         changes,
       };
     });
+  }
+
+  async getProposal(proposalId: string): Promise<WorkProcessProposalAdminRow | null> {
+    const payload = this.parseProposalRows(await this.rpc("get_work_process_proposal_v1", { p_proposal_id: proposalId }), 1);
+    return payload[0] ?? null;
+  }
+
+  async listProposalsPage(status: "pending" | "approved" | "rejected" | "all", limit: number, cursor: { priority: number; createdAt: string; id: string } | null): Promise<WorkProcessProposalAdminRow[]> {
+    const payload = await this.rpc("list_work_process_proposals_v1", {
+      p_status: status, p_limit: limit + 1,
+      p_cursor_priority: cursor?.priority ?? null,
+      p_cursor_created_at: cursor?.createdAt ?? null,
+      p_cursor_id: cursor?.id ?? null,
+    });
+    return this.parseProposalRows(payload, limit + 1);
+  }
+
+  async listProposals(status: "pending" | "approved" | "rejected", limit: number, offset: number): Promise<WorkProcessProposalAdminRow[]> {
+    return this.parseProposalRows(await this.rpc("list_work_process_proposals", {
+      p_status: status, p_limit: limit, p_offset: offset,
+    }), limit);
   }
 
   async reviewProposal(

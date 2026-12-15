@@ -74,6 +74,8 @@ const toolTitles: Record<string, string> = {
   knowledge_import_movidesk_ticket: "Importar chamado para a base",
   work_process_get: "Consultar processo de trabalho",
   work_process_list: "Listar processos de trabalho",
+  work_process_get_proposal: "Consultar proposta de processo",
+  work_process_list_proposals: "Listar propostas de processos",
   work_process_search: "Pesquisar processos de trabalho",
   work_process_submit_proposal: "Enviar proposta de processo",
   record_feedback: "Registrar feedback",

@@ -14,11 +14,12 @@ const privateJson = (data: unknown, status = 200) => Response.json(data, { statu
 const boundedInt = (value: string | null, fallback: number, minimum: number, maximum: number) =>
   value !== null && /^\d+$/.test(value) ? Math.min(maximum, Math.max(minimum, Number(value))) : fallback;
 
-async function requireMaster(deps: WorkProcessRouteDependencies) {
+async function requireReviewer(deps: WorkProcessRouteDependencies) {
   const user = await deps.getUser();
   if (!user) return { response: privateJson({ error: "unauthorized" }, 401) };
   await deps.ensureSchema();
-  if (!deps.isMaster(await deps.getUserRole(user.email))) return { response: privateJson({ error: "forbidden" }, 403) };
+  const role = await deps.getUserRole(user.email);
+  if (role !== "support" && !deps.isMaster(role)) return { response: privateJson({ error: "forbidden" }, 403) };
   return { user };
 }
 
@@ -28,7 +29,7 @@ function unavailable(error: unknown) {
 }
 
 export async function getWorkProcessProposals(request: Request, deps: WorkProcessRouteDependencies) {
-  const auth = await requireMaster(deps);
+  const auth = await requireReviewer(deps);
   if ("response" in auth) return auth.response;
   const url = new URL(request.url);
   const allowed = new Set(["status", "limit", "offset"]);
@@ -46,7 +47,7 @@ export async function getWorkProcessProposals(request: Request, deps: WorkProces
 }
 
 export async function reviewWorkProcessProposal(request: Request, deps: WorkProcessRouteDependencies) {
-  const auth = await requireMaster(deps);
+  const auth = await requireReviewer(deps);
   if ("response" in auth) return auth.response;
   const rawBody = await request.text().catch(() => "");
   if (rawBody.length > 4096) return privateJson({ error: "request_too_large" }, 413);

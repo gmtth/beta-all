@@ -94,6 +94,60 @@ test("work_process_get returns current scoped items and active incoming/outgoing
   assert.equal(continued.isError, undefined);
 });
 
+test("work_process_get_proposal returns any author's state, changes, and recorded decision details", async () => {
+  const proposal = { proposalId, targetProcessId: processId, processTitle: "Rotina genérica", processSummary: "Resumo",
+    changeSummary: "Ajustar orientação", status: "rejected" as const, createdByEmail: "outra@example.test", createdAt: "2026-12-10T12:00:00.000Z",
+    decidedByEmail: "analyst@example.test", decidedAt: "2026-12-11T12:00:00.000Z", decisionNote: "Falta evidência.",
+    changes: [{ id: itemId, ordinal: 0, operation: "update_item" as const, target_item_id: itemId, base_revision_number: 2,
+      content: "Nova regra", classification: "internal" as const, client_scope_key: null, base_revision_content: "Regra atual", related_process_title: null }] };
+  let requested = "";
+  const tools = setup({ getProposal: async (id) => { requested = id; return proposal; } });
+  const tool = tools.get("work_process_get_proposal")!;
+  assert.deepEqual(tool.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
+  assert.equal(tool.config.annotations.readOnlyHint, true);
+  const result = await invoke(tool, { proposalId });
+  assert.equal(requested, proposalId);
+  assert.equal(result.structuredContent.proposal.status, "rejected");
+  assert.equal(result.structuredContent.proposal.decisionNote, "Falta evidência.");
+  const missing = await invoke(setup({ getProposal: async () => null }).get("work_process_get_proposal")!, { proposalId });
+  assert.deepEqual(missing.structuredContent, { found: false, proposal: null });
+});
+
+test("work_process_list_proposals pages all statuses with a filter-bound stable cursor", async () => {
+  const proposal = { proposalId, targetProcessId: null, processTitle: "Processo", processSummary: "Resumo", changeSummary: "Mudança",
+    status: "pending" as const, createdByEmail: "other@example.test", createdAt: "2026-12-10T12:00:00.000Z",
+    decidedByEmail: null, decidedAt: null, decisionNote: null, changes: [] };
+  const calls: unknown[][] = [];
+  const tools = setup({ listProposalsPage: async (...args) => { calls.push(args); return [proposal, { ...proposal, proposalId: "44444444-4444-4444-8444-444444444444" }]; } });
+  const tool = tools.get("work_process_list_proposals")!;
+  assert.deepEqual(tool.config.securitySchemes, [{ type: "oauth2", scopes: ["knowledge:read"] }]);
+  const first = await invoke(tool, { status: "all", limit: 1 });
+  assert.equal(first.structuredContent.proposals.length, 1);
+  assert.equal(first.structuredContent.hasMore, true);
+  assert.ok(first.structuredContent.nextCursor);
+  const second = await invoke(tool, { status: "all", limit: 1, cursor: first.structuredContent.nextCursor });
+  assert.equal(second.structuredContent.proposals.length, 1);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0][0], "all");
+  assert.deepEqual(calls[1][1], 1);
+  assert.equal(typeof calls[1][2], "object");
+  const wrongFilter = await invoke(tool, { status: "rejected", limit: 1, cursor: first.structuredContent.nextCursor });
+  assert.equal(wrongFilter.isError, true);
+  assert.equal(calls.length, 2, "invalid cursor must not reach the store");
+});
+
+test("proposal reads reject invalid arguments and missing knowledge:read before store access", async () => {
+  let touched = false;
+  const tools = setup({ getProposal: async () => { touched = true; return null; }, listProposalsPage: async () => { touched = true; return []; } },
+    async () => insufficientScope);
+  const invalid = await invoke(tools.get("work_process_get_proposal")!, { proposalId: "not-a-uuid" });
+  assert.equal(invalid.isError, true);
+  const denied = await invoke(tools.get("work_process_list_proposals")!, { status: "pending" });
+  assert.equal(denied.isError, true);
+  assert.ok(denied._meta?.["mcp/www_authenticate"]?.[0].includes('scope="knowledge:read"'));
+  assert.equal(touched, false);
+});
+
 test("work_process_get rejects a cursor bound to a different client before reading", async () => {
   let reads = 0;
   const tools = setup({ getProcess: async () => { reads++; return null; } });

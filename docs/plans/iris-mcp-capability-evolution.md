@@ -14,7 +14,7 @@ Cada onda é uma unidade de entrega: verificar baseline, construir o MVP mínimo
 
 ## Regras comuns de execução e aceite
 
-- Preservar os nomes, schemas, escopos mínimos, recursos OAuth, autorização por pessoa, limites de cliente e compatibilidade já suportada nas 19 ferramentas MCP atuais. Mudança incompatível exige análise e gate próprio antes de implementação.
+- Preservar os nomes, schemas, escopos mínimos, recursos OAuth, autorização por pessoa, limites de cliente e compatibilidade já suportada nas 21 ferramentas MCP atuais. Mudança incompatível exige análise e gate próprio antes de implementação.
 - Não anunciar capability antes de implementá-la e exercitá-la no transporte/cliente aplicável. `server/discover` e respostas JSON no fio (“wire”) são a evidência; configuração interna do SDK, teste unitário ou build isolados não bastam.
 - Para toda leitura ou escrita protegida, verificar positivo e negativo, escopos e identidade no backend, isolamento de cliente, resposta vazia, fonte indisponível, erro sanitizado e ausência de efeito colateral não autorizado.
 - Usar fixtures sintéticas e D1 efêmero quando o teste persistir estado. Não inserir exemplos de teste na única base Beta Supabase de Produção. Testes live read-only só após confirmar destino, autorização e escopo.
@@ -62,14 +62,14 @@ Os pontos acima são um resumo de baseline; SHAs, deployment e limites da evidê
 - **MVP:** preservar no JSON serializado `name`, `title`, `description`, `inputSchema`, `outputSchema` quando existente, `annotations` verdadeiras e `_meta` utilizado; manter consistência entre catálogo moderno e legado.
 - **Limites:** não inventar output schemas, annotations, nem ícones. `readOnlyHint`, `destructiveHint` e `openWorldHint` precisam refletir comportamento real.
 - **Dependências:** ondas 1–2 e inventário por ferramenta das definições de origem, adapters e JSON wire.
-- **Aceite:** teste percorre todas as 19 ferramentas e compara integralmente campos aplicáveis; prova schemas válidos, annotations verdadeiras, ausência de metadados perdidos e paridade onde devida; cliente seleciona e chama as ferramentas sem erro de schema.
+- **Aceite:** teste percorre todas as 21 ferramentas e compara integralmente campos aplicáveis; prova schemas válidos, annotations verdadeiras, ausência de metadados perdidos e paridade onde devida; cliente seleciona e chama as ferramentas sem erro de schema.
 - **Encerrar sem código:** item individual só se metadado for inaplicável e isso for registrado; a onda não fecha com ferramenta omitida da cobertura.
 - **Expansão pós-fase:** schemas de saída mais ricos, exemplos de uso e metadados adicionais somente quando suportados pelo cliente e úteis para reduzir erros.
 
 ### Onda 4 — securitySchemes com escopos mínimos por ferramenta
 
 - **Benefício:** cliente aprende qual permissão cada operação exige e solicita somente acessos necessários.
-- **MVP:** manter a extensão `securitySchemes` usada pelo conector deste projeto, declarada no nível correto do objeto da ferramenta serializado; mapear exatamente o scope mínimo de todas as 19 operações.
+- **MVP:** manter a extensão `securitySchemes` usada pelo conector deste projeto, declarada no nível correto do objeto da ferramenta serializado; mapear exatamente o scope mínimo de todas as 21 operações.
 - **Limites:** documentar como extensão de interoperabilidade, não campo universal obrigatório MCP; não ampliar scope nem confiar na declaração do cliente como enforcement.
 - **Dependências:** catálogo e contratos OAuth da onda 3 e configuração real de scopes no servidor.
 - **Aceite:** teste wire de cada ferramenta compara scopes anunciados ao backend; chamadas positivas funcionam; negativas sem scope devolvem desafio/erro correto e não tocam backend nem gravam dados.
@@ -164,7 +164,7 @@ Os pontos acima são um resumo de baseline; SHAs, deployment e limites da evidê
 
 - **Benefício:** permite que listas grandes cresçam sem truncamento, omissão ou duplicidade.
 - **MVP:** implementar cursor MCP opaco, versionado e estável sem dados de usuário, validando cobertura sem salto/duplicidade com catálogo sintético maior que o limite.
-- **Limites:** a lista atual de 19 ferramentas continua em uma página; a paginação MCP moderna usa o cursor padrão do protocolo, com teto de 100 itens por página. Não alterar o transporte legado nem criar paginação paralela incompatível.
+- **Limites:** a lista atual de 21 ferramentas continua em uma página; a paginação MCP moderna usa o cursor padrão do protocolo, com teto de 100 itens por página. Não alterar o transporte legado nem criar paginação paralela incompatível.
 - **Dependências:** medição de tamanho/limites do cliente, capability/protocolo da onda 1 e ordem estável da onda 7.
 - **Estado de implementação (2026-12-14):** helper moderno de cursor opaco, versionado e vinculado ao SHA-256 do catálogo completo; fixture de 237 itens percorre páginas de 100 sem salto ou duplicação, e cursor malformado, adulterado ou obsoleto é recusado. O catálogo real de 17 permanece uma página. Falta exercitar listagem em múltiplas páginas através do handler MCP completo e do cliente host.
 - **Aceite:** fixture maior que o limite valida todas as páginas, cursor inválido/obsoleto, mudança de metadados e ausência de duplicatas; cliente suporta percurso completo.

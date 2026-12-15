@@ -65,7 +65,7 @@ async function fetchPendingProposals(offset: number): Promise<Proposal[]> {
   const payload = await response.json() as { data: Proposal[] };
   return payload.data;
 }
-export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRefreshControlChange: (control: WorkProcessRefreshControl | null) => void }) {
+export default function WorkProcessAdminPanel({ onRefreshControlChange = () => undefined }: { onRefreshControlChange?: (control: WorkProcessRefreshControl | null) => void }) {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [currentProposalIndex, setCurrentProposalIndex] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -74,6 +74,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
   const [hasMore, setHasMore] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [decisionNote, setDecisionNote] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -181,7 +182,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
       });
       const response = await fetch("/api/admin/work-processes", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ proposal_id: proposal.proposalId, decision, decision_note: null, classification_edits: classificationEdits }),
+        body: JSON.stringify({ proposal_id: proposal.proposalId, decision, decision_note: decisionNote.trim() || null, classification_edits: classificationEdits }),
       });
       if (!response.ok) throw new Error(response.status === 409
         ? "Esta proposta ou o processo relacionado mudou desde o carregamento. Atualize a fila e revise novamente antes de decidir."
@@ -189,6 +190,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
           ? "Não foi possível registrar a decisão; confira a disponibilidade da base."
           : "A proposta não pôde ser decidida. Atualize a fila e tente novamente."));
       setLoading(true);
+      setDecisionNote("");
       await load();
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao registrar a decisão."); }
     finally { setBusy(""); }
@@ -244,7 +246,7 @@ export default function WorkProcessAdminPanel({ onRefreshControlChange }: { onRe
               </div>}
             </li>)}</ol>
           </section>
-          <footer className="work-process-actions"><p>Aprovar ativa os itens com a classificação e o escopo acima. Recusar encerra esta proposta sem ativar o conteúdo.</p><div><button type="button" className="feedback-delete" disabled={Boolean(busy)} onClick={() => void decide(currentProposal, "rejected")}>{busy === currentProposal.proposalId && <LoadingSpinner label="Registrando recusa" compact />}{busy === currentProposal.proposalId ? "Salvando…" : "Recusar proposta"}</button><button type="button" disabled={Boolean(busy)} onClick={() => void decide(currentProposal, "approved")}>{busy === currentProposal.proposalId && <LoadingSpinner label="Aprovando proposta" compact />}{busy === currentProposal.proposalId ? "Salvando…" : "Aprovar e ativar"}</button></div></footer>
+          <footer className="work-process-actions"><label>Observação da decisão (opcional)<textarea value={decisionNote} maxLength={1200} rows={3} onChange={(event) => setDecisionNote(event.target.value)} placeholder="Registre o motivo da recusa ou uma observação para auditoria." /></label><p>Aprovar ativa os itens com a classificação e o escopo acima. Recusar encerra esta proposta sem ativar o conteúdo. A decisão e a observação ficam registradas.</p><div><button type="button" className="feedback-delete" disabled={Boolean(busy)} onClick={() => void decide(currentProposal, "rejected")}>{busy === currentProposal.proposalId && <LoadingSpinner label="Registrando recusa" compact />}{busy === currentProposal.proposalId ? "Salvando…" : "Recusar proposta"}</button><button type="button" disabled={Boolean(busy)} onClick={() => void decide(currentProposal, "approved")}>{busy === currentProposal.proposalId && <LoadingSpinner label="Aprovando proposta" compact />}{busy === currentProposal.proposalId ? "Salvando…" : "Aprovar e ativar"}</button></div></footer>
           </article>
         </div>}
   </div>;

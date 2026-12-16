@@ -344,7 +344,7 @@ export class SupabaseWorkProcessStore {
         changeSummary: value.change_summary,
         status: value.status,
         createdByEmail: value.created_by_email,
-        createdAt: new Date(value.created_at).toISOString(),
+        createdAt: value.created_at,
         decidedByEmail: typeof value.decided_by_email === "string" ? value.decided_by_email : null,
         decidedAt: typeof value.decided_at === "string" ? new Date(value.decided_at).toISOString() : null,
         decisionNote: typeof value.decision_note === "string" ? value.decision_note : null,

@@ -1356,11 +1356,19 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
 
         const tooLarge = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
         assert.equal(tooLarge.isError, true);
-        assert.equal((tooLarge.structuredContent as { error: { code: string } }).error.code, "INVALID_ARGUMENT");
+        const tooLargeError = (tooLarge.structuredContent as { error: { code: string; origin: string; retryable: boolean; message: string } }).error;
+        assert.equal(tooLargeError.code, "RESOURCE_EXHAUSTED");
+        assert.equal(tooLargeError.origin, "mcp_tool");
+        assert.equal(tooLargeError.retryable, false);
+        assert.match(tooLargeError.message, /limite de tamanho/);
 
         const missing = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
         assert.equal(missing.isError, true);
-        assert.equal((missing.structuredContent as { error: { code: string } }).error.code, "NOT_FOUND");
+        const missingError = (missing.structuredContent as { error: { code: string; origin: string; retryable: boolean; message: string } }).error;
+        assert.equal(missingError.code, "INTERNAL_ERROR");
+        assert.equal(missingError.origin, "movidesk_api");
+        assert.equal(missingError.retryable, false);
+        assert.match(missingError.message, /não diferencia arquivo ausente de credencial inválida/);
       } finally {
         await session.close();
         movideskResponseQueue = null;

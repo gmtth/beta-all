@@ -17,8 +17,10 @@ export function mcpTicketError(error: unknown) {
   const status = error instanceof MovideskProxyError ? error.status : message === "ticket_not_found" ? 404 : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
   const requestedCode = error && typeof error === "object" && typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
   const retryAfter = error && typeof error === "object" ? (error as { retryAfterSeconds?: unknown }).retryAfterSeconds : null;
-  const code = requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
-    : requestedCode === "attachment_too_large" || /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números|cursor é inválido/i.test(message) ? "INVALID_ARGUMENT"
+  const code = requestedCode === "attachment_too_large" ? "RESOURCE_EXHAUSTED"
+    : requestedCode === "attachment_not_found_or_invalid_upstream_credentials" ? "INTERNAL_ERROR"
+    : requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
+    : /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números|cursor é inválido/i.test(message) ? "INVALID_ARGUMENT"
     : status === 400 ? "INVALID_ARGUMENT"
     : status === 401 ? "UNAUTHENTICATED"
     : status === 403 ? "PERMISSION_DENIED"
@@ -29,19 +31,23 @@ export function mcpTicketError(error: unknown) {
     : "INTERNAL_ERROR";
   const messages: Record<string, string> = {
     NOT_FOUND: "Ticket não encontrado.",
+    RESOURCE_EXHAUSTED: "O anexo excede o limite de tamanho permitido para esta ferramenta.",
     INVALID_ARGUMENT: "A consulta ao ticket contém parâmetros inválidos.",
     UNAUTHENTICATED: "A integração não conseguiu autenticar a consulta ao Movidesk.",
     PERMISSION_DENIED: "A integração não tem permissão para consultar este ticket.",
     RATE_LIMITED: "O Movidesk limitou temporariamente as consultas.",
     UPSTREAM_UNAVAILABLE: "O Movidesk está indisponível para esta consulta.",
     TIMEOUT: "A consulta ao Movidesk excedeu o tempo limite.",
-    INTERNAL_ERROR: "A consulta ao ticket não pôde ser concluída.",
+    INTERNAL_ERROR: requestedCode === "attachment_not_found_or_invalid_upstream_credentials"
+      ? "O anexo não pôde ser recuperado; o Movidesk não diferencia arquivo ausente de credencial inválida."
+      : "A consulta ao ticket não pôde ser concluída.",
   };
-  const retryable = code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE";
+  const retryable = requestedCode === "attachment_not_found_or_invalid_upstream_credentials" ? false
+    : code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE";
   return {
     code,
     message: messages[code],
-    origin: error instanceof MovideskProxyError ? error.origin : message === "ticket_not_found" ? "mcp_tool" : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
+    origin: error instanceof MovideskProxyError ? error.origin : requestedCode === "attachment_too_large" ? "mcp_tool" : message === "ticket_not_found" ? "mcp_tool" : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
     ...(status ? { status } : {}),
     retryable,
     retryAfterSeconds: typeof retryAfter === "number" && Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null,

@@ -20,7 +20,7 @@ export interface MovideskReader {
 
 const ticketSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").describe("ID interno numérico do ticket. Use para consultar um ticket específico.") });
 const mcpTicketErrorSchema = z.object({
-  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT", "INTERNAL_ERROR"]).describe("Categoria estável da falha; não representa uma consulta vazia."),
+  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "RESOURCE_EXHAUSTED", "TIMEOUT", "INTERNAL_ERROR"]).describe("Categoria estável da falha; não representa uma consulta vazia."),
   message: z.string().describe("Resumo seguro e compreensível da falha."),
   origin: z.enum(["movidesk_proxy", "movidesk_api", "mcp_tool"]).describe("Componente que originou a falha."),
   status: z.number().int().optional().describe("Status HTTP relacionado, quando aplicável."),

@@ -301,6 +301,12 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.equal(group.properties.statusCounts.additionalProperties.type, "number");
     assert.equal(group.properties.signalDetails.items.properties.fields.additionalProperties.type, "number");
     assert.equal(recurrenceOutput.properties.meta.properties.candidatePageIsolated.type, "boolean");
+    const timelineOutput = wireCatalog.find(({ name }) => name === "movidesk_get_ticket_timeline")!.outputSchema as { properties: Record<string, any> };
+    assert.equal(timelineOutput.properties.events.items.properties.sourceIndex.type, "integer");
+    assert.equal(timelineOutput.properties.firstClientManifestation.anyOf[0].properties.hasAttachments.type, "boolean");
+    const similarityOutput = wireCatalog.find(({ name }) => name === "movidesk_find_similar_tickets")!.outputSchema as { properties: Record<string, any> };
+    assert.equal(similarityOutput.properties.results.items.properties.similarityScore.type, "number");
+    assert.equal(similarityOutput.properties.results.items.properties.signalDetails.items.properties.weight.type, "number");
   } finally {
     await client.close();
     await serverTransport.close();

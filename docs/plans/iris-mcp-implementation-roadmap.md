@@ -241,7 +241,9 @@ Revisar `securitySchemes`, `readOnlyHint`, `destructiveHint`, `idempotentHint` e
 
 **Execução local — subonda 5.5b (2026-12-15):** `movidesk_detect_recurrent_issues` deixou de anunciar grupos e `meta` como tipos genéricos. O contrato agora explicita tendência, distribuição de contagens, sinais, amostras, cobertura de candidatos e enriquecimento parcial; um teste inspeciona o schema serializado em `tools/list`. Testes direcionados 66/66; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck e `git diff --check` passaram. CI pendente.
 
-**Próxima subonda 5.5c:** revisar schemas genéricos de tickets, pessoas, serviços, timeline e similaridade. Preservar expansões/filtros OData sem perda de campos e validar cada contrato contra normalização real e wire tests.
+**Execução local — subonda 5.5c (2026-12-15):** timeline passou de registros genéricos a eventos explícitos (data, autor, origem, tipo, status, justificativa, texto, anexos e índice); resumo/classificação tipam ID/protocolo como identificadores textuais ou numéricos; similaridade tipa candidatos, pontuação, sinais e confiança. O teste de catálogo via Streamable HTTP confere campos-chave desses schemas. Testes direcionados 66/66; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck e `git diff --check` passaram. CI pendente.
+
+**Próxima subonda 5.5d:** revisar schemas genéricos de tickets, pessoas e serviços. Preservar expansões/filtros OData sem perda de campos e validar cada contrato contra a resposta real e o wire.
 
 ### Fase 6 — Homologação e liberação por ondas
 

@@ -177,8 +177,9 @@ A referência é a especificação MCP `2026-07-28`. Por pedido explícito do us
 |---|---|
 | `movidesk_get_ticket` | É a consulta factual estável por ID; não alterar para resolver análises adjacentes. |
 | `movidesk_search_tickets` | Preservar filtros, datas no mesmo `date_field`, envelope e paginação. |
-| `movidesk_get_backlog` | Consultar `/tickets` e `/tickets/past` sem filtro de data; manter offsets separados, exclusão de estados terminais e falha fechada sem resultados parciais. |
+| `movidesk_get_backlog` | Consultar `/tickets` e `/tickets/past` sem filtro de data; manter offsets separados, exclusão de estados terminais e falha fechada sem resultados parciais. Informar sobreposição por ID entre as páginas atuais sem deduplicar nem alterar seus offsets; não alegar snapshot global. |
 | `movidesk_get_ticket_metrics` | Tratar evento e retrato pending como populações distintas; manter UTC, campos de data corretos, contagens apenas das páginas retornadas, deduplicação, paginação independente e completude explícita. |
+| `movidesk_summarize_ticket` / `movidesk_search_ticket_content` | Preservar referências de evidência e diferenciar cobertura incompleta da fonte de trechos/coleções truncados pelo extrator; nunca deixar um limite de texto silencioso. |
 | `movidesk_list_open_tickets` | Retornar objeto com `results`; manter data, status aberto, ordenação e paginação. |
 | `movidesk_search_ticket_content` | Pesquisar assunto, descrição e ações; `matchedIn` deve indicar origem real; `$select` fica interno. |
 | `movidesk_search_people` | Manter filtros OData/`active` e escopo autorizado; não confundir pessoa com ator de timeline. |

@@ -3,7 +3,7 @@ import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE } from "../app/oauth/client
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
 import { withToolSecuritySchemes } from "./tool-security-schemes";
-import { normalizeClientScopeKey, type SupabaseWorkProcessStore, type WorkProcessProposalChange, type WorkProcessListEntry } from "./supabase-work-processes";
+import { normalizeClientScopeKey, WorkProcessStoreError, type SupabaseWorkProcessStore, type WorkProcessProposalChange, type WorkProcessListEntry } from "./supabase-work-processes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -32,6 +32,32 @@ const proposalListSchema = z.object({
 const classificationSchema = z.enum(["internal", "shareable"]).describe("internal restringe conteúdo à equipe autorizada; shareable é conteúdo aprovado para compartilhamento conforme as regras da base.");
 const itemKindSchema = z.enum(["rule", "step", "condition", "exception", "decision", "definition", "other"]).describe("Tipo do item de conhecimento: regra, etapa, condição, exceção, decisão, definição ou outro.");
 const relationTypeSchema = z.enum(["related_to", "depends_on", "exception_to", "supersedes", "supports"]).describe("Relação entre processos: relacionado, depende, exceção, substitui ou sustenta.");
+const processErrorSchema = z.object({
+  code: z.enum(["UPSTREAM_UNAVAILABLE", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "TIMEOUT", "INTERNAL_ERROR"]),
+  message: z.string(), origin: z.literal("knowledge_store"), status: z.number().int().optional(), retryable: z.boolean(),
+  retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.json()),
+  partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+});
+function processReadFailure(error: unknown, fallback: string) {
+  const diagnostic = error instanceof WorkProcessStoreError ? error.diagnostic : "unexpected";
+  const code = diagnostic === "invalid_credentials" ? "UNAUTHENTICATED"
+    : diagnostic === "permission_denied" ? "PERMISSION_DENIED"
+      : diagnostic === "rate_limited" ? "RATE_LIMITED"
+        : diagnostic === "timeout" ? "TIMEOUT"
+          : diagnostic === "rpc_not_found" || diagnostic === "configuration_missing" || diagnostic === "network_error" || diagnostic === "service_error" || diagnostic === "rpc_unavailable" ? "UPSTREAM_UNAVAILABLE"
+            : "INTERNAL_ERROR";
+  const message = diagnostic === "rpc_not_found" ? "A operação de processos de trabalho não está implantada. Peça ao administrador para aplicar a migration pendente."
+    : diagnostic === "permission_denied" || diagnostic === "invalid_credentials" ? "A base de processos recusou a autorização do serviço; peça ao administrador para revisar configuração e permissões."
+      : diagnostic === "timeout" ? "A consulta de processos excedeu o tempo limite; tente novamente."
+        : diagnostic === "rate_limited" ? "A base de processos limitou temporariamente a consulta; aguarde antes de tentar novamente."
+          : fallback;
+  return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: {
+    code, message, origin: "knowledge_store" as const, ...(error instanceof WorkProcessStoreError && error.status !== undefined ? { status: error.status } : {}),
+    retryable: ["rate_limited", "timeout", "network_error", "service_error", "rpc_unavailable"].includes(diagnostic),
+    retryAfterSeconds: error instanceof WorkProcessStoreError ? error.retryAfterSeconds : null,
+    traceId: crypto.randomUUID(), details: { diagnostic }, partial: false, sideEffectsOccurred: false,
+  } } };
+}
 
 const addItemSchema = z.object({
   operation: z.literal("add_item").describe("Adiciona um novo item ao processo alvo."), item_kind: itemKindSchema, content: z.string().trim().min(1).max(4000).describe("Texto completo e atômico do item, sem misturar regras independentes."),
@@ -192,6 +218,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       items: z.array(z.object({ itemId: z.string(), itemKind: z.string(), revisionNumber: z.number(), content: z.string(), classification: classificationSchema, clientScopeKey: z.string().nullable(), approvedAt: z.string(), lastConfirmedAt: z.string().nullable() })),
       relations: z.array(z.object({ relationId: z.string(), direction: z.enum(["incoming", "outgoing"]), relationType: relationTypeSchema, relatedProcessId: z.string(), relatedProcessTitle: z.string(), relatedProcessStatus: z.enum(["active", "retired"]) })),
       returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(),
+      error: processErrorSchema.optional(),
     },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
@@ -209,18 +236,18 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       const cursor = parsed.data.cursor ? decodeProcessCursor(parsed.data.cursor) : null;
       if (parsed.data.cursor && (!cursor || cursor.fingerprint !== fingerprint)) return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro processo, cliente ou limite. Reinicie sem cursor." }] };
       const record = await store.getProcess(parsed.data.processId, clientScopeKey, limit, cursor?.id ?? null);
-      if (!record) return { isError: true, content: [{ type: "text" as const, text: "Processo não encontrado." }] };
+      if (!record) return { content: [{ type: "text" as const, text: "Processo não encontrado." }], structuredContent: { found: false, process: null, items: [], relations: [], returned: 0, hasMore: false, nextCursor: null, complete: true } };
       const nextCursor = record.hasMoreItems && record.nextItemCursor ? encodeProcessCursor({ version: 1, fingerprint, key: "", id: record.nextItemCursor }) : null;
       return { content: [{ type: "text" as const, text: `Processo encontrado; ${record.items.length} item(ns) nesta página${record.hasMoreItems ? "; há mais itens para recuperar." : "."}` }],
         structuredContent: { found: true, process: { processId: record.processId, title: record.title, summary: record.summary, status: record.status, updatedAt: record.updatedAt }, items: record.items, relations: record.relations, returned: record.items.length, hasMore: record.hasMoreItems, nextCursor, complete: !record.hasMoreItems } };
-    } catch { return { isError: true, content: [{ type: "text" as const, text: "A leitura do processo está indisponível ou não configurada." }] }; }
+    } catch (error) { return processReadFailure(error, "A leitura do processo está indisponível ou não configurada."); }
   });
 
   server.registerTool("work_process_list", {
     title: "Listar processos de trabalho",
     description: "Liste processos por status, ordenados pelo título genérico e UUID, com paginação por cursor. Títulos e resumos são visíveis à equipe; esta ferramenta não retorna itens nem conteúdo de clientes. Use work_process_get para ler um processo. Uma lista vazia indica que não há processos cadastrados nesse filtro. Requer knowledge:read.",
     inputSchema: { status: processListSchema.shape.status, limit: processListSchema.shape.limit, cursor: processListSchema.shape.cursor },
-    outputSchema: { processes: z.array(z.object({ processId: z.string(), title: z.string(), summary: z.string(), status: z.enum(["active", "retired"]), updatedAt: z.string() })), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean() },
+    outputSchema: { processes: z.array(z.object({ processId: z.string(), title: z.string(), summary: z.string(), status: z.enum(["active", "retired"]), updatedAt: z.string() })), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(), error: processErrorSchema.optional() },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
     const parsed = processListSchema.safeParse(rawArgs);
@@ -239,7 +266,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       const nextCursor = hasMore && last ? encodeProcessCursor({ version: 1, fingerprint, key: last.title, id: last.processId }) : null;
       return { content: [{ type: "text" as const, text: processes.length ? `${processes.length} processo(s) listado(s)${hasMore ? "; use o cursor para continuar." : "."}` : "Nenhum processo encontrado para esse filtro." }],
         structuredContent: { processes, returned: processes.length, hasMore, nextCursor, complete: !hasMore } };
-    } catch { return { isError: true, content: [{ type: "text" as const, text: "A lista de processos está indisponível ou não configurada." }] }; }
+    } catch (error) { return processReadFailure(error, "A lista de processos está indisponível ou não configurada."); }
   });
 
   const proposalOutput = z.object({
@@ -257,7 +284,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     title: "Consultar proposta de processo",
     description: "Recupere uma proposta pelo UUID, incluindo estado pendente/aprovada/recusada, autoria, resumo, alterações, revisão-base e decisão/motivo quando registrados. A proposta inexistente retorna found=false. Qualquer analista autorizado com knowledge:read pode consultar propostas de qualquer autor; esta leitura não aprova nem altera nada.",
     inputSchema: { proposalId: proposalGetSchema.shape.proposalId },
-    outputSchema: { found: z.boolean(), proposal: proposalOutput.nullable() },
+    outputSchema: { found: z.boolean(), proposal: proposalOutput.nullable(), error: processErrorSchema.optional() },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
     const parsed = proposalGetSchema.safeParse(rawArgs);
@@ -270,14 +297,14 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       const proposal = await store.getProposal(parsed.data.proposalId);
       return { content: [{ type: "text" as const, text: proposal ? `Proposta ${proposal.status}.` : "Proposta não encontrada." }],
         structuredContent: { found: Boolean(proposal), proposal } };
-    } catch { return { isError: true, content: [{ type: "text" as const, text: "A consulta de propostas está indisponível." }] }; }
+    } catch (error) { return processReadFailure(error, "A consulta de propostas está indisponível."); }
   });
 
   server.registerTool("work_process_list_proposals", {
     title: "Listar propostas de processos",
     description: "Liste propostas pendentes, aprovadas, recusadas ou todas, com cursor estável e ordenação determinística. Inclui alterações, revisão-base e decisão/motivo quando registrados. Todos os analistas autorizados com knowledge:read podem consultar qualquer autor. hasMore/nextCursor indicam continuação; complete indica que a listagem terminou. Esta ferramenta é somente leitura; aprove/rejeite no fluxo humano de revisão.",
     inputSchema: { status: proposalListSchema.shape.status, limit: proposalListSchema.shape.limit, cursor: proposalListSchema.shape.cursor },
-    outputSchema: { proposals: z.array(proposalOutput), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean() },
+    outputSchema: { proposals: z.array(proposalOutput), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(), error: processErrorSchema.optional() },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
     const parsed = proposalListSchema.safeParse(rawArgs);
@@ -297,7 +324,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         priority: last.status === "pending" ? 0 : 1, createdAt: last.createdAt, id: last.proposalId }) : null;
       return { content: [{ type: "text" as const, text: proposals.length ? `${proposals.length} proposta(s) listada(s)${hasMore ? "; use o cursor para continuar." : "."}` : "Nenhuma proposta encontrada para esse filtro." }],
         structuredContent: { proposals, returned: proposals.length, hasMore, nextCursor, complete: !hasMore } };
-    } catch { return { isError: true, content: [{ type: "text" as const, text: "A listagem de propostas está indisponível." }] }; }
+    } catch (error) { return processReadFailure(error, "A listagem de propostas está indisponível."); }
   });
 
   server.registerTool(
@@ -320,6 +347,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         nextCursor: z.string().nullable().describe("Cursor para a próxima página ou null quando a página é final ou o limite máximo de paginação foi atingido."),
         complete: z.boolean().describe("Indica que não há mais resultados após esta página."),
         truncated: z.boolean().describe("Indica que há mais resultados, mas o limite máximo de paginação impede continuar."),
+        error: processErrorSchema.optional(),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]),
       annotations: readOnlyAnnotations,
@@ -354,8 +382,8 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
             : "Nenhum processo aprovado correspondeu à busca na base atual." }],
           structuredContent: { results, returned: results.length, hasMore, nextCursor, complete: !hasMore, truncated },
         };
-      } catch {
-        return { isError: true, content: [{ type: "text" as const, text: "A busca de processos está indisponível ou não configurada." }] };
+      } catch (error) {
+        return processReadFailure(error, "A busca de processos está indisponível ou não configurada.");
       }
     },
   );

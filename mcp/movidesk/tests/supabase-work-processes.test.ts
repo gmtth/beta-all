@@ -155,7 +155,7 @@ test("listProposals accepts a null optional summary from older deployed RPCs", a
 
 test("proposal read RPCs map complete records and send a stable keyset cursor", async () => {
   const row = { proposal_id: proposalId, target_process_id: processId, process_title: "Processo", process_summary: "Resumo",
-    change_summary: "Mudança", status: "approved", created_by_email: "analyst@example.test", created_at: "2026-12-10T12:00:00.000Z",
+    change_summary: "Mudança", status: "approved", created_by_email: "analyst@example.test", created_at: "2026-12-10T12:00:00.123456+00:00",
     decided_by_email: "reviewer@example.test", decided_at: "2026-12-11T12:00:00.000Z", decision_note: "Validado",
     changes: [{ id: itemId, ordinal: 0, operation: "update_item", target_item_id: itemId, base_revision_number: 2,
       item_kind: "rule", content: "Regra nova", classification: "internal", client_scope_key: null,
@@ -166,7 +166,9 @@ test("proposal read RPCs map complete records and send a stable keyset cursor", 
     const record = await store.getProposal(proposalId);
     assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/get_work_process_proposal_v1");
     assert.equal(record?.decisionNote, "Validado");
+    assert.equal(record?.createdAt, row.created_at);
     assert.equal(record?.changes[0].base_revision_content, "Regra anterior");
+    assert.deepEqual(record, JSON.parse(JSON.stringify(record)));
   } finally { restore(); }
 
   const pageCalls = configure([row]);

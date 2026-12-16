@@ -71,9 +71,18 @@ export type WorkProcessProposalAdminRow = {
 };
 
 export class WorkProcessStoreError extends Error {
-  constructor(readonly diagnostic: "configuration_missing" | "invalid_credentials" | "permission_denied" | "rpc_not_found" | "rate_limited" | "service_error" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large") {
+  constructor(readonly diagnostic: "configuration_missing" | "invalid_credentials" | "permission_denied" | "rpc_not_found" | "rate_limited" | "service_error" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large", readonly status?: number, readonly retryAfterSeconds: number | null = null) {
     super("Work-process knowledge is unavailable.");
   }
+}
+
+function retryAfterSeconds(header: string | null): number | null {
+  if (!header) return null;
+  const numeric = Number(header);
+  const timestamp = Date.parse(header);
+  const seconds = Number.isFinite(numeric) && numeric >= 0 ? numeric
+    : Number.isFinite(timestamp) ? Math.ceil((timestamp - Date.now()) / 1000) : NaN;
+  return Number.isFinite(seconds) ? Math.max(0, Math.min(3600, seconds)) : null;
 }
 
 function workProcessRpcDiagnostic(status: number): WorkProcessStoreError["diagnostic"] {
@@ -162,7 +171,8 @@ export class SupabaseWorkProcessStore {
       } else {
         await response.body?.cancel();
       }
-      throw new WorkProcessStoreError(workProcessRpcDiagnostic(response.status));
+      throw new WorkProcessStoreError(workProcessRpcDiagnostic(response.status), response.status,
+        response.status === 429 ? retryAfterSeconds(response.headers.get("Retry-After")) : null);
     }
     try { return await response.json(); }
     catch { throw new WorkProcessStoreError("invalid_response"); }
@@ -314,16 +324,16 @@ export class SupabaseWorkProcessStore {
           id: entry.id,
           ordinal: entry.ordinal as number,
           operation: entry.operation as WorkProcessProposalChange["operation"],
-          target_item_id: typeof entry.target_item_id === "string" ? entry.target_item_id : undefined,
-          base_revision_number: Number.isInteger(entry.base_revision_number) ? entry.base_revision_number as number : undefined,
-          item_kind: typeof entry.item_kind === "string" ? entry.item_kind : undefined,
-          content: typeof entry.content === "string" ? entry.content : undefined,
-          classification: entry.classification === "internal" || entry.classification === "shareable" ? entry.classification : undefined,
+          ...(typeof entry.target_item_id === "string" ? { target_item_id: entry.target_item_id } : {}),
+          ...(Number.isInteger(entry.base_revision_number) ? { base_revision_number: entry.base_revision_number as number } : {}),
+          ...(typeof entry.item_kind === "string" ? { item_kind: entry.item_kind } : {}),
+          ...(typeof entry.content === "string" ? { content: entry.content } : {}),
+          ...(entry.classification === "internal" || entry.classification === "shareable" ? { classification: entry.classification } : {}),
           client_scope_key: typeof entry.client_scope_key === "string" ? entry.client_scope_key : null,
-          related_process_id: typeof entry.related_process_id === "string" ? entry.related_process_id : undefined,
+          ...(typeof entry.related_process_id === "string" ? { related_process_id: entry.related_process_id } : {}),
           base_revision_content: typeof entry.base_revision_content === "string" ? entry.base_revision_content : null,
           related_process_title: typeof entry.related_process_title === "string" ? entry.related_process_title : null,
-          relation_type: typeof entry.relation_type === "string" ? entry.relation_type as WorkProcessProposalChange["relation_type"] : undefined,
+          ...(typeof entry.relation_type === "string" ? { relation_type: entry.relation_type as WorkProcessProposalChange["relation_type"] } : {}),
         };
       });
       return {
@@ -334,7 +344,7 @@ export class SupabaseWorkProcessStore {
         changeSummary: value.change_summary,
         status: value.status,
         createdByEmail: value.created_by_email,
-        createdAt: new Date(value.created_at).toISOString(),
+        createdAt: value.created_at,
         decidedByEmail: typeof value.decided_by_email === "string" ? value.decided_by_email : null,
         decidedAt: typeof value.decided_at === "string" ? new Date(value.decided_at).toISOString() : null,
         decisionNote: typeof value.decision_note === "string" ? value.decision_note : null,

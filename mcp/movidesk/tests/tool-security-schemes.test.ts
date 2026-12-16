@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -14,6 +15,14 @@ import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { registerHealthTools } from "../worker/health-tools";
+
+function canonicalizeContract(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalizeContract);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, item]) => [key, canonicalizeContract(item)]));
+  }
+  return value;
+}
 
 test("tools/list emits the configured per-tool OAuth security schemes", async () => {
   const server = new McpServer({ name: "test", version: "1.0.0" });
@@ -197,6 +206,16 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
   try {
     const catalog = await client.listTools();
     assert.ok(wireCatalog, "tools/list is returned on the transport");
+    const metricTool = catalog.tools.find(({ name }) => name === "movidesk_get_ticket_metrics")!;
+    const properties = metricTool.inputSchema.properties as Record<string, { type?: string; default?: unknown; description?: string }>;
+    for (const field of ["current_done", "historical_done"]) {
+      assert.equal(properties[field]?.type, "boolean");
+      assert.equal(properties[field]?.default, false);
+      assert.ok(properties[field]?.description);
+    }
+    for (const field of ["current_skip", "historical_skip", "current_done", "historical_done"]) {
+      assert.ok(metricTool.description?.includes(field), field + " documented for clients");
+    }
     const expectedScopes: Record<string, string[]> = {
       movidesk_get_ticket: ["movidesk:read"],
       movidesk_get_ticket_timeline: ["movidesk:read"],
@@ -243,6 +262,9 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.equal(catalog.tools.length, 28);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
+    const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
+    const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
+    assert.equal(catalogFingerprint, "0a8784a55dc47b1e566a8e40031a7a636b023c36d39afac6e7842cbb2715328b", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

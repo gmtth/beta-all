@@ -1,3 +1,4 @@
+import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { z } from "zod";
 import { MovideskAnalysisSession } from "./movidesk-analysis";
 import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
@@ -8,12 +9,13 @@ import { InvalidMovideskResponseError, mcpTicketError, MovideskProxyError, readM
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
-import { MAX_METRIC_SKIP, metricPageSize, summarizeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetric, type TicketMetricDimension } from "./movidesk-metrics";
+import { MAX_METRIC_SKIP, metricPageSize, mergeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetric, type TicketMetricDimension } from "./movidesk-metrics";
 
 export interface MovideskReader {
   getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean): Promise<unknown>;
   getAttachment(id: string, accessToken: string, signal?: AbortSignal): Promise<{ bytes: Uint8Array; mimeType: string }>;
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal): Promise<unknown>;
+  searchMetricTickets?(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead>;
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
 }
@@ -72,6 +74,7 @@ const contentMatchSchema = z.object({
   subject: z.json().optional().describe("Assunto do ticket quando fornecido."), status: z.json().optional().describe("Status original do ticket."),
   matchedIn: z.array(z.string()).describe("Campos/caminhos textuais em que a palavra foi encontrada."),
   matchedText: z.string().describe("Trechos sanitizados e limitados que sustentam a correspondência."),
+  matchedTextTruncated: z.boolean().describe("Indica que os trechos desta correspondência atingiram um limite e podem omitir parte do texto encontrado."),
 }).passthrough();
 const personRecordSchema = z.object({
   id: ticketIdentifierSchema, businessName: z.string().optional().describe("Nome empresarial quando retornado."),
@@ -148,14 +151,28 @@ const backlogSchema = z.object({
   current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset da rota /tickets (atuais). Avance current_next_skip somente quando current_truncated=true."),
   historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset da rota /tickets/past (históricos). Avance historical_next_skip somente quando historical_truncated=true."),
 });
+const metricSourceObservationSchema = z.object({
+  state: z.enum(["queried", "skipped_done", "not_requested", "failed_before_upstream", "unknown"]).describe("Estado observado da fonte nesta chamada."),
+  requestCount: z.number().int().min(0).max(1).describe("Quantidade de tentativas HTTP ao upstream observadas."),
+  httpStatus: z.number().int().nullable().describe("Status HTTP do Movidesk quando recebido."),
+  proxyStatus: z.number().int().nullable().describe("Status HTTP do proxy interno quando recebido."),
+  latencyMs: z.number().int().nullable().describe("Tempo da consulta à fonte em milissegundos."),
+  rateLimit: z.object({
+    limit: z.number().nullable().describe("Limite informado pela origem, quando disponível."),
+    remaining: z.number().nullable().describe("Saldo informado pela origem, quando disponível."),
+    retryAfterSeconds: z.number().nullable().describe("Espera recomendada pela origem em segundos, quando disponível."),
+  }).nullable().describe("Cabeçalhos numéricos permitidos da origem, quando disponíveis."),
+});
 const ticketMetricsSchema = z.object({
   metric: z.enum(["created", "resolved", "closed", "pending"]).describe("created conta tickets abertos no intervalo; resolved e closed contam a última data de resolução/fechamento no intervalo; pending é um retrato atual sem período."),
   from_date: z.string().trim().max(10).optional().describe("Início inclusivo em data UTC YYYY-MM-DD; obrigatório para created, resolved e closed; omitido para pending."),
   to_date: z.string().trim().max(10).optional().describe("Fim inclusivo em data UTC YYYY-MM-DD; obrigatório para created, resolved e closed; omitido para pending."),
   group_by: z.enum(["none", "analyst", "team", "client", "category", "service", "urgency"]).default("none").describe("Dimensão agregadora: responsável, equipe, cliente, categoria, serviço ou urgência. Um ticket com múltiplos clientes entra em cada grupo associado."),
   top: z.coerce.number().int().min(1).max(100).default(100).describe("Máximo de tickets por página em cada fonte (1–100; padrão 100)."),
-  current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets; avance pelo current_next_skip quando current_truncated=true."),
-  historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets/past; avance pelo historical_next_skip quando historical_truncated=true."),
+  current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets. Para continuar, use todos os campos de next."),
+  historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets/past. Para continuar, use todos os campos de next."),
+  current_done: z.boolean().default(false).describe("Use o valor de next.current_done para não reler uma fonte concluída."),
+  historical_done: z.boolean().default(false).describe("Use o valor de next.historical_done para não reler uma fonte concluída."),
 });
 const contentSearchSchema = searchSchema.extend({
   keyword: z.string().trim().min(1).max(200).describe("Texto obrigatório a localizar no assunto, descrição inicial e interações."),
@@ -325,7 +342,8 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
       const matches = findMatches(ticket, keyword, args.case_sensitive);
       if (!matches.length) continue;
       const detail = ticket && typeof ticket === "object" ? ticket as Record<string, unknown> : {};
-      results.push({ id: detail.id ?? summary.id, protocol: detail.protocol ?? summary.protocol, subject: detail.subject ?? detail.assunto ?? summary.subject, status: detail.status ?? summary.status, matchedIn: [...new Set(matches.map((match) => match.matchedIn))], matchedText: matches.map((match) => match.matchedText).join(" … ").slice(0, 1000) });
+      const matchedText = matches.map((match) => match.matchedText).join(" … ");
+      results.push({ id: detail.id ?? summary.id, protocol: detail.protocol ?? summary.protocol, subject: detail.subject ?? detail.assunto ?? summary.subject, status: detail.status ?? summary.status, matchedIn: [...new Set(matches.map((match) => match.matchedIn))], matchedText: matchedText.slice(0, 1000), matchedTextTruncated: matches.length >= 8 || matches.some((match) => match.matchedText.length >= 500) || matchedText.length > 1000 });
     }
     if (controller.signal.aborted) throw new Error("A busca de conteúdo excedeu o limite de 60 segundos.");
     return { keyword: args.keyword, results, total: results.length, candidateCount: candidates.length, candidateSkip: args.skip ?? 0, candidatePageSize: pageLimit, candidateTruncated: truncated, candidatePageIsolated: true, truncated };
@@ -626,7 +644,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     }
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_summarize_ticket", { title: "Resumir ticket", description: "Use para obter uma síntese factual de um ticket identificado por ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se necessário. Separa manifestação, ações registradas, pendências explícitas, evidências e hipóteses já escritas no ticket; não infere causa raiz. evidenceReferences relaciona cada trecho a uma interação e seu ID/índice quando disponível. Leia evidence e, se necessário, consulte movidesk_get_ticket_timeline para interpretar a sequência. confidence e incomplete qualificam a cobertura da fonte, não a certeza de uma causa. Se a chamada retornar error estruturado, ela falhou e não equivale a um resumo vazio.", inputSchema: timelineSchema, outputSchema: { id: ticketIdentifierSchema, protocol: ticketIdentifierSchema, summary: z.string().describe("Síntese factual do ticket."), reportedProblem: z.string().nullable().describe("Problema explicitamente relatado, se identificado."), actionsTaken: z.array(z.string()).describe("Ações registradas."), pendingItems: z.array(z.string()).describe("Pendências explicitamente registradas."), evidence: z.array(z.string()).describe("Evidências observáveis do ticket."), evidenceReferences: z.array(evidenceReferenceSchema).describe("Referências dos trechos para interações e campos de origem."), hypotheses: z.array(z.string()).describe("Hipóteses já registradas, sem confirmação de causa."), confidence: z.enum(["high", "medium", "low"]).describe("Confiança da extração, não certeza causal."), incomplete: z.boolean().describe("Indica histórico ou conteúdo incompleto."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+  server.registerTool("movidesk_summarize_ticket", { title: "Resumir ticket", description: "Use para obter uma síntese factual de um ticket identificado por ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se necessário. Separa manifestação, ações registradas, pendências explícitas, evidências e hipóteses já escritas no ticket; não infere causa raiz. evidenceReferences relaciona cada trecho a uma interação e seu ID/índice quando disponível. Leia evidence e, se necessário, consulte movidesk_get_ticket_timeline para interpretar a sequência. incomplete informa limitação na cobertura da fonte; truncated informa que trechos/quantidade foram limitados pelo extrator. confidence qualifica a cobertura da evidência, não a certeza de uma causa. Se a chamada retornar error estruturado, ela falhou e não equivale a um resumo vazio.", inputSchema: timelineSchema, outputSchema: { id: ticketIdentifierSchema, protocol: ticketIdentifierSchema, summary: z.string().describe("Síntese factual do ticket."), reportedProblem: z.string().nullable().describe("Problema explicitamente relatado, se identificado."), actionsTaken: z.array(z.string()).describe("Ações registradas."), pendingItems: z.array(z.string()).describe("Pendências explicitamente registradas."), evidence: z.array(z.string()).describe("Evidências observáveis do ticket."), evidenceReferences: z.array(evidenceReferenceSchema).describe("Referências dos trechos para interações e campos de origem."), hypotheses: z.array(z.string()).describe("Hipóteses já registradas, sem confirmação de causa."), confidence: z.enum(["high", "medium", "low"]).describe("Confiança da extração, não certeza causal."), incomplete: z.boolean().describe("Indica limitação de cobertura/histórico da fonte."), truncated: z.boolean().describe("Indica que o extrator limitou trechos a 500 caracteres ou coleções a 20 itens."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
     try {
       const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
       const result = summarizeTicket(await loadAnalysisTicket(session, args));
@@ -655,6 +673,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_limit_reached: z.boolean().describe("Indica que /tickets/past atingiu o teto de offset; pode haver mais resultados que a API não permite paginar."),
     current_next_skip: z.number().nullable().describe("Próximo offset para /tickets; null quando a página não foi truncada."),
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past; null quando a página não foi truncada."),
+    cross_source_duplicate_count: z.number().describe("Quantidade de IDs únicos que aparecem nas duas páginas retornadas. As listas não são deduplicadas; offsets separados e alterações concorrentes impedem inferir um snapshot global."),
     complete: z.boolean().describe("True somente quando ambas as fontes retornaram menos registros que o limite da página."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof backlogSchema>) => {
@@ -686,20 +705,36 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     const historicalNextSkip = args.historical_skip + historical.length;
     const currentLimitReached = currentTruncated && currentNextSkip > MAX_METRIC_SKIP;
     const historicalLimitReached = historicalTruncated && historicalNextSkip > MAX_METRIC_SKIP;
+    const currentIds = new Set(current.flatMap((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const id = (entry as Record<string, unknown>).id;
+      return typeof id === "string" || typeof id === "number" ? [String(id)] : [];
+    }));
+    const historicalIds = new Set<string>();
+    let crossSourceDuplicateCount = 0;
+    for (const entry of historical) {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+      const id = (entry as Record<string, unknown>).id;
+      if (typeof id !== "string" && typeof id !== "number") continue;
+      const normalizedId = String(id);
+      if (currentIds.has(normalizedId) && !historicalIds.has(normalizedId)) crossSourceDuplicateCount += 1;
+      historicalIds.add(normalizedId);
+    }
     const complete = !currentTruncated && !historicalTruncated;
     return {
-      content: [{ type: "text" as const, text: `Backlog aberto: ${current.length} ticket(s) atuais e ${historical.length} histórico(s).${complete ? " Ambas as fontes chegaram ao fim." : " Uma ou ambas as fontes atingiram o limite; continue cada offset indicado."}` }],
+      content: [{ type: "text" as const, text: `Backlog aberto: ${current.length} ticket(s) atuais e ${historical.length} histórico(s).${crossSourceDuplicateCount ? ` ${crossSourceDuplicateCount} ID(s) aparecem nas duas fontes; não some esses registros sem deduplicar.` : ""}${complete ? " Ambas as fontes chegaram ao fim." : " Uma ou ambas as fontes atingiram o limite; continue cada offset indicado."}` }],
       structuredContent: {
         current, historical, current_truncated: currentTruncated, historical_truncated: historicalTruncated,
         current_limit_reached: currentLimitReached, historical_limit_reached: historicalLimitReached,
         current_next_skip: currentTruncated && !currentLimitReached ? currentNextSkip : null,
         historical_next_skip: historicalTruncated && !historicalLimitReached ? historicalNextSkip : null,
+        cross_source_duplicate_count: crossSourceDuplicateCount,
         complete,
       },
     };
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_get_ticket_metrics", { title: "Calcular métricas de tickets", description: "Use para contar tickets criados, cuja última marcação de resolução/fechamento ocorreu em um intervalo, ou tickets pendentes no retrato atual. Escolha uma métrica por chamada. created, resolved e closed exigem intervalo de datas UTC (YYYY-MM-DD); pending não aceita datas. Pode agrupar por responsável, equipe, cliente, categoria, serviço ou urgência; essas dimensões representam os valores atuais do registro. Consulta /tickets e /tickets/past em páginas separadas e retorna contagens agregadas somente dessas páginas. complete=true significa que ambas as fontes terminaram e todos os tickets desse recorte foram agregados; se false, os grupos são parciais, continue pelos offsets independentes e some as contagens sem repetir páginas. O offset máximo é 10000; os campos *_limit_reached indicam que pode haver mais dados sem continuação disponível. Uma chamada consome uma requisição em cada endpoint; o limite oficial é 10/minuto por API, então não pagine em loop rápido. Se qualquer fonte falhar, retorna erro estruturado e não reporte os grupos como resultado completo. Os estados por evento são contagens separadas, não aditivas entre si. Pendentes são baseStatus New, InAttendance ou Stopped no instante as_of. Tickets com mais de um cliente contam uma vez em cada grupo e podem elevar a soma dos grupos. Somente leitura.", inputSchema: ticketMetricsSchema, outputSchema: {
+  server.registerTool("movidesk_get_ticket_metrics", { title: "Calcular métricas de tickets", description: "Use para contar tickets criados, cuja última marcação de resolução/fechamento ocorreu em um intervalo, ou tickets pendentes no retrato atual. Escolha uma métrica por chamada. created, resolved e closed exigem intervalo de datas UTC (YYYY-MM-DD); pending não aceita datas. Pode agrupar por responsável, equipe, cliente, categoria, serviço ou urgência; essas dimensões representam os valores atuais do registro. Consulta /tickets e /tickets/past em páginas separadas e retorna contagens agregadas somente dessas páginas. Para continuar, copie os quatro campos de next para a próxima entrada, mantendo metric, datas, group_by e top: current_skip, historical_skip, current_done e historical_done. Os dois indicadores são booleanos e têm padrão false. Quando next=null, verifique complete e os indicadores de limite. Cada página agrega IDs únicos em ordem descendente; complete=true indica que não há continuação nesta página. Some páginas da mesma consulta com next, considerando possíveis alterações na origem. As duas fontes não formam snapshot transacional; alterações durante chamadas/paginação podem mudar o conjunto observado. O offset máximo é 10000; os campos *_limit_reached indicam que pode haver mais dados sem continuação disponível. Uma chamada consome uma requisição em cada endpoint; o limite oficial é 10/minuto por API, então não pagine em loop rápido. Se qualquer fonte falhar, retorna erro estruturado e não reporte os grupos como resultado completo. Os estados por evento são contagens separadas, não aditivas entre si. Pendentes são baseStatus New, InAttendance ou Stopped no instante as_of. Tickets com mais de um cliente contam uma vez em cada grupo e podem elevar a soma dos grupos. Somente leitura.", inputSchema: ticketMetricsSchema, outputSchema: {
     metric: z.string().describe("Métrica selecionada: created, resolved, closed ou pending."),
     group_by: z.string().describe("Dimensão usada para agrupar os tickets."),
     definition: z.string().describe("Definição da população contada e limites do campo de data."),
@@ -717,31 +752,57 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_limit_reached: z.boolean().describe("Indica que o teto de offset de /tickets/past impede continuar a paginação."),
     current_next_skip: z.number().nullable().describe("Próximo offset para /tickets ou null quando completo."),
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past ou null quando completo."),
-    complete: z.boolean().describe("True somente se ambas as fontes e todos os grupos desta consulta foram agregados."),
+    next: z.object({ current_skip: z.number().describe("Offset da próxima leitura de /tickets."), historical_skip: z.number().describe("Offset da próxima leitura de /tickets/past."), current_done: z.boolean().describe("A fonte /tickets terminou."), historical_done: z.boolean().describe("A fonte /tickets/past terminou.") }).nullable().describe("Continuação completa; null quando terminou ou o limite de offset impede continuar."),
+    complete: z.boolean().describe("True quando não há páginas restantes nas fontes consultadas; a página contém apenas parte dos grupos acumulados se houve continuação."),
     aggregation_scope: z.string().describe("Explica se os valores são totais do universo ou apenas da página retornada."),
     client_dimension_note: z.string().nullable().describe("Registra a semântica de tickets associados a mais de um cliente."),
+    traceId: z.string().uuid().describe("Identificador desta execução para correlação com os logs do servidor."),
+    diagnostics: z.object({
+      current: metricSourceObservationSchema.describe("Observação de /tickets nesta chamada."),
+      historical: metricSourceObservationSchema.describe("Observação de /tickets/past nesta chamada."),
+    }).describe("Diagnóstico sanitizado por fonte; valores null indicam informação não disponível."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketMetricsSchema>) => {
+    const traceId = crypto.randomUUID();
+    const diagnostics = {
+      current: emptyMetricObservation(args.current_done ? "skipped_done" : "not_requested"),
+      historical: emptyMetricObservation(args.historical_done ? "skipped_done" : "not_requested"),
+    };
     try {
     validateTicketMetricDates(args.metric, args.from_date, args.to_date);
     const params = { metric: args.metric as TicketMetric, groupBy: args.group_by as TicketMetricDimension, fromDate: args.from_date, toDate: args.to_date, top: args.top, currentSkip: args.current_skip, historicalSkip: args.historical_skip };
-    const [currentRead, historicalRead] = await Promise.allSettled([
-      client.searchTickets(ticketMetricRequest(params, false), accessToken),
-      client.searchTickets(ticketMetricRequest(params, true), accessToken),
-    ]);
-    if (currentRead.status === "rejected") throw currentRead.reason;
-    if (historicalRead.status === "rejected") throw historicalRead.reason;
-    const current = currentRead.value;
-    const historical = historicalRead.value;
-    const result = summarizeTicketMetricPages(params, current, historical);
+    async function readSource(past: boolean): Promise<MetricSourceRead> {
+      const done = past ? args.historical_done : args.current_done;
+      if (done) return { data: [], observation: emptyMetricObservation("skipped_done") };
+      const request = ticketMetricRequest(params, past);
+      if (client.searchMetricTickets) return client.searchMetricTickets(request, accessToken);
+      // In-memory readers used by tests do not expose HTTP metadata.
+      const observation = emptyMetricObservation("queried");
+      const started = performance.now();
+      try { return { data: await client.searchTickets(request, accessToken), observation }; }
+      catch (error) { return { error, observation }; }
+      finally { observation.latencyMs = Math.max(0, Math.round(performance.now() - started)); }
+    }
+    const [currentRead, historicalRead] = await Promise.all([readSource(false), readSource(true)]);
+    diagnostics.current = currentRead.observation;
+    diagnostics.historical = historicalRead.observation;
+    if (currentRead.error) throw currentRead.error;
+    if (historicalRead.error) throw historicalRead.error;
+    const current = currentRead.data;
+    const historical = historicalRead.data;
+    const result = mergeTicketMetricPages(params, current, historical, { current: args.current_done, historical: args.historical_done });
     return {
-      content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; intervalo completo nas duas fontes." : "; resultado parcial, continue pelos offsets informados antes de apresentar totais."}` }],
-      structuredContent: result,
+      content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; fim da paginação nas duas fontes." : "; resultado parcial, consulte next e os indicadores de limite antes de apresentar totais."}` }],
+      structuredContent: { ...result, traceId, diagnostics },
     };
-    } catch (error) { return mcpTicketToolFailure(error); }
+    } catch (error) {
+      const failure = mcpTicketToolFailure(error);
+      return { ...failure, structuredContent: { ...failure.structuredContent,
+        error: { ...failure.structuredContent.error, traceId }, traceId, diagnostics } };
+    }
   });
   server.registerTool("movidesk_list_open_tickets", { title: "Listar tickets abertos", description: "Use para listar tickets criados em um dia que não estejam em baseStatus Resolved, Closed ou Canceled. Aceita YYYY-MM-DD, DD/MM/AAAA ou DD/MM; filtra o dia inteiro por createdDate, ordena por createdDate desc e usa top=25/skip=0 por padrão. Não é pesquisa geral por intervalo; use movidesk_search_tickets para isso. truncated indica que a página atingiu o limite; erro estruturado indica falha, nunca ausência de correspondência. Leitura somente.", inputSchema: openTicketsSchema, outputSchema: { results: z.array(ticketRecordSchema).describe("Tickets do dia que não estão resolvidos, fechados ou cancelados."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais resultados."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof openTicketsSchema>) => safeCollectionResult("Tickets", () => client.searchTickets({ from_date: args.created_date, to_date: args.created_date, date_field: "createdDate", filter: args.filter ?? "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: args.orderby ?? "createdDate desc", top: args.top ?? 25, skip: args.skip ?? 0 }, accessToken), args.top ?? 25));
-  server.registerTool("movidesk_search_ticket_content", { title: "Pesquisar conteúdo dos tickets", description: "Use quando precisar localizar texto em assunto, descrição inicial ou ações/interações. keyword é obrigatório e deve vir com ao menos um filtro de escopo. top/skip paginam candidatos recuperados do Movidesk; os candidatos são examinados individualmente e só correspondências textuais aparecem em results. total conta correspondências nesta página isolada, não o total global. candidateTruncated=true indica que há ou pode haver candidatos posteriores; avance candidateSkip usando o próximo offset (candidateSkip + candidatePageSize). case_sensitive=false ignora caixa. Use movidesk_search_tickets para filtros estruturados sem busca no texto das interações.", inputSchema: contentSearchSchema, outputSchema: { keyword: z.string().describe("Texto pesquisado."), results: z.array(contentMatchSchema).describe("Correspondências textuais identificadas em tickets da página de candidatos."), total: z.number().describe("Correspondências encontradas somente nesta página de candidatos; não é total global."), candidateCount: z.number().describe("Quantidade de candidatos recuperados para análise nesta página."), candidateSkip: z.number().describe("Offset aplicado à busca de candidatos no Movidesk."), candidatePageSize: z.number().describe("Tamanho solicitado para a página de candidatos."), candidateTruncated: z.boolean().describe("A página de candidatos pode ter omitido candidatos posteriores."), candidatePageIsolated: z.boolean().describe("Indica que esta análise cobre apenas a página informada de candidatos."), truncated: z.boolean().describe("Compatibilidade: replica candidateTruncated."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof contentSearchSchema>) => {
+  server.registerTool("movidesk_search_ticket_content", { title: "Pesquisar conteúdo dos tickets", description: "Use quando precisar localizar texto em assunto, descrição inicial ou ações/interações. keyword é obrigatório e deve vir com ao menos um filtro de escopo. top/skip paginam candidatos recuperados do Movidesk; os candidatos são examinados individualmente e só correspondências textuais aparecem em results. total conta correspondências nesta página isolada, não o total global. candidateTruncated=true indica que há ou pode haver candidatos posteriores; matchedTextTruncated indica limites de trechos no resultado individual. Avance candidateSkip usando o próximo offset (candidateSkip + candidatePageSize). case_sensitive=false ignora caixa. Use movidesk_search_tickets para filtros estruturados sem busca no texto das interações.", inputSchema: contentSearchSchema, outputSchema: { keyword: z.string().describe("Texto pesquisado."), results: z.array(contentMatchSchema).describe("Correspondências textuais identificadas em tickets da página de candidatos."), total: z.number().describe("Correspondências encontradas somente nesta página de candidatos; não é total global."), candidateCount: z.number().describe("Quantidade de candidatos recuperados para análise nesta página."), candidateSkip: z.number().describe("Offset aplicado à busca de candidatos no Movidesk."), candidatePageSize: z.number().describe("Tamanho solicitado para a página de candidatos."), candidateTruncated: z.boolean().describe("A página de candidatos pode ter omitido candidatos posteriores."), candidatePageIsolated: z.boolean().describe("Indica que esta análise cobre apenas a página informada de candidatos."), truncated: z.boolean().describe("Compatibilidade: replica candidateTruncated."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof contentSearchSchema>) => {
     try {
       const result = await contentSearch(client, args, accessToken);
       return { content: [{ type: "text" as const, text: `${result.total} ticket(s) encontrado(s) para ${result.keyword}.${result.truncated ? " A página de candidatos atingiu o limite; podem existir mais correspondências." : ""}` }], structuredContent: result };

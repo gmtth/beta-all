@@ -1,3 +1,4 @@
+import { applyMetricResponse, emptyMetricObservation, type MetricSourceObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -120,6 +121,9 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
             args = [...args.slice(0, -1), { ...previousExtra, traceId }];
           }
           const result = await handler(...args);
+          const resultTrace = result?.structuredContent && typeof result.structuredContent === "object"
+            ? (result.structuredContent as { traceId?: unknown }).traceId : undefined;
+          if (typeof resultTrace === "string" && z.string().uuid().safeParse(resultTrace).success) traceId = resultTrace;
           if (result?.isError) {
             outcome = "error";
             errorCode = toolErrorCode(result);
@@ -153,12 +157,13 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
 class LocalMovideskClient implements MovideskReader {
   constructor(private readonly resourceOrigin: string) {}
 
-  private async get(resource: "tickets" | "persons" | "services", params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal) {
+  private async get(resource: "tickets" | "persons" | "services", params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal, observation?: MetricSourceObservation) {
     const url = new URL(`/api/${resource}`, this.resourceOrigin);
     for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
     const request = new Request(url, { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" }, signal });
     const response = resource === "tickets" ? await getTickets(request) : resource === "persons" ? await getPersons(request) : await getServices(request);
     if (!response) throw new Error("Movidesk route returned no response");
+    if (observation) applyMetricResponse(observation, response);
     const text = await response.text();
     const data = text ? JSON.parse(text) : null;
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "invalid_token") throw new McpAuthorizationFailure("invalid_token");
@@ -166,7 +171,8 @@ class LocalMovideskClient implements MovideskReader {
     if (!response.ok) {
       const upstreamCode = data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string" ? String((data as { error: string }).error) : "";
       const isProxyNotFound = upstreamCode === "ticket_not_found";
-      const retryAfter = response.status === 429 ? Number(response.headers.get("retry-after")) : Number.NaN;
+      const retryHeader = response.headers.get("retry-after");
+      const retryAfter = response.status === 429 && retryHeader !== null ? Number(retryHeader) : Number.NaN;
       const retryAfterSeconds = Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null;
       throw new MovideskProxyError(isProxyNotFound ? "NOT_FOUND" : upstreamCode || "UPSTREAM_HTTP_ERROR", response.status, isProxyNotFound ? "movidesk_proxy" : "movidesk_api", retryAfterSeconds);
     }
@@ -183,7 +189,8 @@ class LocalMovideskClient implements MovideskReader {
       const { response, bytes } = await fetchMovideskBinary(target, { headers: { Accept: "*/*" } }, MAX_ATTACHMENT_BYTES, signal);
       if (response.status === 404) throw new MovideskAttachmentFailure("attachment_not_found_or_invalid_upstream_credentials", 404, null);
       if (response.status === 429) {
-        const retryAfter = Number(response.headers.get("retry-after"));
+        const retryHeader = response.headers.get("retry-after");
+        const retryAfter = retryHeader === null ? Number.NaN : Number(retryHeader);
         throw new MovideskAttachmentFailure("rate_limited", 429, Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null);
       }
       if (!response.ok) throw new MovideskAttachmentFailure("upstream_unavailable", response.status >= 500 ? response.status : 502, null);
@@ -217,6 +224,18 @@ class LocalMovideskClient implements MovideskReader {
     return resolveMovideskTicketIdentifier(id, lookup);
   }
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal) { return this.get("tickets", params, accessToken, signal); }
+  async searchMetricTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead> {
+    const observation = emptyMetricObservation("unknown");
+    const started = performance.now();
+    try {
+      const data = await this.get("tickets", { ...params, metric_diagnostics: true }, accessToken, undefined, observation);
+      return { data, observation };
+    } catch (error) {
+      return { error, observation };
+    } finally {
+      observation.latencyMs = Math.max(0, Math.round(performance.now() - started));
+    }
+  }
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
 }

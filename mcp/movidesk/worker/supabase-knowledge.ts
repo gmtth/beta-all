@@ -12,7 +12,7 @@ import {
   type DatabasePreviewTable,
 } from "./database-browser-contract";
 import { KnowledgeImportError } from "./knowledge-import-errors";
-import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
+import { InvalidKnowledgeResponseError, KnowledgeBackendError, knowledgeBackendErrorForStatus } from "./knowledge-response-errors";
 
 const safeText = (value: unknown) => typeof value === "string" && value.trim() ? value.trim().slice(0, 120) : null;
 const safeSourceId = (value: unknown) => typeof value === "string" && value.trim()
@@ -187,7 +187,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       },
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) throw new Error(`Supabase request failed with HTTP ${response.status}.`);
+    if (!response.ok) { const error = knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after")); await response.body?.cancel(); throw error; }
     let payload: unknown;
     try { payload = await response.json(); }
     catch { throw new InvalidKnowledgeResponseError("invalid_json"); }
@@ -220,12 +220,12 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
         body: JSON.stringify({ p_limit: limit, p_after_id: afterId }),
         signal: AbortSignal.timeout(10_000),
       });
-    } catch {
-      throw new Error("Knowledge source catalog request failed.");
+    } catch (error) {
+      throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error("Knowledge source catalog RPC is unavailable.");
+      throw knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after"));
     }
     let payload: unknown;
     try { payload = await response.json(); }
@@ -259,11 +259,11 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
         lastImportedAt, latestSourceUpdatedAt,
       });
     }
-    if (sources.length > limit + 1 || (payload.has_more && sources.length < limit + 1)
+    if (sources.length > limit || (payload.has_more && sources.length !== limit)
       || sources.some((source, index) => index > 0 && Number(source.id) <= Number(sources[index - 1].id))) {
       throw new InvalidKnowledgeResponseError("invalid_response");
     }
-    return { sources: sources.slice(0, limit), hasMore: payload.has_more || sources.length > limit };
+    return { sources, hasMore: payload.has_more };
   }
 
   async searchRecords(query: string, limit: number, filters: KnowledgeSearchFilters = {}, offset = 0): Promise<KnowledgeSearchResult[]> {
@@ -290,12 +290,12 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
         }),
         signal: AbortSignal.timeout(10_000),
       });
-    } catch {
-      throw new Error("Knowledge search request failed.");
+    } catch (error) {
+      throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error("Knowledge search RPC is unavailable.");
+      throw knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after"));
     }
     let payload: unknown;
     try { payload = await response.json(); }
@@ -344,12 +344,12 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
         body: JSON.stringify({ p_record_id: recordId, p_after_ordinal: afterOrdinal, p_limit: limit }),
         signal: AbortSignal.timeout(10_000),
       });
-    } catch {
-      throw new Error("Knowledge record request failed.");
+    } catch (error) {
+      throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
     }
     if (!response.ok) {
       await response.body?.cancel();
-      throw new Error("Knowledge record RPC is unavailable.");
+      throw knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after"));
     }
     let payload: unknown;
     try { payload = await response.json(); }

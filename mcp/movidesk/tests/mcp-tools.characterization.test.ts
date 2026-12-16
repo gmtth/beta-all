@@ -221,6 +221,20 @@ test("get_backlog queries current and historical open tickets with independent p
   assert.equal(result.structuredContent.complete, false);
 });
 
+test("get_backlog reports overlap across sources without changing either page", async () => {
+  const currentPage = [{ id: 123, baseStatus: "New" }, { id: "current-only", baseStatus: "Stopped" }];
+  const historicalPage = [{ id: "123", baseStatus: "InAttendance" }, { id: 123, baseStatus: "Stopped" }, { id: "past-only", baseStatus: "New" }];
+  const tools = setup({ searchTickets: async (params) => params.include_past ? historicalPage : currentPage });
+  const result = await tools.get("movidesk_get_backlog")!.handler({ top: 10, current_skip: 0, historical_skip: 0 }) as {
+    content: Array<{ text: string }>;
+    structuredContent: { current: unknown[]; historical: unknown[]; cross_source_duplicate_count: number };
+  };
+  assert.deepEqual(result.structuredContent.current, currentPage);
+  assert.deepEqual(result.structuredContent.historical, historicalPage);
+  assert.equal(result.structuredContent.cross_source_duplicate_count, 1);
+  assert.match(result.content[0].text, /1 ID\(s\) aparecem nas duas fontes/);
+});
+
 test("get_backlog fails closed when either source is malformed or unavailable", async () => {
   const malformed = setup({ searchTickets: async (params) => params.include_past ? { invalid: true } : [] });
   const invalid = await malformed.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code?: string; origin?: string } } };
@@ -926,6 +940,14 @@ test("content search signals that its candidate page reached the requested limit
   assert.equal(result.structuredContent.candidateCount, 1);
   assert.equal(result.structuredContent.candidatePageSize, 1);
   assert.equal(result.structuredContent.candidateTruncated, true);
+});
+
+test("content search signals when a matched excerpt is truncated", async () => {
+  const tools = setup({ searchTickets: async () => [{ id: 1 }], getTicket: async () => ({ id: 1, actions: [{ description: `falha ${"detalhe ".repeat(100)}` }] }) });
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "falha", id: "1", top: 5 }) as { structuredContent: { results: Array<{ matchedText: string; matchedTextTruncated: boolean }> } };
+  assert.equal(result.structuredContent.results.length, 1);
+  assert.equal(result.structuredContent.results[0].matchedText.length, 500);
+  assert.equal(result.structuredContent.results[0].matchedTextTruncated, true);
 });
 
 test("similar-ticket search signals when its candidate page reaches the lookahead limit", async () => {

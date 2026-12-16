@@ -153,7 +153,7 @@ test("work_process_get rejects a cursor bound to a different client before readi
   const tools = setup({ getProcess: async () => { reads++; return null; } });
   const tool = tools.get("work_process_get")!;
   const first = await invoke(tool, { processId, client: "Alpha" });
-  assert.equal(first.isError, true); // missing process
+  assert.equal(first.structuredContent?.found, false);
   assert.equal(reads, 1);
   const cursor = btoa(JSON.stringify({ version: 1, fingerprint: "a".repeat(64), key: "", id: itemId })).replace(/=/g, "");
   const second = await invoke(tool, { processId, client: "Beta", cursor });
@@ -266,6 +266,36 @@ test("work_process_search fails closed without knowledge:read and does not query
   assert.equal(searched, false);
 });
 
+test("work_process_search returns a structured, non-empty failure for a missing upstream RPC", async () => {
+  const result = await invoke(setup({ search: async () => { throw new WorkProcessStoreError("rpc_not_found", 404); } }).get("work_process_search")!, { query: "falha operacional" });
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(result.structuredContent.error.origin, "knowledge_store");
+  assert.equal(result.structuredContent.error.status, 404);
+  assert.equal(result.structuredContent.error.retryable, false);
+  assert.equal(result.structuredContent.error.partial, false);
+  assert.equal(result.structuredContent.error.sideEffectsOccurred, false);
+  assert.equal(result.structuredContent.error.details.diagnostic, "rpc_not_found");
+  assert.match(result.structuredContent.error.traceId, /^[0-9a-f-]{36}$/);
+  assert.doesNotMatch(JSON.stringify(result), /bearer|secret|password/i);
+});
+
+test("work_process_search reports missing server configuration as non-retryable", async () => {
+  const result = await invoke(setup({ search: async () => { throw new WorkProcessStoreError("configuration_missing"); } }).get("work_process_search")!, { query: "falha operacional" });
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(result.structuredContent.error.retryable, false);
+  assert.equal(result.structuredContent.error.details.diagnostic, "configuration_missing");
+});
+
+test("work-process errors preserve a bounded upstream retry interval", async () => {
+  const tools = setup({ search: async () => { throw new WorkProcessStoreError("rate_limited", 429, 42); } });
+  const result = await invoke(tools.get("work_process_search")!, { query: "regras gerais", limit: 10 });
+  assert.equal(result.structuredContent.error.code, "RATE_LIMITED");
+  assert.equal(result.structuredContent.error.status, 429);
+  assert.equal(result.structuredContent.error.retryAfterSeconds, 42);
+});
+
 test("work_process_search refuses an unnormalizable client before touching the store", async () => {
   let searched = false;
   const tools = setup({ search: async () => { searched = true; return []; } });
@@ -375,4 +405,14 @@ test("work_process_submit_proposal reports an oversized payload without leaking 
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /excede o limite seguro/);
   assert.doesNotMatch(result.content[0].text, /payload_too_large/);
+});
+
+test("work_process_get reports an absent process as a complete successful lookup", async () => {
+  const tool = setup({ getProcess: async () => null }).get("work_process_get")!;
+  const result = await invoke(tool, { processId });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(result.structuredContent, {
+    found: false, process: null, items: [], relations: [], returned: 0,
+    hasMore: false, nextCursor: null, complete: true,
+  });
 });

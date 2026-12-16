@@ -1138,3 +1138,11 @@ Smokes após as falhas: raiz 307; OAuth Authorization Server e protected-resourc
 **Escopo e parecer:** no head `ad62e5e0a7c2ce97392f091343e0c2d85aa26fde`, confirmei que o teste de fingerprint SHA-256 agora ordena as 28 ferramentas por nome, canonicaliza recursivamente e inclui o objeto wire completo de cada ferramenta. A observação P3 anterior sobre propriedades wire futuras foi resolvida. Não encontrei novo achado no delta; `git diff --check` passou. A PR continua aberta, sincronizada com `main` `cae5d19a37109e655cb71d8735766c7b690566c1` e marcada `MERGEABLE`/`CLEAN`.
 
 **CI e limites:** Quality run [#49712282961](https://github.com/gmtth/beta-all/actions/runs/49712282961) concluiu com sucesso nos oito jobs; análise/CodeQL [#49712276291](https://github.com/gmtth/beta-all/actions/runs/49712276291) também passou. Parecer final favorável à integração quando houver autorização explícita. Não fiz merge, deploy nem migration; as sete migrations remotas continuam pendentes conforme a leitura do ledger registrada acima, e os gates operacionais permanecem necessários.
+
+## Revalidação pós-merge #177 e revisão #178 — 2026-12-16
+
+GitHub confirma #177 integrada em a644ff04f685e7dcb695b9c6b419cb9ac02f896d. A revisão anterior cobria ad62e5e. A revalidação posterior examinou o delta final de métricas, paginação, catálogo MCP, diagnósticos sanitizados, cabeçalhos e testes. Não identifiquei novo bloqueador nesse delta. Quality 49920201463 e CodeQL 49920201246 passaram no SHA integrado.
+
+O merge de #177 ocorreu antes do parecer formal sobre o head final. A revisão posterior registra o desvio e não substitui o gate prévio exigido pelo AGENTS.
+
+Revisei #178 no head 4d6ce418c6b3b3138d99824185ab69dae733a63d. O diff contém somente registros de publicação e validação em homologação nos três documentos, coerentes com as evidências apresentadas. Quality 49921316615 e CodeQL 49921303222 passaram. Parecer favorável, merge squash confirmado em 18144c74f87c8480fea881d9ee23ffb17fb32459. Não houve publicação em produção por esta revisão. A descoberta no ChatGPT Web permanece pendente.

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -14,6 +15,14 @@ import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { registerHealthTools } from "../worker/health-tools";
+
+function canonicalizeContract(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalizeContract);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0).map(([key, item]) => [key, canonicalizeContract(item)]));
+  }
+  return value;
+}
 
 test("tools/list emits the configured per-tool OAuth security schemes", async () => {
   const server = new McpServer({ name: "test", version: "1.0.0" });
@@ -243,6 +252,10 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.equal(catalog.tools.length, 28);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
+    const contractFields = ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"];
+    const normalizedCatalog = wireCatalog.map((tool) => Object.fromEntries(contractFields.filter((field) => field in tool).map((field) => [field, tool[field]]))).sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
+    const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
+    assert.equal(catalogFingerprint, "210e42abd73f6cb446a34f5b777cc723777bbd4a1b3f1631940a4e66293df4c0", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

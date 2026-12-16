@@ -4,6 +4,8 @@ Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por
 
 ## Resumo canônico
 
+**Estado de 2026-12-16:** as sete migrations `20261215100000`–`20261215160000` foram aplicadas individualmente no Supabase Beta de Produção `ywqoanfqcbcdecmkguze` e registradas após verificação. Ledger final 30/30 alinhado. O procedimento e os limites estão em [Fase 1 do plano](../../docs/plans/iris-mcp-restoration-plan.md#fase-1--restabelecimento-de-conhecimento-e-processos).
+
 - **Processos de trabalho:** as migrations e RPCs iniciais foram introduzidas pela PR #85. O dossier do Revisor registra que a migration corretiva `20261207190000_fix_work_process_proposal_creation.sql`, integrada pela PR #91, foi aplicada à base de Produção e que o ledger ficou com 17/17 versões alinhadas; essa evidência não foi repetida nesta atualização documental. A migration substitui uma função RPC no schema existente `beta`; não renomeia o schema nem altera linhas de negócio. A PR #89 não executou DDL nem alterou dados. A consulta autenticada da funcionalidade e testes mutáveis continuam restritos a Supabase efêmero, nunca à base de Produção.
 
 - Finalidade: base compartilhada de conhecimento para quatro analistas, consultada pelo MCP da Íris.
@@ -307,3 +309,9 @@ A migration `20261022120000_add_movidesk_protocol_search.sql` foi aplicada no pr
 ## Separação de ocorrência de grupo de feedback (migration aplicada, 2026-12-15)
 
 A migration `20261214160000_separate_feedback_cluster_event.sql` cria a RPC master-only `separate_feedback_cluster_event`, coordenada com o Cron de retenção, para limpar apenas o vínculo `feedback_event.cluster_id` de um evento ainda detalhado. O resumo/contexto e os termos permanecem; o rollup futuro contará o evento sem cluster. A auditoria guarda somente o UUID do cluster de origem no campo `details`, além da identidade autenticada do master, ação e data. Aplicada em Produção em 2026-12-15; a verificação read-only confirmou assinatura, ACL e coluna JSONB. O rollback remove a RPC, sem restaurar vínculos executados, e preserva a coluna de auditoria para não apagar rastreabilidade. O pgTAP em `tests/feedback_cluster_separation_test.sql` não foi executado.
+
+## Aplicação autorizada das sete migrations — 2026-12-16
+
+A execução individual usou SQL transacional com limites locais de 3 s para lock e 60 s para duração. O catálogo confirmou assinaturas, `SECURITY DEFINER`, `search_path=pg_catalog`, grants a `service_role` e ausência de EXECUTE para `anon` e `authenticated`. Os dois índices novos estavam válidos. A última migration adicionou `outcome` e preservou auditoria existente. O registro de cada versão foi autorizado expressamente e feito depois da verificação. A listagem final do CLI confirmou 30/30 alinhadas.
+
+Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou consultas de processo e proposta inexistentes, registro inexistente, listagens e busca sintética. Não foram executadas escritas de negócio no smoke. A limitação da RPC de importação para revisões sem timestamp de origem permanece relevante para chamadas futuras. O plano registra as diferenças observadas no conector e a UAT pendente.

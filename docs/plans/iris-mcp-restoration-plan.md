@@ -2,14 +2,14 @@
 
 **Escopo desta execução:** restaurar as operações de conhecimento/processos que falham no deployment rotulado HML, tornar diagnóstico e erros confiáveis e validar compatibilidade nos clientes prioritários. O plano preserva as **28 ferramentas existentes**; não adiciona ferramentas novas nesta execução. Nenhum SLA será calculado sem configuração e fórmula oficiais validadas pelos analistas. ClickUp e embeddings ficam fora do escopo.
 
-**Branch de trabalho:** `codex/iris-mcp-restoration-20261216`, reconciliada com a `main` até o commit `e0ea9948e20df7a6c3875748171c39e30845c828` (merge de atualização da documentação do Revisor, sem mudanças do runtime). PR [#177](https://github.com/gmtth/beta-all/pull/177) está aberta. O Revisor aprovou as Ondas 2.2a–2.2c no head `424181c` (CI 12/12). A Onda 3.3 tem fingerprint SHA-256 do objeto wire completo das 28 ferramentas; teste focal, typecheck, build/render 25/25, catálogo semântico e diff check passaram. No head de runtime `ad62e5e0a7c2ce97392f091343e0c2d85aa26fde`, CI #49712282961 passou 8/8 jobs e Analyze/CodeQL ficaram verdes; a revisão não encontrou achados e corrigiu-se o P3. O head documental reconciliado `1374c79d21d3df8dcc6e15d3478d7f922cb8f1c0` também passou CI #49713413411 e foi conferido pelo Revisor sem drift material; PR `MERGEABLE`. Não houve merge da PR, DDL remoto ou publicação nesta execução.
+**Branch de trabalho:** `codex/iris-mcp-restoration-20261216`, PR [#177](https://github.com/gmtth/beta-all/pull/177). As sete migrations foram aplicadas e registradas no Supabase Beta de Produção em 2026-12-16. O código desta PR ainda não foi mesclado ou publicado. Evidências e limites no diário abaixo.
 
 ## Estado executivo
 
 | Fase | Prioridade | Situação | Feito nesta execução | Próximo passo |
 |---|---|---|---|---|
 | 0 — Diagnóstico | P0 | Parcial concluída | Onda 0.1: ledger remoto e probes sintéticos confirmaram falhas sem ler conteúdo de clientes. Onda 0.2: Site HML identificado como v12/deployment `appgdep_6b21dcea7d508191bdc9354e01e5a261`; runtime declarou v1.1.0 e `environment=production`; logs de erro dos últimos 30 minutos vazios. | Repetir trace/log depois de um novo smoke e confirmar deployment/endpoint realmente usado no cliente; ausência de log não prova a causa. |
-| 1 — Restaurar conhecimento/processos | P0 | Código aprovado; implantação operacional bloqueada pelas sete migrations ausentes no Supabase compartilhado | Onda 1.1: contratos corrigidos; sete migrations/rollbacks revisados; rollback mantém histórico de auditoria. Onda 1.2: CI 12/12, revisão independente favorável e P3 documental fechado no head `52d5a30`. A Fase 2 também foi aprovada no head `424181c`. | Confirmar projeto e orientar SQL Editor, uma migration por vez; depois conferir ledger e executar smokes sintéticos. Nenhum DDL remoto foi feito. |
+| 1 — Restaurar conhecimento/processos | P0 | Migrations aplicadas e ledger alinhado; validação dos clientes pendente | Onda 1.1: contratos e migrations revisados. Onda 1.2: CI e revisão aprovados. Onda operacional: sete versões aplicadas e verificadas individualmente. | Validar o runtime nos clientes e a revisão da PR antes da publicação. |
 | 2 — Confiabilidade e erros | P0/P1 | Ondas 2.2a–2.2c implementadas e aprovadas no head `424181c` | Onda 2.1: leituras de conhecimento/processos distinguem falha de retorno vazio e preservam diagnóstico seguro, status, rastreamento, retryabilidade e parcialidade; rate limits preservam `Retry-After`. Onda 2.2a: backlog sinaliza sobreposição de IDs entre fontes, sem remover linhas nem combinar offsets. Onda 2.2b: resumo e busca textual explicitam limites de extração separadamente da incompletude da fonte. Onda 2.2c: métricas preservam deduplicação por ID e completude local, declarando que fontes/páginas não formam snapshot transacional. Filtros seletivos de pessoas foram revisados e preservados. | Após a Onda 3.3, retomar validação HML/cliente quando o gate de migrations da Fase 1 permitir. |
 | 3 — Health check e observabilidade | P1 | Health básico/profundo implementado; Onda 3.3 parcialmente concluída | Ondas 3.1–3.2: probes RPC sem retornar dados e ambiente explícito por `IRIS_DEPLOYMENT_ENV`. Onda 3.3: auditoria confirmou que o runtime não dispõe de fonte segura/confiável para SHA de build; HML observado ainda executa health básico e não valida RPCs. Fingerprint do objeto wire completo das 28 tools passou CI #49712282961 (8/8 jobs) e revisão independente sem achados; P3 de cobertura resolvido. | Manter build SHA como não disponível até existir fonte oficial de metadados no executor/Sites; testar health profundo nos clientes após deployment autorizado. |
 | 4 — Arquivos e evidências | P1 | Implementada no runtime, UAT pendente | Listagem e download de anexos existentes; vínculo ticket/hash e limite de payload registrados. | UAT binário nos dois clientes; testar arquivo grande, formatos, anexos inline e interpretação do conteúdo. |
@@ -49,7 +49,7 @@ Não afirmar que a ausência de migrations explica todos os casos sem validar ca
 
 ### Migrations e sequência de implantação
 
-As sete versões ainda ausentes são:
+As sete versões aplicadas em 2026-12-16 foram:
 
 1. `20261215100000_search_work_processes_v2.sql`
 2. `20261215110000_read_list_work_processes.sql`
@@ -59,7 +59,7 @@ As sete versões ainda ausentes são:
 6. `20261215150000_read_knowledge_sources.sql`
 7. `20261215160000_report_controlled_knowledge_import.sql`
 
-**Gate obrigatório antes da execução:** CI e revisão independente da branch; confirmar de novo o project ref `ywqoanfqcbcdecmkguze`; seguir `infra/supabase/AGENTS.md`; aplicar manualmente uma migration por vez no SQL Editor e aguardar o resultado antes de orientar a próxima. Não usar `db push`, `migration repair`, `db reset` ou pgTAP/fixtures na base de Produção. Após cada migration, inspecionar o resultado somente leitura e registrar o ledger. Se uma etapa falhar, parar e avaliar antes de continuar ou reverter.
+**Execução autorizada:** após revisão e confirmação do alvo, o usuário autorizou a exceção de registro no ledger. As migrations foram executadas individualmente por SQL transacional com limites de lock e duração e registradas somente após verificação. Não houve `db push`, reset nem execução de fixtures em Produção.
 
 ### Critérios para fechar
 
@@ -184,3 +184,11 @@ As sete versões ainda ausentes são:
 **Próximo:** enviar o head corrigido e dossiers reconciliados à mesma PR #177; aguardar CI integral e nova revisão do Revisor. Corrigir qualquer achado antes de integração. Só após os gates, iniciar a aplicação manual das migrations, guiada e uma por vez, no SQL Editor do projeto explicitamente confirmado.
 
 **Falta:** o Revisor aprovou o código no head `52dbdab`; o P3 documental foi corrigido nesta atualização, que também dispara nova execução de checks. O runtime não mudou desde o head aprovado. Sete migrations continuam ausentes e nenhuma foi aplicada. Ainda faltam ledger/smokes pós-migration, UAT Codex Windows e ChatGPT Web, fases 2–7 conforme os gates deste plano; SLA permanece bloqueado por decisão/regra humana.
+
+### 2026-12-16 — Fase 1/Onda operacional — sete migrations aplicadas
+
+**Feito:** no projeto Beta de Produção `ywqoanfqcbcdecmkguze`, as versões `20261215100000` a `20261215160000` foram executadas em ordem, com `lock_timeout=3s` e `statement_timeout=60s` locais à transação. Após cada execução foram conferidos catálogo, assinaturas, `SECURITY DEFINER`, `search_path=pg_catalog` e grants exclusivos de `service_role` entre os papéis de aplicação. Os índices da primeira versão estavam válidos e a última preservou o histórico de auditoria. Com autorização expressa, o ledger foi registrado após cada verificação. A listagem final confirmou 30/30 versões alinhadas.
+
+**Validação:** em transação somente leitura com papel `service_role`, as RPCs de leitura responderam para IDs sintéticos, listagens e busca sem correspondência. Pelo conector HML, busca de processos e conhecimento, listagem de processos, consulta de proposta inexistente e consulta de registro inexistente responderam. A listagem de fontes e a de propostas responderam com parâmetros padrão, mas chamadas com limite 1 ou status all, respectivamente, falharam no conector. O banco aceitou os parâmetros equivalentes na sondagem SQL. A origem dessa divergência no cliente/runtime permanece aberta.
+
+**Próximo:** reproduzir a divergência no runtime e validar os contratos publicados nos dois clientes prioritários. A aplicação de SQL não publica a PR nem comprova UAT. Nenhum dado de negócio foi alterado pela sondagem.

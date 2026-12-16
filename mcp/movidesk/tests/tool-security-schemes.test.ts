@@ -293,6 +293,14 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.ok("processId" in (catalog.tools.find(({ name }) => name === "work_process_get")!.inputSchema.properties ?? {}));
     assert.ok("status" in (catalog.tools.find(({ name }) => name === "work_process_list")!.inputSchema.properties ?? {}));
     assert.ok("context" in (catalog.tools.find(({ name }) => name === "record_feedback")!.inputSchema.properties ?? {}));
+    const recurrenceWire = wireCatalog.find(({ name }) => name === "movidesk_detect_recurrent_issues")!;
+    const recurrenceOutput = recurrenceWire.outputSchema as { properties: Record<string, any> };
+    const group = recurrenceOutput.properties.groups.items as { type: string; properties: Record<string, any> };
+    assert.equal(group.type, "object");
+    assert.deepEqual(group.properties.trend.properties.direction.enum, ["rising", "falling", "stable", "insufficient_data"]);
+    assert.equal(group.properties.statusCounts.additionalProperties.type, "number");
+    assert.equal(group.properties.signalDetails.items.properties.fields.additionalProperties.type, "number");
+    assert.equal(recurrenceOutput.properties.meta.properties.candidatePageIsolated.type, "boolean");
   } finally {
     await client.close();
     await serverTransport.close();

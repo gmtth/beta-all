@@ -155,6 +155,34 @@ const metadataSchema = z.object({
   skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Quantidade de serviços a ignorar (padrão 0). Use o próximo offset quando truncated=true."),
 });
 const baseStatuses = ["New", "InAttendance", "Stopped", "Resolved", "Closed", "Canceled"] as const;
+const recurrenceTrendSchema = z.object({
+  direction: z.enum(["rising", "falling", "stable", "insufficient_data"]),
+  firstMonth: z.string().nullable(), lastMonth: z.string().nullable(),
+  firstCount: z.number(), lastCount: z.number(), deltaPercentage: z.number().nullable(),
+});
+const recurrenceGroupSchema = z.object({
+  key: z.string().describe("Chave textual do grupo; não representa causa raiz confirmada."),
+  issue: z.string().describe("Termos recorrentes usados para agrupar evidências."),
+  occurrences: z.number().int().describe("Tickets enriquecidos que compõem este grupo nesta página de candidatos."),
+  uniqueClients: z.number().int(), clientRepeatRatio: z.number().nullable(),
+  clientDistribution: z.record(z.string(), z.number()), sameClientDominant: z.boolean(),
+  trendByMonth: z.record(z.string(), z.number()), trendDirection: recurrenceTrendSchema.shape.direction,
+  trend: recurrenceTrendSchema,
+  statusCounts: z.record(z.string(), z.number()), urgencyCounts: z.record(z.string(), z.number()),
+  categoryCounts: z.record(z.string(), z.number()), serviceCounts: z.record(z.string(), z.number()),
+  ownerTeamCounts: z.record(z.string(), z.number()), evidenceCoverage: z.number(),
+  signalDetails: z.array(z.object({ term: z.string(), occurrences: z.number().int(), fields: z.record(z.string(), z.number()), examples: z.array(z.string()) })),
+  examples: z.array(z.object({ id: z.union([z.string(), z.number()]).optional(), protocol: z.string().optional(), subject: z.string().optional(), category: z.string().optional(), service: z.string().optional() })),
+  confidence: z.enum(["high", "medium", "low"]),
+});
+const recurrenceMetaSchema = z.object({
+  fromDate: z.string(), toDate: z.string(), dateField: z.string(), candidateSource: z.enum(["current", "historical"]),
+  candidateSkip: z.number().int(), candidatePageSize: z.number().int(), candidateCount: z.number().int(),
+  candidateTruncated: z.boolean(), candidateNextSkip: z.number().int().nullable(), candidateLimitReached: z.boolean(),
+  candidatePageIsolated: z.boolean(), candidateCoverageNote: z.string().optional(), enrichedCount: z.number().int(),
+  eligibleTicketCount: z.number().int(), excludedNoProblemTerms: z.number().int(), enrichmentFailures: z.number().int(),
+  partial: z.boolean(), partialReason: z.string().optional(), maxCandidates: z.number().int(),
+});
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
@@ -671,7 +699,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       return { isError: false, content: [{ type: "text" as const, text: `${result.total} ticket(s) semelhante(s) encontrado(s) na página.${result.truncated ? " A análise pode estar limitada pelo número de candidatos ou pela página solicitada." : ""}` }], structuredContent: result };
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_detect_recurrent_issues", { title: "Detectar problemas recorrentes", description: "Use para encontrar grupos de tickets com problemas recorrentes e observar tendência mensal; informe datas/filtros para limitar o universo. A análise consulta uma página pequena de candidatos de /tickets ou /tickets/past e enriquece cada candidato; use candidate_source e candidate_skip para cobrir conjuntos/páginas diferentes. Cada página é analisada isoladamente: grupos de páginas diferentes precisam ser consolidados antes de inferir frequência ou tendência global. candidate_top limita as chamadas detalhadas por causa do limite upstream. Clientes que negociam Tasks podem receber resultType='task' enquanto a consulta é processada. Nesse caso, use taskId em tasks/get respeitando pollIntervalMs até o estado terminal; se pedirem para interromper, use tasks/cancel com o mesmo taskId. Sem Tasks, a ferramenta responde de forma síncrona. Cada grupo contém evidências e contagens, mas não confirma causa raiz. total/returned são contagens de grupos, top/skip paginam grupos e meta informa fonte, amostra, próximo offset, enriquecimento parcial e truncamento. Confira meta antes de generalizar a recorrência.", inputSchema: recurrenceSchema, outputSchema: { groups: z.array(z.unknown()).describe("Grupos com evidências, exemplos e tendência mensal."), total: z.number().describe("Total de grupos após filtros e antes da paginação."), returned: z.number().describe("Grupos nesta página."), top: z.number().describe("Tamanho máximo solicitado para a página."), skip: z.number().describe("Offset da página de grupos."), hasMore: z.boolean().describe("Há grupos adicionais após esta página."), meta: z.record(z.string(), z.unknown()).optional().describe("Fonte e página de candidatos, truncamento e falhas de enriquecimento."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof recurrenceSchema>, extra: unknown) => {
+  server.registerTool("movidesk_detect_recurrent_issues", { title: "Detectar problemas recorrentes", description: "Use para encontrar grupos de tickets com problemas recorrentes e observar tendência mensal; informe datas/filtros para limitar o universo. A análise consulta uma página pequena de candidatos de /tickets ou /tickets/past e enriquece cada candidato; use candidate_source e candidate_skip para cobrir conjuntos/páginas diferentes. Cada página é analisada isoladamente: grupos de páginas diferentes precisam ser consolidados antes de inferir frequência ou tendência global. candidate_top limita as chamadas detalhadas por causa do limite upstream. Clientes que negociam Tasks podem receber resultType='task' enquanto a consulta é processada. Nesse caso, use taskId em tasks/get respeitando pollIntervalMs até o estado terminal; se pedirem para interromper, use tasks/cancel com o mesmo taskId. Sem Tasks, a ferramenta responde de forma síncrona. Cada grupo contém evidências e contagens, mas não confirma causa raiz. total/returned são contagens de grupos, top/skip paginam grupos e meta informa fonte, amostra, próximo offset, enriquecimento parcial e truncamento. Confira meta antes de generalizar a recorrência.", inputSchema: recurrenceSchema, outputSchema: { groups: z.array(recurrenceGroupSchema).describe("Grupos com evidências, exemplos e tendência mensal."), total: z.number().describe("Total de grupos após filtros e antes da paginação."), returned: z.number().describe("Grupos nesta página."), top: z.number().describe("Tamanho máximo solicitado para a página."), skip: z.number().describe("Offset da página de grupos."), hasMore: z.boolean().describe("Há grupos adicionais após esta página."), meta: recurrenceMetaSchema.optional().describe("Fonte e página de candidatos, truncamento e falhas de enriquecimento."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof recurrenceSchema>, extra: unknown) => {
     try {
       const context = extra && typeof extra === "object" ? extra as { signal?: AbortSignal; mcpReq?: { signal?: AbortSignal } } : {};
       const result = await detectRecurrentIssues(client, args, accessToken, context.mcpReq?.signal ?? context.signal);

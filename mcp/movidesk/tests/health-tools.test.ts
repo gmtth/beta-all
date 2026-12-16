@@ -11,7 +11,7 @@ type HealthToolResult = {
     authentication: { effectiveScopes: string[]; permissionCheck: string };
     runtime: { environment: string };
     protocol: { supportedVersions: string[] };
-    modules: { knowledge: { status: string; probe: string }; feedback: { captureEnabled: boolean } };
+    modules: { knowledge: { status: string; probe: string }; workProcesses: { status: string; probe: string }; feedback: { captureEnabled: boolean } };
   };
 };
 
@@ -114,6 +114,34 @@ test("deep health check detects a missing RPC while the Supabase REST endpoint r
     assert.equal(result.structuredContent.modules.knowledge.status, "degraded");
     assert.ok(JSON.stringify(result).includes("rpc_not_found"));
     assert.equal(JSON.stringify(result).includes("sb_secret_health-test-only"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    for (const [key, value] of [["SUPABASE_URL", previous.url], ["SUPABASE_SECRET_KEY", previous.key], ["MOVIDESK_TOKEN", previous.token]] as const) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("deep health check probes proposal RPC with an invalid UUID rejected before reading rows", async () => {
+  const previous = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY, token: process.env.MOVIDESK_TOKEN };
+  const previousFetch = globalThis.fetch;
+  process.env.SUPABASE_URL = "https://example-project.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_health-test-only";
+  process.env.MOVIDESK_TOKEN = "movidesk-secret-test-only";
+  let proposalProbe: unknown;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/rest/v1/rpc/get_work_process_proposal_v1") {
+      proposalProbe = JSON.parse(String(init?.body));
+      return Response.json({ code: "22P02" }, { status: 400 });
+    }
+    if (url.pathname.startsWith("/rest/v1/rpc/")) return Response.json({ code: "22023" }, { status: 400 });
+    return Response.json([]);
+  };
+  try {
+    const result = await setup().tools.get("iris_health_check")!.handler({}, {}) as HealthToolResult;
+    assert.deepEqual(proposalProbe, { p_proposal_id: "__iris_health_invalid_uuid__" });
+    assert.equal(result.structuredContent.modules.workProcesses.status, "online");
   } finally {
     globalThis.fetch = previousFetch;
     for (const [key, value] of [["SUPABASE_URL", previous.url], ["SUPABASE_SECRET_KEY", previous.key], ["MOVIDESK_TOKEN", previous.token]] as const) {

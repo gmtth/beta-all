@@ -127,7 +127,8 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
       checkSupabaseRpc("get_work_process_v1", { p_process_id: null, p_client_scope_key: null, p_item_limit: 1, p_item_cursor: null }),
       checkSupabaseRpc("list_work_processes_v1", { p_status: "__health_invalid__", p_limit: 1 }),
       checkSupabaseRpc("list_work_process_proposals_v1", { p_status: "__health_invalid__", p_limit: 1 }),
-      checkSupabaseRpc("get_work_process_proposal_v1", { p_proposal_id: null }),
+      // Invalid UUID text is rejected by PostgREST before the SQL function can SELECT proposal data.
+      checkSupabaseRpc("get_work_process_proposal_v1", { p_proposal_id: "__iris_health_invalid_uuid__" }),
       checkSupabaseRpc("search_work_processes_v2", { p_query: "", p_client_scope_key: null, p_limit: 1, p_offset: 0, p_search_metadata: true }),
     ]) : [];
     const checksFor = (names: string[], values: Awaited<ReturnType<typeof checkSupabaseRpc>>[]) => values.map((check, index) => ({ operation: names[index], ...check }));

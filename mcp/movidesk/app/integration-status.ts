@@ -67,7 +67,7 @@ export async function checkSupabaseRpc(name: string, args: Record<string, unknow
     });
     const providerCode = response.ok ? "" : await readProviderErrorCode(response);
     if (response.ok) await response.body?.cancel();
-    const diagnostic = response.ok || providerCode === "22023" ? "available"
+    const diagnostic = response.ok || providerCode === "22023" || providerCode === "22P02" ? "available"
       : response.status === 401 ? "invalid_credentials"
         : response.status === 403 || providerCode === "42501" ? "permission_denied"
           : response.status === 404 || providerCode === "PGRST202" || providerCode === "42883" ? "rpc_not_found"

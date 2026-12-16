@@ -273,3 +273,7 @@ Próximo passo: publicar em homologação quando autorizado e repetir a descober
 ### 2026-12-16 — Publicação da onda de métricas em homologação
 
 PR #177 integrada em main a644ff0. CI e CodeQL passaram. Homologação v17 publicada com sucesso, conforme [registro Sites](../components/sites.md). O catálogo público confirmou os quatro campos de next, os padrões booleanos e os novos schemas de diagnóstico. O smoke autenticado no Codex confirmou health e métricas, inclusive zero requisições com ambas as fontes concluídas. A validação autenticada no ChatGPT Web permanece pendente. Produção não foi publicada.
+
+### 2026-12-16 — Verificação do catálogo do conector HML
+
+O catálogo HTTP da HML v17 inclui as flags nos transportes moderno e legado. O registro do app observado no Codex omite as flags, em concordância com o relato do ChatGPT Web. A causa interna da defasagem não foi comprovada. O procedimento de Refresh do app e a validação em chat novo estão registrados no [dossier MCP](../../mcp/movidesk/DOSSIER.md). Não houve novo deployment, mudança de OAuth ou alteração de banco. A validação Web permanece pendente.

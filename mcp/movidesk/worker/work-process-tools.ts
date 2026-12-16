@@ -6,8 +6,8 @@ import { withToolSecuritySchemes } from "./tool-security-schemes";
 import { normalizeClientScopeKey, type SupabaseWorkProcessStore, type WorkProcessProposalChange, type WorkProcessListEntry } from "./supabase-work-processes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
-const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const uuidSchema = z.string().uuid();
 const clientScopeSchema = z.string().trim().min(1).max(120).nullable().optional().describe("Chave normalizada de escopo do cliente; null/ausente indica item geral. Itens shareable não podem ter escopo de cliente.");
 const maxSearchOffset = 10_000;

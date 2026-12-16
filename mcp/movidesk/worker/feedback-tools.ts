@@ -70,7 +70,7 @@ const eventSchema = eventBaseSchema.superRefine((event, context) => {
   if (event.profanity.length && event.signal_source !== "explicit_user") context.addIssue({ code: "custom", message: "profanity capture requires an explicit user signal" });
 });
 
-const writeAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+const writeAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const storageFailure = "Não foi possível registrar este feedback com segurança. Nenhum sucesso de gravação foi confirmado.";
 const feedbackErrorSchema = z.object({
   code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),

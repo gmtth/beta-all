@@ -229,13 +229,17 @@ Revisar `knowledge_list_sources`, `knowledge_search`, `knowledge_import_movidesk
 
 **Execução local — subonda 5.4a (2026-12-15):** ferramentas de leitura/importação da base agora incluem o envelope de erro MCP tipado (`code`, `message`, `origin`, status quando disponível, retry, `traceId`, detalhes sanitizados, parcialidade e efeitos colaterais). Erros de backend e cursor/argumentos inválidos não se confundem com resultado vazio; timeout de gravação sinaliza que o resultado pode ter sido persistido. Testes focados 36/36; suíte TypeScript 367 testes, 366 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI #49678519658 passou integralmente.
 
-**Execução local — subonda 5.4b (2026-12-15):** `record_feedback` agora retorna erros estruturados para argumentos inválidos, ferramenta desabilitada e falhas de persistência. Timeout é retryable e marca `sideEffectsOccurred=true`; descrição orienta repetir somente com a mesma chave de idempotência. Testes focados 45/45; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI pendente.
+**Execução local — subonda 5.4b (2026-12-15):** `record_feedback` agora retorna erros estruturados para argumentos inválidos, ferramenta desabilitada e falhas de persistência. Timeout é retryable e marca `sideEffectsOccurred=true`; descrição orienta repetir somente com a mesma chave de idempotência. Testes focados 45/45; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI #49679213554 passou integralmente.
 
-#### Onda 5.5 — Anotações, instruções e catálogo das 19 tools
+#### Onda 5.5 — Anotações, instruções e catálogo das 28 tools atuais
 
 Revisar `securitySchemes`, `readOnlyHint`, `destructiveHint`, `idempotentHint` e `openWorldHint` contra a semântica MCP real. Tornar descrições autossuficientes sobre objetivo, parâmetros, limites, permissão e quando não usar. Tipar outputs hoje genéricos e manter exemplos úteis de sucesso, vazio, parcial e erro. Verificar ambas as rotas/versões de protocolo.
 
 **Critério de aceite da fase:** catálogo e schemas são coerentes entre handlers; Codex Windows e ChatGPT Web descobrem e executam todas as ferramentas publicadas (19 no início desta execução) sem instrução externa específica; testes provam ausência de regressão.
+
+**Execução local — subonda 5.5a (2026-12-15):** revisão das anotações do catálogo revelou que `idempotentHint` não era publicado e que ferramentas somente leitura do Movidesk estavam marcadas como mundo fechado. Todas as 28 ferramentas agora declaram `idempotentHint` explicitamente; operações somente leitura e writes com chave idempotente são `true`, enquanto ingestão/sincronização declara `false`. Leitores Movidesk declaram `openWorldHint=true`; leituras do catálogo interno e writes internos mantêm `false`. O teste MCP via Streamable HTTP verifica os quatro hints e a equivalência do catálogo SDK/wire. Testes focados 68/68; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; testes JS 29/29 passaram. CI pendente. Sem alterações de comportamento ou de permissões. Referência: [esquema MCP 2025-11-25](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/schema/2025-11-25/schema.ts).
+
+**Próxima subonda 5.5b:** revisar saídas ainda permissivas (`z.unknown()`/records genéricos), completar schemas MCP sem descartar campos do Movidesk e verificar descrições/limites no wire. O início da auditoria encontrou schemas genéricos em tickets, pessoas, serviços, eventos e grupos de recorrência; as formas reais e compatibilidade precisam ser verificadas antes de tipar.
 
 ### Fase 6 — Homologação e liberação por ondas
 

@@ -227,20 +227,18 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       record_feedback: ["feedback:write"],
       iris_health_check: ["movidesk:read"],
     };
-    const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+    const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     const expectedAnnotations = Object.fromEntries(Object.keys(expectedScopes).map((name) => [
       name,
       name === "knowledge_import_movidesk_ticket"
-        ? { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+        ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
         : name === "iris_health_check"
-          ? { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
-        : name === "movidesk_list_ticket_attachments"
-          ? { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
-        : name === "movidesk_get_attachment"
-          ? { readOnlyHint: true, destructiveHint: false, openWorldHint: true }
+          ? { ...readOnlyAnnotations, openWorldHint: true }
+        : name.startsWith("movidesk_")
+          ? { ...readOnlyAnnotations, openWorldHint: true }
         : name === "work_process_submit_proposal" || name === "record_feedback"
-          ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
-          : readOnlyAnnotations,
+          ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+        : readOnlyAnnotations,
     ]));
     assert.equal(catalog.tools.length, 28);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
@@ -275,7 +273,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
       if (tool.name === "iris_health_check" || tool.name === "movidesk_list_ticket_attachments" || tool.name === "movidesk_get_attachment" || tool.name === "movidesk_list_metadata" || tool.name === "movidesk_get_backlog" || tool.name === "movidesk_get_ticket_metrics") assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
-      for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
+      for (const key of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);
       }
       assert.deepEqual(wireTool.annotations, expectedAnnotations[tool.name], `${tool.name} annotations match its read/write and source-access behavior`);

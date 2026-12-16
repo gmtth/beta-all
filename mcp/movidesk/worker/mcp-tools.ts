@@ -155,7 +155,7 @@ const metadataSchema = z.object({
   skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Quantidade de serviços a ignorar (padrão 0). Use o próximo offset quando truncated=true."),
 });
 const baseStatuses = ["New", "InAttendance", "Stopped", "Resolved", "Closed", "Canceled"] as const;
-const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
+const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
 const pick = (value: unknown, keys: string[]) => { const object = (value && typeof value === "object" ? value : {}) as Record<string, unknown>; return Object.fromEntries(keys.map((key) => [key, object[key]]).filter(([, item]) => item !== undefined && item !== null)); };

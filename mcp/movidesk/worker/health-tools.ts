@@ -8,7 +8,7 @@ import { withToolSecuritySchemes } from "./tool-security-schemes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 const functionalScopes = [OAUTH_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE] as const;
-const healthCheckAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: true } as const;
+const healthCheckAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 
 type HealthToolOptions = {
   resource: string;

@@ -102,8 +102,8 @@ export interface KnowledgeStore {
   importMovideskTicket(record: MovideskKnowledgeRecord, actorEmail: string): Promise<{ recordId: string; chunkCount: number; outcome: "created" | "updated" | "unchanged" }>;
 }
 
-const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
-const importAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: true } as const;
+const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const importAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true } as const;
 const importSchema = z.object({ ticket_id: z.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").describe("ID interno numérico ou protocolo numérico do ticket solicitado para importação.") });
 const searchSchema = z.object({
   query: z.string().trim().min(3).max(500).describe("Pergunta em linguagem natural com sintomas, contexto ou termos para procurar na cópia indexada."),

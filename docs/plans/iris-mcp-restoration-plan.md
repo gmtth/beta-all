@@ -2,7 +2,7 @@
 
 **Escopo desta execução:** restaurar as operações de conhecimento/processos que falham no deployment rotulado HML, tornar diagnóstico e erros confiáveis e validar compatibilidade nos clientes prioritários. O plano preserva as **28 ferramentas existentes**; não adiciona ferramentas novas nesta execução. Nenhum SLA será calculado sem configuração e fórmula oficiais validadas pelos analistas. ClickUp e embeddings ficam fora do escopo.
 
-**Branch de trabalho:** `codex/iris-mcp-restoration-20261216`, atualizada por fast-forward até `origin/main` em `9c1ef7e697d78670635bda86586837120d5116e7`. Código e documentação ainda não commitados; sem PR, publicação ou deploy desta rodada.
+**Branch de trabalho:** `codex/iris-mcp-restoration-20261216`, atualizada por fast-forward até `origin/main` em `9c1ef7e697d78670635bda86586837120d5116e7`. PR [#177](https://github.com/gmtth/beta-all/pull/177) está aberta, pronta para revisão, no head `9c9a1da43a531df91cb009ee7b3a920277da1e06`; ainda sem merge ou publicação. Os checks da PR estão em andamento; `Plugin regression and catalog validation` passou.
 
 ## Estado executivo
 
@@ -138,6 +138,6 @@ As sete versões ainda ausentes são:
 
 **Validação:** `npm run typecheck`; suíte TypeScript: 373 aprovados, 1 teste opcional ignorado; `npm test` (build e renderização 25/25); `npm run validate:semantic-catalog`; `git diff --check`. Lint focado aponta 10 `no-explicit-any` preexistentes em arquivos antigos de conhecimento; nenhum lint novo reportado nas linhas alteradas. CI e UAT desta branch ainda não executados.
 
-**Próximo passo:** Fase 1/Onda 1.2 — terminar revisão final do diff e dos dossiers, executar os checks completos novamente e abrir CI/revisão. Após esses gates, avançar somente com a etapa manual SQL Editor, uma migration de cada vez; então Fase 1/Onda 1.3 — ledger read-only e probes/smokes autenticados sintéticos.
+**Próximo passo:** Fase 1/Onda 1.2 — acompanhar CI e revisão independente da PR #177 e corrigir achados, se houver. Após esses gates, avançar somente com a etapa manual SQL Editor, uma migration de cada vez; então Fase 1/Onda 1.3 — ledger read-only e probes/smokes autenticados sintéticos.
 
 **Falta:** Fase 0 não tem contagem fechada de evidências de cliente/log; Fase 1 tem 7 migrations aguardando implantação manual e validação operacional; Fase 2 requer auditoria dos casos adjacentes; Fase 3 requer CI/deploy e validação dos clientes; Fase 4 requer UAT em 2 clientes; Fase 5 mantém 1 decisão humana bloqueante para SLA; Fases 6 e 7 permanecem dependentes/fora do escopo após restauração.

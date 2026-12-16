@@ -45,3 +45,12 @@ export function clientScopeKeyToLabel(value: string | null | undefined): string 
 export function isClientScopeKey(value: string): boolean {
   return value.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }
+/** Resolve proposal inputs without encoding an already canonical key again.
+ * The optional format disambiguates legacy slugs and names shaped like keys.
+ */
+export function resolveClientScopeKey(value: string, format?: "key" | "name"): string {
+  if (format === "key") return isClientScopeKey(value) ? value : "";
+  if (format !== "name" && isClientScopeKey(value)
+    && normalizeClientScopeKey(clientScopeKeyToLabel(value)) === value) return value;
+  return normalizeClientScopeKey(value);
+}

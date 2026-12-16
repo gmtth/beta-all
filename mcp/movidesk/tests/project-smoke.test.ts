@@ -229,7 +229,8 @@ test("project smoke: approved-process search distinguishes an empty result from 
       arguments: { query: "procedimento sem resposta da fonte" },
     });
     assert.equal(unavailable.isError, true);
-    assert.equal(unavailable.structuredContent, undefined);
+    assert.equal(unavailable.structuredContent.error.code, "INTERNAL_ERROR");
+    assert.equal(unavailable.structuredContent.error.origin, "knowledge_store");
     assert.match(JSON.stringify(unavailable.content), /indisponível ou não configurada/);
     assert.doesNotMatch(JSON.stringify(unavailable), /database password|private endpoint/);
   } finally {

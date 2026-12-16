@@ -5,7 +5,7 @@ import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { McpAuthorizationFailure } from "../worker/oauth-auth-challenge";
 import { KnowledgeImportError } from "../worker/knowledge-import-errors";
 import { buildMovideskKnowledgeRecord, resolveMovideskTicketIdentifier } from "../worker/knowledge-ingest";
-import { InvalidKnowledgeResponseError } from "../worker/knowledge-response-errors";
+import { InvalidKnowledgeResponseError, KnowledgeBackendError } from "../worker/knowledge-response-errors";
 
 type RegisteredTool = { config: any; handler: (args: unknown) => Promise<any> };
 
@@ -114,6 +114,17 @@ test("knowledge_list_sources hides backend errors", async () => {
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /indisponível ou não configurada/);
   assert.doesNotMatch(result.content[0].text, /secret backend details/);
+});
+
+test("knowledge_list_sources reports a missing RPC as a typed upstream failure", async () => {
+  const tools = setup({ listSources: async () => { throw new KnowledgeBackendError("rpc_not_found", 404); }, searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
+  const result = await tools.get("knowledge_list_sources")!.handler({});
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(result.structuredContent.error.status, 404);
+  assert.equal(result.structuredContent.error.details.diagnostic, "rpc_not_found");
+  assert.match(result.structuredContent.error.message, /migration pendente/);
+  assert.doesNotMatch(JSON.stringify(result), /provider body|secret|token/i);
 });
 
 test("knowledge_get_record returns full indexed chunks and a record-bound continuation cursor", async () => {

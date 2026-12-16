@@ -1,0 +1,143 @@
+# Plano de restauração e confiabilidade do Íris MCP
+
+**Escopo desta execução:** restaurar as operações de conhecimento/processos que falham no deployment rotulado HML, tornar diagnóstico e erros confiáveis e validar compatibilidade nos clientes prioritários. O plano preserva as **28 ferramentas existentes**; não adiciona ferramentas novas nesta execução. Nenhum SLA será calculado sem configuração e fórmula oficiais validadas pelos analistas. ClickUp e embeddings ficam fora do escopo.
+
+**Branch de trabalho:** `codex/iris-mcp-restoration-20261216`, atualizada por fast-forward até `origin/main` em `9c1ef7e697d78670635bda86586837120d5116e7`. Código e documentação ainda não commitados; sem PR, publicação ou deploy desta rodada.
+
+## Estado executivo
+
+| Fase | Prioridade | Situação | Feito nesta execução | Próximo passo |
+|---|---|---|---|---|
+| 0 — Diagnóstico | P0 | Parcial concluída | Onda 0.1: ledger remoto, health, probes sintéticos e escopo de ambientes examinados sem ler conteúdo de clientes; sete migrations locais não constam no ledger remoto. | Onda 0.2: após o gate de deployment, correlacionar endpoint efetivo e trace/logs; a busca read-only por logs não encontrou eventos para os trace IDs consultados. |
+| 1 — Restaurar conhecimento/processos | P0 | Em andamento, bloqueada em etapa remota | Onda 1.1: contratos de erro das leituras atualizados; sete migrations e rollbacks revisados localmente; rollback de importação ajustado para reter histórico de auditoria. | Onda 1.2: CI e revisão; depois orientar aplicação manual, uma migration por vez, pelo SQL Editor no projeto explicitamente confirmado. Onda 1.3: verificar ledger e executar smokes autenticados. |
+| 2 — Confiabilidade e erros | P0/P1 | Parcial | Onda 2.1: leituras de conhecimento/processos distinguem falha de retorno vazio e preservam diagnóstico seguro, status, rastreamento, retryabilidade e parcialidade. Rate limits preservam `Retry-After`. | Onda 2.2: auditar regressões de backlog/dedupe, resumo/truncamento e filtros seletivos contra os critérios deste plano. |
+| 3 — Health check e observabilidade | P1 | Implementação local parcial | Onda 3.1: health básico/profundo com probes RPC sem resposta de registros. Onda 3.2: identificação explícita do ambiente por `IRIS_DEPLOYMENT_ENV`, sem inferência por `NODE_ENV`. | Onda 3.3: acrescentar/confirmar metadados de build/catálogo conforme disponibilidade segura; validar wire e clientes após CI/deploy. |
+| 4 — Arquivos e evidências | P1 | Implementada no runtime, UAT pendente | Listagem e download de anexos existentes; vínculo ticket/hash e limite de payload registrados. | UAT binário nos dois clientes; testar arquivo grande, formatos, anexos inline e interpretação do conteúdo. |
+| 5 — Métricas e inteligência operacional | P1 | Parcial; SLA bloqueado | Backlog, métricas de tickets e análise de recorrência já existem no runtime, com paginação/limites documentados. | Revisar amostra/cobertura das métricas; não calcular cumprimento de SLA até validar contrato, calendário, pausas e fórmula com analistas. |
+| 6 — Conhecimento e aprendizado | P1/P2 | Parcialmente atendida no runtime | Busca lexical, recuperação de registros e propostas humanas fazem parte do sistema; o plano maior registra regras de escopo e aprovação. | Revalidar indexação/atualização depois da Fase 1; sem embeddings nesta execução. |
+| 7 — Integrações futuras | P2 | Fora de escopo | Não foi identificada lacuna que justifique duplicar o conector ClickUp existente. | Reabrir só com caso de uso, owner, API autorizada e critérios de segurança/custo. |
+
+## Fase 0 — Diagnóstico do ambiente e deployment
+
+**Prioridade:** P0. **Tipo:** somente leitura. **Estado:** parcial concluída.
+
+### Evidências confirmadas
+
+- O conector identificado como HML retornou versão `1.1.0`, `environment=production` e conectividade geral saudável. `NODE_ENV=production` é modo de execução/build e não distingue Sites HML de Produção; portanto, a resposta não identificava com segurança o alvo.
+- Chamadas MCP sintéticas a `knowledge_list_sources`, `knowledge_get_record`, `work_process_get` e `work_process_get_proposal` falharam por RPC indisponível. As chamadas não consultaram conteúdo real de clientes.
+- A consulta read-only do ledger, com project ref explícito `ywqoanfqcbcdecmkguze`, mostrou 23 migrations alinhadas até `20261214160000` e sete versões locais `20261215100000`–`20261215160000` sem versão remota. Esse ref é a única base Beta do projeto e corresponde a Produção; HML Sites compartilha essa base, não possui Supabase isolado.
+- A sondagem read-only dos logs D1 não encontrou eventos para os trace IDs consultados. A correlação por trace não foi comprovada; ausência de evento não demonstra a causa original.
+- O health check anterior verificava conectividade REST e inferia disponibilidade dos módulos, sem testar cada RPC. Essa inferência podia declarar saúde funcional enquanto as ferramentas falhavam.
+
+### Limites e aceite restante
+
+Não afirmar que a ausência de migrations explica todos os casos sem validar cada chamada após a implantação. Para fechar a fase, registrar endpoint e projeto Sites efetivamente usados no cliente, versão/deployment/source SHA, variáveis somente por nome/presença, project ref mascarado, estado do ledger e trace/log correspondente. Nunca registrar valores de segredo, PII ou conteúdo.
+
+## Fase 1 — Restabelecimento de conhecimento e processos
+
+**Prioridade:** P0. **Estado:** código local corrigido; RPCs remotas ainda indisponíveis/não verificadas.
+
+### Trabalho local feito
+
+- Revisados integralmente as sete migrations da PR #174 e seus rollbacks. São aditivas; as ACLs restringem `EXECUTE` a `service_role` conforme os contratos existentes.
+- O rollback `infra/supabase/rollback/20261215160000_report_controlled_knowledge_import.sql` restaura a RPC anterior, mantendo a coluna `outcome` e dados de auditoria. Remover a coluna apagaria evidência histórica; esse comportamento foi retirado.
+- As falhas das leituras de conhecimento e processos agora retornam envelope estruturado e sanitizado. RPC ausente não é resposta vazia; ausência válida continua sendo sucesso tipado `found=false`/lista vazia.
+- O health profundo verifica as assinaturas de RPC com argumentos que a validação rejeita antes de ler registros.
+
+### Migrations e sequência de implantação
+
+As sete versões ainda ausentes são:
+
+1. `20261215100000_search_work_processes_v2.sql`
+2. `20261215110000_read_list_work_processes.sql`
+3. `20261215120000_read_work_process_proposals.sql`
+4. `20261215130000_read_knowledge_record.sql`
+5. `20261215140000_search_knowledge_v2.sql`
+6. `20261215150000_read_knowledge_sources.sql`
+7. `20261215160000_report_controlled_knowledge_import.sql`
+
+**Gate obrigatório antes da execução:** CI e revisão independente da branch; confirmar de novo o project ref `ywqoanfqcbcdecmkguze`; seguir `infra/supabase/AGENTS.md`; aplicar manualmente uma migration por vez no SQL Editor e aguardar o resultado antes de orientar a próxima. Não usar `db push`, `migration repair`, `db reset` ou pgTAP/fixtures na base de Produção. Após cada migration, inspecionar o resultado somente leitura e registrar o ledger. Se uma etapa falhar, parar e avaliar antes de continuar ou reverter.
+
+### Critérios para fechar
+
+- As sete versões aparecem no ledger remoto, com as assinaturas e ACLs esperadas.
+- HML e Produção são identificadas separadamente; nenhuma consulta lê conteúdo real durante os probes.
+- Smokes autenticados, com permissões mínimas e IDs sintéticos não existentes, distinguem sucesso, não encontrado, autorização negada e falha upstream para as seis ferramentas críticas de leitura.
+- Verificar ferramentas: `knowledge_list_sources`, `knowledge_search`, `knowledge_get_record`, `work_process_search`, `work_process_get`, `work_process_list`, `work_process_get_proposal` e `work_process_list_proposals`.
+
+## Fase 2 — Confiabilidade, integridade e erros
+
+**Prioridade:** P0/P1. **Estado:** parte do contrato de erro está localmente corrigida; revisão dos demais comportamentos é pendente.
+
+- Reproduzir interseção/deduplicação de `/tickets` e `/tickets/past`, entre páginas e sob alterações concorrentes, somente com fixtures. Definir ID canônico/precedência ou sinalizar ambiguidade; duas fontes e offsets separados não formam snapshot atômico.
+- Revisar métricas para declarar população, período, timezone, offsets, deduplicação local, limite de paginação e cobertura. Não chamar agregados de páginas incompletas de totais globais.
+- Reproduzir resumo incompleto e texto truncado em busca; manter separadas cobertura da fonte, evidência e confiança de interpretação.
+- Revalidar filtros seletivos de pessoas (nome/e-mail/profileType/OData) com documentação e contratos; preservar a recusa de listagem ampla.
+- Consolidar e testar o envelope comum de erros, sem quebrar contratos MCP já consumidos. `isError=true` e ausência normal permanecem estados distintos.
+- Erros HTTP/MCP, negócio e upstream devem ter origem/código diferentes; timeout e 429 devem manter retry/intervalo seguro; processamentos parciais declaram parcialidade e possíveis efeitos colaterais.
+
+## Fase 3 — Comunicação MCP, health check e observabilidade
+
+**Prioridade:** P1. **Estado:** health check funcional implementado localmente; metadata de build/catálogo e validação nos clientes pendentes.
+
+- `iris_health_check` tem `depth=basic|deep`. `deep` valida conectividade e RPCs essenciais sem retornar conteúdo; `basic` nunca declara saúde integral. Falha essencial torna o agregado `degraded` e a operação correspondente indisponível.
+- Ambiente é derivado apenas do `IRIS_DEPLOYMENT_ENV` allowlisted (`homologation`, `production`, `development`). `NODE_ENV` não é usado como ambiente de deployment; variável ausente/inválida retorna `unknown`.
+- Próxima auditoria: identificar deployment/build/commit e versão de contrato/catálogo sem depender de segredo; verificar latência, sanitização, autorização efetiva e resposta nos protocolos moderno e legado.
+- Inventariar se a CI já mantém baseline de contrato das 28 tools. Somente adicionar artefato gerado se não houver cobertura equivalente; comparar nome, args, output, scopes, annotations e capabilities, sem criar ferramenta.
+- Verificar `tools/list_changed`/notificações somente se resolver um problema real nos clientes Codex Windows/ChatGPT Web. Não adicionar Resources/Prompts que dupliquem as descrições atuais.
+
+## Fase 4 — Recuperação de arquivos e evidências
+
+**Prioridade:** P1. **Estado:** tools de listagem/download estão no runtime; entrega/interpretação no cliente não foi homologada.
+
+- UAT nos dois clientes prioritários para bytes binários e arquivos representativos. Separar: anexo listado, autorizado, baixado pelo Worker, entregue ao cliente e interpretado pelo modelo.
+- Testar anexos convencionais e referências/imagens inline em HTML sintético, incluindo imagem real, assinatura e URL externa. Nunca seguir URL arbitrária do conteúdo do ticket.
+- Verificar limite, MIME por conteúdo quando disponível, timeout, redirect/SSRF, arquivo indisponível, formato corrompido e URL expirada. Respeitar o limite atual de payload de 10 MiB e o limite upstream; não prometer suporte não observado.
+- Rollback: desabilitar apenas o caminho novo/inline sem remover a listagem nem `movidesk_get_attachment`.
+
+## Fase 5 — Métricas e inteligência operacional
+
+**Prioridade:** P1. **Estado:** backlog/métricas/recorrência existem; métricas de SLA dependem de validação humana.
+
+- Revisar campos/endpoints, rate limits, paginação e cobertura das métricas existentes. Separar eventos (criação/resolução/fechamento) de fotografia atual (backlog/aging); não reconstruir histórico de status não fornecido.
+- Documentar UTC ou converter para `America/Sao_Paulo` explicitamente, com intervalo inclusivo/exclusivo.
+- SLA permanece bloqueado até identificar configuração efetiva e obter validação dos analistas sobre contrato/regra, calendário/feriados, horas úteis/corridas, pausas, população e exclusões. Não inferir fórmula nem rotular conformidade.
+- Percentis, satisfação, FCR, reaberturas e histórico por responsável só são propostas após confirmar origem e completude dos campos.
+
+## Fase 6 — Conhecimento e aprendizado organizacional
+
+**Prioridade:** P1/P2. **Estado:** capacidades atuais já incluem índice lexical, busca, recuperação de registros e aprovação humana; revalidação depende da Fase 1.
+
+- Após restaurar as RPCs, testar atualização incremental, dedupe, remoção, reindexação, origem/data e classificação/escopo, com fixtures sintéticas e evidência rastreável.
+- Medir qualidade lexical antes de discutir embeddings. Embeddings não serão introduzidos nesta execução; qualquer decisão futura requer custo, privacidade, armazenamento, avaliação qualitativa, reindexação e rollback.
+- Manter idempotência e aprovação humana; feedback/hipóteses não viram fatos ou regras sem análise e aprovação.
+
+## Fase 7 — Integrações futuras
+
+**Prioridade:** P2. **Estado:** fora de escopo.
+
+- ClickUp: consultar o conector já disponível e seus dados indexados antes de propor qualquer consulta em tempo real. Sem sobreposição desnecessária.
+- Telescope, CenciHub e logs: exigir caso de uso, owner, API autorizada, permissões mínimas, custo, fallback e limites de retenção antes de propor ferramenta.
+- Nenhuma tool ou integração nova está autorizada por este plano.
+
+## Estratégia comum de validação e entrega
+
+- Fixtures sintéticas primeiro; integração PostgREST e pgTAP apenas em Supabase efêmero.
+- Contratos MCP via `tools/list` e `tools/call` moderno/legado; verificar OAuth/scope, paginação, vazio, timeout, 429, resposta malformada, isolamento, parcialidade e não exposição de conteúdo/segredos.
+- UAT real em Codex no Windows e ChatGPT Web; tasks/resources binários não contam como suportados sem teste no cliente. Não declarar disponibilidade apenas porque há código ou deployment.
+- Cada onda: reconciliar `main`; implementar o menor delta; atualizar plano e dossiers; typecheck/build/testes/CI; revisão independente; homologação após autorização; produção somente pelo Revisor em SHA integrado e aprovado.
+- Rollback de código preserva dados. Rollback de migration precisa restaurar a RPC sem apagar auditoria; usar expansão/contração quando necessário.
+
+## Diário de execução
+
+### 2026-12-15/16 — Fase 0 parcial; Fase 1 e Fase 3 em andamento
+
+**Fase principal:** Fase 1/Onda 1.1 — auditoria local das RPCs/contratos e revisão das migrations, concluída localmente. **Frente paralela:** Fase 3/Ondas 3.1–3.2 — health profundo e ambiente explícito, implementadas localmente.
+
+**Feito:** leitura read-only confirmou sete migrations locais ausentes no único ledger Supabase; probes MCP reproduziram falha nas operações de conhecimento/processos; log D1 não localizou os trace IDs consultados; revisão integral das sete migrations/rollbacks; health check aprofundado e envelopes de erro corrigidos localmente; rate limit de processos passou a preservar `Retry-After`; rollback da importação retém `outcome` e histórico; ambiente do health check corrigido para não confundir `NODE_ENV` com HML/Produção.
+
+**Validação:** `npm run typecheck`; suíte TypeScript: 373 aprovados, 1 teste opcional ignorado; `npm test` (build e renderização 25/25); `npm run validate:semantic-catalog`; `git diff --check`. Lint focado aponta 10 `no-explicit-any` preexistentes em arquivos antigos de conhecimento; nenhum lint novo reportado nas linhas alteradas. CI e UAT desta branch ainda não executados.
+
+**Próximo passo:** Fase 1/Onda 1.2 — terminar revisão final do diff e dos dossiers, executar os checks completos novamente e abrir CI/revisão. Após esses gates, avançar somente com a etapa manual SQL Editor, uma migration de cada vez; então Fase 1/Onda 1.3 — ledger read-only e probes/smokes autenticados sintéticos.
+
+**Falta:** Fase 0 não tem contagem fechada de evidências de cliente/log; Fase 1 tem 7 migrations aguardando implantação manual e validação operacional; Fase 2 requer auditoria dos casos adjacentes; Fase 3 requer CI/deploy e validação dos clientes; Fase 4 requer UAT em 2 clientes; Fase 5 mantém 1 decisão humana bloqueante para SLA; Fases 6 e 7 permanecem dependentes/fora do escopo após restauração.

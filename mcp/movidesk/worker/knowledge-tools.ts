@@ -4,7 +4,8 @@ import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE } from "../app
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
 import { knowledgeImportFailure } from "./knowledge-import-errors";
-import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
+import { InvalidKnowledgeResponseError, KnowledgeBackendError } from "./knowledge-response-errors";
+import { KnowledgeImportError } from "./knowledge-import-errors";
 
 const knowledgeToolErrorSchema = z.object({
   code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),
@@ -24,13 +25,31 @@ const knowledgeError = (code: z.infer<typeof knowledgeToolErrorSchema>["code"], 
 const knowledgeInputFailure = (message: string) => ({ isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: knowledgeError("INVALID_ARGUMENT", message, "mcp_tool") } });
 
 const knowledgeReadToolFailure = (error: unknown, replacePrefix = false) => {
-  const message = knowledgeReadFailure(error);
+  const backend = error instanceof KnowledgeBackendError ? error
+    : error instanceof KnowledgeImportError && error.diagnostic === "supabase_configuration" ? error : null;
+  const message = backend instanceof KnowledgeBackendError
+    ? backend.diagnostic === "rpc_not_found" ? "A operação da base de conhecimento não está implantada. Peça ao administrador para aplicar a migration pendente."
+      : backend.diagnostic === "permission_denied" || backend.diagnostic === "invalid_credentials" ? "A base de conhecimento recusou a autorização do serviço. Peça ao administrador para revisar a configuração e as permissões."
+        : backend.diagnostic === "rate_limited" ? "A base de conhecimento limitou temporariamente a consulta. Aguarde antes de tentar novamente."
+          : backend.diagnostic === "timeout" ? "A consulta da base de conhecimento excedeu o tempo limite; tente novamente."
+            : "A base de conhecimento está temporariamente indisponível."
+    : backend instanceof KnowledgeImportError ? "A base de conhecimento não está configurada no servidor."
+      : knowledgeReadFailure(error);
   const invalid = error instanceof InvalidKnowledgeResponseError;
-  const errorDetails = knowledgeError(invalid ? "INTERNAL_ERROR" : "UPSTREAM_UNAVAILABLE", replacePrefix ? message.replace("A base de conhecimento", "A busca na base de conhecimento") : message, "knowledge_store", {
-    diagnostic: invalid ? "invalid_backend_response" : "knowledge_store_unavailable",
+  const code = invalid ? "INTERNAL_ERROR"
+    : backend instanceof KnowledgeBackendError ? backend.diagnostic === "rpc_not_found" ? "UPSTREAM_UNAVAILABLE"
+      : backend.diagnostic === "permission_denied" ? "PERMISSION_DENIED"
+        : backend.diagnostic === "invalid_credentials" ? "UNAUTHENTICATED"
+          : backend.diagnostic === "rate_limited" ? "RATE_LIMITED"
+            : backend.diagnostic === "timeout" ? "TIMEOUT" : "UPSTREAM_UNAVAILABLE"
+      : "UPSTREAM_UNAVAILABLE";
+  const errorDetails: Record<string, unknown> = knowledgeError(code, replacePrefix ? message.replace("A base de conhecimento", "A busca na base de conhecimento") : message, "knowledge_store", {
+    diagnostic: invalid ? "invalid_backend_response" : backend instanceof KnowledgeBackendError ? backend.diagnostic : backend instanceof KnowledgeImportError ? backend.diagnostic : "knowledge_store_unavailable",
     ...(invalid ? { reason: error.reason } : {}),
   });
-  return { isError: true, content: [{ type: "text" as const, text: `${errorDetails.message}${invalid ? "" : " (diagnóstico: knowledge_store_unavailable)"}` }], structuredContent: { error: errorDetails } };
+  if (backend instanceof KnowledgeBackendError && backend.status !== undefined) errorDetails.status = backend.status;
+  if (backend instanceof KnowledgeBackendError && backend.retryAfterSeconds !== null) errorDetails.retryAfterSeconds = backend.retryAfterSeconds;
+  return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: errorDetails } };
 };
 
 const knowledgeImportToolFailure = (error: unknown) => {

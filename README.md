@@ -35,6 +35,8 @@ npm run dev
 
 O servidor precisa da configuração local correspondente às integrações usadas. Siga as instruções do [componente MCP](mcp/movidesk/AGENTS.md) e nunca versione arquivos `.env`, tokens, chaves ou dados reais de clientes.
 
+Para identificar corretamente o ambiente no `iris_health_check`, configure `IRIS_DEPLOYMENT_ENV` com `homologation` ou `production` em cada projeto Sites (ou `development` localmente). Esse marcador não é segredo. Sem um valor reconhecido, a resposta informa `unknown`; `NODE_ENV=production` descreve o modo de execução e não distingue Homologação de Produção.
+
 ## Verificações
 
 Execute os comandos dentro de `mcp/movidesk/` para validar o build, os tipos e o catálogo semântico:
@@ -56,5 +58,6 @@ Para a suíte completa — incluindo testes do MCP, plugin, scripts e migrations
 - [Guia Supabase](infra/supabase/README.md) e [dossier Supabase](infra/supabase/DOSSIER.md).
 - [Guia de publicação no Sites](docs/components/sites.md).
 - [Cenários de smoke do projeto](docs/plans/iris-project-smoke-scenarios-v1.md).
+- [Plano de restauração e confiabilidade do Íris MCP](docs/plans/iris-mcp-restoration-plan.md): fases, ondas, evidências, gates e estado desta execução.
 
 Os dossiers registram estado e evidências, que podem mudar. Consulte-os para versões e deployments atuais; este README descreve o propósito e os pontos de entrada do projeto.

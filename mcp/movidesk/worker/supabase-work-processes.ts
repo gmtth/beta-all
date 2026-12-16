@@ -71,9 +71,18 @@ export type WorkProcessProposalAdminRow = {
 };
 
 export class WorkProcessStoreError extends Error {
-  constructor(readonly diagnostic: "configuration_missing" | "invalid_credentials" | "permission_denied" | "rpc_not_found" | "rate_limited" | "service_error" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large") {
+  constructor(readonly diagnostic: "configuration_missing" | "invalid_credentials" | "permission_denied" | "rpc_not_found" | "rate_limited" | "service_error" | "rpc_unavailable" | "invalid_response" | "timeout" | "network_error" | "payload_too_large", readonly status?: number, readonly retryAfterSeconds: number | null = null) {
     super("Work-process knowledge is unavailable.");
   }
+}
+
+function retryAfterSeconds(header: string | null): number | null {
+  if (!header) return null;
+  const numeric = Number(header);
+  const timestamp = Date.parse(header);
+  const seconds = Number.isFinite(numeric) && numeric >= 0 ? numeric
+    : Number.isFinite(timestamp) ? Math.ceil((timestamp - Date.now()) / 1000) : NaN;
+  return Number.isFinite(seconds) ? Math.max(0, Math.min(3600, seconds)) : null;
 }
 
 function workProcessRpcDiagnostic(status: number): WorkProcessStoreError["diagnostic"] {
@@ -162,7 +171,8 @@ export class SupabaseWorkProcessStore {
       } else {
         await response.body?.cancel();
       }
-      throw new WorkProcessStoreError(workProcessRpcDiagnostic(response.status));
+      throw new WorkProcessStoreError(workProcessRpcDiagnostic(response.status), response.status,
+        response.status === 429 ? retryAfterSeconds(response.headers.get("Retry-After")) : null);
     }
     try { return await response.json(); }
     catch { throw new WorkProcessStoreError("invalid_response"); }

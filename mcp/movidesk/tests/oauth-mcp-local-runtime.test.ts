@@ -1242,7 +1242,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const healthSession = await connectClient(dispatch, tokenBody.access_token!);
       let healthTraceId: string | undefined;
       try {
-        const health = await healthSession.client.callTool({ name: "iris_health_check", arguments: {} });
+        const health = await healthSession.client.callTool({ name: "iris_health_check", arguments: { depth: "basic" } });
         healthTraceId = (health.structuredContent as { traceId?: string } | undefined)?.traceId;
         assert.match(healthTraceId ?? "", /^[0-9a-f-]{36}$/i, "health response returns a trace ID");
       } finally { await healthSession.close(); }

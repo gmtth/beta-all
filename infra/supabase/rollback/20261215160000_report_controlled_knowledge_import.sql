@@ -1,5 +1,5 @@
--- Restore the previous atomic upsert contract. Rolling back removes outcome details
--- added by this migration; the original audit events and indexed records remain.
+-- Restore the previous RPC contract while retaining the additive audit outcome
+-- column. Historical outcome data is evidence and must not be discarded on rollback.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION beta.upsert_movidesk_knowledge_record(
@@ -109,9 +109,5 @@ GRANT EXECUTE ON FUNCTION beta.upsert_movidesk_knowledge_record(
     text, text, text, timestamp with time zone, timestamp with time zone,
     text, jsonb, jsonb, text
 ) TO service_role;
-
-ALTER TABLE beta.knowledge_ingest_audit
-    DROP CONSTRAINT knowledge_ingest_audit_outcome_check,
-    DROP COLUMN outcome;
 
 COMMIT;

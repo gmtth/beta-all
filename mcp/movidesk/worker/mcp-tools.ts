@@ -27,7 +27,7 @@ const mcpTicketErrorSchema = z.object({
   retryable: z.boolean().describe("Indica se uma nova tentativa é apropriada."),
   retryAfterSeconds: z.number().nullable().describe("Intervalo recomendado antes de tentar novamente, ou null quando desconhecido."),
   traceId: z.string().uuid().describe("Identificador de correlação desta falha."),
-  details: z.record(z.string(), z.unknown()).describe("Detalhes adicionais já sanitizados."),
+  details: z.record(z.string(), z.json()).describe("Detalhes JSON adicionais já sanitizados; nunca inclua credenciais, tokens ou PII desnecessária."),
   partial: z.boolean().describe("Indica se parte do processamento foi concluída."),
   sideEffectsOccurred: z.boolean().describe("Indica se algum efeito colateral pode ter ocorrido."),
 }).describe("Erro estruturado; quando presente, a ferramenta não concluiu a consulta com sucesso.");

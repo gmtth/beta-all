@@ -75,7 +75,7 @@ const storageFailure = "Não foi possível registrar este feedback com seguranç
 const feedbackErrorSchema = z.object({
   code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),
   message: z.string(), origin: z.enum(["mcp_tool", "knowledge_store", "oauth"]), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(),
-  traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+  traceId: z.string().uuid(), details: z.record(z.string(), z.json()).describe("Detalhes JSON adicionais sanitizados, sem resposta bruta ou credenciais."), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
 }).describe("Falha tipada; não interprete como gravação confirmada.");
 const feedbackToolFailure = (code: z.infer<typeof feedbackErrorSchema>["code"], message: string, diagnostic?: string, sideEffectsOccurred = false) => ({
   isError: true,

@@ -311,6 +311,12 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       const output = wireCatalog.find(({ name: toolName }) => toolName === name)!.outputSchema as { properties: Record<string, any> };
       assert.deepEqual(output.properties.results.items.additionalProperties, {}, `${name} preserves selected and expanded upstream fields`);
     }
+    for (const name of ["record_feedback", "knowledge_search", "movidesk_get_ticket"]) {
+      const output = wireCatalog.find(({ name: toolName }) => toolName === name)!.outputSchema as { properties: Record<string, any> };
+      const error = output.properties.error;
+      if (!error) continue;
+      assert.ok(error.properties.details.additionalProperties.$ref, `${name} error details reference the recursive JSON value schema`);
+    }
   } finally {
     await client.close();
     await serverTransport.close();

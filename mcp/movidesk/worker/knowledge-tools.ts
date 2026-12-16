@@ -9,7 +9,7 @@ import { InvalidKnowledgeResponseError } from "./knowledge-response-errors";
 const knowledgeToolErrorSchema = z.object({
   code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),
   message: z.string(), origin: z.enum(["mcp_tool", "movidesk_api", "knowledge_store", "oauth"]), status: z.number().int().optional(),
-  retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.unknown()),
+  retryable: z.boolean(), retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.json()).describe("Detalhes JSON adicionais já sanitizados; não inclui respostas brutas, credenciais ou PII."),
   partial: z.boolean(), sideEffectsOccurred: z.boolean(),
 }).describe("Falha tipada; quando presente, a operação não deve ser interpretada como resultado vazio.");
 

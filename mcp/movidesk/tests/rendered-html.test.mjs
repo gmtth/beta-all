@@ -40,13 +40,34 @@ test("process tools and feedback keep their public names and human approval boun
   const panel = await read("app/user-admin-panel.tsx");
   const terms = await read("app/docs/legal-documents.tsx");
   assert.match(instructions, /name: "work_process_search"/);
+  assert.match(instructions, /name: "work_process_get"/);
+  assert.match(instructions, /name: "work_process_list"/);
+  assert.match(instructions, /name: "work_process_get_proposal"/);
+  assert.match(instructions, /name: "work_process_list_proposals"/);
   assert.match(instructions, /name: "work_process_submit_proposal"/);
   assert.match(instructions, /name: "record_feedback"/);
   assert.doesNotMatch(instructions, /beta_record_feedback|iris_record_feedback/);
   assert.match(instructions, /propostas de processos para revisão humana/);
   assert.match(panel, /work_process_submit_proposal: "Enviar proposta de processo"/);
+  assert.match(panel, /work_process_get: "Consultar processo de trabalho"/);
+  assert.match(panel, /work_process_list: "Listar processos de trabalho"/);
+  assert.match(panel, /work_process_get_proposal: "Consultar proposta de processo"/);
+  assert.match(panel, /work_process_list_proposals: "Listar propostas de processos"/);
   assert.match(terms, /sem pedir uma confirmação separada de gravação/);
   assert.match(terms, /só passa a ser orientação ativa depois de aprovada/);
+});
+
+test("proposal review is exposed to active support and master accounts without opening account administration", async () => {
+  const page = await read("app/admin/users/page.tsx");
+  const home = await read("app/page.tsx");
+  const handlers = await read("app/api/admin/work-processes/handlers.ts");
+  const usersPage = await read("app/admin/users/page.tsx");
+  assert.match(home, /hasAccess && <a className="admin-link" href="\/admin\/users#work-processes">Revisar propostas/);
+  assert.match(page, /if \(role === "support"\)/);
+  assert.match(page, /id="work-processes"><WorkProcessAdminPanel \/>/);
+  assert.match(handlers, /role !== "support" && !deps\.isMaster\(role\)/);
+  assert.match(usersPage, /if \(!isMaster\(role\)\)/);
+  await assert.rejects(read("app/work-processes/page.tsx"), { code: "ENOENT" });
 });
 
 test("work-process admin proposal queue presents one proposal and can page beyond the first 50 rows", async () => {
@@ -236,6 +257,15 @@ test("ticket search exposes bounded read-only filters", async () => {
   assert.doesNotMatch(route, /export async function POST|export async function PATCH|export async function DELETE/);
 });
 
+test("service catalog access is explicit, paginated, and limited to the metadata route", async () => {
+  const route = await read("app/api/services/route.ts");
+  const proxy = await read("app/api/_movidesk.ts");
+  assert.match(route, /allowUnfiltered:\s*new URL\(request\.url\)\.searchParams\.get\("catalog"\) === "true"/);
+  assert.match(proxy, /if \(!filters\.length && !options\.allowUnfiltered\) return json\(\{ error: "search_criteria_required"/);
+  assert.match(proxy, /if \(!Number\.isInteger\(top\).*top > 100/);
+  assert.match(proxy, /skip > 10000/);
+});
+
 test("[user] MCP setup remains discoverable after retired integration routes are removed", async () => {
   const tokenRoute = await read("app/oauth/token/route.ts");
   const clients = await read("app/oauth/clients.ts");
@@ -258,6 +288,13 @@ test("individual ticket lookups use Movidesk direct identifiers", async () => {
   assert.match(route, /target\.searchParams\.set\("id", id\)/);
   assert.match(route, /target\.searchParams\.set\("protocol", protocol\)/);
   assert.match(route, /else target\.searchParams\.set\("\$filter", filters\.join\(" and "\)\)/);
+});
+
+test("ticket proxy sanitizes Movidesk authentication and rate-limit errors", async () => {
+  const route = await read("app/api/tickets/route.ts");
+  assert.match(route, /upstream\.status === 401\) return json\(\{ error: "movidesk_unauthenticated" \}/);
+  assert.match(route, /upstream\.status === 429\) return json\(\{ error: "movidesk_rate_limited" \}/);
+  assert.match(route, /safeRetryAfter\(upstream\.headers\.get\("retry-after"\)\)/);
 });
 
 test("ticket date filters use the documented UTC literal", async () => {
@@ -297,7 +334,7 @@ test("MCP runs inside the OAuth proxy without a Worker-to-Worker HTTP hop", asyn
   assert.match(mcp, /getTickets\(request\)/);
   assert.match(mcp, /server\/discover/);
   assert.doesNotMatch(mcp, /OAUTH_PROXY_URL|fetch\(.*api\//);
-  for (const tool of ["movidesk_get_ticket", "movidesk_search_tickets", "movidesk_search_people", "movidesk_list_services"]) assert.match(tools, new RegExp(tool));
+  for (const tool of ["movidesk_get_ticket", "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata"]) assert.match(tools, new RegExp(tool));
 });
 
 test("OAuth source does not log credentials", async () => {

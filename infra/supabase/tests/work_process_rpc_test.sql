@@ -1,7 +1,7 @@
 BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(23);
+SELECT extensions.plan(33);
 
 CREATE TEMP TABLE work_process_test_results (
     ordinal integer PRIMARY KEY,
@@ -251,6 +251,162 @@ BEGIN
     );
 END;
 $test$;
+
+DO $search_v2_test$
+DECLARE
+    v_global_proposal uuid;
+    v_client_proposal uuid;
+    v_global_process uuid;
+    v_client_process uuid;
+    v_page_one uuid[];
+    v_page_two uuid[];
+BEGIN
+    v_global_proposal := beta.submit_work_process_proposal(
+        pg_catalog.jsonb_build_object(
+            'idempotency_key', 'f606a171-0c67-4dcc-a605-d9c2008138e1',
+            'proposed_process_title', 'specialtitlefixturezzq calibration checklist',
+            'proposed_process_summary', 'summaryfixturezzq approved shared calibration overview',
+            'change_summary', 'Create global pagination fixtures',
+            'changes', pg_catalog.jsonb_build_array(
+                pg_catalog.jsonb_build_object('operation', 'add_item', 'item_kind', 'step', 'content', 'cursorfixturezzq global step one', 'classification', 'shareable'),
+                pg_catalog.jsonb_build_object('operation', 'add_item', 'item_kind', 'step', 'content', 'cursorfixturezzq global step two', 'classification', 'shareable'),
+                pg_catalog.jsonb_build_object('operation', 'add_item', 'item_kind', 'step', 'content', 'cursorfixturezzq global step three', 'classification', 'shareable')
+            )
+        ), 'pgtap-search-v2-user', 'search-v2@example.invalid'
+    );
+    PERFORM beta.review_work_process_proposal(v_global_proposal, 'approved', 'pgtap-search-v2-reviewer', 'reviewer@example.invalid');
+    SELECT id INTO v_global_process
+    FROM beta.work_process
+    WHERE title = 'specialtitlefixturezzq calibration checklist'
+    ORDER BY created_at DESC
+    LIMIT 1;
+
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        21,
+        EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('specialtitlefixturezzq', NULL, 20, 0)
+            WHERE process_id = v_global_process
+              AND process_title = 'specialtitlefixturezzq calibration checklist'
+              AND matched_in @> ARRAY['title']::text[]
+        ),
+        'global process title is searchable and returned with a title match'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        22,
+        EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('summaryfixturezzq', NULL, 20, 0)
+            WHERE process_id = v_global_process
+              AND process_summary = 'summaryfixturezzq approved shared calibration overview'
+              AND matched_in @> ARRAY['summary']::text[]
+        ),
+        'global process summary is searchable and identified as a match'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        23,
+        (SELECT pg_catalog.count(*) = 3
+         FROM beta.search_work_processes_v2('cursorfixturezzq', NULL, 20, 0)
+         WHERE process_id = v_global_process
+           AND matched_in @> ARRAY['content']::text[]),
+        'approved item content remains searchable and returns every matching item'
+    );
+
+    SELECT pg_catalog.array_agg(page.item_id ORDER BY page.item_id)
+    INTO v_page_one
+    FROM beta.search_work_processes_v2('cursorfixturezzq', NULL, 2, 0) AS page;
+    SELECT pg_catalog.array_agg(page.item_id ORDER BY page.item_id)
+    INTO v_page_two
+    FROM beta.search_work_processes_v2('cursorfixturezzq', NULL, 2, 2) AS page;
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        24,
+        pg_catalog.cardinality(v_page_one) = 2
+        AND pg_catalog.cardinality(v_page_two) = 1
+        AND NOT (v_page_one && v_page_two),
+        'stable ordering and offset pages contain no duplicate result on an unchanged dataset'
+    );
+
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        25,
+        EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('globalfixturezzq', NULL, 20, 0)
+            WHERE process_id = (
+                SELECT id FROM beta.work_process WHERE title = 'RPC isolation fixture' ORDER BY created_at DESC LIMIT 1
+            )
+              AND process_title = 'RPC isolation fixture'
+              AND process_summary IS NOT NULL
+        ),
+        'generic metadata remains visible while general item evidence remains searchable'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        26,
+        EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('globalfixturezzq', 'acme', 20, 0)
+            WHERE process_id = (
+                SELECT id FROM beta.work_process WHERE title = 'RPC isolation fixture' ORDER BY created_at DESC LIMIT 1
+            )
+              AND process_title = 'RPC isolation fixture'
+              AND process_summary IS NOT NULL
+        ),
+        'generic metadata remains visible during a client-scoped search'
+    );
+
+    v_client_proposal := beta.submit_work_process_proposal(
+        pg_catalog.jsonb_build_object(
+            'idempotency_key', 'a606a171-0c67-4dcc-a605-d9c2008138e1',
+            'proposed_process_title', 'genericatitlefixturezzq support procedure',
+            'proposed_process_summary', 'genericasummaryfixturezzq generic support overview',
+            'change_summary', 'Create one-client metadata fixture',
+            'changes', pg_catalog.jsonb_build_array(
+                pg_catalog.jsonb_build_object(
+                    'operation', 'add_item', 'item_kind', 'rule',
+                    'content', 'clientaitemfixturezzq confidential instruction',
+                    'classification', 'internal', 'client_scope_key', 'client-alfa'
+                )
+            )
+        ), 'pgtap-search-v2-user', 'search-v2@example.invalid'
+    );
+    PERFORM beta.review_work_process_proposal(v_client_proposal, 'approved', 'pgtap-search-v2-reviewer', 'reviewer@example.invalid');
+    SELECT id INTO v_client_process
+    FROM beta.work_process
+    WHERE title = 'genericatitlefixturezzq support procedure'
+    ORDER BY created_at DESC
+    LIMIT 1;
+
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        27,
+        EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('genericatitlefixturezzq', 'client-alfa', 20, 0)
+            WHERE process_id = v_client_process
+              AND process_title = 'genericatitlefixturezzq support procedure'
+              AND matched_in @> ARRAY['title']::text[]
+        ),
+        'generic metadata is visible with the exact client item scope'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        28,
+        NOT EXISTS (SELECT 1 FROM beta.search_work_processes_v2('genericatitlefixturezzq', NULL, 20, 0)),
+        'client-scoped item does not become a general search result'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        29,
+        NOT EXISTS (SELECT 1 FROM beta.search_work_processes_v2('genericatitlefixturezzq', 'client-beta', 20, 0)),
+        'client-scoped item does not become another client search result'
+    );
+    INSERT INTO pg_temp.work_process_test_results VALUES (
+        30,
+        EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('clientaitemfixturezzq', 'client-alfa', 20, 0)
+            WHERE process_id = v_client_process AND matched_in @> ARRAY['content']::text[]
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('clientaitemfixturezzq', NULL, 20, 0)
+        )
+        AND NOT EXISTS (
+            SELECT 1 FROM beta.search_work_processes_v2('clientaitemfixturezzq', 'client-beta', 20, 0)
+        ),
+        'content search enforces the exact client scope against general and other-client queries'
+    );
+END;
+$search_v2_test$;
 
 SELECT extensions.ok(passed, description)
 FROM pg_temp.work_process_test_results

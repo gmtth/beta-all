@@ -16,6 +16,9 @@ export type TicketTimeline = {
   firstClientManifestation: TimelineEvent | null;
   lastTeamResponse: TimelineEvent | null;
   terminalStatus: string | null;
+  returnedActionCount: number;
+  expectedActionCount: number | null;
+  complete: boolean | null;
 };
 
 const objectOf = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : {};
@@ -100,5 +103,8 @@ export function buildTicketTimeline(ticket: unknown): TicketTimeline {
   const publicTeamEvents = sorted.filter((event) => isPublicEvent(event) && actorByIndex.get(event.sourceIndex) === "team");
   const lastTeamResponse = publicTeamEvents.length ? publicTeamEvents[publicTeamEvents.length - 1] : null;
   const ticketObject = objectOf(Array.isArray(ticket) ? ticket[0] : ticket);
-  return { events: sorted, firstClientManifestation, lastTeamResponse, terminalStatus: statusValue(ticketObject) ?? (sorted.length ? sorted[sorted.length - 1].status : null) };
+  const rawExpectedActionCount = firstValue(ticketObject, ["actionCount", "actionsCount"]);
+  const parsedExpectedActionCount = typeof rawExpectedActionCount === "number" ? rawExpectedActionCount : typeof rawExpectedActionCount === "string" && /^\d+$/.test(rawExpectedActionCount) ? Number(rawExpectedActionCount) : Number.NaN;
+  const expectedActionCount = Number.isSafeInteger(parsedExpectedActionCount) && parsedExpectedActionCount >= 0 ? parsedExpectedActionCount : null;
+  return { events: sorted, firstClientManifestation, lastTeamResponse, terminalStatus: statusValue(ticketObject) ?? (sorted.length ? sorted[sorted.length - 1].status : null), returnedActionCount: rawEvents.length, expectedActionCount, complete: expectedActionCount === null ? null : expectedActionCount === rawEvents.length };
 }

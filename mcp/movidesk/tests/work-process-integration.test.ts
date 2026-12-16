@@ -92,7 +92,9 @@ test("MCP proposals persist through local PostgREST and become shared only after
         const pendingSearch = await analystBBeforeApproval.client.callTool({
           name: "work_process_search", arguments: { query: phrase },
         });
-        assert.deepEqual(pendingSearch.structuredContent, { results: [], returned: 0, hasMore: false });
+        assert.deepEqual(pendingSearch.structuredContent, {
+          results: [], returned: 0, hasMore: false, nextCursor: null, complete: true, truncated: false,
+        });
       } finally {
         await analystBBeforeApproval.close();
       }
@@ -187,11 +189,15 @@ test("MCP proposals persist through local PostgREST and become shared only after
         const withoutClient = await scopeSession.client.callTool({
           name: "work_process_search", arguments: { query: "client exception dedicated" },
         });
-        assert.deepEqual(withoutClient.structuredContent, { results: [], returned: 0, hasMore: false });
+        assert.deepEqual(withoutClient.structuredContent, {
+          results: [], returned: 0, hasMore: false, nextCursor: null, complete: true, truncated: false,
+        });
         const otherClient = await scopeSession.client.callTool({
           name: "work_process_search", arguments: { query: "client exception dedicated", client: "Client Beta" },
         });
-        assert.deepEqual(otherClient.structuredContent, { results: [], returned: 0, hasMore: false });
+        assert.deepEqual(otherClient.structuredContent, {
+          results: [], returned: 0, hasMore: false, nextCursor: null, complete: true, truncated: false,
+        });
         const matchingClient = await scopeSession.client.callTool({
           name: "work_process_search", arguments: { query: "client exception dedicated", client: "Client Alpha" },
         });

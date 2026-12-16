@@ -143,11 +143,13 @@ async function connectMovideskMcpClient(reader: Partial<MovideskReader>) {
 }
 
 test("project smoke: MCP discovery and approved-process search preserve the exact client scope", async () => {
-  let received: { query: string; clientScopeKey: string | null; limit: number } | undefined;
+  let received: { query: string; clientScopeKey: string | null; limit: number; offset: number } | undefined;
   let searchCalls = 0;
   const approved: WorkProcessSearchResult = {
     processId,
-    processTitle: "Processo de trabalho",
+    processTitle: "Processo do Cliente Alpha",
+    processSummary: "Resumo autorizado",
+    matchedIn: ["content"],
     itemId,
     itemKind: "exception",
     revisionNumber: 2,
@@ -157,9 +159,9 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     approvedAt: "2026-12-03T12:00:00.000Z",
   };
   const store: SmokeStore = {
-    search: async (query, clientScopeKey, limit) => {
+    search: async (query, clientScopeKey, limit, offset) => {
       searchCalls += 1;
-      received = { query, clientScopeKey, limit };
+      received = { query, clientScopeKey, limit, offset };
       return [approved];
     },
     submit: async () => proposalId,
@@ -169,7 +171,7 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     const listed = await session.client.listTools();
     const searchTool = listed.tools.find((tool) => tool.name === "work_process_search");
     assert.ok(searchTool);
-    assert.doesNotMatch(JSON.stringify(searchTool.outputSchema), /processTitle/);
+    assert.match(JSON.stringify(searchTool.outputSchema), /processTitle/);
 
     const result = await session.client.callTool({
       name: "work_process_search",
@@ -180,6 +182,7 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
       query: "entrega do cliente",
       clientScopeKey: "vclient-s-valpha",
       limit: 4,
+      offset: 0,
     });
 
     const invalidShortQuery = await session.client.callTool({
@@ -188,11 +191,10 @@ test("project smoke: MCP discovery and approved-process search preserve the exac
     });
     assert.equal(invalidShortQuery.isError, true);
     assert.equal(searchCalls, 1, "short queries must be rejected before searching the store");
-    const publicApproved = { ...approved };
-    delete publicApproved.processTitle;
-    assert.deepEqual(result.structuredContent, { results: [publicApproved], returned: 1, hasMore: false });
-    assert.equal(approved.processTitle, "Processo de trabalho");
-    assert.equal("processTitle" in ((result.structuredContent as { results: Array<Record<string, unknown>> }).results[0]), false);
+    assert.deepEqual(result.structuredContent, {
+      results: [approved], returned: 1, hasMore: false, nextCursor: null, complete: true, truncated: false,
+    });
+    assert.equal(approved.processTitle, "Processo do Cliente Alpha");
   } finally {
     await session.close();
   }
@@ -209,7 +211,9 @@ test("project smoke: approved-process search distinguishes an empty result from 
       arguments: { query: "procedimento sem correspondência" },
     });
     assert.equal(empty.isError, undefined);
-    assert.deepEqual(empty.structuredContent, { results: [], returned: 0, hasMore: false });
+    assert.deepEqual(empty.structuredContent, {
+      results: [], returned: 0, hasMore: false, nextCursor: null, complete: true, truncated: false,
+    });
     assert.match(JSON.stringify(empty.content), /Nenhum processo aprovado correspondeu/);
   } finally {
     await emptySession.close();
@@ -241,6 +245,8 @@ test("project smoke: approved-process search caps the response and signals addit
       return Array.from({ length: limit }, (_, index) => ({
         processId,
         processTitle: "Processo sintético",
+        processSummary: "Resumo sintético",
+        matchedIn: ["title", "content"],
         itemId: `${index + 1}`.padStart(36, "2"),
         itemKind: "step",
         revisionNumber: 1,
@@ -259,21 +265,26 @@ test("project smoke: approved-process search caps the response and signals addit
     });
     assert.equal(requestedLimit, 3, "the source fetch includes one lookahead result");
     assert.equal(result.isError, undefined);
+    const nextCursor = (result.structuredContent as { nextCursor: unknown }).nextCursor;
+    assert.equal(typeof nextCursor, "string");
     assert.deepEqual(result.structuredContent, {
       results: [
         {
-          processId, itemId: "222222222222222222222222222222222221",
+          processId, processTitle: "Processo sintético", processSummary: "Resumo sintético", matchedIn: ["title", "content"], itemId: "222222222222222222222222222222222221",
           itemKind: "step", revisionNumber: 1, content: "Etapa sintética 1.",
           classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
         },
         {
-          processId, itemId: "222222222222222222222222222222222222",
+          processId, processTitle: "Processo sintético", processSummary: "Resumo sintético", matchedIn: ["title", "content"], itemId: "222222222222222222222222222222222222",
           itemKind: "step", revisionNumber: 1, content: "Etapa sintética 2.",
           classification: "internal", clientSpecific: false, approvedAt: "2026-12-03T12:00:00.000Z",
         },
       ],
       returned: 2,
       hasMore: true,
+      nextCursor,
+      complete: false,
+      truncated: false,
     });
     assert.match(JSON.stringify(result.content), /há mais resultados disponíveis/);
   } finally {
@@ -291,9 +302,13 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     protocol: "20260702000000016",
     recordType: "ticket",
     title: "Sintoma sintético",
+    sourceId: "1",
     sourceName: "Movidesk",
     sourceCreatedAt: "2026-12-03T12:00:00.000Z",
+    sourceUpdatedAt: "2026-12-03T12:00:00.000Z",
+    importedAt: "2026-12-04T12:00:00.000Z",
     sectionTitle: "Descrição inicial",
+    chunkOrdinal: 0,
     excerpt: "Trecho sintético de teste.",
     relevance: 0.9,
   };
@@ -314,8 +329,10 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
       sources: Array.from({ length: 10 }, (_, index) => ({ id: `source-${index + 1}`, name: `Fonte sintética ${index + 1}` })),
       total: 10,
       truncated: true,
+      nextCursor: null,
+      complete: false,
     });
-    assert.match(JSON.stringify(sources.content), /podem existir mais fontes/);
+    assert.match(JSON.stringify(sources.content), /limite disponível/);
 
     const invalidQuery = await session.client.callTool({
       name: "knowledge_search",
@@ -331,9 +348,9 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.equal(successful.isError, undefined);
     assert.deepEqual(successful.structuredContent, {
-      query: "sintoma com evidência", mode: "lexical", results: [evidence, { ...evidence, recordId: "44444444-4444-4444-8444-444444444444", externalId: "20260702000000017" }], returned: 2, truncated: false,
+      query: "sintoma com evidência", mode: "lexical", results: [evidence, { ...evidence, recordId: "44444444-4444-4444-8444-444444444444", externalId: "20260702000000017" }], returned: 2, truncated: false, hasMore: false, nextCursor: null, complete: true,
     });
-    assert.match(JSON.stringify(successful.content), /trecho\(s\) encontrado/);
+    assert.match(JSON.stringify(successful.content), /registro\(s\) correspondente/);
 
     searchMode = "empty";
     const empty = await session.client.callTool({
@@ -342,7 +359,7 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.equal(empty.isError, undefined);
     assert.deepEqual(empty.structuredContent, {
-      query: "sintoma sem correspondências", mode: "lexical", results: [], returned: 0, truncated: false,
+      query: "sintoma sem correspondências", mode: "lexical", results: [], returned: 0, truncated: false, hasMore: false, nextCursor: null, complete: true,
     });
     assert.match(JSON.stringify(empty.content), /não retornou correspondências/);
 
@@ -353,10 +370,15 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
     });
     assert.equal(requestedSearchLimit, 2, "the knowledge source receives one lookahead result");
     assert.equal(limited.isError, undefined);
-    assert.deepEqual(limited.structuredContent, {
-      query: "sintoma parecido", mode: "lexical", results: [evidence], returned: 1, truncated: true,
-    });
-    assert.match(JSON.stringify(limited.content), /podem existir mais evidências/);
+    assert.equal(limited.structuredContent.query, "sintoma parecido");
+    assert.equal(limited.structuredContent.mode, "lexical");
+    assert.deepEqual(limited.structuredContent.results, [evidence]);
+    assert.equal(limited.structuredContent.returned, 1);
+    assert.equal(limited.structuredContent.truncated, true);
+    assert.equal(limited.structuredContent.hasMore, true);
+    assert.equal(typeof limited.structuredContent.nextCursor, "string");
+    assert.equal(limited.structuredContent.complete, false);
+    assert.match(JSON.stringify(limited.content), /continue com nextCursor/);
 
     searchMode = "unavailable";
     const unavailable = await session.client.callTool({
@@ -364,7 +386,9 @@ test("project smoke: knowledge tools preserve empty, truncated, and unavailable 
       arguments: { query: "sintoma sem acesso à base", limit: 1 },
     });
     assert.equal(unavailable.isError, true);
-    assert.equal(unavailable.structuredContent, undefined);
+    assert.equal(unavailable.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+    assert.equal(unavailable.structuredContent.error.origin, "knowledge_store");
+    assert.ok(unavailable.structuredContent.error.traceId);
     assert.match(JSON.stringify(unavailable.content), /indisponível ou não configurada/);
     assert.doesNotMatch(JSON.stringify(unavailable), /private database endpoint|password/);
   } finally {
@@ -377,7 +401,7 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
   try {
     const empty = await emptySession.client.callTool({ name: "knowledge_list_sources", arguments: {} });
     assert.notEqual(empty.isError, true);
-    assert.deepEqual(empty.structuredContent, { sources: [], total: 0, truncated: false });
+    assert.deepEqual(empty.structuredContent, { sources: [], total: 0, truncated: false, nextCursor: null, complete: true });
   } finally {
     await emptySession.close();
   }
@@ -514,7 +538,7 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
     importMovideskTicket: async (record, actorEmail) => {
       importedRecord = record;
       importedBy = actorEmail;
-      return { recordId: "synthetic-record", chunkCount: 2 };
+      return { recordId: "synthetic-record", chunkCount: 2, outcome: "created" };
     },
   }, async (id) => {
     fetchedId = id;
@@ -526,7 +550,7 @@ test("project smoke: knowledge sources and imports preserve safe invalid and una
       arguments: { ticket_id: "12345" },
     });
     assert.equal(result.isError, undefined);
-    assert.deepEqual(result.structuredContent, { imported: true, ticket_id: "12345", chunks: 2 });
+    assert.deepEqual(result.structuredContent, { imported: true, outcome: "created", ticket_id: "12345", chunks: 2 });
     assert.equal(fetchedId, "12345");
     assert.equal(importedBy, "support@example.test");
     assert.equal(importedRecord && typeof importedRecord === "object" && "external_id" in importedRecord
@@ -685,7 +709,10 @@ test("project smoke: similarity and recurrence expose partial source outcomes ov
       arguments: { ticket_id: "1001", top: 5, skip: 0 },
     });
     assert.equal(failedCandidate.isError, true);
-    assert.equal((failedCandidate.structuredContent as { error: { code: string } }).error.code, "upstream_ticket_failed");
+    assert.equal((failedCandidate.structuredContent as { error: { code: string; origin: string; status: number; retryable: boolean } }).error.code, "UPSTREAM_UNAVAILABLE");
+    assert.equal((failedCandidate.structuredContent as { error: { origin: string } }).error.origin, "movidesk_api");
+    assert.equal((failedCandidate.structuredContent as { error: { status: number } }).error.status, 502);
+    assert.equal((failedCandidate.structuredContent as { error: { retryable: boolean } }).error.retryable, true);
     assert.doesNotMatch(JSON.stringify(failedCandidate), /provider-secret|private endpoint/);
   } finally {
     await similarSession.close();
@@ -741,12 +768,13 @@ test("project smoke: similarity and recurrence expose partial source outcomes ov
       arguments: { min_occurrences: 2, top: 1, skip: 0 },
     });
     assert.notEqual(capped.isError, true);
-    assert.equal(requestedCandidateLimit, 100);
-    const metadata = (capped.structuredContent as { meta: { candidateCount: number; maxCandidates: number; truncated: boolean; truncationNote?: string } }).meta;
-    assert.equal(metadata.candidateCount, 100);
-    assert.equal(metadata.maxCandidates, 100);
-    assert.equal(metadata.truncated, true);
-    assert.match(metadata.truncationNote ?? "", /limitada aos 100 candidatos/);
+    assert.equal(requestedCandidateLimit, 8);
+    const metadata = (capped.structuredContent as { meta: { candidateCount: number; maxCandidates: number; candidateTruncated: boolean; candidateNextSkip: number | null; candidateCoverageNote?: string } }).meta;
+    assert.equal(metadata.candidateCount, 8);
+    assert.equal(metadata.maxCandidates, 8);
+    assert.equal(metadata.candidateTruncated, true);
+    assert.equal(metadata.candidateNextSkip, 8);
+    assert.match(metadata.candidateCoverageNote ?? "", /analisada isoladamente/);
   } finally {
     await cappedSession.close();
   }
@@ -881,7 +909,7 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     category: "Equipamento",
     status: "Aguardando",
     actions: [
-      { description: "Reinício da máquina realizado", createdDate: "2026-11-12T09:00:00Z", createdBy: "Equipe" },
+      { id: 62800, description: "Reinício da máquina realizado", createdDate: "2026-11-12T09:00:00Z", createdBy: "Equipe", attachments: [{ fileName: "diagnostico.log", path: "A1B2C3D4E5F60718", createdDate: "2026-11-12T09:01:00Z" }] },
       { description: "Aguardar confirmação da visita técnica", createdDate: "2026-11-12T10:00:00Z", createdBy: "Equipe" },
     ],
   };
@@ -907,6 +935,12 @@ test("project smoke: ticket lookup, timeline, summary, and classification distin
     const timeline = await session.client.callTool({ name: "movidesk_get_ticket_timeline", arguments: { ticket_id: "6280" } });
     assert.equal(timeline.isError, undefined);
     assert.equal((timeline.structuredContent as { events: unknown[] }).events.length, 2);
+
+    const attachments = await session.client.callTool({ name: "movidesk_list_ticket_attachments", arguments: { ticket_id: "6280" } });
+    assert.equal(attachments.isError, undefined);
+    const listedAttachments = attachments.structuredContent as { attachments: Array<{ fileName: string; interactionId: string }> };
+    assert.equal(listedAttachments.attachments[0].fileName, "diagnostico.log");
+    assert.equal(listedAttachments.attachments[0].interactionId, "62800");
 
     const summary = await session.client.callTool({ name: "movidesk_summarize_ticket", arguments: { ticket_id: "6280" } });
     assert.equal(summary.isError, undefined);
@@ -1099,6 +1133,11 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
       keyword: "temperatura alta",
       results: [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética no sensor", matchedIn: ["initialDescription"], matchedText: "Temperatura alta no equipamento." }],
       total: 1,
+      candidateCount: 1,
+      candidateSkip: 0,
+      candidatePageSize: 25,
+      candidateTruncated: false,
+      candidatePageIsolated: true,
       truncated: false,
     });
 
@@ -1108,7 +1147,7 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
       arguments: { id: "501", keyword: "temperatura alta" },
     });
     assert.equal(empty.isError, undefined);
-    assert.deepEqual(empty.structuredContent, { keyword: "temperatura alta", results: [], total: 0, truncated: false });
+    assert.deepEqual(empty.structuredContent, { keyword: "temperatura alta", results: [], total: 0, candidateCount: 1, candidateSkip: 0, candidatePageSize: 25, candidateTruncated: false, candidatePageIsolated: true, truncated: false });
 
     const fullCandidatePage = await session.client.callTool({
       name: "movidesk_search_ticket_content",
@@ -1201,7 +1240,10 @@ test("project smoke: Movidesk tool failures remain errors without provider detai
       const result = await session.client.callTool({ name, arguments: arguments_ });
       assert.equal(result.isError, true, `${name} should remain an MCP error when Movidesk is unavailable`);
       assert.doesNotMatch(JSON.stringify(result), /provider-secret|private endpoint/);
-      assert.match(JSON.stringify(result), /HTTP 503|upstream_search_failed|upstream_ticket_failed/i);
+      assert.match(JSON.stringify(result), /HTTP 503|upstream_search_failed|upstream_ticket_failed|UPSTREAM_UNAVAILABLE/i);
+      if (["movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_people", "movidesk_list_services"].includes(name)) {
+        assert.equal((result.structuredContent as { error?: { code?: string } } | undefined)?.error?.code, "UPSTREAM_UNAVAILABLE", name);
+      }
     }
   } finally {
     await session.close();

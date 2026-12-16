@@ -1,6 +1,49 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkSupabaseConnection } from "../app/integration-status";
+import { checkMovideskConnection, checkSupabaseConnection } from "../app/integration-status";
+
+test("Movidesk health check probes an impossible ticket ID and never requests person/ticket data", async () => {
+  const previousToken = process.env.MOVIDESK_TOKEN;
+  const previousFetch = globalThis.fetch;
+  let requestUrl: URL | undefined;
+  process.env.MOVIDESK_TOKEN = "movidesk-health-test-token";
+  globalThis.fetch = async (input) => {
+    requestUrl = new URL(String(input));
+    return Response.json([]);
+  };
+
+  try {
+    const result = await checkMovideskConnection();
+    assert.equal(requestUrl?.pathname, "/public/v1/tickets");
+    assert.equal(requestUrl?.searchParams.get("$filter"), "id lt 0");
+    assert.equal(requestUrl?.searchParams.get("$select"), "id");
+    assert.equal(requestUrl?.searchParams.get("$top"), "1");
+    assert.equal(result.status, "online");
+    assert.equal(result.diagnostic, "available");
+    assert.equal(JSON.stringify(result).includes("health-test-token"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousToken === undefined) delete process.env.MOVIDESK_TOKEN;
+    else process.env.MOVIDESK_TOKEN = previousToken;
+  }
+});
+
+test("Movidesk health check classifies missing credentials without making a request", async () => {
+  const previousToken = process.env.MOVIDESK_TOKEN;
+  const previousFetch = globalThis.fetch;
+  delete process.env.MOVIDESK_TOKEN;
+  let fetched = false;
+  globalThis.fetch = async () => { fetched = true; return Response.json([]); };
+  try {
+    const result = await checkMovideskConnection();
+    assert.deepEqual(result, { status: "offline", configured: false, latencyMs: null, diagnostic: "configuration_missing" });
+    assert.equal(fetched, false);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousToken === undefined) delete process.env.MOVIDESK_TOKEN;
+    else process.env.MOVIDESK_TOKEN = previousToken;
+  }
+});
 
 test("Supabase health check sends a secret API key only through apikey", async () => {
   const previousUrl = process.env.SUPABASE_URL;
@@ -20,7 +63,7 @@ test("Supabase health check sends a secret API key only through apikey", async (
     const result = await checkSupabaseConnection();
     assert.equal(requestUrl?.pathname, "/rest/v1/source_system");
     assert.equal(requestUrl?.searchParams.get("select"), "id");
-    assert.equal(requestUrl?.searchParams.get("limit"), "1");
+    assert.equal(requestUrl?.searchParams.get("limit"), "0");
     assert.equal(requestHeaders?.get("apikey"), "sb_secret_health-test-only");
     assert.equal(requestHeaders?.get("Accept-Profile"), "beta");
     assert.equal(requestHeaders?.get("Authorization"), null);

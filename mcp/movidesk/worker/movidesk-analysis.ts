@@ -2,7 +2,7 @@ export type AnalysisParams = Record<string, string | number | boolean | undefine
 
 export interface AnalysisReader {
   searchTickets(params: AnalysisParams, accessToken: string): Promise<unknown>;
-  getTicket(id: string, accessToken: string): Promise<unknown>;
+  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean): Promise<unknown>;
 }
 
 export type AnalysisSessionOptions = {
@@ -78,8 +78,8 @@ export class MovideskAnalysisSession {
     return this.execute(`search:${stableKey(params)}`, () => this.reader.searchTickets(params, this.accessToken));
   }
 
-  async getTicket(id: string) {
-    return this.execute(`ticket:${id}`, () => this.reader.getTicket(id, this.accessToken));
+  async getTicket(id: string, includePast = false) {
+    return this.execute(`ticket:${includePast ? "past" : "current"}:${id}`, () => this.reader.getTicket(id, this.accessToken, undefined, includePast));
   }
 
   registerCandidates(count: number) {

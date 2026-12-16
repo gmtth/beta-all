@@ -16,7 +16,7 @@ async function recurrenceResult(client: Partial<MovideskReader>, args: Record<st
   return (await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0, ...args })) as { structuredContent: { groups: Array<Record<string, any>>; total: number; returned: number; top: number; skip: number; hasMore: boolean; meta?: Record<string, any> } };
 }
 
-test("detect_recurrent_issues derives rising, falling, stable and insufficient trends from delta", async () => {
+test("detect_recurrent_issues derives rising, falling and stable trends from delta", async () => {
   const rows = [
     { id: "r1", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-01-01" },
     { id: "r2", subject: "Sensoralpha offline", description: "Sensoralpha offline", createdDate: "2026-02-01" },
@@ -26,15 +26,12 @@ test("detect_recurrent_issues derives rising, falling, stable and insufficient t
     { id: "f3", subject: "Access denied", description: "Access denied", createdDate: "2026-02-01" },
     { id: "s1", subject: "Printergamma jammed", description: "Printergamma jammed", createdDate: "2026-01-01" },
     { id: "s2", subject: "Printergamma jammed", description: "Printergamma jammed", createdDate: "2026-02-01" },
-    { id: "i1", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-03" },
-    { id: "i2", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-04" },
   ];
   const result = await recurrenceResult({ searchTickets: async () => rows.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })), getTicket: async (id) => rows.find((row) => row.id === id) }, {});
   const byKey = Object.fromEntries(result.structuredContent.groups.map((group) => [String(group.key), group]));
   const rising = Object.values(byKey).find((group) => String(group.key).includes("sensoralpha"))!;
   const falling = Object.values(byKey).find((group) => String(group.key).includes("access"))!;
   const stable = Object.values(byKey).find((group) => String(group.key).includes("printergamma"))!;
-  const insufficient = Object.values(byKey).find((group) => String(group.key).includes("queueomega"))!;
   for (const group of [rising, falling, stable]) {
     const trend = group.trend;
     assert.equal(trend.direction, trend.deltaPercentage > 0 ? "rising" : trend.deltaPercentage < 0 ? "falling" : "stable");
@@ -48,8 +45,35 @@ test("detect_recurrent_issues derives rising, falling, stable and insufficient t
   assert.equal(falling.trend.direction, "falling");
   assert.equal(stable.trend.deltaPercentage, 0);
   assert.equal(stable.trend.direction, "stable");
-  assert.equal(insufficient.trend.deltaPercentage, null);
-  assert.equal(insufficient.trend.direction, "insufficient_data");
+});
+
+test("detect_recurrent_issues paginates historical candidates and enriches them from the archive", async () => {
+  let search: Record<string, unknown> | undefined;
+  const archiveFlags: boolean[] = [];
+  const rows = ["1", "2", "3"].map((id) => ({ id, subject: "Archive scanner offline", description: "Archive scanner offline", createdDate: "2025-01-01" }));
+  const result = await recurrenceResult({
+    searchTickets: async (params) => { search = params; return rows.map(({ id, subject, createdDate }) => ({ id, subject, createdDate })); },
+    getTicket: async (id, _token, _signal, includePast) => { archiveFlags.push(Boolean(includePast)); return rows.find((row) => row.id === id); },
+  }, { candidate_source: "historical", candidate_top: 3, candidate_skip: 6, min_occurrences: 2 });
+  assert.equal(search?.include_past, true);
+  assert.equal(search?.skip, 6);
+  assert.ok(archiveFlags.every(Boolean));
+  assert.equal(result.structuredContent.meta?.candidateSource, "historical");
+  assert.equal(result.structuredContent.meta?.candidateSkip, 6);
+  assert.equal(result.structuredContent.meta?.candidateNextSkip, 9);
+});
+
+test("detect_recurrent_issues marks trends with fewer than two months as insufficient", async () => {
+  const rows = [
+    { id: "i1", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-03" },
+    { id: "i2", subject: "Queueomega delayed", description: "Queueomega delayed", createdDate: "2026-01-04" },
+    { id: "i3", subject: "", description: "", createdDate: "2026-01-05" },
+  ];
+  const result = await recurrenceResult({ searchTickets: async () => rows, getTicket: async (id) => rows.find((row) => row.id === id) }, {});
+  assert.equal(result.structuredContent.groups[0]?.trend.direction, "insufficient_data");
+  assert.equal(result.structuredContent.groups[0]?.trend.deltaPercentage, null);
+  assert.equal(result.structuredContent.meta?.eligibleTicketCount, 2);
+  assert.equal(result.structuredContent.meta?.excludedNoProblemTerms, 1);
 });
 
 test("detect_recurrent_issues preserves filtering, pagination, truncation and partial enrichment metadata", async () => {
@@ -62,18 +86,21 @@ test("detect_recurrent_issues preserves filtering, pagination, truncation and pa
   assert.equal(received?.from_date, "2026-01-01");
   assert.equal(received?.to_date, "2026-03-31");
   assert.equal(received?.date_field, "createdDate");
-  assert.equal(received?.top, 100);
+  assert.equal(received?.top, 8);
   assert.equal(result.structuredContent.top, 2);
   assert.equal(result.structuredContent.skip, 1);
   assert.equal(result.structuredContent.returned, result.structuredContent.groups.length);
-  assert.equal(result.structuredContent.meta?.candidateCount, 100);
+  assert.equal(result.structuredContent.meta?.candidateCount, 8);
   assert.equal(result.structuredContent.meta?.enrichmentFailures, 1);
-  assert.equal(result.structuredContent.meta?.enrichedCount, 99);
+  assert.equal(result.structuredContent.meta?.enrichedCount, 7);
   assert.equal(result.structuredContent.meta?.partial, true);
   assert.match(String(result.structuredContent.meta?.partialReason), /somente os registros enriquecidos/);
-  assert.equal(result.structuredContent.meta?.maxCandidates, 100);
-  assert.equal(result.structuredContent.meta?.truncated, true);
-  assert.match(String(result.structuredContent.meta?.truncationNote), /limitada aos 100 candidatos/);
+  assert.equal(result.structuredContent.meta?.maxCandidates, 8);
+  assert.equal(result.structuredContent.meta?.candidateTruncated, true);
+  assert.equal(result.structuredContent.meta?.candidateNextSkip, 8);
+  assert.equal(result.structuredContent.meta?.eligibleTicketCount, 7);
+  assert.equal(result.structuredContent.meta?.excludedNoProblemTerms, 0);
+  assert.match(String(result.structuredContent.meta?.candidateCoverageNote), /analisada isoladamente/);
 });
 
 test("detect_recurrent_issues applies min_occurrences before pagination and handles empty results", async () => {
@@ -110,9 +137,9 @@ test("detect_recurrent_issues rejects malformed provider collections and sanitiz
     const tools = setup({ searchTickets });
     const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status?: number } } };
     assert.equal(result.isError, true);
-    assert.ok(["invalid_upstream_response", "upstream_search_failed"].includes(result.structuredContent.error.code));
+    assert.ok(["INTERNAL_ERROR", "UPSTREAM_UNAVAILABLE"].includes(result.structuredContent.error.code));
     assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
-    if (result.structuredContent.error.code === "upstream_search_failed") assert.equal(result.structuredContent.error.status, 502);
+    if (result.structuredContent.error.code === "UPSTREAM_UNAVAILABLE") assert.equal(result.structuredContent.error.status, 502);
   }
 });
 
@@ -121,7 +148,7 @@ test("detect_recurrent_issues rejects rows without a ticket identity instead of 
     const tools = setup({ searchTickets: async () => [row] });
     const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ min_occurrences: 2, top: 10, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string } } };
     assert.equal(result.isError, true);
-    assert.equal(result.structuredContent.error.code, "invalid_upstream_response");
+    assert.equal(result.structuredContent.error.code, "INTERNAL_ERROR");
   }
 });
 
@@ -130,14 +157,19 @@ test("characterization: stable Movidesk tools remain registered", () => {
   for (const name of [
     "movidesk_get_ticket",
     "movidesk_search_tickets",
+    "movidesk_get_backlog",
+    "movidesk_get_ticket_metrics",
     "movidesk_list_open_tickets",
     "movidesk_search_ticket_content",
     "movidesk_find_similar_tickets",
     "movidesk_detect_recurrent_issues",
     "movidesk_search_people",
     "movidesk_list_services",
+    "movidesk_list_metadata",
   ]) assert.equal(tools.has(name), true, name);
   assert.equal(tools.has("movidesk_get_ticket_timeline"), true);
+  assert.equal(tools.has("movidesk_list_ticket_attachments"), true);
+  assert.equal(tools.has("movidesk_get_attachment"), true);
 });
 
 test("every Movidesk MCP tool declares its required OAuth scope", () => {
@@ -145,19 +177,247 @@ test("every Movidesk MCP tool declares its required OAuth scope", () => {
   for (const name of [
     "movidesk_get_ticket",
     "movidesk_get_ticket_timeline",
+    "movidesk_list_ticket_attachments",
+    "movidesk_get_attachment",
     "movidesk_summarize_ticket",
     "movidesk_classify_ticket_issue",
     "movidesk_search_tickets",
+    "movidesk_get_backlog",
+    "movidesk_get_ticket_metrics",
     "movidesk_list_open_tickets",
     "movidesk_search_ticket_content",
     "movidesk_find_similar_tickets",
     "movidesk_detect_recurrent_issues",
     "movidesk_search_people",
     "movidesk_list_services",
+    "movidesk_list_metadata",
   ]) {
     const config = tools.get(name)?.config as { securitySchemes?: unknown } | undefined;
     assert.deepEqual(config?.securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read"] }], name);
   }
+});
+
+test("get_backlog queries current and historical open tickets with independent pagination", async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const tools = setup({ searchTickets: async (params) => {
+    calls.push(params);
+    return params.include_past
+      ? [{ id: "old-open", baseStatus: "Stopped" }]
+      : [{ id: "current-1", baseStatus: "New" }, { id: "current-2", baseStatus: "InAttendance" }];
+  } });
+  const result = await tools.get("movidesk_get_backlog")!.handler({ top: 2, current_skip: 4, historical_skip: 8 }) as {
+    structuredContent: { current: unknown[]; historical: unknown[]; current_truncated: boolean; historical_truncated: boolean; current_next_skip: number | null; historical_next_skip: number | null; complete: boolean };
+  };
+  assert.deepEqual(calls, [
+    { filter: "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: "createdDate desc", top: 2, skip: 4, include_past: false },
+    { filter: "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'", orderby: "createdDate desc", top: 2, skip: 8, include_past: true },
+  ]);
+  assert.deepEqual(result.structuredContent.current, [{ id: "current-1", baseStatus: "New" }, { id: "current-2", baseStatus: "InAttendance" }]);
+  assert.deepEqual(result.structuredContent.historical, [{ id: "old-open", baseStatus: "Stopped" }]);
+  assert.equal(result.structuredContent.current_truncated, true);
+  assert.equal(result.structuredContent.historical_truncated, false);
+  assert.equal(result.structuredContent.current_next_skip, 6);
+  assert.equal(result.structuredContent.historical_next_skip, null);
+  assert.equal(result.structuredContent.complete, false);
+});
+
+test("get_backlog fails closed when either source is malformed or unavailable", async () => {
+  const malformed = setup({ searchTickets: async (params) => params.include_past ? { invalid: true } : [] });
+  const invalid = await malformed.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code?: string; origin?: string } } };
+  assert.equal(invalid.isError, true);
+  assert.equal(invalid.structuredContent?.error?.code, "INTERNAL_ERROR");
+  assert.equal(invalid.structuredContent?.error?.origin, "movidesk_api");
+
+  const unavailable = setup({ searchTickets: async (params) => {
+    if (params.include_past) throw new Error("HTTP 503");
+    return [];
+  } });
+  const failed = await unavailable.get("movidesk_get_backlog")!.handler({ top: 25, current_skip: 0, historical_skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code?: string; status?: number; retryable?: boolean } } };
+  assert.equal(failed.isError, true);
+  assert.equal(failed.structuredContent?.error?.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(failed.structuredContent?.error?.status, 503);
+  assert.equal(failed.structuredContent?.error?.retryable, true);
+});
+
+test("get_backlog reports the upstream skip ceiling instead of inventing a continuation", async () => {
+  const calls: Array<Record<string, unknown>> = [];
+  const tools = setup({ searchTickets: async (params) => {
+    calls.push(params);
+    return [{ id: String(params.include_past ? "old" : "current") }];
+  } });
+  const result = await tools.get("movidesk_get_backlog")!.handler({ top: 50, current_skip: 10000, historical_skip: 10000 }) as {
+    structuredContent: { current_truncated: boolean; historical_truncated: boolean; current_next_skip: number | null; historical_next_skip: number | null; current_limit_reached: boolean; historical_limit_reached: boolean; complete: boolean };
+  };
+  assert.deepEqual(calls.map(({ top }) => top), [1, 1]);
+  assert.equal(result.structuredContent.current_truncated, true);
+  assert.equal(result.structuredContent.historical_truncated, true);
+  assert.equal(result.structuredContent.current_next_skip, null);
+  assert.equal(result.structuredContent.historical_next_skip, null);
+  assert.equal(result.structuredContent.current_limit_reached, true);
+  assert.equal(result.structuredContent.historical_limit_reached, true);
+  assert.equal(result.structuredContent.complete, false);
+});
+
+test("list_metadata returns a bounded service catalog and labels unavailable metadata explicitly", async () => {
+  let received: Record<string, unknown> | undefined;
+  const tools = setup({ listServices: async (params) => {
+    received = params;
+    return [{ id: 42, name: "Atendimento", parentServiceId: null, isActive: true, allowAllCategories: false, categories: ["Problema"], defaultCategory: "Problema", defaultUrgency: "Alta", description: "must not leak", automationMacro: "must not leak" }];
+  } });
+  const result = await tools.get("movidesk_list_metadata")!.handler({ top: 10, skip: 20 }) as { structuredContent: { services: Array<Record<string, unknown>>; baseStatuses: string[]; coverage: Record<string, string>; truncated: boolean; complete: boolean } };
+  assert.deepEqual(received, { catalog: true, select: "id,name,parentServiceId,isActive,allowAllCategories,categories,defaultCategory,defaultUrgency", orderby: "id asc", top: 10, skip: 20 });
+  assert.deepEqual(result.structuredContent.services[0], { id: "42", name: "Atendimento", parentServiceId: null, isActive: true, allowAllCategories: false, categories: ["Problema"], defaultCategory: "Problema", defaultUrgency: "Alta" });
+  assert.deepEqual(result.structuredContent.baseStatuses, ["New", "InAttendance", "Stopped", "Resolved", "Closed", "Canceled"]);
+  assert.equal(result.structuredContent.coverage.customStatuses, "not_exposed_by_services_api");
+  assert.equal(result.structuredContent.coverage.urgencyCatalog, "only_service_default");
+  assert.equal(result.structuredContent.truncated, false);
+  assert.equal(result.structuredContent.complete, true);
+  assert.doesNotMatch(JSON.stringify(result), /must not leak/);
+});
+
+test("list_metadata marks a full page as possibly truncated and rejects malformed catalogs", async () => {
+  const fullPage = setup({ listServices: async () => Array.from({ length: 2 }, (_, index) => ({ id: index + 1, name: `Service ${index + 1}`, isActive: true })) });
+  const paged = await fullPage.get("movidesk_list_metadata")!.handler({ top: 2, skip: 0 }) as { structuredContent: { truncated: boolean; complete: boolean; services: unknown[] } };
+  assert.equal(paged.structuredContent.truncated, true);
+  assert.equal(paged.structuredContent.complete, false);
+  assert.equal(paged.structuredContent.services.length, 2);
+  const malformed = setup({ listServices: async () => [{ id: 1, name: "Missing isActive" }] });
+  const rejected = await malformed.get("movidesk_list_metadata")!.handler({ top: 25, skip: 0 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code: string; origin: string; traceId: string } } };
+  assert.equal(rejected.isError, true);
+  assert.match(rejected.content?.[0]?.text ?? "", /invalid_upstream_response/);
+  assert.equal(rejected.structuredContent?.error?.code, "INTERNAL_ERROR");
+  assert.equal(rejected.structuredContent?.error?.origin, "movidesk_api");
+  assert.ok(rejected.structuredContent?.error?.traceId);
+});
+
+test("list_ticket_attachments returns interaction-linked metadata and paginates a stable ticket snapshot", async () => {
+  let ticketReads = 0;
+  const tools = setup({ getTicket: async (id, _token, _signal, includePast) => {
+    ticketReads += 1;
+    assert.equal(includePast, false);
+    return { id, protocol: `P-${id}`, actions: [
+      { id: 10, createdDate: "2026-12-01T10:00:00Z", attachments: [{ fileName: "manual.pdf", path: "A1B2C3D4E5F60718", createdDate: "2026-12-01T10:01:00Z" }] },
+      { id: 11, createdDate: "2026-12-02T10:00:00Z", attachments: [{ fileName: "log.txt", path: "1122334455667788", createdDate: "2026-12-02T10:01:00Z" }] },
+    ] };
+  } });
+  const tool = tools.get("movidesk_list_ticket_attachments")!;
+  const first = await tool.handler({ ticket_id: "6280", include_past: false, limit: 1 }) as { structuredContent: { attachments: Array<Record<string, unknown>>; total: number; hasMore: boolean; nextCursor: string; complete: boolean; metadataAvailability: Record<string, unknown> } };
+  assert.equal(first.structuredContent.total, 2);
+  assert.equal(first.structuredContent.complete, true);
+  assert.equal(first.structuredContent.attachments[0].attachmentId, "A1B2C3D4E5F60718");
+  assert.equal(first.structuredContent.attachments[0].interactionId, "10");
+  assert.equal(first.structuredContent.attachments[0].sizeBytes, null);
+  assert.equal(first.structuredContent.attachments[0].mimeType, null);
+  assert.equal(first.structuredContent.metadataAvailability.sizeBytes, "not_provided_by_ticket_api");
+  assert.ok(first.structuredContent.hasMore && first.structuredContent.nextCursor);
+  const second = await tool.handler({ ticket_id: "6280", include_past: false, limit: 1, cursor: first.structuredContent.nextCursor }) as { structuredContent: { attachments: Array<Record<string, unknown>>; hasMore: boolean } };
+  assert.equal(second.structuredContent.attachments[0].interactionId, "11");
+  assert.equal(second.structuredContent.hasMore, false);
+  assert.equal(ticketReads, 2, "each page revalidates the ticket and cursor snapshot");
+  const stale = await tool.handler({ ticket_id: "6281", include_past: false, limit: 1, cursor: first.structuredContent.nextCursor }) as { isError?: boolean; content?: Array<{ text: string }> };
+  assert.equal(stale.isError, true);
+  assert.match(stale.content?.[0]?.text ?? "", /cursor é inválido/);
+});
+
+test("list_ticket_attachments distinguishes no attachments from unavailable or malformed attachment metadata", async () => {
+  const noAttachments = setup({ getTicket: async () => ({ id: 1, actions: [] }) });
+  const empty = await noAttachments.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { structuredContent: { attachments: unknown[]; total: number; complete: boolean } };
+  assert.deepEqual(empty.structuredContent.attachments, []);
+  assert.equal(empty.structuredContent.total, 0);
+  assert.equal(empty.structuredContent.complete, true);
+
+  const malformed = setup({ getTicket: async () => ({ id: 1 }) });
+  const failed = await malformed.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { isError?: boolean; content?: Array<{ text: string }>; structuredContent?: { error?: { code: string } } };
+  assert.equal(failed.isError, true);
+  assert.match(failed.content?.[0]?.text ?? "", /invalid_upstream_response/);
+  assert.equal(failed.structuredContent?.error?.code, "INTERNAL_ERROR");
+
+  const partial = setup({ getTicket: async () => ({ id: 1, actions: [{ id: 2, attachments: [{ fileName: "no-hash.bin" }] }] }) });
+  const incomplete = await partial.get("movidesk_list_ticket_attachments")!.handler({ ticket_id: "1", include_past: false, limit: 50 }) as { structuredContent: { complete: boolean; warnings: string[]; attachments: Array<{ attachmentId: string | null }> } };
+  assert.equal(incomplete.structuredContent.complete, false);
+  assert.deepEqual(incomplete.structuredContent.warnings, ["incomplete_attachment_metadata"]);
+  assert.equal(incomplete.structuredContent.attachments[0].attachmentId, null);
+});
+
+test("list_ticket_attachments resolves protocol and preserves the current versus archived lookup", async () => {
+  const calls: unknown[] = [];
+  const tools = setup({
+    searchTickets: async (params) => { calls.push(["search", params]); return [{ id: 42 }]; },
+    getTicket: async (id, _token, _signal, includePast) => { calls.push(["get", id, includePast]); return { id: Number(id), protocol: "P-42", actions: [] }; },
+  });
+  const result = await tools.get("movidesk_list_ticket_attachments")!.handler({ protocol: "P-42", include_past: true }) as { structuredContent: { includePast: boolean; complete: boolean } };
+  assert.equal(result.structuredContent.includePast, true);
+  assert.equal(result.structuredContent.complete, true);
+  assert.deepEqual(calls, [["search", { protocol: "P-42", include_past: true, top: 1, skip: 0 }], ["get", "42", true]]);
+});
+
+test("get_attachment returns the original bytes as an embedded resource only after ticket association is verified", async () => {
+  const expectedBytes = new Uint8Array([0, 255, 13, 10, 128, 42]);
+  let downloads = 0;
+  const tools = setup({
+    getTicket: async (id) => ({ id, protocol: `P-${id}`, actions: [{ id: 20, attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718" }] }] }),
+    getAttachment: async (id) => { downloads += 1; assert.equal(id, "A1B2C3D4E5F60718"); return { bytes: expectedBytes, mimeType: "application/pdf" }; },
+  });
+  const result = await tools.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718", include_past: false }) as {
+    content: Array<{ type: string; resource?: { mimeType?: string; blob?: string } }>;
+    structuredContent: { sizeBytes: number; fileName: string; interactionId: string; contentUntrusted: true };
+  };
+  assert.equal(downloads, 1);
+  assert.equal(result.structuredContent.sizeBytes, expectedBytes.byteLength);
+  assert.equal(result.structuredContent.fileName, "fixture.pdf");
+  assert.equal(result.structuredContent.interactionId, "20");
+  assert.equal(result.structuredContent.contentUntrusted, true);
+  const resource = result.content.find((item) => item.type === "resource")?.resource;
+  assert.equal(resource?.mimeType, "application/pdf");
+  assert.deepEqual(Buffer.from(resource?.blob ?? "", "base64"), Buffer.from(expectedBytes));
+});
+
+test("get_attachment does not download an unlinked hash and preserves rate-limit retry guidance", async () => {
+  let downloads = 0;
+  const unlinked = setup({
+    getTicket: async () => ({ id: 6280, actions: [] }),
+    getAttachment: async () => { downloads += 1; return { bytes: new Uint8Array(), mimeType: "application/octet-stream" }; },
+  });
+  const missing = await unlinked.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string; origin: string; status: number; retryable: boolean; traceId: string } } };
+  assert.equal(missing.isError, true);
+  assert.equal(missing.structuredContent.error.code, "NOT_FOUND");
+  assert.equal(missing.structuredContent.error.origin, "mcp_tool");
+  assert.equal(missing.structuredContent.error.status, 404);
+  assert.equal(missing.structuredContent.error.retryable, false);
+  assert.ok(missing.structuredContent.error.traceId);
+  assert.equal(downloads, 0);
+
+  const limited = setup({
+    getTicket: async () => ({ id: 6280, actions: [{ id: 20, attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718" }] }] }),
+    getAttachment: async () => { throw Object.assign(new Error("HTTP 429"), { code: "rate_limited", status: 429, retryAfterSeconds: 60 }); },
+  });
+  const failed = await limited.get("movidesk_get_attachment")!.handler({ ticket_id: "6280", attachment_id: "A1B2C3D4E5F60718" }) as { isError: boolean; structuredContent: { error: { code: string; origin: string; status: number; retryable: boolean; retryAfterSeconds: number; traceId: string } } };
+  assert.equal(failed.isError, true);
+  assert.equal(failed.structuredContent.error.code, "RATE_LIMITED");
+  assert.equal(failed.structuredContent.error.origin, "movidesk_api");
+  assert.equal(failed.structuredContent.error.status, 429);
+  assert.equal(failed.structuredContent.error.retryable, true);
+  assert.equal(failed.structuredContent.error.retryAfterSeconds, 60);
+  assert.ok(failed.structuredContent.error.traceId);
+});
+
+test("get_attachment reports a missing ticket as not found and never attempts a download", async () => {
+  let downloads = 0;
+  const tools = setup({
+    getTicket: async () => { throw new Error("Movidesk request failed with HTTP 404"); },
+    getAttachment: async () => { downloads += 1; return { bytes: new Uint8Array(), mimeType: "application/octet-stream" }; },
+  });
+  const result = await tools.get("movidesk_get_attachment")!.handler({ ticket_id: "nonexistent-test-id", attachment_id: "synthetic-test-hash" }) as {
+    isError: boolean;
+    content: Array<{ text?: string }>;
+    structuredContent: { error: { code: string; status: number; retryable: boolean } };
+  };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "NOT_FOUND");
+  assert.equal(result.structuredContent.error.status, 404);
+  assert.equal(result.structuredContent.error.retryable, false);
+  assert.match(result.content[0]?.text ?? "", /Ticket não encontrado/);
+  assert.equal(downloads, 0);
 });
 
 test("detect_recurrent_issues groups problem terms with trend, status and client counts", async () => {
@@ -167,7 +427,7 @@ test("detect_recurrent_issues groups problem terms with trend, status and client
     ["3", { id: 3, protocol: "p3", subject: "Sensor offline", description: "Sensor da gaveta offline", status: "Aguardando", clientId: "A", createdDate: "2026-09-01" }],
     ["4", { id: 4, protocol: "p4", subject: "Relatório vencido", description: "Relatório obrigatório vencido", status: "Resolvido", clientId: "C", createdDate: "2026-09-02" }],
   ]);
-  const tools = setup({ searchTickets: async (params) => { assert.equal(params.top, 100); return [...data.values()].map(({ id, subject, createdDate, status, clientId }) => ({ id, subject, createdDate, status, clientId })); }, getTicket: async (id) => data.get(id) });
+  const tools = setup({ searchTickets: async (params) => { assert.equal(params.top, 8); return [...data.values()].map(({ id, subject, createdDate, status, clientId }) => ({ id, subject, createdDate, status, clientId })); }, getTicket: async (id) => data.get(id) });
   const result = await tools.get("movidesk_detect_recurrent_issues")!.handler({ from_date: "2026-01-01", to_date: "2026-09-16", min_occurrences: 3, top: 10, skip: 0 }) as { structuredContent: { groups: Array<{ issue: string; occurrences: number; uniqueClients: number; sameClientDominant: boolean; trendByMonth: Record<string, number>; trendDirection: string; trend: { deltaPercentage: number | null }; statusCounts: Record<string, number>; signalDetails: Array<{ term: string; fields: Record<string, number>; examples: string[] }>; confidence: string }> } };
   const group = result.structuredContent.groups[0];
   assert.match(group.issue, /sensor|offline/);
@@ -222,10 +482,25 @@ test("find_similar_tickets does not send a full transcript and structures upstre
   const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "5871", top: 5, skip: 0 }) as { structuredContent: { results: unknown[]; error?: { code: string }; returned: number; top: number; skip: number } };
   assert.ok(query.length <= 180);
   assert.deepEqual(result.structuredContent.results, []);
-  assert.equal(result.structuredContent.error?.code, "upstream_search_failed");
+  assert.equal(result.structuredContent.error?.code, "INTERNAL_ERROR");
   assert.equal(result.structuredContent.returned, 0);
   assert.equal(result.structuredContent.top, 5);
   assert.equal(result.structuredContent.skip, 0);
+});
+
+test("find_similar_tickets maps invalid input and preserves normalized rate-limit metadata", async () => {
+  const missingReference = setup({});
+  const invalid = await missingReference.get("movidesk_find_similar_tickets")!.handler({ top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string } } };
+  assert.equal(invalid.isError, true);
+  assert.equal(invalid.structuredContent.error.code, "INVALID_ARGUMENT");
+
+  const limited = setup({ searchTickets: async () => { throw Object.assign(new Error("HTTP 429"), { retryAfterSeconds: 45 }); } });
+  const failed = await limited.get("movidesk_find_similar_tickets")!.handler({ keyword: "impressora", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status: number; retryable: boolean; retryAfterSeconds: number } } };
+  assert.equal(failed.isError, true);
+  assert.equal(failed.structuredContent.error.code, "RATE_LIMITED");
+  assert.equal(failed.structuredContent.error.status, 429);
+  assert.equal(failed.structuredContent.error.retryable, true);
+  assert.equal(failed.structuredContent.error.retryAfterSeconds, 45);
 });
 
 test("find_similar_tickets rejects malformed collections and sanitizes provider errors", async () => {
@@ -233,9 +508,9 @@ test("find_similar_tickets rejects malformed collections and sanitizes provider 
     const tools = setup({ searchTickets });
     const result = await tools.get("movidesk_find_similar_tickets")!.handler({ keyword: "máquina" }) as { isError: boolean; structuredContent: { error: { code: string; status?: number } } };
     assert.equal(result.isError, true);
-    assert.ok(["invalid_upstream_response", "upstream_search_failed"].includes(result.structuredContent.error.code));
+    assert.ok(["INTERNAL_ERROR", "UPSTREAM_UNAVAILABLE"].includes(result.structuredContent.error.code));
     assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
-    if (result.structuredContent.error.code === "upstream_search_failed") assert.equal(result.structuredContent.error.status, 502);
+    if (result.structuredContent.error.code === "UPSTREAM_UNAVAILABLE") assert.equal(result.structuredContent.error.status, 502);
   }
 });
 
@@ -243,7 +518,7 @@ test("find_similar_tickets fails clearly when the reference ticket is empty", as
   const tools = setup({ getTicket: async () => null });
   const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "6280", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string } } };
   assert.equal(result.isError, true);
-  assert.equal(result.structuredContent.error.code, "invalid_upstream_response");
+  assert.equal(result.structuredContent.error.code, "INTERNAL_ERROR");
 });
 
 test("find_similar_tickets does not replace a failed candidate lookup with the summary", async () => {
@@ -253,7 +528,7 @@ test("find_similar_tickets does not replace a failed candidate lookup with the s
   });
   const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "6280", top: 5, skip: 0 }) as { isError: boolean; structuredContent: { error: { code: string; status: number } } };
   assert.equal(result.isError, true);
-  assert.equal(result.structuredContent.error.code, "upstream_ticket_failed");
+  assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
   assert.equal(result.structuredContent.error.status, 502);
   assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
 });
@@ -350,6 +625,32 @@ test("new timeline tool preserves event order and returns analysis fields", asyn
   assert.deepEqual(result.structuredContent.events.map((event) => event.summary), ["problema", "resposta"]);
 });
 
+test("timeline, summary, and classification can load archived tickets by ID or protocol", async () => {
+  const ticketReads: Array<{ id: string; includePast: boolean | undefined }> = [];
+  const searches: Record<string, unknown>[] = [];
+  const tools = setup({
+    getTicket: async (id, _token, _signal, includePast) => {
+      ticketReads.push({ id, includePast });
+      return { id: Number(id), protocol: "ARCHIVE-6280", subject: "Falha arquivada", actions: [{ createdDate: "2026-01-01", origin: "client", description: "Falha observada" }] };
+    },
+    searchTickets: async (params) => { searches.push(params); return [{ id: 6281, protocol: "ARCHIVE-6281" }]; },
+  });
+
+  for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"]) {
+    await tools.get(name)!.handler({ ticket_id: "6280", include_past: true });
+  }
+  await tools.get("movidesk_get_ticket_timeline")!.handler({ protocol: "ARCHIVE-6281", include_past: true });
+
+  assert.deepEqual(ticketReads, [
+    { id: "6280", includePast: true },
+    { id: "6280", includePast: true },
+    { id: "6280", includePast: true },
+    { id: "6281", includePast: true },
+  ]);
+  assert.equal(searches[0].protocol, "ARCHIVE-6281");
+  assert.equal(searches[0].include_past, true);
+});
+
 test("characterization: search_tickets preserves filters and collection envelope", async () => {
   let received: Record<string, unknown> | undefined;
   const tools = setup({ searchTickets: async (params) => { received = params; return [{ id: 6280 }]; } });
@@ -412,6 +713,21 @@ test("search_tickets wraps an identified direct ticket lookup in the stable resu
   assert.deepEqual(result.structuredContent, { results: [{ id: 6280, protocol: "20260702000000016", subject: "Ticket encontrado" }], truncated: false });
 });
 
+test("search_tickets rejects combining internal ID and protocol before calling Movidesk", async () => {
+  let calls = 0;
+  const tools = setup({ searchTickets: async () => { calls++; return []; } });
+  const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280", protocol: "20260702000000016" }) as {
+    isError?: boolean;
+    content: Array<{ text: string }>;
+    structuredContent: { error: { code: string } };
+  };
+
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /Informe exatamente um entre ticket_id e protocol/);
+  assert.equal(result.structuredContent.error.code, "INVALID_ARGUMENT");
+  assert.equal(calls, 0);
+});
+
 test("search_tickets rejects a direct lookup object without a ticket identity", async () => {
   const tools = setup({ searchTickets: async () => ({ subject: "Ticket sem identidade" }) });
   const result = await tools.get("movidesk_search_tickets")!.handler({ id: "6280" }) as { isError: boolean; content: Array<{ text: string }> };
@@ -458,9 +774,12 @@ test("characterization: search_ticket_content finds subject and action text", as
     searchTickets: async () => [{ id: 6280, subject: "Máquina inoperante" }],
     getTicket: async () => [{ id: 6280, subject: "Máquina inoperante", actions: [{ id: 1, description: "Reinício da máquina realizado" }] }],
   });
-  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "máquina", from_date: "2026-08-10", case_sensitive: false, top: 20, skip: 0 }) as { structuredContent: { total: number; results: Array<{ matchedIn: string[] }> } };
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "máquina", from_date: "2026-08-10", case_sensitive: false, top: 20, skip: 0 }) as { structuredContent: { total: number; results: Array<{ matchedIn: string[] }>; candidateCount: number; candidateSkip: number; candidatePageIsolated: boolean } };
   assert.equal(result.structuredContent.total, 1);
   assert.deepEqual(result.structuredContent.results[0].matchedIn, ["subject", "initialDescription"]);
+  assert.equal(result.structuredContent.candidateCount, 1);
+  assert.equal(result.structuredContent.candidateSkip, 0);
+  assert.equal(result.structuredContent.candidatePageIsolated, true);
 });
 
 test("search_ticket_content accepts the individual-ticket object returned by id lookups", async () => {
@@ -483,23 +802,41 @@ test("search_ticket_content reports later action matches as interactions", async
 
 test("search_ticket_content sanitizes candidate rows without a ticket identifier", async () => {
   const tools = setup({ searchTickets: async () => [{}] });
-  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }) as { isError: boolean; content: Array<{ text: string }> };
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }) as { isError: boolean; content: Array<{ text: string }>; structuredContent: { error: { code: string; origin: string; traceId: string } } };
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /invalid_upstream_response/);
+  assert.equal(result.structuredContent.error.code, "INTERNAL_ERROR");
+  assert.equal(result.structuredContent.error.origin, "movidesk_api");
+  assert.ok(result.structuredContent.error.traceId);
   assert.doesNotMatch(result.content[0].text, /invalid collection response/i);
+});
+
+test("search_ticket_content turns upstream rate limits into structured errors with retry guidance", async () => {
+  const tools = setup({ searchTickets: async () => { throw Object.assign(new Error("HTTP 429"), { retryAfterSeconds: 30 }); } });
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "senha", id: "6280" }) as { isError: boolean; structuredContent: { error: { code: string; status: number; retryable: boolean; retryAfterSeconds: number } } };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "RATE_LIMITED");
+  assert.equal(result.structuredContent.error.status, 429);
+  assert.equal(result.structuredContent.error.retryable, true);
+  assert.equal(result.structuredContent.error.retryAfterSeconds, 30);
 });
 
 test("characterization: people and services pass only filters supported by their REST routes", async () => {
   const calls: Record<string, Record<string, unknown>> = {};
+  const peopleCalls: Record<string, unknown>[] = [];
   const tools = setup({
-    searchPeople: async (params) => { calls.people = params; return [{ id: 1 }]; },
+    searchPeople: async (params) => { peopleCalls.push(params); return [{ id: 1 }]; },
     listServices: async (params) => { calls.services = params; return [{ id: 2 }]; },
   });
   await tools.get("movidesk_search_people")!.handler({ id: "1", active: true, filter: "id eq 1" });
+  await tools.get("movidesk_search_people")!.handler({ name: "O'Brien", filter: "profileType eq 2" });
+  await tools.get("movidesk_search_people")!.handler({ name: "Maria" });
   await tools.get("movidesk_list_services")!.handler({ name: "Instalação", active: false, filter: "name eq 'Instalação'", page: 2, page_size: 10 });
-  assert.equal(calls.people.id, "1");
-  assert.equal(calls.people.isActive, true);
-  assert.equal(calls.people.filter, "id eq 1");
+  assert.equal(peopleCalls[0].id, "1");
+  assert.equal(peopleCalls[0].isActive, true);
+  assert.equal(peopleCalls[0].filter, "id eq 1");
+  assert.equal(peopleCalls[1].filter, "(businessName eq 'O''Brien' or corporateName eq 'O''Brien') and (profileType eq 2)");
+  assert.equal(peopleCalls[2].filter, "(businessName eq 'Maria' or corporateName eq 'Maria')");
   assert.equal(calls.services.name, "Instalação");
   assert.equal(calls.services.isActive, false);
   assert.equal(calls.services.filter, "name eq 'Instalação'");
@@ -528,6 +865,21 @@ test("people and service tools reject broad searches before calling Movidesk", a
 
   assert.equal(peopleCalls, 0);
   assert.equal(serviceCalls, 0);
+});
+
+test("people search rejects a combined OData filter over the Movidesk limit", async () => {
+  let peopleCalls = 0;
+  const tools = setup({ searchPeople: async () => { peopleCalls++; return []; } });
+  const result = await tools.get("movidesk_search_people")!.handler({ name: "Maria", filter: "x".repeat(1000) }) as {
+    isError?: boolean;
+    content: Array<{ text: string }>;
+    structuredContent: { error: { code: string } };
+  };
+
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /filtro combinado excede/);
+  assert.equal(result.structuredContent.error.code, "INVALID_ARGUMENT");
+  assert.equal(peopleCalls, 0);
 });
 
 test("collection tools distinguish valid empty results from malformed provider responses", async () => {
@@ -568,15 +920,25 @@ test("collection tools signal when each collection reaches its requested limit",
 
 test("content search signals that its candidate page reached the requested limit", async () => {
   const tools = setup({ searchTickets: async () => [{ id: 1 }], getTicket: async () => ({ id: 1, subject: "Sem relação" }) });
-  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "falha", id: "1", top: 1 }) as { structuredContent: { results: unknown[]; truncated: boolean } };
+  const result = await tools.get("movidesk_search_ticket_content")!.handler({ keyword: "falha", id: "1", top: 1 }) as { structuredContent: { results: unknown[]; truncated: boolean; candidateCount: number; candidatePageSize: number; candidateTruncated: boolean } };
   assert.deepEqual(result.structuredContent.results, []);
   assert.equal(result.structuredContent.truncated, true);
+  assert.equal(result.structuredContent.candidateCount, 1);
+  assert.equal(result.structuredContent.candidatePageSize, 1);
+  assert.equal(result.structuredContent.candidateTruncated, true);
 });
 
 test("similar-ticket search signals when its candidate page reaches the lookahead limit", async () => {
   const ticket = (id: number) => ({ id, protocol: String(id), subject: "Falha recorrente no sensor", description: "Equipamento para ao iniciar" });
-  const tools = setup({ searchTickets: async () => [{ id: 6069 }, { id: 6070 }], getTicket: async (id) => ticket(Number(id)) });
-  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "5871", top: 1, skip: 0 }) as { structuredContent: { results: unknown[]; truncated: boolean } };
+  let candidateSkip: number | undefined;
+  const tools = setup({ searchTickets: async (params) => { candidateSkip = Number(params.skip); return [{ id: 6069 }, { id: 6070 }]; }, getTicket: async (id) => ticket(Number(id)) });
+  const result = await tools.get("movidesk_find_similar_tickets")!.handler({ ticket_id: "5871", top: 1, skip: 5 }) as { structuredContent: { results: unknown[]; truncated: boolean; candidateCount: number; candidateSkip: number; candidatePageSize: number; candidateTruncated: boolean; candidatePageIsolated: boolean } };
   assert.equal(result.structuredContent.results.length, 1);
   assert.equal(result.structuredContent.truncated, true);
+  assert.equal(candidateSkip, 5);
+  assert.equal(result.structuredContent.candidateCount, 2);
+  assert.equal(result.structuredContent.candidateSkip, 5);
+  assert.equal(result.structuredContent.candidatePageSize, 2);
+  assert.equal(result.structuredContent.candidateTruncated, true);
+  assert.equal(result.structuredContent.candidatePageIsolated, true);
 });

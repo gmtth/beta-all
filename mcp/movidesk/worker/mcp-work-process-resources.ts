@@ -44,12 +44,14 @@ export function registerWorkProcessResources(
 
       let fetched: WorkProcessSearchResult[];
       try {
-        fetched = await store.search(query, null, MAX_RESOURCE_RESULTS + 1);
+        fetched = await store.search(query, null, MAX_RESOURCE_RESULTS + 1, 0, false);
       } catch {
         throw new Error("A busca de processos aprovados está temporariamente indisponível.");
       }
       const results = fetched.slice(0, MAX_RESOURCE_RESULTS).map((item) => {
-        return Object.fromEntries(Object.entries(item).filter(([key]) => key !== "processTitle"));
+        return Object.fromEntries(Object.entries(item).filter(([key]) =>
+          key !== "processTitle" && key !== "processSummary" && key !== "matchedIn"
+        ));
       });
       const contents = {
         results,

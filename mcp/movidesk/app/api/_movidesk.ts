@@ -9,6 +9,13 @@ export class MovideskTimeoutError extends Error {
   }
 }
 
+export class MovideskPayloadTooLargeError extends Error {
+  constructor() {
+    super("Movidesk attachment exceeds the configured response limit.");
+    this.name = "MovideskPayloadTooLargeError";
+  }
+}
+
 export async function fetchMovideskText(input: RequestInfo | URL, init: RequestInit = {}, operationSignal?: AbortSignal) {
   const controller = new AbortController();
   let upstreamTimedOut = false;
@@ -33,6 +40,52 @@ export async function fetchMovideskText(input: RequestInfo | URL, init: RequestI
   }
 }
 
+export async function fetchMovideskBinary(input: RequestInfo | URL, init: RequestInit = {}, maxBytes: number, operationSignal?: AbortSignal) {
+  const controller = new AbortController();
+  let upstreamTimedOut = false;
+  const abortWithOperation = () => controller.abort(operationSignal?.reason);
+  if (operationSignal?.aborted) abortWithOperation();
+  else operationSignal?.addEventListener("abort", abortWithOperation, { once: true });
+  const timeout = setTimeout(() => {
+    upstreamTimedOut = true;
+    controller.abort(new DOMException("Movidesk request timed out.", "TimeoutError"));
+  }, UPSTREAM_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal });
+    if (!response.ok || !response.body) return { response, bytes: null };
+    const declaredLength = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      await response.body.cancel();
+      throw new MovideskPayloadTooLargeError();
+    }
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new MovideskPayloadTooLargeError();
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    return { response, bytes };
+  } catch (error) {
+    if (error instanceof MovideskPayloadTooLargeError) throw error;
+    if (upstreamTimedOut || operationSignal?.aborted) throw new MovideskTimeoutError();
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+    operationSignal?.removeEventListener("abort", abortWithOperation);
+  }
+}
+
 export async function authorizeMovidesk(request: Request) {
   const access = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!access) return { response: json({ error: "unauthorized" }, { status: 401 }) } as const;
@@ -44,7 +97,7 @@ export async function authorizeMovidesk(request: Request) {
   return { access, token } as const;
 }
 
-export async function fetchMovidesk(resource: string, request: Request, token: string, filterFields: string[]) {
+export async function fetchMovidesk(resource: string, request: Request, token: string, filterFields: string[], options: { allowUnfiltered?: boolean } = {}) {
   const incoming = new URL(request.url);
   const target = new URL(`https://api.movidesk.com/public/v1/${resource}`);
   const filters = filterFields
@@ -56,8 +109,8 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
   const rawFilter = incoming.searchParams.get("filter")?.trim() ?? "";
   if (rawFilter.length > 1000 || /[;\r\n]/.test(rawFilter)) return json({ error: "invalid_filter" }, { status: 400 });
   if (rawFilter) filters.push(`(${rawFilter})`);
-  if (!filters.length) return json({ error: "search_criteria_required", message: "Informe ao menos um filtro para pesquisar." }, { status: 400 });
-  target.searchParams.set("$filter", filters.join(" and "));
+  if (!filters.length && !options.allowUnfiltered) return json({ error: "search_criteria_required", message: "Informe ao menos um filtro para pesquisar." }, { status: 400 });
+  if (filters.length) target.searchParams.set("$filter", filters.join(" and "));
   for (const key of ["select", "expand", "orderby"]) {
     const value = incoming.searchParams.get(key);
     if (value) target.searchParams.set(`$${key}`, value);

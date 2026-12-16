@@ -168,6 +168,25 @@ test("record_feedback reports duplicate writes and fails safely on storage error
     assert.equal(failed.isError, true);
     assert.match(failed.content[0].text, /Nenhum sucesso de gravação foi confirmado/);
     assert.match(failed.content[0].text, /diagnóstico: unavailable/);
+    assert.equal(failed.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+    assert.equal(failed.structuredContent.error.details.diagnostic, "unavailable");
+  } finally {
+    if (previous === undefined) delete process.env.FEEDBACK_CAPTURE_ENABLED;
+    else process.env.FEEDBACK_CAPTURE_ENABLED = previous;
+  }
+});
+
+test("record_feedback marks timeout writes as retryable with possible side effects", async () => {
+  const previous = process.env.FEEDBACK_CAPTURE_ENABLED;
+  process.env.FEEDBACK_CAPTURE_ENABLED = "true";
+  try {
+    const tool = setup(async () => { throw new FeedbackStoreError("timeout"); });
+    const result = await tool.handler(validEvent());
+    assert.equal(result.isError, true);
+    assert.equal(result.structuredContent.error.code, "TIMEOUT");
+    assert.equal(result.structuredContent.error.retryable, true);
+    assert.equal(result.structuredContent.error.sideEffectsOccurred, true);
+    assert.match(result.content[0].text, /resultado pode ser incerto/);
   } finally {
     if (previous === undefined) delete process.env.FEEDBACK_CAPTURE_ENABLED;
     else process.env.FEEDBACK_CAPTURE_ENABLED = previous;

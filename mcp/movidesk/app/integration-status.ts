@@ -1,8 +1,10 @@
 import { supabaseRestApiKeyHeaders } from "../worker/supabase-rest-headers";
 
 type ServiceStatus = "online" | "offline";
+export type MovideskConnectionDiagnostic = "configuration_missing" | "available" | "invalid_credentials" | "permission_denied" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
 export type SupabaseConnectionDiagnostic = "configuration_missing" | "invalid_url" | "available" | "invalid_credentials" | "permission_denied" | "schema_unavailable" | "rate_limited" | "api_error" | "request_rejected" | "timeout" | "network_error";
 
+export type MovideskConnectionHealth = { status: ServiceStatus; configured: boolean; latencyMs: number | null; diagnostic: MovideskConnectionDiagnostic };
 export type SupabaseConnectionHealth = {
   status: ServiceStatus;
   configured: boolean;
@@ -10,29 +12,33 @@ export type SupabaseConnectionHealth = {
   diagnostic: SupabaseConnectionDiagnostic;
 };
 
-async function isHealthy(url: URL, headers: HeadersInit) {
+export async function checkMovideskConnection(): Promise<MovideskConnectionHealth> {
+  const token = process.env.MOVIDESK_TOKEN;
+  if (!token) return { status: "offline", configured: false, latencyMs: null, diagnostic: "configuration_missing" };
+
+  const url = new URL("https://api.movidesk.com/public/v1/tickets");
+  url.searchParams.set("token", token);
+  url.searchParams.set("$filter", "id lt 0");
+  url.searchParams.set("$select", "id");
+  url.searchParams.set("$top", "1");
+  const started = performance.now();
   try {
     const response = await fetch(url, {
-      headers,
+      headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(4_000),
       cache: "no-store",
     });
     await response.body?.cancel();
-    return response.ok;
-  } catch {
-    return false;
+    const diagnostic: MovideskConnectionDiagnostic = response.ok ? "available"
+      : response.status === 401 ? "invalid_credentials"
+        : response.status === 403 ? "permission_denied"
+          : response.status === 429 ? "rate_limited"
+            : response.status >= 500 ? "api_error" : "request_rejected";
+    return { status: response.ok ? "online" : "offline", configured: true, latencyMs: Math.round(performance.now() - started), diagnostic };
+  } catch (error) {
+    const diagnostic: MovideskConnectionDiagnostic = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error";
+    return { status: "offline", configured: true, latencyMs: Math.round(performance.now() - started), diagnostic };
   }
-}
-
-async function movideskStatus(): Promise<ServiceStatus> {
-  const token = process.env.MOVIDESK_TOKEN;
-  if (!token) return "offline";
-
-  const url = new URL("https://api.movidesk.com/public/v1/persons");
-  url.searchParams.set("$top", "1");
-  url.searchParams.set("$select", "id");
-  url.searchParams.set("token", token);
-  return (await isHealthy(url, { Accept: "application/json" })) ? "online" : "offline";
 }
 
 export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealth> {
@@ -48,7 +54,7 @@ export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealt
     }
     const url = new URL("/rest/v1/source_system", base);
     url.searchParams.set("select", "id");
-    url.searchParams.set("limit", "1");
+    url.searchParams.set("limit", "0");
     const response = await fetch(url, {
       signal: AbortSignal.timeout(4_000),
       cache: "no-store",
@@ -73,6 +79,6 @@ export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealt
 }
 
 export async function getIntegrationStatuses() {
-  const [movidesk, supabase] = await Promise.all([movideskStatus(), checkSupabaseConnection()]);
-  return { movidesk, supabase: supabase.status };
+  const [movidesk, supabase] = await Promise.all([checkMovideskConnection(), checkSupabaseConnection()]);
+  return { movidesk: movidesk.status, supabase: supabase.status };
 }

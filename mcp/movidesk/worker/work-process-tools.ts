@@ -3,13 +3,32 @@ import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE } from "../app/oauth/client
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
 import { withToolSecuritySchemes } from "./tool-security-schemes";
-import { normalizeClientScopeKey, type SupabaseWorkProcessStore, type WorkProcessProposalChange } from "./supabase-work-processes";
+import { normalizeClientScopeKey, type SupabaseWorkProcessStore, type WorkProcessProposalChange, type WorkProcessListEntry } from "./supabase-work-processes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
-const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
+const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const uuidSchema = z.string().uuid();
 const clientScopeSchema = z.string().trim().min(1).max(120).nullable().optional().describe("Chave normalizada de escopo do cliente; null/ausente indica item geral. Itens shareable não podem ter escopo de cliente.");
+const maxSearchOffset = 10_000;
+const processLimitSchema = z.number().int().min(1).max(50).optional();
+const processGetSchema = z.object({
+  processId: uuidSchema.describe("UUID do processo obtido na pesquisa ou listagem."),
+  client: z.string().trim().min(1).max(120).optional().describe("Nome exato do cliente quando autorizado; sem cliente, itens específicos de clientes são omitidos."),
+  limit: processLimitSchema.describe("Itens aprovados por página (1–50; padrão 25)."),
+  cursor: z.string().min(1).max(512).optional().describe("Cursor para continuar os itens deste processo; reutilize processo, cliente e limite."),
+}).strict();
+const processListSchema = z.object({
+  status: z.enum(["active", "retired", "all"]).optional().describe("Filtra processos ativos, aposentados ou todos; padrão active."),
+  limit: processLimitSchema.describe("Processos por página (1–50; padrão 20)."),
+  cursor: z.string().min(1).max(512).optional().describe("Cursor de continuação da página anterior para o mesmo filtro e limite."),
+}).strict();
+const proposalGetSchema = z.object({ proposalId: uuidSchema.describe("UUID retornado ao enviar a proposta ou ao listá-la.") }).strict();
+const proposalListSchema = z.object({
+  status: z.enum(["pending", "approved", "rejected", "all"]).optional().describe("Estado da proposta; padrão pending. all inclui os três estados."),
+  limit: z.number().int().min(1).max(50).optional().describe("Propostas por página (1–50; padrão 20)."),
+  cursor: z.string().min(1).max(512).optional().describe("Cursor da página anterior para o mesmo status e limite."),
+}).strict();
 const classificationSchema = z.enum(["internal", "shareable"]).describe("internal restringe conteúdo à equipe autorizada; shareable é conteúdo aprovado para compartilhamento conforme as regras da base.");
 const itemKindSchema = z.enum(["rule", "step", "condition", "exception", "decision", "definition", "other"]).describe("Tipo do item de conhecimento: regra, etapa, condição, exceção, decisão, definição ou outro.");
 const relationTypeSchema = z.enum(["related_to", "depends_on", "exception_to", "supersedes", "supports"]).describe("Relação entre processos: relacionado, depende, exceção, substitui ou sustenta.");
@@ -37,10 +56,95 @@ const unlinkProcessSchema = z.object({
 }).strict();
 const changeSchema = z.discriminatedUnion("operation", [addItemSchema, updateItemSchema, retireItemSchema, confirmItemSchema, retireProcessSchema, linkProcessSchema, unlinkProcessSchema]);
 const searchSchema = z.object({
-  query: z.string().trim().min(3).max(500).describe("Pergunta ou problema de processo em linguagem natural; a busca é lexical nos itens aprovados."),
+  query: z.string().trim().min(3).max(500).describe("Pergunta ou problema de processo em linguagem natural; busca lexical nos metadados genéricos do processo e no conteúdo aprovado visível ao escopo informado."),
   client: z.string().trim().min(1).max(120).optional().describe("Nome exato do cliente quando conhecido; restringe a esse cliente e itens gerais. Omitido busca somente itens gerais."),
   limit: z.number().int().min(1).max(10).optional().describe("Máximo de itens aprovados retornados (1–10; padrão 8)."),
+  cursor: z.string().min(1).max(512).optional().describe("Cursor devolvido pela página anterior. Reutilize com a mesma consulta e o mesmo cliente; para mudar filtros, inicie uma nova busca."),
 }).strict();
+
+type WorkProcessSearchCursor = { version: 1; fingerprint: string; offset: number };
+type ProcessCursor = { version: 1; fingerprint: string; key: string; id: string };
+type ProposalCursor = { version: 1; fingerprint: string; priority: number; createdAt: string; id: string };
+
+async function processFingerprint(value: unknown): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value))));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+function encodeProcessCursor(cursor: ProcessCursor): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(cursor));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function decodeProcessCursor(value: string): ProcessCursor | null {
+  if (value.length > 512 || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
+    const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const cursor = parsed as Record<string, unknown>;
+    if (Object.keys(cursor).sort().join(",") !== "fingerprint,id,key,version" || cursor.version !== 1
+      || typeof cursor.fingerprint !== "string" || !/^[a-f0-9]{64}$/.test(cursor.fingerprint)
+      || typeof cursor.key !== "string" || cursor.key.length > 180
+      || typeof cursor.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(cursor.id)) return null;
+    return cursor as ProcessCursor;
+  } catch { return null; }
+}
+function encodeProposalCursor(cursor: ProposalCursor): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(cursor));
+  let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function decodeProposalCursor(value: string): ProposalCursor | null {
+  if (value.length > 512 || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const binary = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
+    const parsed = JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const cursor = parsed as Record<string, unknown>;
+    if (Object.keys(cursor).sort().join(",") !== "createdAt,fingerprint,id,priority,version" || cursor.version !== 1
+      || typeof cursor.fingerprint !== "string" || !/^[a-f0-9]{64}$/.test(cursor.fingerprint)
+      || (cursor.priority !== 0 && cursor.priority !== 1) || typeof cursor.createdAt !== "string"
+      || !Number.isFinite(Date.parse(cursor.createdAt))
+      || typeof cursor.id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(cursor.id)) return null;
+    return cursor as ProposalCursor;
+  } catch { return null; }
+}
+
+async function searchFingerprint(query: string, clientScopeKey: string | null): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify({ query, clientScopeKey }));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function encodeSearchCursor(cursor: WorkProcessSearchCursor): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(cursor));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeSearchCursor(value: string): WorkProcessSearchCursor | null {
+  if (value.length > 512 || !/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const cursor = parsed as Record<string, unknown>;
+    if (Object.keys(cursor).sort().join(",") !== "fingerprint,offset,version"
+      || cursor.version !== 1 || typeof cursor.fingerprint !== "string"
+      || !/^[a-f0-9]{64}$/.test(cursor.fingerprint)
+      || !Number.isSafeInteger(cursor.offset) || (cursor.offset as number) < 1 || (cursor.offset as number) > maxSearchOffset) {
+      return null;
+    }
+    return cursor as WorkProcessSearchCursor;
+  } catch {
+    return null;
+  }
+}
 const proposalSchema = z.object({
   target_process_id: uuidSchema.optional().describe("UUID do processo existente a alterar; omita para propor um novo processo."),
   proposed_process_title: z.string().trim().min(1).max(180).optional().describe("Título obrigatório para processo novo; proibido ao editar processo existente."),
@@ -79,18 +183,143 @@ type WorkProcessToolOptions = {
 };
 
 export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkProcessStore, options: WorkProcessToolOptions) {
+  server.registerTool("work_process_get", {
+    title: "Consultar processo de trabalho",
+    description: "Recupere por UUID o título e resumo genéricos do processo, itens aprovados vigentes e relações ativas de entrada e saída. Inclui processos ativos ou aposentados; revisões antigas e itens aposentados não são retornados. Conteúdo de cliente exige informar o cliente exato e só é incluído dentro do escopo correspondente; sem cliente, aparecem apenas itens gerais. O conjunto de itens é paginado, e complete/nextCursor indicam quando a recuperação terminou. Mudanças durante a paginação podem alterar páginas; reinicie após alterações. Processo existente sem itens visíveis retorna sucesso com lista vazia. Requer knowledge:read.",
+    inputSchema: { processId: processGetSchema.shape.processId, client: processGetSchema.shape.client, limit: processGetSchema.shape.limit, cursor: processGetSchema.shape.cursor },
+    outputSchema: {
+      found: z.boolean(), process: z.object({ processId: z.string(), title: z.string(), summary: z.string(), status: z.enum(["active", "retired"]), updatedAt: z.string() }).nullable(),
+      items: z.array(z.object({ itemId: z.string(), itemKind: z.string(), revisionNumber: z.number(), content: z.string(), classification: classificationSchema, clientScopeKey: z.string().nullable(), approvedAt: z.string(), lastConfirmedAt: z.string().nullable() })),
+      relations: z.array(z.object({ relationId: z.string(), direction: z.enum(["incoming", "outgoing"]), relationType: relationTypeSchema, relatedProcessId: z.string(), relatedProcessTitle: z.string(), relatedProcessStatus: z.enum(["active", "retired"]) })),
+      returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(),
+    },
+    ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
+  }, async (rawArgs: unknown) => {
+    const parsed = processGetSchema.safeParse(rawArgs);
+    if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Informe um UUID válido do processo e parâmetros de paginação válidos." }] };
+    let authorization: OAuthPrincipalAuthorization;
+    try { authorization = await options.authorizeRead(); }
+    catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para consultar processos." }] }; }
+    if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_READ_SCOPE]);
+    try {
+      const clientScopeKey = parsed.data.client ? normalizeClientScopeKey(parsed.data.client) : null;
+      if (parsed.data.client && !clientScopeKey) return { isError: true, content: [{ type: "text" as const, text: "Não consegui identificar o cliente para restringir a consulta." }] };
+      const limit = parsed.data.limit ?? 25;
+      const fingerprint = await processFingerprint({ tool: "get", processId: parsed.data.processId, clientScopeKey, limit });
+      const cursor = parsed.data.cursor ? decodeProcessCursor(parsed.data.cursor) : null;
+      if (parsed.data.cursor && (!cursor || cursor.fingerprint !== fingerprint)) return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro processo, cliente ou limite. Reinicie sem cursor." }] };
+      const record = await store.getProcess(parsed.data.processId, clientScopeKey, limit, cursor?.id ?? null);
+      if (!record) return { isError: true, content: [{ type: "text" as const, text: "Processo não encontrado." }] };
+      const nextCursor = record.hasMoreItems && record.nextItemCursor ? encodeProcessCursor({ version: 1, fingerprint, key: "", id: record.nextItemCursor }) : null;
+      return { content: [{ type: "text" as const, text: `Processo encontrado; ${record.items.length} item(ns) nesta página${record.hasMoreItems ? "; há mais itens para recuperar." : "."}` }],
+        structuredContent: { found: true, process: { processId: record.processId, title: record.title, summary: record.summary, status: record.status, updatedAt: record.updatedAt }, items: record.items, relations: record.relations, returned: record.items.length, hasMore: record.hasMoreItems, nextCursor, complete: !record.hasMoreItems } };
+    } catch { return { isError: true, content: [{ type: "text" as const, text: "A leitura do processo está indisponível ou não configurada." }] }; }
+  });
+
+  server.registerTool("work_process_list", {
+    title: "Listar processos de trabalho",
+    description: "Liste processos por status, ordenados pelo título genérico e UUID, com paginação por cursor. Títulos e resumos são visíveis à equipe; esta ferramenta não retorna itens nem conteúdo de clientes. Use work_process_get para ler um processo. Uma lista vazia indica que não há processos cadastrados nesse filtro. Requer knowledge:read.",
+    inputSchema: { status: processListSchema.shape.status, limit: processListSchema.shape.limit, cursor: processListSchema.shape.cursor },
+    outputSchema: { processes: z.array(z.object({ processId: z.string(), title: z.string(), summary: z.string(), status: z.enum(["active", "retired"]), updatedAt: z.string() })), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean() },
+    ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
+  }, async (rawArgs: unknown) => {
+    const parsed = processListSchema.safeParse(rawArgs);
+    if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Revise o status e o limite da lista de processos." }] };
+    let authorization: OAuthPrincipalAuthorization;
+    try { authorization = await options.authorizeRead(); }
+    catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para listar processos." }] }; }
+    if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_READ_SCOPE]);
+    try {
+      const status = parsed.data.status ?? "active"; const limit = parsed.data.limit ?? 20;
+      const fingerprint = await processFingerprint({ tool: "list", status, limit });
+      const cursor = parsed.data.cursor ? decodeProcessCursor(parsed.data.cursor) : null;
+      if (parsed.data.cursor && (!cursor || cursor.fingerprint !== fingerprint || !cursor.key)) return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro filtro. Reinicie a lista sem cursor." }] };
+      const rows: WorkProcessListEntry[] = await store.listProcesses(status, limit, cursor ? { title: cursor.key, id: cursor.id } : null);
+      const hasMore = rows.length > limit; const processes = rows.slice(0, limit); const last = processes[processes.length - 1];
+      const nextCursor = hasMore && last ? encodeProcessCursor({ version: 1, fingerprint, key: last.title, id: last.processId }) : null;
+      return { content: [{ type: "text" as const, text: processes.length ? `${processes.length} processo(s) listado(s)${hasMore ? "; use o cursor para continuar." : "."}` : "Nenhum processo encontrado para esse filtro." }],
+        structuredContent: { processes, returned: processes.length, hasMore, nextCursor, complete: !hasMore } };
+    } catch { return { isError: true, content: [{ type: "text" as const, text: "A lista de processos está indisponível ou não configurada." }] }; }
+  });
+
+  const proposalOutput = z.object({
+    proposalId: z.string(), targetProcessId: z.string().nullable(), processTitle: z.string(), processSummary: z.string(),
+    changeSummary: z.string(), status: z.enum(["pending", "approved", "rejected"]), createdByEmail: z.string(),
+    createdAt: z.string(), decidedByEmail: z.string().nullable(), decidedAt: z.string().nullable(), decisionNote: z.string().nullable(),
+    changes: z.array(z.object({ id: z.string(), ordinal: z.number(), operation: z.string(), target_item_id: z.string().optional(),
+      base_revision_number: z.number().optional(), item_kind: z.string().optional(), content: z.string().optional(),
+      classification: classificationSchema.optional(), client_scope_key: z.string().nullable().optional(),
+      related_process_id: z.string().optional(), related_process_title: z.string().nullable(), relation_type: z.string().optional(),
+      base_revision_content: z.string().nullable() })),
+  });
+
+  server.registerTool("work_process_get_proposal", {
+    title: "Consultar proposta de processo",
+    description: "Recupere uma proposta pelo UUID, incluindo estado pendente/aprovada/recusada, autoria, resumo, alterações, revisão-base e decisão/motivo quando registrados. A proposta inexistente retorna found=false. Qualquer analista autorizado com knowledge:read pode consultar propostas de qualquer autor; esta leitura não aprova nem altera nada.",
+    inputSchema: { proposalId: proposalGetSchema.shape.proposalId },
+    outputSchema: { found: z.boolean(), proposal: proposalOutput.nullable() },
+    ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
+  }, async (rawArgs: unknown) => {
+    const parsed = proposalGetSchema.safeParse(rawArgs);
+    if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Informe o UUID válido da proposta." }] };
+    let authorization: OAuthPrincipalAuthorization;
+    try { authorization = await options.authorizeRead(); }
+    catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para consultar propostas." }] }; }
+    if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_READ_SCOPE]);
+    try {
+      const proposal = await store.getProposal(parsed.data.proposalId);
+      return { content: [{ type: "text" as const, text: proposal ? `Proposta ${proposal.status}.` : "Proposta não encontrada." }],
+        structuredContent: { found: Boolean(proposal), proposal } };
+    } catch { return { isError: true, content: [{ type: "text" as const, text: "A consulta de propostas está indisponível." }] }; }
+  });
+
+  server.registerTool("work_process_list_proposals", {
+    title: "Listar propostas de processos",
+    description: "Liste propostas pendentes, aprovadas, recusadas ou todas, com cursor estável e ordenação determinística. Inclui alterações, revisão-base e decisão/motivo quando registrados. Todos os analistas autorizados com knowledge:read podem consultar qualquer autor. hasMore/nextCursor indicam continuação; complete indica que a listagem terminou. Esta ferramenta é somente leitura; aprove/rejeite no fluxo humano de revisão.",
+    inputSchema: { status: proposalListSchema.shape.status, limit: proposalListSchema.shape.limit, cursor: proposalListSchema.shape.cursor },
+    outputSchema: { proposals: z.array(proposalOutput), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean() },
+    ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
+  }, async (rawArgs: unknown) => {
+    const parsed = proposalListSchema.safeParse(rawArgs);
+    if (!parsed.success) return { isError: true, content: [{ type: "text" as const, text: "Revise o status, limite e cursor da listagem de propostas." }] };
+    let authorization: OAuthPrincipalAuthorization;
+    try { authorization = await options.authorizeRead(); }
+    catch { return { isError: true, content: [{ type: "text" as const, text: "Não foi possível validar a autorização para listar propostas." }] }; }
+    if (!authorization.authorized) return mcpAuthorizationError(authorization.error, options.resource, [KNOWLEDGE_READ_SCOPE]);
+    try {
+      const status = parsed.data.status ?? "pending", limit = parsed.data.limit ?? 20;
+      const fingerprint = await processFingerprint({ tool: "proposal-list", status, limit });
+      const cursor = parsed.data.cursor ? decodeProposalCursor(parsed.data.cursor) : null;
+      if (parsed.data.cursor && (!cursor || cursor.fingerprint !== fingerprint)) return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro filtro. Reinicie a lista sem cursor." }] };
+      const rows = await store.listProposalsPage(status, limit, cursor ? { priority: cursor.priority, createdAt: cursor.createdAt, id: cursor.id } : null);
+      const hasMore = rows.length > limit, proposals = rows.slice(0, limit), last = proposals.at(-1);
+      const nextCursor = hasMore && last ? encodeProposalCursor({ version: 1, fingerprint,
+        priority: last.status === "pending" ? 0 : 1, createdAt: last.createdAt, id: last.proposalId }) : null;
+      return { content: [{ type: "text" as const, text: proposals.length ? `${proposals.length} proposta(s) listada(s)${hasMore ? "; use o cursor para continuar." : "."}` : "Nenhuma proposta encontrada para esse filtro." }],
+        structuredContent: { proposals, returned: proposals.length, hasMore, nextCursor, complete: !hasMore } };
+    } catch { return { isError: true, content: [{ type: "text" as const, text: "A listagem de propostas está indisponível." }] }; }
+  });
+
   server.registerTool(
     "work_process_search",
     {
       title: "Pesquisar processos de trabalho",
-      description: "Use para responder dúvidas sobre processos com itens aprovados na base. A busca é lexical e não consulta documentos/sistemas de origem; propostas pendentes não aparecem. Se o contexto indicar cliente, envie o nome exato para buscar itens desse cliente e itens gerais; sem cliente, retorna somente conteúdo geral. Títulos de processos não são pesquisados nem retornados. `hasMore` indica itens além do limite. Se não houver resultado, isso não prova que a fonte original não contenha o processo. Requer knowledge:read.",
-      inputSchema: { query: searchSchema.shape.query, client: searchSchema.shape.client, limit: searchSchema.shape.limit },
+      description: "Pesquise processos aprovados por título, resumo ou conteúdo para localizar procedimentos e suas evidências. Títulos e resumos são metadados genéricos visíveis à equipe; detalhes de clientes pertencem aos itens com escopo. A busca é lexical; propostas pendentes e documentos/sistemas de origem não são consultados. Se souber o cliente, informe o nome exato: a busca inclui itens desse cliente e itens gerais; sem cliente, considera somente itens gerais. O conteúdo dos itens continua filtrado pelo escopo informado. matchedIn informa os campos que corresponderam. hasMore e nextCursor permitem continuar; reutilize o cursor com a mesma consulta e cliente. O cursor usa ordenação determinística por posição, mas uma aprovação/retirada ocorrida durante a navegação pode alterar as páginas; reinicie a busca após mudanças. complete=false indica que há mais resultados. Um resultado vazio significa que a base atual não encontrou correspondência, não que a fonte original esteja vazia. Requer knowledge:read.",
+      inputSchema: { query: searchSchema.shape.query, client: searchSchema.shape.client, limit: searchSchema.shape.limit, cursor: searchSchema.shape.cursor },
       outputSchema: {
         results: z.array(z.object({
-          processId: z.string().describe("UUID do processo."), itemId: z.string().describe("UUID do item aprovado."), itemKind: z.string().describe("Tipo de item."),
+          processId: z.string().describe("UUID do processo."),
+          processTitle: z.string().describe("Título genérico do processo, visível à equipe."),
+          processSummary: z.string().describe("Resumo genérico do processo, visível à equipe."),
+          matchedIn: z.array(z.enum(["title", "summary", "content"])).describe("Campos que corresponderam lexicalmente à consulta."),
+          itemId: z.string().describe("UUID do item aprovado que sustenta o resultado."), itemKind: z.string().describe("Tipo de item."),
           revisionNumber: z.number().describe("Revisão aprovada do item."), content: z.string().describe("Conteúdo aprovado usado como evidência."), classification: classificationSchema,
           clientSpecific: z.boolean().describe("Indica se o item é específico de cliente."), approvedAt: z.string().describe("Data de aprovação."),
-        })).describe("Itens aprovados que correspondem à busca e ao escopo autorizado."), returned: z.number().describe("Itens retornados."), hasMore: z.boolean().describe("Há itens adicionais além do limite."),
+        })).describe("Itens aprovados que correspondem à busca e ao escopo autorizado."),
+        returned: z.number().describe("Itens retornados nesta página."), hasMore: z.boolean().describe("Há itens além desta página."),
+        nextCursor: z.string().nullable().describe("Cursor para a próxima página ou null quando a página é final ou o limite máximo de paginação foi atingido."),
+        complete: z.boolean().describe("Indica que não há mais resultados após esta página."),
+        truncated: z.boolean().describe("Indica que há mais resultados, mas o limite máximo de paginação impede continuar."),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]),
       annotations: readOnlyAnnotations,
@@ -106,15 +335,24 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         const clientScopeKey = parsed.data.client ? normalizeClientScopeKey(parsed.data.client) : null;
         if (parsed.data.client && !clientScopeKey) return { isError: true, content: [{ type: "text" as const, text: "Não consegui identificar o cliente para restringir a busca." }] };
         const limit = parsed.data.limit ?? 8;
-        const fetched = await store.search(parsed.data.query, clientScopeKey, limit + 1);
+        const fingerprint = await searchFingerprint(parsed.data.query, clientScopeKey);
+        const decodedCursor = parsed.data.cursor ? decodeSearchCursor(parsed.data.cursor) : null;
+        if (parsed.data.cursor && (!decodedCursor || decodedCursor.fingerprint !== fingerprint)) {
+          return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outra consulta/cliente. Reinicie a busca sem cursor." }] };
+        }
+        const offset = decodedCursor?.offset ?? 0;
+        const fetched = await store.search(parsed.data.query, clientScopeKey, limit + 1, offset);
         const hasMore = fetched.length > limit;
-        // The public contract intentionally withholds process titles; expose only approved item evidence.
-        const results = fetched.slice(0, limit).map((item) => {
-          return Object.fromEntries(Object.entries(item).filter(([key]) => key !== "processTitle"));
-        });
+        const results = fetched.slice(0, limit);
+        const nextOffset = offset + results.length;
+        const canContinue = hasMore && nextOffset <= maxSearchOffset;
+        const nextCursor = canContinue ? encodeSearchCursor({ version: 1, fingerprint, offset: nextOffset }) : null;
+        const truncated = hasMore && !canContinue;
         return {
-          content: [{ type: "text" as const, text: results.length ? `${results.length} item(ns) aprovado(s) encontrado(s)${hasMore ? "; há mais resultados disponíveis." : "."}` : "Nenhum processo aprovado correspondeu à busca na base atual." }],
-          structuredContent: { results, returned: results.length, hasMore },
+          content: [{ type: "text" as const, text: results.length
+            ? `${results.length} item(ns) aprovado(s) encontrado(s)${canContinue ? "; há mais resultados disponíveis e o cursor pode continuar a busca." : truncated ? "; a busca atingiu o limite máximo de páginas." : "."}`
+            : "Nenhum processo aprovado correspondeu à busca na base atual." }],
+          structuredContent: { results, returned: results.length, hasMore, nextCursor, complete: !hasMore, truncated },
         };
       } catch {
         return { isError: true, content: [{ type: "text" as const, text: "A busca de processos está indisponível ou não configurada." }] };
@@ -126,7 +364,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     "work_process_submit_proposal",
     {
       title: "Enviar proposta de processo de trabalho",
-      description: "Use somente quando um analista tiver fornecido um ensinamento suficientemente claro para propor conhecimento duradouro. Não pede confirmação de escrita via MCP: esclareça ambiguidades antes de chamar. Para criar processo novo, informe proposed_process_title e proposed_process_summary: redija no resumo uma síntese curta e fiel das mudanças propostas, usando somente o que o analista ensinou; não invente regras. Para alterar processo existente, informe target_process_id e omita os metadados do processo. Cada mudança descreve uma operação estruturada e usa a revisão-base observada. A proposta fica pendente e só vira conhecimento ativo após decisão humana no painel. Requer knowledge:write.",
+      description: "Use somente quando um analista tiver fornecido um ensinamento suficientemente claro para propor conhecimento duradouro. Não pede confirmação de escrita via MCP: esclareça ambiguidades antes de chamar. Para criar processo novo, informe proposed_process_title e proposed_process_summary genéricos e visíveis à equipe; não inclua nome, contexto ou detalhe específico de cliente nesses campos. Coloque detalhes de clientes nos itens e defina o escopo correspondente. Redija o resumo como síntese curta e fiel das mudanças propostas, sem inventar regras. Para alterar processo existente, informe target_process_id e omita os metadados do processo. Cada mudança descreve uma operação estruturada e usa a revisão-base observada. A proposta fica pendente e só vira conhecimento ativo após decisão humana no painel. Requer knowledge:write.",
       inputSchema: {
         target_process_id: proposalSchema.shape.target_process_id,
         proposed_process_title: proposalSchema.shape.proposed_process_title,

@@ -63,20 +63,52 @@ function restore() {
 
 test("search sends the scoped beta RPC request and validates normalized database output", async () => {
   const calls = configure([{
-    process_id: processId, process_title: "Processo de trabalho", item_id: itemId, item_kind: "rule",
+    process_id: processId, process_title: "Atendimento", process_summary: "Resumo do processo",
+    matched_in: ["title", "content"], item_id: itemId, item_kind: "rule",
     revision_number: 2, content: "Orientação geral.", classification: "shareable", client_specific: false,
     approved_at: "2026-12-03T12:00:00.000Z",
   }]);
   try {
     const store = new SupabaseWorkProcessStore();
     const results = await store.search("atendimento", null, 8);
-    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/search_work_processes");
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/search_work_processes_v2");
     assert.equal(new Headers(calls[0].init.headers).get("Content-Profile"), "beta");
     assert.equal(new Headers(calls[0].init.headers).get("apikey"), "sb_secret_test-only");
     assert.equal(new Headers(calls[0].init.headers).get("Authorization"), null);
-    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_query: "atendimento", p_client_scope_key: null, p_limit: 8 });
-    assert.equal(results[0].processTitle, "Processo de trabalho");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), {
+      p_query: "atendimento", p_client_scope_key: null, p_limit: 8, p_offset: 0, p_search_metadata: true,
+    });
+    assert.equal(results[0].processTitle, "Atendimento");
+    assert.equal(results[0].processSummary, "Resumo do processo");
+    assert.deepEqual(results[0].matchedIn, ["title", "content"]);
     assert.equal(results[0].approvedAt, "2026-12-03T12:00:00.000Z");
+  } finally { restore(); }
+});
+
+test("getProcess calls the scoped read RPC and maps current items and directional relations", async () => {
+  const calls = configure([{
+    process_id: processId, title: "Processo genérico", summary: "Resumo", status: "retired", updated_at: "2026-12-10T12:00:00.000Z",
+    items: [{ item_id: itemId, item_kind: "rule", revision_number: 2, content: "Regra atual.", classification: "internal", client_scope_key: "vclient-s-valpha", approved_at: "2026-12-10T12:00:00.000Z", last_confirmed_at: null }],
+    relations: [{ relation_id: proposalId, direction: "incoming", relation_type: "depends_on", related_process_id: "44444444-4444-4444-8444-444444444444", related_process_title: "Pré-requisito", related_process_status: "active" }],
+    has_more_items: true, next_item_cursor: itemId,
+  }]);
+  try {
+    const result = await new SupabaseWorkProcessStore().getProcess(processId, "vclient-s-valpha", 10, null);
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/get_work_process_v1");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_process_id: processId, p_client_scope_key: "vclient-s-valpha", p_item_limit: 10, p_item_cursor: null });
+    assert.equal(result?.items[0].content, "Regra atual.");
+    assert.equal(result?.relations[0].direction, "incoming");
+    assert.equal(result?.status, "retired");
+  } finally { restore(); }
+});
+
+test("listProcesses maps generic metadata and stable keyset cursor", async () => {
+  const calls = configure([{ process_id: processId, title: "A", summary: "Resumo genérico", status: "active", updated_at: "2026-12-10T12:00:00.000Z" }]);
+  try {
+    const result = await new SupabaseWorkProcessStore().listProcesses("active", 10, { title: "Anterior", id: itemId });
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/list_work_processes_v1");
+    assert.deepEqual(JSON.parse(String(calls[0].init.body)), { p_status: "active", p_limit: 10, p_cursor_title: "Anterior", p_cursor_id: itemId });
+    assert.equal(result[0].title, "A");
   } finally { restore(); }
 });
 
@@ -118,6 +150,32 @@ test("listProposals accepts a null optional summary from older deployed RPCs", a
     assert.equal(rows[0].processTitle, "Rotina dos analistas de suporte");
     assert.equal(rows[0].processSummary, "");
     assert.equal(rows[0].changes[0].content, "Orientação interna.");
+  } finally { restore(); }
+});
+
+test("proposal read RPCs map complete records and send a stable keyset cursor", async () => {
+  const row = { proposal_id: proposalId, target_process_id: processId, process_title: "Processo", process_summary: "Resumo",
+    change_summary: "Mudança", status: "approved", created_by_email: "analyst@example.test", created_at: "2026-12-10T12:00:00.000Z",
+    decided_by_email: "reviewer@example.test", decided_at: "2026-12-11T12:00:00.000Z", decision_note: "Validado",
+    changes: [{ id: itemId, ordinal: 0, operation: "update_item", target_item_id: itemId, base_revision_number: 2,
+      item_kind: "rule", content: "Regra nova", classification: "internal", client_scope_key: null,
+      base_revision_content: "Regra anterior", related_process_id: null, related_process_title: null, relation_type: null }] };
+  const calls = configure([row]);
+  try {
+    const store = new SupabaseWorkProcessStore();
+    const record = await store.getProposal(proposalId);
+    assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/get_work_process_proposal_v1");
+    assert.equal(record?.decisionNote, "Validado");
+    assert.equal(record?.changes[0].base_revision_content, "Regra anterior");
+  } finally { restore(); }
+
+  const pageCalls = configure([row]);
+  try {
+    await new SupabaseWorkProcessStore().listProposalsPage("all", 20, { priority: 1, createdAt: row.created_at, id: proposalId });
+    assert.equal(pageCalls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/list_work_process_proposals_v1");
+    assert.deepEqual(JSON.parse(String(pageCalls[0].init.body)), {
+      p_status: "all", p_limit: 21, p_cursor_priority: 1, p_cursor_created_at: row.created_at, p_cursor_id: proposalId,
+    });
   } finally { restore(); }
 });
 

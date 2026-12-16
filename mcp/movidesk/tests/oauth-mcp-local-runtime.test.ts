@@ -20,7 +20,7 @@ const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 const TEST_SUPABASE_URL = "https://iris-test.supabase.co";
 const TEST_SUPABASE_KEY = "synthetic-postgrest-key-only";
 const TEST_MOVIDESK_TOKEN = "synthetic-movidesk-token-only";
-const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes";
+const SEARCH_RPC_PATH = "/rest/v1/rpc/search_work_processes_v2";
 const SUBMIT_RPC_PATH = "/rest/v1/rpc/submit_work_process_proposal";
 const PROPOSAL_ID = "33333333-3333-4333-8333-333333333333";
 
@@ -158,6 +158,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   const blockedFetchAttempts: string[] = [];
   let movideskResponseOverride: Response | null = null;
   let movideskResponseQueue: Response[] | null = null;
+  let attachmentResponseQueue: Response[] | null = null;
   let holdMovideskReadUntilCancelled = false;
   let heldMovideskReadWasCancelled = false;
   let signalMovideskReadStarted: (() => void) | undefined;
@@ -192,9 +193,19 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         && ["/public/v1/tickets", "/public/v1/tickets/past"].includes(url.pathname)
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
+      const isSyntheticAttachmentRead = url.origin === "https://api.movidesk.com"
+        && url.pathname === "/public/v1/storage/download"
+        && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
+        && request.method === "GET";
+      if (isSyntheticAttachmentRead) {
+        assert.equal(url.searchParams.get("id"), "A1B2C3D4E5F60718");
+        assert.equal(request.headers.get("accept"), "*/*");
+        if (attachmentResponseQueue?.length) return attachmentResponseQueue.shift()!;
+        return new Response(new Uint8Array([0, 255, 13, 10, 128, 42]), { headers: { "content-type": "application/pdf" } });
+      }
       if (isSyntheticMovideskRead) {
         movideskIncludePastAttempts.push(url.pathname.endsWith("/past"));
-        assert.ok(url.searchParams.get("id") === null || url.searchParams.get("id") === "6246");
+        assert.ok(url.searchParams.get("id") === null || ["6246", "999999"].includes(url.searchParams.get("id") ?? ""));
         assert.equal(request.headers.get("accept"), "application/json");
         if (holdMovideskReadUntilCancelled) {
           signalMovideskReadStarted?.();
@@ -234,10 +245,13 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(clientScope, null);
         const limit = (payload as { p_limit?: unknown }).p_limit;
         assert.ok(limit === 9 || limit === 8);
+        assert.equal((payload as { p_offset?: unknown }).p_offset, 0);
         if (String(query).startsWith("rotina sem resultado")) return Response.json([]);
         return Response.json([{
           process_id: "11111111-1111-4111-8111-111111111111",
-          process_title: "Processo de trabalho",
+          process_title: "Calibração",
+          process_summary: "Resumo do procedimento de calibração.",
+          matched_in: ["content"],
           item_id: "22222222-2222-4222-8222-222222222222",
           item_kind: "procedure",
           revision_number: workProcessRevision,
@@ -372,14 +386,19 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const listed = await listing.json() as { result?: { tools?: Array<Record<string, unknown> & { name: string; securitySchemes?: unknown[]; inputSchema?: { type?: unknown; properties?: unknown }; outputSchema?: unknown; annotations?: Record<string, unknown>; description?: unknown }> } };
       const expectedScopes: Record<string, string[]> = {
         movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
+        movidesk_list_ticket_attachments: [MOVIDESK_READ_SCOPE],
+        movidesk_get_attachment: [MOVIDESK_READ_SCOPE],
         movidesk_summarize_ticket: [MOVIDESK_READ_SCOPE], movidesk_classify_ticket_issue: [MOVIDESK_READ_SCOPE],
-        movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
+        movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_get_backlog: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_metrics: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_search_ticket_content: [MOVIDESK_READ_SCOPE], movidesk_find_similar_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_detect_recurrent_issues: [MOVIDESK_READ_SCOPE], movidesk_search_people: [MOVIDESK_READ_SCOPE],
-        movidesk_list_services: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
-        knowledge_search: [KNOWLEDGE_READ_SCOPE], knowledge_import_movidesk_ticket: [MOVIDESK_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE],
+        movidesk_list_services: [MOVIDESK_READ_SCOPE], movidesk_list_metadata: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
+        knowledge_search: [KNOWLEDGE_READ_SCOPE], knowledge_get_record: [KNOWLEDGE_READ_SCOPE], knowledge_import_movidesk_ticket: [MOVIDESK_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE],
+        work_process_get: [KNOWLEDGE_READ_SCOPE], work_process_list: [KNOWLEDGE_READ_SCOPE],
+        work_process_get_proposal: [KNOWLEDGE_READ_SCOPE], work_process_list_proposals: [KNOWLEDGE_READ_SCOPE],
         work_process_search: [KNOWLEDGE_READ_SCOPE], work_process_submit_proposal: [KNOWLEDGE_WRITE_SCOPE],
         record_feedback: ["feedback:write"],
+        iris_health_check: [MOVIDESK_READ_SCOPE],
       };
       assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
@@ -387,10 +406,10 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.match(String(recurrenceDescription), /resultType='task'.*tasks\/get.*pollIntervalMs.*tasks\/cancel/);
       const catalogOrder = listed.result?.tools?.map(({ name }) => name);
       assert.deepEqual(catalogOrder, [
-        "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
-        "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
-        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "knowledge_list_sources",
-        "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_search", "work_process_submit_proposal", "record_feedback",
+        "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
+        "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
+        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata", "knowledge_list_sources",
+        "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
       ], "catalog order is a stable public contract");
       const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
         method: "POST",
@@ -663,7 +682,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const wireSubmit = session.wireTools().find((tool) => tool.name === "work_process_submit_proposal");
         assert.deepEqual(wireSubmit?.securitySchemes, [{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]);
         assert.match(wireSubmit?.description ?? "", /proposed_process_summary/);
-        assert.match(wireSubmit?.description ?? "", /não invente regras/);
+        assert.match(wireSubmit?.description ?? "", /proposed_process_summary genéricos e visíveis à equipe/);
+        assert.match(wireSubmit?.description ?? "", /detalhe específico de cliente/);
+        assert.match(wireSubmit?.description ?? "", /sem inventar regras/);
         assert.match(wireSubmit?.inputSchema.properties?.proposed_process_summary?.description ?? "", /Obrigatório ao criar processo novo/);
       } finally { await session.close(); }
     });
@@ -693,6 +714,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           assert.deepEqual(result.structuredContent, {
             results: [{
               processId: "11111111-1111-4111-8111-111111111111",
+              processTitle: "Calibração",
+              processSummary: "Resumo do procedimento de calibração.",
+              matchedIn: ["content"],
               itemId: "22222222-2222-4222-8222-222222222222",
               itemKind: "procedure",
               revisionNumber: 3,
@@ -703,6 +727,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             }],
             returned: 1,
             hasMore: false,
+            nextCursor: null,
+            complete: true,
+            truncated: false,
           });
         } finally { await session.close(); }
       } finally {
@@ -712,7 +739,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(allowedRpcRequests, [{
         url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         method: "POST",
-        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9, p_offset: 0, p_search_metadata: true },
       }]);
       assert.deepEqual(outboundAttempts, [`POST ${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`]);
       assert.deepEqual(blockedFetchAttempts, []);
@@ -817,7 +844,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(allowedRpcRequests.at(-1), {
         url: `${TEST_SUPABASE_URL}${SEARCH_RPC_PATH}`,
         method: "POST",
-        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9 },
+        payload: { p_query: "procedimento de calibração compartilhado", p_client_scope_key: null, p_limit: 9, p_offset: 0, p_search_metadata: false },
       });
       assert.deepEqual(blockedFetchAttempts, []);
     });
@@ -1075,6 +1102,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           ["movidesk_summarize_ticket", { ticket_id: "6246" }],
           ["movidesk_classify_ticket_issue", { ticket_id: "6246" }],
           ["movidesk_search_tickets", { keyword: "reconectar" }],
+          ["movidesk_get_backlog", {}],
+          ["movidesk_get_ticket_metrics", { metric: "pending" }],
           ["movidesk_list_open_tickets", { created_date: "2026-12-01" }],
           ["movidesk_search_ticket_content", { id: "6246", keyword: "reconectar" }],
           ["movidesk_find_similar_tickets", { keyword: "reconectar" }],
@@ -1112,6 +1141,11 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             matchedText: "Após reconectar o módulo, o desligamento não voltou a ocorrer.",
           }],
           total: 1,
+          candidateCount: 1,
+          candidateSkip: 0,
+          candidatePageSize: 10,
+          candidateTruncated: false,
+          candidatePageIsolated: true,
           truncated: false,
         });
       } finally { await session.close(); }
@@ -1205,6 +1239,21 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.equal(toolEventCount, (toolEventsBefore?.count ?? 0) + 1, "the successful MCP tool invocation writes a new telemetry event");
       assert.equal(expiredAfterToolLogCount, 0, "recording a normal MCP tool event opportunistically removes expired task payloads");
 
+      const healthSession = await connectClient(dispatch, tokenBody.access_token!);
+      let healthTraceId: string | undefined;
+      try {
+        const health = await healthSession.client.callTool({ name: "iris_health_check", arguments: {} });
+        healthTraceId = (health.structuredContent as { traceId?: string } | undefined)?.traceId;
+        assert.match(healthTraceId ?? "", /^[0-9a-f-]{36}$/i, "health response returns a trace ID");
+      } finally { await healthSession.close(); }
+      let healthEvent: { trace_id: string | null } | null = null;
+      for (let attempt = 0; attempt < 40 && !healthEvent?.trace_id; attempt++) {
+        while (pendingTasks.length) await Promise.all(pendingTasks.splice(0));
+        healthEvent = await database.prepare("SELECT trace_id FROM mcp_tool_events WHERE tool_name = 'iris_health_check' ORDER BY id DESC LIMIT 1").first<{ trace_id: string | null }>();
+        if (!healthEvent?.trace_id) await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+      assert.equal(healthEvent?.trace_id, healthTraceId, "D1 event correlates the response trace ID without storing it in tool arguments");
+
       holdMovideskReadUntilCancelled = true;
       heldMovideskReadWasCancelled = false;
       const movideskReadStarted = new Promise<void>((resolve) => { signalMovideskReadStarted = resolve; });
@@ -1235,12 +1284,107 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       try {
         const result = await session.client.callTool({ name: "movidesk_search_tickets", arguments: { id: "6246" } });
         assert.equal(result.isError, true);
-        assert.match(JSON.stringify(result.content), /HTTP 502/);
+        assert.match(JSON.stringify(result.content), /UPSTREAM_UNAVAILABLE/);
         assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream response/);
       } finally {
         await session.close();
         movideskResponseOverride = null;
       }
+    });
+
+    await t.test("attachment listing returns interaction metadata over Streamable HTTP for current and archived tickets", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = [false, true].map(() => Response.json({
+        id: 6246,
+        protocol: "SYNTHETIC-6246",
+        actions: [{ id: 17, createdDate: "2026-12-01T10:00:00Z", attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718", createdDate: "2026-12-01T10:01:00Z" }] }],
+      }));
+      const before = outboundAttempts.length;
+      const pastBefore = movideskIncludePastAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        for (const includePast of [false, true]) {
+          const result = await session.client.callTool({ name: "movidesk_list_ticket_attachments", arguments: { ticket_id: "6246", include_past: includePast } });
+          assert.equal(result.isError, undefined, JSON.stringify(result));
+          const structured = result.structuredContent as { attachments: Array<{ fileName: string; interactionId: string; sizeBytes: null; mimeType: null }>; complete: boolean };
+          assert.equal(structured.complete, true);
+          assert.equal(structured.attachments[0].fileName, "fixture.pdf");
+          assert.equal(structured.attachments[0].interactionId, "17");
+          assert.equal(structured.attachments[0].sizeBytes, null);
+          assert.equal(structured.attachments[0].mimeType, null);
+        }
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+      assert.deepEqual(outboundAttempts.slice(before), [
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/tickets/past?id=6246",
+      ]);
+      assert.deepEqual(movideskIncludePastAttempts.slice(pastBefore), [false, true]);
+      assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("attachment download preserves binary bytes, MIME, ticket association, and upstream retry limits", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const ticket = { id: 6246, protocol: "SYNTHETIC-6246", actions: [{ id: 17, attachments: [{ fileName: "fixture.pdf", path: "A1B2C3D4E5F60718" }] }] };
+      movideskResponseQueue = [Response.json(ticket), Response.json(ticket), Response.json(ticket), Response.json(ticket)];
+      attachmentResponseQueue = [
+        new Response(new Uint8Array([0, 255, 13, 10, 128, 42]), { headers: { "content-type": "application/pdf" } }),
+        new Response(null, { status: 429, headers: { "retry-after": "60" } }),
+        new Response(new Uint8Array([1]), { headers: { "content-type": "application/octet-stream", "content-length": String(10 * 1024 * 1024 + 1) } }),
+        new Response(null, { status: 404 }),
+      ];
+      const before = outboundAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
+        assert.equal(result.isError, undefined, JSON.stringify(result));
+        const metadata = result.structuredContent as { fileName: string; interactionId: string; sizeBytes: number; contentUntrusted: true };
+        assert.equal(metadata.fileName, "fixture.pdf");
+        assert.equal(metadata.interactionId, "17");
+        assert.equal(metadata.sizeBytes, 6);
+        assert.equal(metadata.contentUntrusted, true);
+        const resource = result.content.find((item) => item.type === "resource") as { resource: { mimeType: string; blob: string } };
+        assert.equal(resource.resource.mimeType, "application/pdf");
+        assert.deepEqual(Buffer.from(resource.resource.blob, "base64"), Buffer.from([0, 255, 13, 10, 128, 42]));
+
+        const limited = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
+        assert.equal(limited.isError, true);
+        assert.equal((limited.structuredContent as { error: { code: string; retryAfterSeconds: number } }).error.code, "RATE_LIMITED");
+        assert.equal((limited.structuredContent as { error: { retryAfterSeconds: number } }).error.retryAfterSeconds, 60);
+
+        const tooLarge = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
+        assert.equal(tooLarge.isError, true);
+        const tooLargeError = (tooLarge.structuredContent as { error: { code: string; origin: string; retryable: boolean; message: string } }).error;
+        assert.equal(tooLargeError.code, "RESOURCE_EXHAUSTED");
+        assert.equal(tooLargeError.origin, "mcp_tool");
+        assert.equal(tooLargeError.retryable, false);
+        assert.match(tooLargeError.message, /limite de tamanho/);
+
+        const missing = await session.client.callTool({ name: "movidesk_get_attachment", arguments: { ticket_id: "6246", attachment_id: "A1B2C3D4E5F60718" } });
+        assert.equal(missing.isError, true);
+        const missingError = (missing.structuredContent as { error: { code: string; origin: string; retryable: boolean; message: string } }).error;
+        assert.equal(missingError.code, "INTERNAL_ERROR");
+        assert.equal(missingError.origin, "movidesk_api");
+        assert.equal(missingError.retryable, false);
+        assert.match(missingError.message, /não diferencia arquivo ausente de credencial inválida/);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+        attachmentResponseQueue = null;
+      }
+      assert.deepEqual(outboundAttempts.slice(before), [
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/storage/download?id=A1B2C3D4E5F60718",
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/storage/download?id=A1B2C3D4E5F60718",
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/storage/download?id=A1B2C3D4E5F60718",
+        "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+        "GET https://api.movidesk.com/public/v1/storage/download?id=A1B2C3D4E5F60718",
+      ]);
+      assert.deepEqual(blockedFetchAttempts, []);
     });
 
     await t.test("knowledge import maps a Movidesk 503 to a sanitized unavailable error without retrying as an old ticket", async () => {
@@ -1291,7 +1435,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(blockedFetchAttempts, []);
     });
 
-    await t.test("Movidesk 401 preserves the MCP OAuth challenge without exposing the provider response", async () => {
+    await t.test("upstream Movidesk 401 is not misreported as a ChatGPT OAuth challenge", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       movideskResponseOverride = Response.json({ error: "invalid_token", detail: "provider-private credential diagnostics" }, { status: 401 });
       const session = await connectClient(dispatch, tokenBody.access_token!);
@@ -1299,17 +1443,121 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const upstreamStart = outboundAttempts.length;
         const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
         assert.equal(result.isError, true);
-        const challengeMeta = (result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"];
-        assert.ok(Array.isArray(challengeMeta), "the error response keeps its MCP OAuth challenge metadata");
-        const challengeText = (challengeMeta as string[]).join(" ");
-        assert.ok(challengeText.includes('error="invalid_token"'), challengeText);
-        assert.ok(challengeText.includes('resource_metadata="http://127.0.0.1:43123/.well-known/oauth-protected-resource"'), challengeText);
+        const error = (result.structuredContent as { error?: { code?: string; status?: number; origin?: string; traceId?: string } } | undefined)?.error;
+        assert.equal(error?.code, "UNAUTHENTICATED");
+        assert.equal(error?.status, 401);
+        assert.equal(error?.origin, "movidesk_api");
+        assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i);
+        assert.equal((result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"], undefined);
         assert.deepEqual(outboundAttempts.slice(upstreamStart), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
         assert.doesNotMatch(JSON.stringify(result), /provider-private credential diagnostics/);
         assert.deepEqual(blockedFetchAttempts, []);
       } finally {
         await session.close();
         movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("Movidesk 429 returns a sanitized retry interval without an OAuth challenge", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "provider-secret", detail: "private throttling diagnostics" }, { status: 429, headers: { "retry-after": "120" } });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const upstreamStart = outboundAttempts.length;
+        const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "6246" } });
+        assert.equal(result.isError, true);
+        const error = (result.structuredContent as { error?: { code?: string; status?: number; origin?: string; retryable?: boolean; retryAfterSeconds?: number | null; traceId?: string } } | undefined)?.error;
+        assert.equal(error?.code, "RATE_LIMITED");
+        assert.equal(error?.status, 429);
+        assert.equal(error?.origin, "movidesk_api");
+        assert.equal(error?.retryable, true);
+        assert.equal(error?.retryAfterSeconds, 120);
+        assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i);
+        assert.equal((result as unknown as { _meta?: Record<string, unknown> })._meta?.["mcp/www_authenticate"], undefined);
+        assert.deepEqual(outboundAttempts.slice(upstreamStart), ["GET https://api.movidesk.com/public/v1/tickets?id=6246"]);
+        assert.doesNotMatch(JSON.stringify(result), /provider-secret|private throttling diagnostics/);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
+    await t.test("timeline, summary, and classification expose upstream failures as structured MCP errors", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = Array.from({ length: 3 }, () => Response.json({ error: "provider-secret", detail: "private upstream diagnostics" }, { status: 503 }));
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const upstreamStart = outboundAttempts.length;
+        for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"] as const) {
+          const result = await session.client.callTool({ name, arguments: { ticket_id: "6246" } });
+          assert.equal(result.isError, true, name);
+          const error = (result.structuredContent as { error?: { code?: string; status?: number; origin?: string; retryable?: boolean; traceId?: string } } | undefined)?.error;
+          assert.equal(error?.code, "UPSTREAM_UNAVAILABLE", name);
+          assert.equal(error?.status, 503, name);
+          assert.equal(error?.origin, "movidesk_api", name);
+          assert.equal(error?.retryable, true, name);
+          assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i, name);
+          assert.doesNotMatch(JSON.stringify(result), /provider-secret|private upstream diagnostics/, name);
+        }
+        movideskResponseQueue = Array.from({ length: 3 }, () => Response.json({ error: "provider-secret", detail: "private not-found diagnostics" }, { status: 404 }));
+        for (const name of ["movidesk_get_ticket_timeline", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue"] as const) {
+          const result = await session.client.callTool({ name, arguments: { ticket_id: "999999" } });
+          assert.equal(result.isError, true, name);
+          const error = (result.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean; traceId?: string } } | undefined)?.error;
+          assert.equal(error?.code, "NOT_FOUND", name);
+          assert.equal(error?.status, 404, name);
+          assert.equal(error?.retryable, false, name);
+          assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i, name);
+          assert.doesNotMatch(JSON.stringify(result), /provider-secret|private not-found diagnostics/, name);
+        }
+        assert.deepEqual(outboundAttempts.slice(upstreamStart), [
+          "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+          "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+          "GET https://api.movidesk.com/public/v1/tickets?id=6246",
+          "GET https://api.movidesk.com/public/v1/tickets?id=999999",
+          "GET https://api.movidesk.com/public/v1/tickets?id=999999",
+          "GET https://api.movidesk.com/public/v1/tickets?id=999999",
+        ]);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
+    });
+
+    await t.test("backlog and ticket metrics preserve multi-source failures as structured MCP errors", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        movideskResponseQueue = [
+          Response.json([]),
+          Response.json({ error: "provider-secret", detail: "private backlog diagnostics" }, { status: 503 }),
+        ];
+        const backlog = await session.client.callTool({ name: "movidesk_get_backlog", arguments: { top: 2 } });
+        assert.equal(backlog.isError, true);
+        const backlogError = (backlog.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean } } | undefined)?.error;
+        assert.equal(backlogError?.code, "UPSTREAM_UNAVAILABLE");
+        assert.equal(backlogError?.status, 503);
+        assert.equal(backlogError?.retryable, true);
+        assert.doesNotMatch(JSON.stringify(backlog), /provider-secret|private backlog diagnostics/);
+
+        movideskResponseQueue = [
+          Response.json({ error: "provider-secret", detail: "private metric diagnostics" }, { status: 429, headers: { "retry-after": "45" } }),
+          Response.json({ error: "provider-secret", detail: "private metric diagnostics" }, { status: 429, headers: { "retry-after": "45" } }),
+        ];
+        const metrics = await session.client.callTool({ name: "movidesk_get_ticket_metrics", arguments: { metric: "pending" } });
+        assert.equal(metrics.isError, true);
+        const metricError = (metrics.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean; retryAfterSeconds?: number | null } } | undefined)?.error;
+        assert.equal(metricError?.code, "RATE_LIMITED");
+        assert.equal(metricError?.status, 429);
+        assert.equal(metricError?.retryable, true);
+        assert.equal(metricError?.retryAfterSeconds, 45);
+        assert.doesNotMatch(JSON.stringify(metrics), /provider-secret|private metric diagnostics/);
+        assert.deepEqual(blockedFetchAttempts, []);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
       }
     });
 
@@ -1360,6 +1608,31 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       }
     });
 
+    await t.test("an unknown direct ticket lookup returns a stable not-found diagnostic without retry", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseOverride = Response.json({ error: "ticket_not_found", detail: "provider-private lookup" }, { status: 404 });
+      const before = outboundAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "movidesk_get_ticket", arguments: { ticket_id: "999999" } });
+        assert.equal(result.isError, true);
+        const error = (result.structuredContent as { error?: { code?: string; status?: number; retryable?: boolean; origin?: string; retryAfterSeconds?: number | null; traceId?: string; partial?: boolean; sideEffectsOccurred?: boolean } } | undefined)?.error;
+        assert.equal(error?.code, "NOT_FOUND", JSON.stringify(result));
+        assert.equal(error?.status, 404);
+        assert.equal(error?.retryable, false);
+        assert.equal(error?.origin, "movidesk_proxy");
+        assert.equal(error?.retryAfterSeconds, null);
+        assert.match(error?.traceId ?? "", /^[0-9a-f-]{36}$/i);
+        assert.equal(error?.partial, false);
+        assert.equal(error?.sideEffectsOccurred, false);
+        assert.equal(outboundAttempts.length - before, 1);
+        assert.doesNotMatch(JSON.stringify(result), /provider-private lookup/);
+      } finally {
+        await session.close();
+        movideskResponseOverride = null;
+      }
+    });
+
     await t.test("ticket content search reports malformed collection data instead of an empty match", async () => {
       process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
       movideskResponseOverride = Response.json({ results: "provider-secret" });
@@ -1389,7 +1662,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { keyword: "sensor", top: 5, skip: 0 },
         });
         assert.equal(result.isError, true);
-        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "INTERNAL_ERROR");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();
@@ -1407,7 +1680,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { min_occurrences: 2, top: 5, skip: 0 },
         });
         assert.equal(result.isError, true);
-        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "INTERNAL_ERROR");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret/);
       } finally {
         await session.close();
@@ -1425,7 +1698,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           arguments: { min_occurrences: 2, top: 5, skip: 0 },
         });
         assert.equal(result.isError, true);
-        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "invalid_upstream_response");
+        assert.equal(result.structuredContent?.error && (result.structuredContent.error as { code?: string }).code, "INTERNAL_ERROR");
         assert.doesNotMatch(JSON.stringify(result), /provider-secret|Falha recorrente sem protocolo/);
       } finally {
         await session.close();

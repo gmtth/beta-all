@@ -13,6 +13,7 @@ import { registerWorkProcessTools } from "../worker/work-process-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
+import { registerHealthTools } from "../worker/health-tools";
 
 test("tools/list emits the configured per-tool OAuth security schemes", async () => {
   const server = new McpServer({ name: "test", version: "1.0.0" });
@@ -57,7 +58,7 @@ test("tools/list exposes knowledge_search with only the knowledge:read scope", a
   const reader: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => [],
-    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1 }),
+    importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }),
   };
   registerKnowledgeTools(instrumented, reader, {
     resource: "https://iris.example/mcp/",
@@ -130,6 +131,10 @@ test("tools/list exposes work process tools with their minimum knowledge scopes"
   assert.ok(listHandler);
   const { tools } = await listHandler({ method: "tools/list", params: {} }, {});
   assert.deepEqual(tools.map(({ name, securitySchemes }) => ({ name, securitySchemes })), [
+    { name: "work_process_get", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_list", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_get_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
+    { name: "work_process_list_proposals", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_search", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:read"] }] },
     { name: "work_process_submit_proposal", securitySchemes: [{ type: "oauth2", scopes: ["knowledge:write"] }] },
   ]);
@@ -157,7 +162,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
   const knowledge: KnowledgeStore = {
     listSources: async () => [],
     searchRecords: async () => [],
-    importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0 }),
+    importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0, outcome: "created" }),
   };
   registerMovideskTools(instrumented, movidesk, "synthetic-token");
   registerKnowledgeTools(instrumented, knowledge, {
@@ -169,6 +174,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
   registerFeedbackTools(instrumented as unknown as McpServer, {} as SupabaseFeedbackStore, {
     resource, authorizeWrite: async () => denied,
   });
+  registerHealthTools(instrumented as unknown as McpServer, { resource, authorize: async () => denied });
   exposeToolSecuritySchemes(server, schemesByTool);
 
   const serverTransport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: () => crypto.randomUUID() });
@@ -194,32 +200,47 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     const expectedScopes: Record<string, string[]> = {
       movidesk_get_ticket: ["movidesk:read"],
       movidesk_get_ticket_timeline: ["movidesk:read"],
+      movidesk_list_ticket_attachments: ["movidesk:read"],
+      movidesk_get_attachment: ["movidesk:read"],
       movidesk_summarize_ticket: ["movidesk:read"],
       movidesk_classify_ticket_issue: ["movidesk:read"],
       movidesk_search_tickets: ["movidesk:read"],
+      movidesk_get_backlog: ["movidesk:read"],
+      movidesk_get_ticket_metrics: ["movidesk:read"],
       movidesk_list_open_tickets: ["movidesk:read"],
       movidesk_search_ticket_content: ["movidesk:read"],
       movidesk_find_similar_tickets: ["movidesk:read"],
       movidesk_detect_recurrent_issues: ["movidesk:read"],
       movidesk_search_people: ["movidesk:read"],
       movidesk_list_services: ["movidesk:read"],
+      movidesk_list_metadata: ["movidesk:read"],
       knowledge_list_sources: ["knowledge:read"],
       knowledge_search: ["knowledge:read"],
+      knowledge_get_record: ["knowledge:read"],
       knowledge_import_movidesk_ticket: ["movidesk:read", "knowledge:write"],
+      work_process_get: ["knowledge:read"],
+      work_process_list: ["knowledge:read"],
+      work_process_get_proposal: ["knowledge:read"],
+      work_process_list_proposals: ["knowledge:read"],
       work_process_search: ["knowledge:read"],
       work_process_submit_proposal: ["knowledge:write"],
       record_feedback: ["feedback:write"],
+      iris_health_check: ["movidesk:read"],
     };
-    const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+    const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
     const expectedAnnotations = Object.fromEntries(Object.keys(expectedScopes).map((name) => [
       name,
       name === "knowledge_import_movidesk_ticket"
-        ? { readOnlyHint: false, destructiveHint: false, openWorldHint: true }
+        ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+        : name === "iris_health_check"
+          ? { ...readOnlyAnnotations, openWorldHint: true }
+        : name.startsWith("movidesk_")
+          ? { ...readOnlyAnnotations, openWorldHint: true }
         : name === "work_process_submit_proposal" || name === "record_feedback"
-          ? { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
-          : readOnlyAnnotations,
+          ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+        : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 17);
+    assert.equal(catalog.tools.length, 28);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     for (const tool of catalog.tools) {
@@ -250,8 +271,9 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
+      if (["iris_health_check", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_list_metadata", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_get_ticket", "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_search_people", "movidesk_list_services"].includes(tool.name)) assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
-      for (const key of ["readOnlyHint", "destructiveHint", "openWorldHint"]) {
+      for (const key of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);
       }
       assert.deepEqual(wireTool.annotations, expectedAnnotations[tool.name], `${tool.name} annotations match its read/write and source-access behavior`);
@@ -268,7 +290,33 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.ok("ticket_id" in (catalog.tools.find(({ name }) => name === "movidesk_get_ticket")!.inputSchema.properties ?? {}));
     assert.ok("query" in (catalog.tools.find(({ name }) => name === "knowledge_search")!.inputSchema.properties ?? {}));
     assert.ok("changes" in (catalog.tools.find(({ name }) => name === "work_process_submit_proposal")!.inputSchema.properties ?? {}));
+    assert.ok("processId" in (catalog.tools.find(({ name }) => name === "work_process_get")!.inputSchema.properties ?? {}));
+    assert.ok("status" in (catalog.tools.find(({ name }) => name === "work_process_list")!.inputSchema.properties ?? {}));
     assert.ok("context" in (catalog.tools.find(({ name }) => name === "record_feedback")!.inputSchema.properties ?? {}));
+    const recurrenceWire = wireCatalog.find(({ name }) => name === "movidesk_detect_recurrent_issues")!;
+    const recurrenceOutput = recurrenceWire.outputSchema as { properties: Record<string, any> };
+    const group = recurrenceOutput.properties.groups.items as { type: string; properties: Record<string, any> };
+    assert.equal(group.type, "object");
+    assert.deepEqual(group.properties.trend.properties.direction.enum, ["rising", "falling", "stable", "insufficient_data"]);
+    assert.equal(group.properties.statusCounts.additionalProperties.type, "number");
+    assert.equal(group.properties.signalDetails.items.properties.fields.additionalProperties.type, "number");
+    assert.equal(recurrenceOutput.properties.meta.properties.candidatePageIsolated.type, "boolean");
+    const timelineOutput = wireCatalog.find(({ name }) => name === "movidesk_get_ticket_timeline")!.outputSchema as { properties: Record<string, any> };
+    assert.equal(timelineOutput.properties.events.items.properties.sourceIndex.type, "integer");
+    assert.equal(timelineOutput.properties.firstClientManifestation.anyOf[0].properties.hasAttachments.type, "boolean");
+    const similarityOutput = wireCatalog.find(({ name }) => name === "movidesk_find_similar_tickets")!.outputSchema as { properties: Record<string, any> };
+    assert.equal(similarityOutput.properties.results.items.properties.similarityScore.type, "number");
+    assert.equal(similarityOutput.properties.results.items.properties.signalDetails.items.properties.weight.type, "number");
+    for (const name of ["movidesk_search_tickets", "movidesk_search_people", "movidesk_list_services"]) {
+      const output = wireCatalog.find(({ name: toolName }) => toolName === name)!.outputSchema as { properties: Record<string, any> };
+      assert.deepEqual(output.properties.results.items.additionalProperties, {}, `${name} preserves selected and expanded upstream fields`);
+    }
+    for (const name of ["record_feedback", "knowledge_search", "movidesk_get_ticket"]) {
+      const output = wireCatalog.find(({ name: toolName }) => toolName === name)!.outputSchema as { properties: Record<string, any> };
+      const error = output.properties.error;
+      if (!error) continue;
+      assert.ok(error.properties.details.additionalProperties.$ref, `${name} error details reference the recursive JSON value schema`);
+    }
   } finally {
     await client.close();
     await serverTransport.close();

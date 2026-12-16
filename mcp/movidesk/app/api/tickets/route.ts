@@ -1,5 +1,6 @@
 import { canonicalResource, getAuthorizedOAuthPrincipal, json, OAUTH_SCOPE } from "../../oauth/_lib";
 import { fetchMovideskText, MovideskTimeoutError } from "../_movidesk";
+import { metricUpstreamHeaders } from "../../../worker/movidesk-metric-observation";
 
 export async function GET(request: Request) {
   const access = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
@@ -56,20 +57,22 @@ export async function GET(request: Request) {
   for (const key of ["expand", "orderby"]) { const value = incoming.searchParams.get(key); if (value) target.searchParams.set(`$${key}`, value); }
   if (!individual) { target.searchParams.set("$top", String(top)); target.searchParams.set("$skip", String(skip)); }
   target.searchParams.set("token", token);
+  const metricDiagnostics = incoming.searchParams.get("metric_diagnostics") === "true";
   try {
     const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal);
     let data: unknown;
     try { data = text ? JSON.parse(text) : null; } catch { data = { error: "Movidesk returned a non-JSON response." }; }
+    const retryAfter = upstream.status === 429 ? safeRetryAfter(upstream.headers.get("retry-after")) : null;
+    const headers = metricDiagnostics ? metricUpstreamHeaders(upstream, safeRetryAfter(upstream.headers.get("retry-after"))) : new Headers();
     // Keep an upstream credential failure distinct from this proxy's OAuth
     // invalid_token response; the MCP client must not start the wrong reauth flow.
-    if (upstream.status === 401) return json({ error: "movidesk_unauthenticated" }, { status: 401 });
-    if (upstream.status === 404 || (individual && upstream.ok && Array.isArray(data) && data.length === 0) || (individual && upstream.ok && data === null)) return json({ error: "ticket_not_found" }, { status: 404 });
-    const retryAfter = upstream.status === 429 ? safeRetryAfter(upstream.headers.get("retry-after")) : null;
-    if (upstream.status === 429) return json({ error: "movidesk_rate_limited" }, { status: 429, ...(retryAfter === null ? {} : { headers: { "retry-after": String(retryAfter) } }) });
-    return json(data, { status: upstream.status, ...(retryAfter === null ? {} : { headers: { "retry-after": String(retryAfter) } }) });
+    if (upstream.status === 401) return json({ error: "movidesk_unauthenticated" }, { status: 401, headers });
+    if (upstream.status === 404 || (individual && upstream.ok && Array.isArray(data) && data.length === 0) || (individual && upstream.ok && data === null)) return json({ error: "ticket_not_found" }, { status: 404, headers });
+    if (upstream.status === 429) return json({ error: "movidesk_rate_limited" }, { status: 429, headers: (() => { if (retryAfter !== null) headers.set("retry-after", String(retryAfter)); return headers; })() });
+    return json(data, { status: upstream.status, headers: (() => { if (retryAfter !== null) headers.set("retry-after", String(retryAfter)); return headers; })() });
   } catch (error) {
-    if (error instanceof MovideskTimeoutError) return json({ error: "Movidesk indisponível." }, { status: 504 });
-    return json({ error: "Movidesk indisponível." }, { status: 502 });
+    if (error instanceof MovideskTimeoutError) return json({ error: "Movidesk indisponível." }, { status: 504, ...(metricDiagnostics ? { headers: { "x-iris-metric-requests": "1" } } : {}) });
+    return json({ error: "Movidesk indisponível." }, { status: 502, ...(metricDiagnostics ? { headers: { "x-iris-metric-requests": "1" } } : {}) });
   }
 }
 

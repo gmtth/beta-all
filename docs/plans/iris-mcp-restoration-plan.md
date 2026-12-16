@@ -248,3 +248,24 @@ Achados reproduzidos em HML
 - A consulta de pessoa com filtro numérico id eq N retornou HTTP 400; a entrada id com projeção funcionou. Confirmar o tipo aceito pela origem antes de alterar esse filtro.
 
 Próxima onda recomendada — corrigir contratos e serialização de filtros de pessoas/serviços com regressões, preservar filtros seletivos e validar em HML. ChatGPT Web e operações de escrita continuam sem validação nesta rodada. Nenhuma alteração de runtime ou banco foi feita.
+
+### 2026-12-16 — Fase 2/3, onda de contrato e observabilidade de métricas
+
+Pedido recebido após validação no ChatGPT Web. O runtime local já aceita current_done e historical_done com padrão false; a descoberta pelo cliente precisa ser comprovada no catálogo wire. O relato de cache ou divergência de catálogo permanece hipótese até comparar o manifesto consumido.
+
+Plano de execução
+1. Verificar schema wire moderno e legado, explicitar os quatro campos de next na descrição e testar defaults e aceitação no runtime.
+2. Acrescentar traceId e diagnóstico sanitizado por fonte, distinguindo consulta, fonte concluída e ausência de tentativa. Propagar somente status e cabeçalhos numéricos permitidos do upstream, latência e contagem observadas. Preservar respostas e erros existentes.
+3. Testar conclusão natural, flags, deduplicação, limites, falhas HTTP/rate limit, telemetria ausente e catálogo. Rodar suíte, typecheck e build. Validar ChatGPT Web após publicação autorizada.
+
+Escopo restrito a movidesk_get_ticket_metrics, caminho HTTP necessário, testes e documentação. Sem banco, migração ou publicação nesta etapa. Rollback pelo commit anterior, preservando o contrato existente.
+
+### 2026-12-16 — Resultado da onda de contrato e observabilidade de métricas
+
+Concluída localmente. O runtime e o catálogo já declaravam os booleanos current_done e historical_done com padrão false. A descrição agora nomeia os quatro campos de next e orienta manter os filtros. Testes de tools/list moderno e legado verificam tipo, padrão e descrição, e o fingerprint do catálogo foi atualizado após revisão da mudança.
+
+As respostas incluem traceId e diagnostics por fonte com estado, contagem de tentativas, status upstream/proxy, latência e limites numéricos quando fornecidos. A latência inclui o caminho interno. Fontes concluídas são ignoradas. Cabeçalhos não permitidos e valores inválidos não são expostos. Corrigida a propagação de Headers nas respostas JSON e a interpretação de Retry-After ausente. O identificador retornado é registrado na auditoria do servidor.
+
+Evidências locais: TypeScript 387 aprovados, 1 ignorado, 0 falhas; teste opcional de persistência PostgREST ignorado por falta do ambiente dedicado. Build e 25 testes de renderização passaram. Typecheck e catálogo semântico passaram. Lint global falhou com 37 erros e 2 avisos preexistentes. Nos arquivos alterados com erros, as contagens anteriores e atuais são iguais. Não houve deploy nem teste novo no ChatGPT Web. A validação nesse cliente depende de publicar e atualizar o catálogo do conector. Não houve alteração de banco ou migração.
+
+Próximo passo: publicar em homologação quando autorizado e repetir a descoberta e a paginação no ChatGPT Web, conferindo traceId e diagnósticos com dados autorizados.

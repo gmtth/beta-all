@@ -402,6 +402,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       };
       assert.equal(listed.result?.tools?.length, Object.keys(expectedScopes).length);
       assert.deepEqual(listed.result?.tools?.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
+      const metricTool = listed.result?.tools?.find(({ name }) => name === "movidesk_get_ticket_metrics");
+      const metricProperties = metricTool?.inputSchema?.properties as Record<string, { type?: string; default?: unknown; description?: string }>;
+      for (const field of ["current_done", "historical_done"]) {
+        assert.equal(metricProperties[field]?.type, "boolean");
+        assert.equal(metricProperties[field]?.default, false);
+        assert.ok(metricProperties[field]?.description);
+      }
+      for (const field of ["current_skip", "historical_skip", "current_done", "historical_done"]) {
+        assert.ok(String(metricTool?.description).includes(field), field + " documented for clients");
+      }
       const recurrenceDescription = listed.result?.tools?.find(({ name }) => name === "movidesk_detect_recurrent_issues")?.description;
       assert.match(String(recurrenceDescription), /resultType='task'.*tasks\/get.*pollIntervalMs.*tasks\/cancel/);
       const catalogOrder = listed.result?.tools?.map(({ name }) => name);
@@ -1324,6 +1334,54 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       ]);
       assert.deepEqual(movideskIncludePastAttempts.slice(pastBefore), [false, true]);
       assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("metrics expose source diagnostics, continue naturally and preserve upstream rate limits", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      movideskResponseQueue = [
+        Response.json([{ id: 100 }, { id: 90 }], { headers: { "x-ratelimit-limit": "10", "x-ratelimit-remaining": "8" } }),
+        Response.json([{ id: 100 }]),
+        Response.json([{ id: 80 }]),
+        new Response(null, { status: 429, headers: { "retry-after": "60", "x-ratelimit-remaining": "0" } }),
+        Response.json([]),
+      ];
+      const before = outboundAttempts.length;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const args = { metric: "created", from_date: "2026-11-01", to_date: "2026-11-02", top: 2 };
+        const first = await session.client.callTool({ name: "movidesk_get_ticket_metrics", arguments: args });
+        assert.notEqual(first.isError, true, JSON.stringify(first));
+        const page = first.structuredContent as {
+          traceId: string; diagnostics: { current: { requestCount: number; httpStatus: number; rateLimit: { limit: number; remaining: number } }; historical: { requestCount: number } };
+          next: { current_skip: number; historical_skip: number; current_done: boolean; historical_done: boolean };
+          complete: boolean; duplicate_tickets_excluded: number;
+        };
+        assert.match(page.traceId, /^[0-9a-f-]{36}$/);
+        assert.equal(page.diagnostics.current.requestCount, 1);
+        assert.equal(page.diagnostics.current.httpStatus, 200);
+        assert.deepEqual(page.diagnostics.current.rateLimit, { limit: 10, remaining: 8, retryAfterSeconds: null });
+        assert.equal(page.duplicate_tickets_excluded, 1);
+        assert.equal(page.complete, false);
+        assert.deepEqual(page.next, { current_skip: 2, historical_skip: 1, current_done: false, historical_done: true });
+        const second = await session.client.callTool({ name: "movidesk_get_ticket_metrics", arguments: { ...args, ...page.next } });
+        const end = second.structuredContent as { complete: boolean; next: unknown; diagnostics: { historical: { state: string; requestCount: number } } };
+        assert.equal(end.complete, true);
+        assert.equal(end.next, null);
+        assert.deepEqual([end.diagnostics.historical.state, end.diagnostics.historical.requestCount], ["skipped_done", 0]);
+        assert.equal(outboundAttempts.length - before, 3);
+        const failed = await session.client.callTool({ name: "movidesk_get_ticket_metrics", arguments: args });
+        assert.equal(failed.isError, true);
+        const failure = failed.structuredContent as { traceId: string; error: { code: string; traceId: string; retryAfterSeconds: number }; diagnostics: { current: { httpStatus: number; rateLimit: { remaining: number; retryAfterSeconds: number } } } };
+        assert.equal(failure.error.code, "RATE_LIMITED");
+        assert.equal(failure.error.traceId, failure.traceId);
+        assert.equal(failure.error.retryAfterSeconds, 60);
+        assert.equal(failure.diagnostics.current.httpStatus, 429);
+        assert.equal(failure.diagnostics.current.rateLimit.remaining, 0);
+        assert.equal(failure.diagnostics.current.rateLimit.retryAfterSeconds, 60);
+      } finally {
+        await session.close();
+        movideskResponseQueue = null;
+      }
     });
 
     await t.test("attachment download preserves binary bytes, MIME, ticket association, and upstream retry limits", async () => {

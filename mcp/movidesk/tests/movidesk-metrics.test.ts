@@ -186,3 +186,20 @@ test("combined metric pages match the union for varied source sizes and overlaps
     }
   }
 });
+
+test("completed sources never call upstream and offset limits never imply completeness", async () => {
+  let calls = 0;
+  const tools = setup({ searchTickets: async () => { calls++; return [{ id: 1 }]; } });
+  const result = await tools.get("movidesk_get_ticket_metrics")!.handler({
+    metric: "pending", current_done: true, historical_done: true,
+  }) as { structuredContent: { complete: boolean; next: unknown; diagnostics: { current: { state: string }; historical: { state: string } } } };
+  assert.equal(calls, 0);
+  assert.equal(result.structuredContent.complete, true);
+  assert.equal(result.structuredContent.next, null);
+  assert.equal(result.structuredContent.diagnostics.current.state, "skipped_done");
+  assert.equal(result.structuredContent.diagnostics.historical.state, "skipped_done");
+  const limit = mergeTicketMetricPages({ ...base, top: 2, currentSkip: 10000 }, [{ id: 1 }], [], { current: false, historical: true });
+  assert.equal(limit.complete, false);
+  assert.equal(limit.current_limit_reached, true);
+  assert.equal(limit.next, null);
+});

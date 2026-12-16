@@ -206,6 +206,16 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
   try {
     const catalog = await client.listTools();
     assert.ok(wireCatalog, "tools/list is returned on the transport");
+    const metricTool = catalog.tools.find(({ name }) => name === "movidesk_get_ticket_metrics")!;
+    const properties = metricTool.inputSchema.properties as Record<string, { type?: string; default?: unknown; description?: string }>;
+    for (const field of ["current_done", "historical_done"]) {
+      assert.equal(properties[field]?.type, "boolean");
+      assert.equal(properties[field]?.default, false);
+      assert.ok(properties[field]?.description);
+    }
+    for (const field of ["current_skip", "historical_skip", "current_done", "historical_done"]) {
+      assert.ok(metricTool.description?.includes(field), field + " documented for clients");
+    }
     const expectedScopes: Record<string, string[]> = {
       movidesk_get_ticket: ["movidesk:read"],
       movidesk_get_ticket_timeline: ["movidesk:read"],
@@ -254,7 +264,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "0789b2cc656d044adb1fda8296c11d3bc8dd2cd129b1a49d57070b8559483cc1", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "0a8784a55dc47b1e566a8e40031a7a636b023c36d39afac6e7842cbb2715328b", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

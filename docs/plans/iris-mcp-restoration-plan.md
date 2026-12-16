@@ -235,3 +235,16 @@ Regressões cobrem projeção, fontes concluídas, sobreposição entre páginas
 ### 2026-12-16 — Fase 2/5, validação da correção em HML v16
 
 Publicado o código `9c6c0b8` no Site de Homologação, fonte `5248a3433081a12fc0809d7efa8451699727d8a2`, deployment `appgdep_6b2307c76e548191a0d119ecbf7062d2` succeeded. O health autenticado está saudável. Consultas reais por analista e cliente responderam sem HTTP 400; a continuação e a marcação de fonte concluída responderam conforme o contrato. A garantia de deduplicação entre páginas para fontes estáveis é coberta pelos testes sintéticos. Não houve publicação em Produção nem alteração de banco nesta onda. UAT autenticado no ChatGPT Web permanece pendente.
+
+### 2026-12-16 — Rodada Codex pelo MCP HML v16
+
+Foram exercitadas as 25 ferramentas de leitura do catálogo de 28. As três operações de escrita ficaram fora da rodada por compartilharem a base com Produção. Health profundo saudável; health básico degradado por desenho. Busca, detalhe e paginação de conhecimento/processos/propostas responderam, assim como tickets, anexos, classificação, recorrência e backlog. O anexo foi entregue como recurso MCP, sem comprovação de interpretação visual. Ausência válida e entradas/cursor inválidos foram diferenciados. Métricas por analista e cliente passaram. Para 15/12, quatro páginas de métricas com top=3 somaram 11 tickets, igual à consulta única completa. Consultas de 30/60/90 dias permaneceram parciais e sinalizaram continuação.
+
+Achados reproduzidos em HML
+
+- Pessoas com retorno padrão falhou na validação do schema quando corporateName veio nulo. Com select=id,businessName a consulta por nome e ID respondeu. Revisar campos anuláveis do contrato e testar respostas reais sanitizadas.
+- Serviços com retorno padrão falhou quando parentServiceId veio nulo. Com select=id,name a consulta por nome e o filtro parcial contains(name,...) responderam. Revisar nulabilidade e regressões.
+- Serviço por id e filtro active=false retornaram HTTP 400. Com projeção e filtro OData explícito de ID/booleano houve sucesso. O proxy monta valores de filtros tipados entre aspas; revisar serialização por tipo e validar na API.
+- A consulta de pessoa com filtro numérico id eq N retornou HTTP 400; a entrada id com projeção funcionou. Confirmar o tipo aceito pela origem antes de alterar esse filtro.
+
+Próxima onda recomendada — corrigir contratos e serialização de filtros de pessoas/serviços com regressões, preservar filtros seletivos e validar em HML. ChatGPT Web e operações de escrita continuam sem validação nesta rodada. Nenhuma alteração de runtime ou banco foi feita.

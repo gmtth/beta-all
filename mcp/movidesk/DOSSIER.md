@@ -2784,3 +2784,9 @@ Validação local da correção — 383 testes TypeScript aprovados, 1 opcional 
 ### Homologação v16 — métricas validadas em 2026-12-16
 
 Deployment `appgdep_6b2307c76e548191a0d119ecbf7062d2`, fonte Sites `5248a3433081a12fc0809d7efa8451699727d8a2`, código PR #177 `9c6c0b8`. O conector HML retornou health healthy, autenticação válida e Movidesk/Supabase online. Métricas agrupadas por analista e cliente responderam sem HTTP 400. A continuação retornou offsets e preservou a fonte histórica marcada como concluída. Smoke somente leitura; a cobertura integral de paginação foi demonstrada por testes sintéticos. Produção permaneceu inalterada.
+
+### 2026-12-16 — Run ampla via conector HML v16
+
+As 25 ferramentas de leitura foram exercitadas. Health profundo saudável; o básico retorna degraded com módulos não sondados. As métricas por analista/cliente responderam. Em 15/12, a soma de quatro páginas top=3 foi 11, igual à consulta única completa. Métricas de 30/60/90 dias sinalizaram cobertura parcial. Foram verificadas consultas de processos, propostas e conhecimento, erros de entrada e ausência, tickets, recorrência, anexos e backlog. As três ferramentas de escrita não foram chamadas na base compartilhada.
+
+Falhas reais em pessoas e serviços — respostas com corporateName ou parentServiceId nulos foram rejeitadas pela validação do output. Projeções id,businessName e id,name contornaram a falha. Serviço por id ou active=false retornou HTTP 400, enquanto filtro OData explícito com ID/booleano tipados funcionou. O filtro numérico de pessoa também retornou 400, mas o parâmetro id com projeção funcionou. Revisar nulabilidade e serialização de filtros por campo. Ver [plano](../../docs/plans/iris-mcp-restoration-plan.md) para evidências e limites. Runtime e banco inalterados.

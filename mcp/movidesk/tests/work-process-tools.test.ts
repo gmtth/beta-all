@@ -153,7 +153,7 @@ test("work_process_get rejects a cursor bound to a different client before readi
   const tools = setup({ getProcess: async () => { reads++; return null; } });
   const tool = tools.get("work_process_get")!;
   const first = await invoke(tool, { processId, client: "Alpha" });
-  assert.equal(first.isError, true); // missing process
+  assert.equal(first.structuredContent?.found, false);
   assert.equal(reads, 1);
   const cursor = btoa(JSON.stringify({ version: 1, fingerprint: "a".repeat(64), key: "", id: itemId })).replace(/=/g, "");
   const second = await invoke(tool, { processId, client: "Beta", cursor });
@@ -405,4 +405,14 @@ test("work_process_submit_proposal reports an oversized payload without leaking 
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /excede o limite seguro/);
   assert.doesNotMatch(result.content[0].text, /payload_too_large/);
+});
+
+test("work_process_get reports an absent process as a complete successful lookup", async () => {
+  const tool = setup({ getProcess: async () => null }).get("work_process_get")!;
+  const result = await invoke(tool, { processId });
+  assert.equal(result.isError, undefined);
+  assert.deepEqual(result.structuredContent, {
+    found: false, process: null, items: [], relations: [], returned: 0,
+    hasMore: false, nextCursor: null, complete: true,
+  });
 });

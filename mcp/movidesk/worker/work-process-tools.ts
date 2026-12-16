@@ -236,7 +236,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       const cursor = parsed.data.cursor ? decodeProcessCursor(parsed.data.cursor) : null;
       if (parsed.data.cursor && (!cursor || cursor.fingerprint !== fingerprint)) return { isError: true, content: [{ type: "text" as const, text: "O cursor é inválido ou pertence a outro processo, cliente ou limite. Reinicie sem cursor." }] };
       const record = await store.getProcess(parsed.data.processId, clientScopeKey, limit, cursor?.id ?? null);
-      if (!record) return { isError: true, content: [{ type: "text" as const, text: "Processo não encontrado." }] };
+      if (!record) return { content: [{ type: "text" as const, text: "Processo não encontrado." }], structuredContent: { found: false, process: null, items: [], relations: [], returned: 0, hasMore: false, nextCursor: null, complete: true } };
       const nextCursor = record.hasMoreItems && record.nextItemCursor ? encodeProcessCursor({ version: 1, fingerprint, key: "", id: record.nextItemCursor }) : null;
       return { content: [{ type: "text" as const, text: `Processo encontrado; ${record.items.length} item(ns) nesta página${record.hasMoreItems ? "; há mais itens para recuperar." : "."}` }],
         structuredContent: { found: true, process: { processId: record.processId, title: record.title, summary: record.summary, status: record.status, updatedAt: record.updatedAt }, items: record.items, relations: record.relations, returned: record.items.length, hasMore: record.hasMoreItems, nextCursor, complete: !record.hasMoreItems } };

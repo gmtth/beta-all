@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { z } from "zod";
 import { registerHealthTools } from "../worker/health-tools";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -61,6 +62,7 @@ test("iris_health_check reports sanitized environment, dependencies, capabilitie
     assert.deepEqual(result.structuredContent.protocol.supportedVersions, ["2026-07-28", "legacy"]);
     assert.equal(result.structuredContent.modules.knowledge.probe, "rpc_validation");
     assert.equal(result.structuredContent.modules.feedback.captureEnabled, false);
+    assert.equal(z.object(tool.config.outputSchema as z.ZodRawShape).safeParse(result.structuredContent).success, true);
     assert.ok(calls.includes("knowledge:write") && calls.includes("feedback:write"));
     assert.ok(requests.some((url) => url.pathname === "/public/v1/tickets" && url.searchParams.get("$filter") === "id lt 0"));
     assert.ok(requests.some((url) => url.pathname === "/rest/v1/source_system" && url.searchParams.get("limit") === "0"));

@@ -159,7 +159,7 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
         movidesk: { status: movidesk.status, configured: movidesk.configured },
         knowledge: { status: moduleStatus(knowledgeChecks, knowledgeUnavailable), probe: depth === "deep" ? "rpc_validation" as const : "supabase_connection_only" as const, checks: checksFor(knowledgeOps, knowledgeChecks) },
         workProcesses: { status: moduleStatus(processChecks, processUnavailable), probe: depth === "deep" ? "rpc_validation" as const : "supabase_connection_only" as const, checks: checksFor(processOps, processChecks) },
-        feedback: { status: depth === "basic" ? (supabase.status === "online" ? "dependency_available" as const : "unavailable" as const) : "not_checked" as const, probe: depth === "basic" ? "supabase_connection_only" as const : "not_checked" as const, captureEnabled: process.env.FEEDBACK_CAPTURE_ENABLED === "true" },
+        feedback: { status: depth === "basic" ? (supabase.status === "online" ? "dependency_available" as const : "unavailable" as const) : "not_checked" as const, probe: "supabase_connection_only" as const, captureEnabled: process.env.FEEDBACK_CAPTURE_ENABLED === "true" },
       },
     };
     return {

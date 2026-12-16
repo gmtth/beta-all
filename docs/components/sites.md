@@ -197,3 +197,9 @@ Site `appgprj_6b1d6e73142c8191b258adbbe464b01e` em [Homologação](https://beta-
 ### Homologação Íris v16 — 2026-12-16
 
 Publicado o código da PR #177 no Site de Homologação `appgprj_6b1d6e73142c8191b258adbbe464b01e`. Fonte Sites `5248a3433081a12fc0809d7efa8451699727d8a2`, deployment `appgdep_6b2307c76e548191a0d119ecbf7062d2` com estado succeeded. URL https://beta-mcp-homolog.thngrns.chatgpt.site. Audiência pública preservada. O código de origem da PR foi `9c6c0b8`. Produção não foi publicada.
+
+### Homologação Íris v17 — 2026-12-16
+
+A PR #177 foi integrada em main no SHA a644ff04f685e7dcb695b9c6b419cb9ac02f896d. O Site de homologação appgprj_6b1d6e73142c8191b258adbbe464b01e recebeu a versão 17, fonte Sites be11943f3d354a63e879ac3fd2533fcc44b675a3 e deployment appgdep_6b2310324ff481919b466d4bc8214ba2, succeeded. URL https://beta-mcp-homolog.thngrns.chatgpt.site. Audiência preservada e revisão de ambiente 11. A sincronização copiou 113 arquivos, sem remoções, e ajustou quatro origens. Build concluído.
+
+CI de main e CodeQL passaram. OAuth e Protected Resource retornaram HTTP 200. tools/list no protocolo 2026-07-28 retornou 28 ferramentas, os quatro campos de continuação documentados, booleanos com padrão false e os schemas de diagnostics e traceId. O smoke autenticado no Codex confirmou health healthy, métricas com HTTP 200 por fonte e traceId, e fontes concluídas sem requisições. A descoberta no ChatGPT Web permanece pendente. Produção e banco não foram alterados.

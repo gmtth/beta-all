@@ -269,3 +269,7 @@ As respostas incluem traceId e diagnostics por fonte com estado, contagem de ten
 Evidências locais: TypeScript 387 aprovados, 1 ignorado, 0 falhas; teste opcional de persistência PostgREST ignorado por falta do ambiente dedicado. Build e 25 testes de renderização passaram. Typecheck e catálogo semântico passaram. Lint global falhou com 37 erros e 2 avisos preexistentes. Nos arquivos alterados com erros, as contagens anteriores e atuais são iguais. Não houve deploy nem teste novo no ChatGPT Web. A validação nesse cliente depende de publicar e atualizar o catálogo do conector. Não houve alteração de banco ou migração.
 
 Próximo passo: publicar em homologação quando autorizado e repetir a descoberta e a paginação no ChatGPT Web, conferindo traceId e diagnósticos com dados autorizados.
+
+### 2026-12-16 — Publicação da onda de métricas em homologação
+
+PR #177 integrada em main a644ff0. CI e CodeQL passaram. Homologação v17 publicada com sucesso, conforme [registro Sites](../components/sites.md). O catálogo público confirmou os quatro campos de next, os padrões booleanos e os novos schemas de diagnóstico. O smoke autenticado no Codex confirmou health e métricas, inclusive zero requisições com ambas as fontes concluídas. A validação autenticada no ChatGPT Web permanece pendente. Produção não foi publicada.

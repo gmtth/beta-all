@@ -272,4 +272,4 @@ Próximo passo: publicar em homologação quando autorizado e repetir a descober
 
 ### 2026-12-16 — Publicação da onda de métricas em homologação
 
-PR #177 integrada em main a644ff0. CI e CodeQL passaram. Homologação v17 publicada com sucesso, conforme [registro Sites](../components/sites.md). O catálogo público confirmou os quatro campos de next, os padrões booleanos e os novos schemas de diagnóstico. A validação autenticada no ChatGPT Web permanece pendente. Produção não foi publicada.
+PR #177 integrada em main a644ff0. CI e CodeQL passaram. Homologação v17 publicada com sucesso, conforme [registro Sites](../components/sites.md). O catálogo público confirmou os quatro campos de next, os padrões booleanos e os novos schemas de diagnóstico. O smoke autenticado no Codex confirmou health e métricas, inclusive zero requisições com ambas as fontes concluídas. A validação autenticada no ChatGPT Web permanece pendente. Produção não foi publicada.

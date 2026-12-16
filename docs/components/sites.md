@@ -193,3 +193,7 @@ O título das páginas do Site e da autorização OAuth agora é simplesmente �
 ## Íris MCP — Homologação v15 — 2026-12-16
 
 Site `appgprj_6b1d6e73142c8191b258adbbe464b01e` em [Homologação](https://beta-mcp-homolog.thngrns.chatgpt.site), fonte Sites `b5795752a315c7be25fc37c207aebce026f33fd4`, deployment `appgdep_6b226a3b56588191afb5ec8bd1e03802` concluído. Revisão de ambiente 11 inclui `IRIS_DEPLOYMENT_ENV=homologation`; audiência pública preservada. O conector autenticado confirmou health profundo saudável e paginação completa de fontes e propostas. Produção Sites não foi alterada. Evidências de código e limites no [plano](../plans/iris-mcp-restoration-plan.md).
+
+### Homologação Íris v16 — 2026-12-16
+
+Publicado o código da PR #177 no Site de Homologação `appgprj_6b1d6e73142c8191b258adbbe464b01e`. Fonte Sites `5248a3433081a12fc0809d7efa8451699727d8a2`, deployment `appgdep_6b2307c76e548191a0d119ecbf7062d2` com estado succeeded. URL https://beta-mcp-homolog.thngrns.chatgpt.site. Audiência pública preservada. O código de origem da PR foi `9c6c0b8`. Produção não foi publicada.

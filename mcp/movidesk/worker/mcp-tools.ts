@@ -8,7 +8,7 @@ import { InvalidMovideskResponseError, mcpTicketError, MovideskProxyError, readM
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
-import { MAX_METRIC_SKIP, metricPageSize, summarizeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetric, type TicketMetricDimension } from "./movidesk-metrics";
+import { MAX_METRIC_SKIP, metricPageSize, mergeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetric, type TicketMetricDimension } from "./movidesk-metrics";
 
 export interface MovideskReader {
   getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean): Promise<unknown>;
@@ -155,8 +155,10 @@ const ticketMetricsSchema = z.object({
   to_date: z.string().trim().max(10).optional().describe("Fim inclusivo em data UTC YYYY-MM-DD; obrigatório para created, resolved e closed; omitido para pending."),
   group_by: z.enum(["none", "analyst", "team", "client", "category", "service", "urgency"]).default("none").describe("Dimensão agregadora: responsável, equipe, cliente, categoria, serviço ou urgência. Um ticket com múltiplos clientes entra em cada grupo associado."),
   top: z.coerce.number().int().min(1).max(100).default(100).describe("Máximo de tickets por página em cada fonte (1–100; padrão 100)."),
-  current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets; avance pelo current_next_skip quando current_truncated=true."),
-  historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets/past; avance pelo historical_next_skip quando historical_truncated=true."),
+  current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets. Para continuar, use todos os campos de next."),
+  historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset de /tickets/past. Para continuar, use todos os campos de next."),
+  current_done: z.boolean().default(false).describe("Use o valor de next.current_done para não reler uma fonte concluída."),
+  historical_done: z.boolean().default(false).describe("Use o valor de next.historical_done para não reler uma fonte concluída."),
 });
 const contentSearchSchema = searchSchema.extend({
   keyword: z.string().trim().min(1).max(200).describe("Texto obrigatório a localizar no assunto, descrição inicial e interações."),
@@ -718,7 +720,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     };
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_get_ticket_metrics", { title: "Calcular métricas de tickets", description: "Use para contar tickets criados, cuja última marcação de resolução/fechamento ocorreu em um intervalo, ou tickets pendentes no retrato atual. Escolha uma métrica por chamada. created, resolved e closed exigem intervalo de datas UTC (YYYY-MM-DD); pending não aceita datas. Pode agrupar por responsável, equipe, cliente, categoria, serviço ou urgência; essas dimensões representam os valores atuais do registro. Consulta /tickets e /tickets/past em páginas separadas e retorna contagens agregadas somente dessas páginas. complete=true significa que ambas as fontes terminaram e todos os tickets desse recorte foram agregados; se false, os grupos são parciais, continue pelos offsets independentes e some as contagens sem repetir páginas. As duas fontes não formam snapshot transacional; alterações durante chamadas/paginação podem mudar o conjunto observado. O offset máximo é 10000; os campos *_limit_reached indicam que pode haver mais dados sem continuação disponível. Uma chamada consome uma requisição em cada endpoint; o limite oficial é 10/minuto por API, então não pagine em loop rápido. Se qualquer fonte falhar, retorna erro estruturado e não reporte os grupos como resultado completo. Os estados por evento são contagens separadas, não aditivas entre si. Pendentes são baseStatus New, InAttendance ou Stopped no instante as_of. Tickets com mais de um cliente contam uma vez em cada grupo e podem elevar a soma dos grupos. Somente leitura.", inputSchema: ticketMetricsSchema, outputSchema: {
+  server.registerTool("movidesk_get_ticket_metrics", { title: "Calcular métricas de tickets", description: "Use para contar tickets criados, cuja última marcação de resolução/fechamento ocorreu em um intervalo, ou tickets pendentes no retrato atual. Escolha uma métrica por chamada. created, resolved e closed exigem intervalo de datas UTC (YYYY-MM-DD); pending não aceita datas. Pode agrupar por responsável, equipe, cliente, categoria, serviço ou urgência; essas dimensões representam os valores atuais do registro. Consulta /tickets e /tickets/past em páginas separadas e retorna contagens agregadas somente dessas páginas. Continue com todos os campos de next, inclusive os indicadores de fonte concluída. Cada página agrega IDs únicos em ordem descendente; complete=true indica que não há continuação nesta página. Some páginas da mesma consulta com next, considerando possíveis alterações na origem. As duas fontes não formam snapshot transacional; alterações durante chamadas/paginação podem mudar o conjunto observado. O offset máximo é 10000; os campos *_limit_reached indicam que pode haver mais dados sem continuação disponível. Uma chamada consome uma requisição em cada endpoint; o limite oficial é 10/minuto por API, então não pagine em loop rápido. Se qualquer fonte falhar, retorna erro estruturado e não reporte os grupos como resultado completo. Os estados por evento são contagens separadas, não aditivas entre si. Pendentes são baseStatus New, InAttendance ou Stopped no instante as_of. Tickets com mais de um cliente contam uma vez em cada grupo e podem elevar a soma dos grupos. Somente leitura.", inputSchema: ticketMetricsSchema, outputSchema: {
     metric: z.string().describe("Métrica selecionada: created, resolved, closed ou pending."),
     group_by: z.string().describe("Dimensão usada para agrupar os tickets."),
     definition: z.string().describe("Definição da população contada e limites do campo de data."),
@@ -736,7 +738,8 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_limit_reached: z.boolean().describe("Indica que o teto de offset de /tickets/past impede continuar a paginação."),
     current_next_skip: z.number().nullable().describe("Próximo offset para /tickets ou null quando completo."),
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past ou null quando completo."),
-    complete: z.boolean().describe("True somente se ambas as fontes e todos os grupos desta consulta foram agregados."),
+    next: z.object({ current_skip: z.number().describe("Offset da próxima leitura de /tickets."), historical_skip: z.number().describe("Offset da próxima leitura de /tickets/past."), current_done: z.boolean().describe("A fonte /tickets terminou."), historical_done: z.boolean().describe("A fonte /tickets/past terminou.") }).nullable().describe("Continuação completa; null quando terminou ou o limite de offset impede continuar."),
+    complete: z.boolean().describe("True quando não há páginas restantes nas fontes consultadas; a página contém apenas parte dos grupos acumulados se houve continuação."),
     aggregation_scope: z.string().describe("Explica se os valores são totais do universo ou apenas da página retornada."),
     client_dimension_note: z.string().nullable().describe("Registra a semântica de tickets associados a mais de um cliente."),
     error: mcpTicketErrorSchema.optional(),
@@ -745,16 +748,16 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     validateTicketMetricDates(args.metric, args.from_date, args.to_date);
     const params = { metric: args.metric as TicketMetric, groupBy: args.group_by as TicketMetricDimension, fromDate: args.from_date, toDate: args.to_date, top: args.top, currentSkip: args.current_skip, historicalSkip: args.historical_skip };
     const [currentRead, historicalRead] = await Promise.allSettled([
-      client.searchTickets(ticketMetricRequest(params, false), accessToken),
-      client.searchTickets(ticketMetricRequest(params, true), accessToken),
+      args.current_done ? Promise.resolve([]) : client.searchTickets(ticketMetricRequest(params, false), accessToken),
+      args.historical_done ? Promise.resolve([]) : client.searchTickets(ticketMetricRequest(params, true), accessToken),
     ]);
     if (currentRead.status === "rejected") throw currentRead.reason;
     if (historicalRead.status === "rejected") throw historicalRead.reason;
     const current = currentRead.value;
     const historical = historicalRead.value;
-    const result = summarizeTicketMetricPages(params, current, historical);
+    const result = mergeTicketMetricPages(params, current, historical, { current: args.current_done, historical: args.historical_done });
     return {
-      content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; intervalo completo nas duas fontes." : "; resultado parcial, continue pelos offsets informados antes de apresentar totais."}` }],
+      content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; fim da paginação nas duas fontes." : "; resultado parcial, consulte next e os indicadores de limite antes de apresentar totais."}` }],
       structuredContent: result,
     };
     } catch (error) { return mcpTicketToolFailure(error); }

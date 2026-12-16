@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
-import { summarizeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetricParams } from "../worker/movidesk-metrics";
+import { mergeTicketMetricPages, summarizeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetricParams } from "../worker/movidesk-metrics";
 
 const base: TicketMetricParams = { metric: "created", groupBy: "none", fromDate: "2026-11-01", toDate: "2026-11-30", top: 2, currentSkip: 0, historicalSkip: 0 };
 
@@ -17,10 +17,11 @@ test("ticket metric requests use exact UTC calendar bounds, selected fields and 
   assert.deepEqual(request, {
     filter: "resolvedIn ge 2026-11-01T00:00:00Z and resolvedIn lt 2026-12-01T00:00:00Z",
     orderby: "id desc",
-    select: "id,baseStatus,ownerTeam,category,serviceFirstLevel,urgency,createdDate,resolvedIn,closedIn,owner/id,owner/businessName",
+    select: "id,baseStatus,ownerTeam,category,serviceFirstLevel,urgency,createdDate,resolvedIn,closedIn,owner",
     expand: "owner($select=id,businessName)", top: 2, skip: 200, include_past: true,
   });
   assert.equal(ticketMetricRequest({ ...base, metric: "closed", groupBy: "client" }, false).expand, "clients($select=id,businessName)");
+  assert.match(ticketMetricRequest({ ...base, groupBy: "client" }, false).select, /,clients$/);
   assert.equal(ticketMetricRequest({ ...base, metric: "pending", fromDate: undefined, toDate: undefined }, false).filter, "baseStatus ne 'Resolved' and baseStatus ne 'Closed' and baseStatus ne 'Canceled'");
   assert.equal(ticketMetricRequest({ ...base, currentSkip: 10000 }, false).top, 1);
 });
@@ -80,7 +81,7 @@ test("ticket metrics tool preserves metric, dimensions, pagination, authorizatio
     calls.push(params);
     return params.include_past
       ? [{ id: "2", ownerTeam: "Equipe histórica" }]
-      : [{ id: "1", ownerTeam: "Equipe atual" }, { id: "3", ownerTeam: "Equipe atual" }];
+      : [{ id: "3", ownerTeam: "Equipe atual" }, { id: "1", ownerTeam: "Equipe atual" }];
   } });
   const tool = tools.get("movidesk_get_ticket_metrics")!;
   assert.deepEqual((tool.config as { securitySchemes: unknown }).securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read"] }]);
@@ -116,4 +117,72 @@ test("ticket metrics tool preserves metric, dimensions, pagination, authorizatio
   assert.equal(failed.structuredContent?.error?.status, 429);
   assert.equal(failed.structuredContent?.error?.retryable, true);
   assert.doesNotMatch(JSON.stringify(failed), /private response/);
+});
+
+test("metric continuation merges ordered sources without repeating finished pages or counting cross-page overlaps", async () => {
+  const calls: Array<{ past: boolean; skip: number }> = [];
+  const current = [100, 90, 80, 60, 40];
+  const historical = [95, 90, 85, 80, 70];
+  const tools = setup({ searchTickets: async (params) => {
+    const past = Boolean(params.include_past);
+    const skip = Number(params.skip);
+    calls.push({ past, skip });
+    return (past ? historical : current).slice(skip, skip + Number(params.top)).map((id) => ({ id, ownerTeam: "Equipe" }));
+  } });
+  const handler = tools.get("movidesk_get_ticket_metrics")!.handler;
+  let args: Record<string, unknown> = { metric: "created", from_date: "2026-11-01", to_date: "2026-11-30", group_by: "team", top: 2, current_skip: 0, historical_skip: 0 };
+  let count = 0;
+  let pages = 0;
+  while (true) {
+    const response = await handler(args) as { isError?: boolean; structuredContent: { groups: Array<{ count: number }>; next: null | Record<string, unknown>; complete: boolean } };
+    assert.notEqual(response.isError, true);
+    const page = response.structuredContent;
+    count += page.groups.reduce((sum, group) => sum + group.count, 0);
+    assert.ok(++pages < 12, "pagination must make progress");
+    if (!page.next) { assert.equal(page.complete, true); break; }
+    const next = page.next;
+    const before = calls.length;
+    args = { ...args, ...next };
+    const following = await handler(args) as typeof response;
+    assert.ok(calls.slice(before).every((call) => !(call.past ? next.historical_done : next.current_done)));
+    assert.notEqual(following.isError, true);
+    count += following.structuredContent.groups.reduce((sum, group) => sum + group.count, 0);
+    assert.ok(++pages < 12);
+    if (!following.structuredContent.next) { assert.equal(following.structuredContent.complete, true); break; }
+    args = { ...args, ...following.structuredContent.next };
+  }
+  assert.equal(count, 8, "union of both ID sets");
+});
+
+test("metrics reject upstream results that violate the requested ID order", async () => {
+  const tools = setup({ searchTickets: async (params) => params.include_past ? [] : [{ id: 1 }, { id: 2 }] });
+  const result = await tools.get("movidesk_get_ticket_metrics")!.handler({ metric: "pending", group_by: "none", top: 2, current_skip: 0, historical_skip: 0 }) as { isError?: boolean };
+  assert.equal(result.isError, true);
+});
+
+test("combined metric pages match the union for varied source sizes and overlaps", () => {
+  for (let seed = 1; seed <= 30; seed++) {
+    const ids = Array.from({ length: 24 }, (_, i) => 24 - i);
+    const current = ids.filter((id) => (id * 7 + seed) % 5 < 3);
+    const historical = ids.filter((id) => (id * 11 + seed) % 7 < 4);
+    const expected = new Set([...current, ...historical]).size;
+    for (let top = 1; top <= 5; top++) {
+      let state = { current_skip: 0, historical_skip: 0, current_done: false, historical_done: false };
+      let count = 0;
+      for (let page = 0; ; page++) {
+        assert.ok(page < 50, "continuation must terminate");
+        const rows = (source: number[], skip: number, done: boolean) => done ? [] : source.slice(skip, skip + top).map((id) => ({ id }));
+        const result = mergeTicketMetricPages(
+          { ...base, top, currentSkip: state.current_skip, historicalSkip: state.historical_skip },
+          rows(current, state.current_skip, state.current_done),
+          rows(historical, state.historical_skip, state.historical_done),
+          { current: state.current_done, historical: state.historical_done },
+        );
+        count += result.groups.reduce((sum, group) => sum + group.count, 0);
+        if (!result.next) { assert.equal(result.complete, true); break; }
+        state = result.next;
+      }
+      assert.equal(count, expected, `seed ${seed}, top ${top}`);
+    }
+  }
 });

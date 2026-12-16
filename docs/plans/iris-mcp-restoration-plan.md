@@ -225,3 +225,9 @@ Dois problemas P1 foram reproduzidos nas métricas e permanecem para uma onda de
 A suíte local TypeScript passou com 380 testes e um opcional ignorado, além de typecheck, build/render 25/25, catálogo semântico e testes de scripts e plugin. O teste local isolado do spike falhou por dependência ausente; o mesmo componente passou 5/5 no CI. O CI #49777620394 passou 8/8, incluindo PostgREST isolado e pgTAP com 170 asserções. Esses resultados correspondem ao head anterior à atualização documental.
 
 O conector foi exercitado no Codex. ChatGPT Web abriu sem sessão autenticada, portanto o UAT nesse cliente continua pendente. Não foram executadas escritas na base compartilhada HML/Produção, nem deploy ou migrações nesta validação. SLA depende de regras e calendários aprovados.
+
+### 2026-12-16 — Fase 2/5, onda de correção das métricas
+
+Corrigida localmente a projeção de responsável/cliente para usar objetos em $select e campos em $expand, formato aceito na sondagem HML. A paginação passou a combinar as fontes por ID descendente, consumindo apenas a fronteira comum e excluindo sobreposição entre páginas para fontes estáveis. O campo next reúne offsets e indicadores de fontes concluídas; envie todos esses campos na próxima chamada. Quando o teto de offset impede continuar, next é null e os indicadores de limite permanecem ativos. A origem não fornece snapshot transacional, portanto alterações concorrentes ainda podem afetar a cobertura.
+
+Regressões cobrem projeção, fontes concluídas, sobreposição entre páginas, ordenação inválida e conjuntos sintéticos variados. O contrato MCP recebeu campos aditivos e o fingerprint do catálogo foi atualizado. A correção ainda requer publicação explícita em HML e smoke do runtime atualizado para comprovar o comportamento ponta a ponta. Não houve alteração de banco ou publicação nesta onda.

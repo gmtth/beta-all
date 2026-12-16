@@ -51,10 +51,10 @@ export function ticketMetricRequest(params: TicketMetricParams, includePast: boo
   const select = ["id", "baseStatus", "ownerTeam", "category", "serviceFirstLevel", "urgency", "createdDate", "resolvedIn", "closedIn"];
   let expand: string | undefined;
   if (params.groupBy === "analyst") {
-    select.push("owner/id", "owner/businessName");
+    select.push("owner");
     expand = "owner($select=id,businessName)";
   } else if (params.groupBy === "client") {
-    select.push("clients/id", "clients/businessName");
+    select.push("clients");
     expand = "clients($select=id,businessName)";
   }
   return {
@@ -156,5 +156,62 @@ export function summarizeTicketMetricPages(params: TicketMetricParams, currentVa
     complete: !currentTruncated && !historicalTruncated,
     aggregation_scope: "somente os tickets únicos retornados nas páginas current e historical desta chamada; as fontes independentes não formam snapshot transacional e páginas obtidas em chamadas distintas podem mudar durante a paginação; quando complete=false, estes valores não são totais do universo consultado",
     client_dimension_note: params.groupBy === "client" ? "Um ticket associado a mais de um cliente conta uma vez em cada grupo de cliente; a soma pode exceder a quantidade de tickets." : null,
+  };
+}
+
+// Both upstream collections are ordered by descending numeric ticket ID. Consume
+// only the shared frontier so an ID cannot be counted on two different pages.
+export function mergeTicketMetricPages(
+  params: TicketMetricParams, currentValue: unknown, historicalValue: unknown,
+  done: { current: boolean; historical: boolean }, asOf = new Date().toISOString(),
+) {
+  function orderedRows(value: unknown) {
+    const rows = readMovideskCollection(value, false);
+    let previous: bigint | undefined;
+    return rows.map((row) => {
+      if (!row || typeof row !== "object" || Array.isArray(row)) throw new InvalidMovideskResponseError();
+      const ticket = row as Record<string, unknown>;
+      if ((typeof ticket.id !== "string" && typeof ticket.id !== "number") || !/^\d+$/.test(String(ticket.id))) throw new InvalidMovideskResponseError();
+      const id = BigInt(String(ticket.id));
+      if (previous !== undefined && id >= previous) throw new InvalidMovideskResponseError();
+      previous = id;
+      return { ticket, id };
+    });
+  }
+  const current = done.current ? [] : orderedRows(currentValue);
+  const historical = done.historical ? [] : orderedRows(historicalValue);
+  const currentSize = metricPageSize(params.top, params.currentSkip);
+  const historicalSize = metricPageSize(params.top, params.historicalSkip);
+  if (current.length > currentSize || historical.length > historicalSize) throw new InvalidMovideskResponseError();
+  const boundaries = [
+    ...(!done.current && current.length === currentSize ? [current[current.length - 1].id] : []),
+    ...(!done.historical && historical.length === historicalSize ? [historical[historical.length - 1].id] : []),
+  ];
+  const frontier = boundaries.length ? boundaries.reduce((a, b) => a > b ? a : b) : undefined;
+  const consumed = (rows: typeof current) => frontier === undefined ? rows : rows.filter((row) => row.id >= frontier);
+  const currentRows = consumed(current);
+  const historicalRows = consumed(historical);
+  const currentTruncated = !done.current && (currentRows.length < current.length || current.length === currentSize);
+  const historicalTruncated = !done.historical && (historicalRows.length < historical.length || historical.length === historicalSize);
+  const currentNext = params.currentSkip + currentRows.length;
+  const historicalNext = params.historicalSkip + historicalRows.length;
+  const currentLimit = currentTruncated && currentNext > MAX_METRIC_SKIP;
+  const historicalLimit = historicalTruncated && historicalNext > MAX_METRIC_SKIP;
+  const result = summarizeTicketMetricPages(params, currentRows.map((row) => row.ticket), historicalRows.map((row) => row.ticket), asOf);
+  const complete = !currentTruncated && !historicalTruncated;
+  return {
+    ...result,
+    current_truncated: currentTruncated,
+    historical_truncated: historicalTruncated,
+    current_limit_reached: currentLimit,
+    historical_limit_reached: historicalLimit,
+    current_next_skip: currentTruncated && !currentLimit ? currentNext : null,
+    historical_next_skip: historicalTruncated && !historicalLimit ? historicalNext : null,
+    complete,
+    next: complete || currentLimit || historicalLimit ? null : {
+      current_skip: currentNext, historical_skip: historicalNext,
+      current_done: !currentTruncated, historical_done: !historicalTruncated,
+    },
+    aggregation_scope: "Somente esta página combinada por ID descendente; continue com next inteiro. Fontes e chamadas não formam snapshot transacional e podem mudar durante a paginação. Quando complete=false, os grupos são parciais.",
   };
 }

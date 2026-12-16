@@ -189,8 +189,7 @@ test("Supabase source page uses the safe catalog RPC and returns bounded index m
       sources: [
         { id: "2", name: "Movidesk", active: true, index_status: "indexed", sync_status: "not_checked", indexed_record_count: 12, indexed_chunk_count: 60, last_imported_at: "2026-12-01T00:00:00Z", latest_source_updated_at: "2026-11-30T00:00:00Z" },
         { id: "3", name: "Docs", active: true, index_status: "empty", sync_status: "not_checked", indexed_record_count: 0, indexed_chunk_count: 0, last_imported_at: null, latest_source_updated_at: null },
-        { id: "4", name: "Another", active: true, index_status: "indexed", sync_status: "not_checked", indexed_record_count: 1, indexed_chunk_count: 1, last_imported_at: "2026-12-02T00:00:00Z", latest_source_updated_at: null },
-      ], has_more: true, next_cursor: 4, complete: false,
+      ], has_more: true, next_cursor: 3, complete: false,
     });
   };
   try {

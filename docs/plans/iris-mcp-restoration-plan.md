@@ -192,3 +192,13 @@ As sete versões aplicadas em 2026-12-16 foram:
 **Validação:** em transação somente leitura com papel `service_role`, as RPCs de leitura responderam para IDs sintéticos, listagens e busca sem correspondência. Pelo conector HML, busca de processos e conhecimento, listagem de processos, consulta de proposta inexistente e consulta de registro inexistente responderam. A listagem de fontes e a de propostas responderam com parâmetros padrão, mas chamadas com limite 1 ou status all, respectivamente, falharam no conector. O banco aceitou os parâmetros equivalentes na sondagem SQL. A origem dessa divergência no cliente/runtime permanece aberta.
 
 **Próximo:** reproduzir a divergência no runtime e validar os contratos publicados nos dois clientes prioritários. A aplicação de SQL não publica a PR nem comprova UAT. Nenhum dado de negócio foi alterado pela sondagem.
+
+### 2026-12-16 — Fase 1/Onda operacional — paginação e propostas
+
+**Feito:** identificada divergência reproduzível entre a RPC de fontes, que retorna no máximo o limite solicitado e sinaliza continuidade em `has_more`, e o adaptador, que exigia uma linha adicional. A validação local agora aceita a página limitada e rejeita tamanhos incompatíveis. O teste foi ajustado para refletir o contrato SQL real.
+
+**Propostas:** o conector retornou `Instances of "undefined" type are not supported` para filtros com propostas existentes. O mapeador local passou a omitir propriedades opcionais indefinidas. Um teste verifica compatibilidade com serialização JSON. A origem exata do erro do conector continua sem confirmação, pois JSON já omite propriedades indefinidas.
+
+**Validação:** 379 testes passaram, 1 opcional foi ignorado, typecheck e catálogo passaram, build e 25 testes de renderização passaram. A alteração de código ainda não está publicada. Não houve novo DDL.
+
+**Próximo:** validar as duas listagens e a continuação de páginas no runtime atualizado em clientes autorizados, quando houver publicação em Homologação. Se a falha de propostas persistir, capturar o erro do transporte MCP e comparar com o adaptador do cliente.

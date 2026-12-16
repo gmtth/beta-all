@@ -259,11 +259,11 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
         lastImportedAt, latestSourceUpdatedAt,
       });
     }
-    if (sources.length > limit + 1 || (payload.has_more && sources.length < limit + 1)
+    if (sources.length > limit || (payload.has_more && sources.length !== limit)
       || sources.some((source, index) => index > 0 && Number(source.id) <= Number(sources[index - 1].id))) {
       throw new InvalidKnowledgeResponseError("invalid_response");
     }
-    return { sources: sources.slice(0, limit), hasMore: payload.has_more || sources.length > limit };
+    return { sources, hasMore: payload.has_more };
   }
 
   async searchRecords(query: string, limit: number, filters: KnowledgeSearchFilters = {}, offset = 0): Promise<KnowledgeSearchResult[]> {

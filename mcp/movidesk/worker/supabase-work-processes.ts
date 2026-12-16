@@ -324,16 +324,16 @@ export class SupabaseWorkProcessStore {
           id: entry.id,
           ordinal: entry.ordinal as number,
           operation: entry.operation as WorkProcessProposalChange["operation"],
-          target_item_id: typeof entry.target_item_id === "string" ? entry.target_item_id : undefined,
-          base_revision_number: Number.isInteger(entry.base_revision_number) ? entry.base_revision_number as number : undefined,
-          item_kind: typeof entry.item_kind === "string" ? entry.item_kind : undefined,
-          content: typeof entry.content === "string" ? entry.content : undefined,
-          classification: entry.classification === "internal" || entry.classification === "shareable" ? entry.classification : undefined,
+          ...(typeof entry.target_item_id === "string" ? { target_item_id: entry.target_item_id } : {}),
+          ...(Number.isInteger(entry.base_revision_number) ? { base_revision_number: entry.base_revision_number as number } : {}),
+          ...(typeof entry.item_kind === "string" ? { item_kind: entry.item_kind } : {}),
+          ...(typeof entry.content === "string" ? { content: entry.content } : {}),
+          ...(entry.classification === "internal" || entry.classification === "shareable" ? { classification: entry.classification } : {}),
           client_scope_key: typeof entry.client_scope_key === "string" ? entry.client_scope_key : null,
-          related_process_id: typeof entry.related_process_id === "string" ? entry.related_process_id : undefined,
+          ...(typeof entry.related_process_id === "string" ? { related_process_id: entry.related_process_id } : {}),
           base_revision_content: typeof entry.base_revision_content === "string" ? entry.base_revision_content : null,
           related_process_title: typeof entry.related_process_title === "string" ? entry.related_process_title : null,
-          relation_type: typeof entry.relation_type === "string" ? entry.relation_type as WorkProcessProposalChange["relation_type"] : undefined,
+          ...(typeof entry.relation_type === "string" ? { relation_type: entry.relation_type as WorkProcessProposalChange["relation_type"] } : {}),
         };
       });
       return {

@@ -167,6 +167,7 @@ test("proposal read RPCs map complete records and send a stable keyset cursor", 
     assert.equal(calls[0].url, "https://beta-test.supabase.co/rest/v1/rpc/get_work_process_proposal_v1");
     assert.equal(record?.decisionNote, "Validado");
     assert.equal(record?.changes[0].base_revision_content, "Regra anterior");
+    assert.deepEqual(record, JSON.parse(JSON.stringify(record)));
   } finally { restore(); }
 
   const pageCalls = configure([row]);

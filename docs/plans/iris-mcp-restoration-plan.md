@@ -212,3 +212,16 @@ A v13 revelou uma falha no contrato do health profundo e uma resposta de erro pa
 **Validação:** no conector HML, health profundo saudável, ambiente homologation e módulos de conhecimento e processos online. Fontes percorreram quatro páginas e propostas oito páginas, sem duplicação e com complete=true. Processo inexistente retornou found=false e complete=true. A suíte anterior ao ajuste final passou 380 testes e ignorou um opcional; o teste focal de precisão e typecheck passaram após o ajuste. O build do pacote Sites passou.
 
 **Limites:** a validação pelo conector HML confirma essas chamadas. A UAT dedicada em Codex Windows e ChatGPT Web continua pendente. Produção Sites não foi alterada e a PR permanece sem merge.
+
+### 2026-12-16 — Validação aprofundada em HML e CI
+
+A validação direta do conector HML confirmou saúde profunda saudável, leitura e paginação de conhecimento, processos e propostas, respostas distintas para ausência e cursor inválido, e 404 não retentável para chamado inexistente. Foram verificadas métricas de 30/60/90 dias, backlog, recorrência e recuperação de anexos PDF, PNG e MP4 como recursos MCP. Os arquivos foram entregues como recursos, sem comprovação de interpretação visual pelo cliente. Não foram encontrados DOCX/XLSX na amostra de 24 chamados. Descoberta HTTP, OAuth metadata, catálogo de 28 ferramentas, prompts e templates responderam; o fluxo legado de inicialização também respondeu.
+
+Dois problemas P1 foram reproduzidos nas métricas e permanecem para uma onda de correção da Fase 2/5
+
+- Agrupar por analista ou cliente falhou com HTTP 400 do Movidesk em consultas válidas. O adaptador usa caminhos aninhados em $select; uma sondagem com os objetos em $select e projeção por $expand respondeu. Corrigir a projeção e validar o contrato upstream com regressão.
+- Ao terminar uma fonte antes da outra, a paginação pode repetir a página final da fonte concluída. Em uma coleta de 60 dias, a última chamada repetiu 65 registros históricos. O contador de conclusão não garante soma global correta. Definir estado de conclusão por fonte, testar fontes com comprimentos diferentes e deduplicação entre páginas/fontes. A origem não oferece snapshot transacional.
+
+A suíte local TypeScript passou com 380 testes e um opcional ignorado, além de typecheck, build/render 25/25, catálogo semântico e testes de scripts e plugin. O teste local isolado do spike falhou por dependência ausente; o mesmo componente passou 5/5 no CI. O CI #49777620394 passou 8/8, incluindo PostgREST isolado e pgTAP com 170 asserções. Esses resultados correspondem ao head anterior à atualização documental.
+
+O conector foi exercitado no Codex. ChatGPT Web abriu sem sessão autenticada, portanto o UAT nesse cliente continua pendente. Não foram executadas escritas na base compartilhada HML/Produção, nem deploy ou migrações nesta validação. SLA depende de regras e calendários aprovados.

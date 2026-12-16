@@ -123,8 +123,18 @@ test("knowledge_list_sources reports a missing RPC as a typed upstream failure",
   assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
   assert.equal(result.structuredContent.error.status, 404);
   assert.equal(result.structuredContent.error.details.diagnostic, "rpc_not_found");
+  assert.equal(result.structuredContent.error.retryable, false);
   assert.match(result.structuredContent.error.message, /migration pendente/);
   assert.doesNotMatch(JSON.stringify(result), /provider body|secret|token/i);
+});
+
+test("knowledge read reports missing server configuration as non-retryable", async () => {
+  const tools = setup({ listSources: async () => { throw new KnowledgeBackendError("configuration_missing"); }, searchRecords: async () => [], importMovideskTicket: async () => ({ recordId: "1", chunkCount: 1, outcome: "created" }) }, async () => authorized);
+  const result = await tools.get("knowledge_list_sources")!.handler({});
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(result.structuredContent.error.retryable, false);
+  assert.equal(result.structuredContent.error.details.diagnostic, "configuration_missing");
 });
 
 test("knowledge_get_record returns full indexed chunks and a record-bound continuation cursor", async () => {

@@ -43,10 +43,16 @@ const knowledgeReadToolFailure = (error: unknown, replacePrefix = false) => {
           : backend.diagnostic === "rate_limited" ? "RATE_LIMITED"
             : backend.diagnostic === "timeout" ? "TIMEOUT" : "UPSTREAM_UNAVAILABLE"
       : "UPSTREAM_UNAVAILABLE";
-  const errorDetails: Record<string, unknown> = knowledgeError(code, replacePrefix ? message.replace("A base de conhecimento", "A busca na base de conhecimento") : message, "knowledge_store", {
+  const retryable = backend instanceof KnowledgeImportError ? backend.diagnostic !== "supabase_configuration"
+    : backend instanceof KnowledgeBackendError ? ["rate_limited", "timeout", "network_error", "service_error"].includes(backend.diagnostic)
+      : false;
+  const errorDetails: Record<string, unknown> = {
+    ...knowledgeError(code, replacePrefix ? message.replace("A base de conhecimento", "A busca na base de conhecimento") : message, "knowledge_store", {
     diagnostic: invalid ? "invalid_backend_response" : backend instanceof KnowledgeBackendError ? backend.diagnostic : backend instanceof KnowledgeImportError ? backend.diagnostic : "knowledge_store_unavailable",
     ...(invalid ? { reason: error.reason } : {}),
-  });
+    }),
+    retryable,
+  };
   if (backend instanceof KnowledgeBackendError && backend.status !== undefined) errorDetails.status = backend.status;
   if (backend instanceof KnowledgeBackendError && backend.retryAfterSeconds !== null) errorDetails.retryAfterSeconds = backend.retryAfterSeconds;
   return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: errorDetails } };

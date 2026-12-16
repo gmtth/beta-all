@@ -53,7 +53,7 @@ function processReadFailure(error: unknown, fallback: string) {
           : fallback;
   return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: {
     code, message, origin: "knowledge_store" as const, ...(error instanceof WorkProcessStoreError && error.status !== undefined ? { status: error.status } : {}),
-    retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE",
+    retryable: ["rate_limited", "timeout", "network_error", "service_error", "rpc_unavailable"].includes(diagnostic),
     retryAfterSeconds: error instanceof WorkProcessStoreError ? error.retryAfterSeconds : null,
     traceId: crypto.randomUUID(), details: { diagnostic }, partial: false, sideEffectsOccurred: false,
   } } };

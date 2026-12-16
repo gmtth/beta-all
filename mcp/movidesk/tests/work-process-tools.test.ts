@@ -272,12 +272,20 @@ test("work_process_search returns a structured, non-empty failure for a missing 
   assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
   assert.equal(result.structuredContent.error.origin, "knowledge_store");
   assert.equal(result.structuredContent.error.status, 404);
-  assert.equal(result.structuredContent.error.retryable, true);
+  assert.equal(result.structuredContent.error.retryable, false);
   assert.equal(result.structuredContent.error.partial, false);
   assert.equal(result.structuredContent.error.sideEffectsOccurred, false);
   assert.equal(result.structuredContent.error.details.diagnostic, "rpc_not_found");
   assert.match(result.structuredContent.error.traceId, /^[0-9a-f-]{36}$/);
   assert.doesNotMatch(JSON.stringify(result), /bearer|secret|password/i);
+});
+
+test("work_process_search reports missing server configuration as non-retryable", async () => {
+  const result = await invoke(setup({ search: async () => { throw new WorkProcessStoreError("configuration_missing"); } }).get("work_process_search")!, { query: "falha operacional" });
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(result.structuredContent.error.retryable, false);
+  assert.equal(result.structuredContent.error.details.diagnostic, "configuration_missing");
 });
 
 test("work-process errors preserve a bounded upstream retry interval", async () => {

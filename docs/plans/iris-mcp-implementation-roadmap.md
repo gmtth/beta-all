@@ -243,7 +243,9 @@ Revisar `securitySchemes`, `readOnlyHint`, `destructiveHint`, `idempotentHint` e
 
 **Execução local — subonda 5.5c (2026-12-15):** timeline passou de registros genéricos a eventos explícitos (data, autor, origem, tipo, status, justificativa, texto, anexos e índice); resumo/classificação tipam ID/protocolo como identificadores textuais ou numéricos; similaridade tipa candidatos, pontuação, sinais e confiança. O teste de catálogo via Streamable HTTP confere campos-chave desses schemas. Testes direcionados 66/66; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck e `git diff --check` passaram. CI pendente.
 
-**Próxima subonda 5.5d:** revisar schemas genéricos de tickets, pessoas e serviços. Preservar expansões/filtros OData sem perda de campos e validar cada contrato contra a resposta real e o wire.
+**Execução local — subonda 5.5d (2026-12-15):** saídas de `movidesk_get_ticket`, pesquisa/listagem de tickets, pessoas, serviços e busca textual passaram de `unknown` para objetos com campos conhecidos e tipos JSON explícitos. Schemas permitem propriedades adicionais para preservar seleções e expansões OData; o contrato Streamable HTTP verifica descrições e essa extensão aberta. A saída de backlog também usa o schema de ticket. Testes direcionados 66/66; suíte TypeScript 368 testes, 367 aprovados, 1 opcional ignorado, 0 falhas; typecheck; build/render 25/25; `git diff --check` passaram. CI pendente.
+
+**Próxima subonda 5.5e:** auditar retornos ainda genéricos fora de `mcp-tools.ts` (knowledge/process/health e metadados) e padronizar exemplos de vazio, parcialidade e erro onde o wire efetivamente suporta.
 
 ### Fase 6 — Homologação e liberação por ondas
 

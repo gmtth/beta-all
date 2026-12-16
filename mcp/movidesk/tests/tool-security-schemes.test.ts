@@ -271,7 +271,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
-      if (tool.name === "iris_health_check" || tool.name === "movidesk_list_ticket_attachments" || tool.name === "movidesk_get_attachment" || tool.name === "movidesk_list_metadata" || tool.name === "movidesk_get_backlog" || tool.name === "movidesk_get_ticket_metrics") assertDescribed(wireTool.outputSchema, "output.");
+      if (["iris_health_check", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_list_metadata", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_get_ticket", "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_search_people", "movidesk_list_services"].includes(tool.name)) assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);
@@ -307,6 +307,10 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     const similarityOutput = wireCatalog.find(({ name }) => name === "movidesk_find_similar_tickets")!.outputSchema as { properties: Record<string, any> };
     assert.equal(similarityOutput.properties.results.items.properties.similarityScore.type, "number");
     assert.equal(similarityOutput.properties.results.items.properties.signalDetails.items.properties.weight.type, "number");
+    for (const name of ["movidesk_search_tickets", "movidesk_search_people", "movidesk_list_services"]) {
+      const output = wireCatalog.find(({ name: toolName }) => toolName === name)!.outputSchema as { properties: Record<string, any> };
+      assert.deepEqual(output.properties.results.items.additionalProperties, {}, `${name} preserves selected and expanded upstream fields`);
+    }
   } finally {
     await client.close();
     await serverTransport.close();

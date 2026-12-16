@@ -252,10 +252,9 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     assert.equal(catalog.tools.length, 28);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
-    const contractFields = ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"];
-    const normalizedCatalog = wireCatalog.map((tool) => Object.fromEntries(contractFields.filter((field) => field in tool).map((field) => [field, tool[field]]))).sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
+    const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "210e42abd73f6cb446a34f5b777cc723777bbd4a1b3f1631940a4e66293df4c0", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "76746cae86ba9e4f7d0334487513eb184da18bd9a1a48dfcf4cfa1e42392f030", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

@@ -1,6 +1,6 @@
 # Dossier do Supabase da Íris
 
-Atualizado em 2026-12-15. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
+Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
 
@@ -116,6 +116,9 @@ Esta conclusão fecha D01 como inventário de schema, migrations, RPCs e testes 
 **Isolamento de exceções por cliente (validado em CI em 2026-12-11):** o commit `11faff723e490e92ba76e593490de9bd65f893dc`, CI #123 (`48886171483`), passou em 8/8 jobs. As 23 asserções pgTAP incluem quatro novas verificações: exceções sintéticas Alfa/Beta não aparecem na busca geral, e cada escopo encontra sua própria exceção sem expor a outra. Execução em Supabase efêmero no runner; CLI/Docker não estavam disponíveis localmente. Nenhuma base cloud de homologação ou Produção foi usada. Isso fecha somente essa fatia de D04; as demais operações permanecem no roteiro.
 
 ## Próximos passos
+
+**PR #174 — verificação operacional pendente (2026-12-16):** CI executou as migrations em Supabase efêmero, mas elas não foram aplicadas remotamente. Após a publicação HML v12, o health check autenticado confirmou conectividade ao Supabase; consultas MCP sintéticas a `work_process_get_proposal`, `work_process_get` e `knowledge_get_record` retornaram indisponibilidade. Isso sugere incompatibilidade/ausência operacional das RPCs, mas o ledger remoto não foi consultado e a causa não está confirmada. HML aponta à única base Beta de Produção; antes de qualquer DDL, verificar o ledger e a presença das funções com consultas somente leitura, avaliar impacto no banco compartilhado e definir execução segura. Depois, repetir chamadas sintéticas e registrar evidência. Nenhuma migration foi executada nesta atualização. Migrations locais/CI: `20261215100000_search_work_processes_v2.sql`, `20261215110000_read_list_work_processes.sql`, `20261215120000_read_work_process_proposals.sql`, `20261215130000_read_knowledge_record.sql`, `20261215140000_search_knowledge_v2.sql`, `20261215150000_read_knowledge_sources.sql` e `20261215160000_report_controlled_knowledge_import.sql`.
+
 
 **Fase 1/Onda 1.3 da evolução Íris (PR #174, 2026-12-15):** migration aditiva `20261215120000_read_work_process_proposals.sql` e rollback acrescentam as RPCs de leitura de propostas, com estados, mudanças/revisão-base e decisão registrada; cursor keyset usa prioridade, data e UUID. EXECUTE é restrito a `service_role`. O pgTAP `tests/work_process_read_rpc_test.sql` foi ampliado para 17 assertions, incluindo estados, motivo de recusa, base da revisão, lookahead, continuidade de cursor, ausência e ACL. CI #49596899194 passou migration/lint/pgTAP em banco Supabase efêmero; CLI/Docker continuam ausentes no executor local. Nada foi aplicado remotamente.
 

@@ -154,7 +154,7 @@ export function summarizeTicketMetricPages(params: TicketMetricParams, currentVa
     current_limit_reached: currentLimitReached,
     historical_limit_reached: historicalLimitReached,
     complete: !currentTruncated && !historicalTruncated,
-    aggregation_scope: "somente os tickets retornados nas páginas current e historical desta chamada; quando complete=false, estes valores não são totais do universo consultado",
+    aggregation_scope: "somente os tickets únicos retornados nas páginas current e historical desta chamada; as fontes independentes não formam snapshot transacional e páginas obtidas em chamadas distintas podem mudar durante a paginação; quando complete=false, estes valores não são totais do universo consultado",
     client_dimension_note: params.groupBy === "client" ? "Um ticket associado a mais de um cliente conta uma vez em cada grupo de cliente; a soma pode exceder a quantidade de tickets." : null,
   };
 }

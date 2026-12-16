@@ -92,12 +92,17 @@ export function summarizeTicket(ticketValue: unknown) {
   const rawInitial = firstValue(sourceTicket, ["description", "initialDescription", "descriptionHtml"]);
   const initial = typeof rawInitial === "string" && /data-person-role\s*=\s*["']?bot|systemMessage/i.test(decodeHtml(rawInitial)) ? null : initialDescriptionOf(sourceTicket);
   const reportedProblem = firstClient?.text ?? initial ?? context.subject;
-  const actionsTaken = unique(messages.filter((message) => message.actor !== "client" && completedAction(message.text) && !futureOrQuestion(message.text) && !explicitHypothesis(message.text)).map((message) => message.text.slice(0, 500))).slice(0, 20);
+  const actionsTakenCandidates = unique(messages.filter((message) => message.actor !== "client" && completedAction(message.text) && !futureOrQuestion(message.text) && !explicitHypothesis(message.text)).map((message) => message.text));
+  const actionsTaken = actionsTakenCandidates.slice(0, 20).map((item) => item.slice(0, 500));
   const pendingCandidates = messages.filter((message) => /\b(?:aguardando|aguardar|pendente|pendência|confirmar|validar|retorno|investigar|analisar|verificar|abrir\s+(?:um\s+)?card|acompanhar)\b/i.test(message.text) && !futureOrQuestion(message.text));
   const terminal = /^(?:resolvido|fechado|closed|resolved|canceled|cancelado)$/i.test(context.status ?? "");
-  const pendingItems = terminal ? [] : unique(pendingCandidates.filter((candidate) => !isAnsweredLater(candidate.text, messages.filter((message) => message.sourceIndex > candidate.sourceIndex).map((message) => message.text))).map((message) => message.text.slice(0, 500))).slice(0, 20);
-  const hypotheses = unique(messages.filter((message) => explicitHypothesis(message.text)).map((message) => message.text.slice(0, 500))).slice(0, 20);
-  const evidence = unique([firstClient ? `Cliente: ${firstClient.text.slice(0, 500)}` : null, initial ? `Descrição inicial: ${initial.slice(0, 500)}` : null, ...messages.filter((message) => message.actor !== "system" && /\b(?:teste|testado|reproduz|log|retorno|integração|integracao|tentativa|aceita|aceitou|incorreta|senha|funcionário|funcionario|máquina|maquina|registro|compar|erro|offline|inoperante)\b/i.test(message.text)).map((message) => message.text.slice(0, 500)), context.subject ? `Assunto: ${context.subject}` : null]).slice(0, 20);
+  const pendingCandidatesText = terminal ? [] : unique(pendingCandidates.filter((candidate) => !isAnsweredLater(candidate.text, messages.filter((message) => message.sourceIndex > candidate.sourceIndex).map((message) => message.text))).map((message) => message.text));
+  const pendingItems = pendingCandidatesText.slice(0, 20).map((item) => item.slice(0, 500));
+  const hypothesisCandidates = unique(messages.filter((message) => explicitHypothesis(message.text)).map((message) => message.text));
+  const hypotheses = hypothesisCandidates.slice(0, 20).map((item) => item.slice(0, 500));
+  const evidenceCandidates = unique([firstClient ? `Cliente: ${firstClient.text}` : null, initial ? `Descrição inicial: ${initial}` : null, ...messages.filter((message) => message.actor !== "system" && /\b(?:teste|testado|reproduz|log|retorno|integração|integracao|tentativa|aceita|aceitou|incorreta|senha|funcionário|funcionario|máquina|maquina|registro|compar|erro|offline|inoperante)\b/i.test(message.text)).map((message) => message.text), context.subject ? `Assunto: ${context.subject}` : null]);
+  const evidence = evidenceCandidates.slice(0, 20).map((item) => item.slice(0, 500));
+  const truncated = [actionsTakenCandidates, pendingCandidatesText, hypothesisCandidates, evidenceCandidates].some((items) => items.length > 20 || items.slice(0, 20).some((item) => item.length > 500));
   const evidenceReferences = evidence.map((item) => {
     const message = messages.find((candidate) => item === candidate.text.slice(0, 500) || item === `Cliente: ${candidate.text.slice(0, 500)}`);
     const source = message ? "interaction" : item.startsWith("Descrição inicial:") ? "initial_description" : item.startsWith("Assunto:") ? "subject" : "ticket_field";
@@ -106,7 +111,7 @@ export function summarizeTicket(ticketValue: unknown) {
   const summary = [reportedProblem, context.status ? `Status atual: ${context.status}.` : null].filter(Boolean).join(" ") || "Histórico sem texto suficiente para extração factual.";
   const incomplete = Boolean(firstValue(sourceTicket, ["historyIncomplete", "historicoIncompleto"])) || (context.expectedActionCount !== null && context.actions.length < context.expectedActionCount) || (!initial && !context.actions.length);
   const confidence = messages.length >= 3 && evidence.length >= 2 ? "high" : messages.length || evidence.length ? "medium" : "low";
-  return { ...ticketIdentity(sourceTicket), summary, reportedProblem, actionsTaken, pendingItems, evidence, evidenceReferences, hypotheses, confidence, incomplete };
+  return { ...ticketIdentity(sourceTicket), summary, reportedProblem, actionsTaken, pendingItems, evidence, evidenceReferences, hypotheses, confidence, incomplete, truncated };
 }
 
 const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

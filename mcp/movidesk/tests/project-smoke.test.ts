@@ -1132,7 +1132,7 @@ test("project smoke: ticket-content search distinguishes a match, no match, and 
     assert.equal(match.isError, undefined);
     assert.deepEqual(match.structuredContent, {
       keyword: "temperatura alta",
-      results: [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética no sensor", matchedIn: ["initialDescription"], matchedText: "Temperatura alta no equipamento." }],
+      results: [{ id: 501, protocol: "SYNTHETIC-501", subject: "Falha sintética no sensor", matchedIn: ["initialDescription"], matchedText: "Temperatura alta no equipamento.", matchedTextTruncated: false }],
       total: 1,
       candidateCount: 1,
       candidateSkip: 0,

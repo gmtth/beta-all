@@ -113,6 +113,14 @@ test("summary marks an action history incomplete when actionCount exceeds return
   assert.equal(result.incomplete, true);
 });
 
+test("summary distinguishes source incompleteness from extractor truncation", () => {
+  const longAction = `Foi realizado um teste. ${"detalhe ".repeat(80)}`;
+  const result = summarizeTicket({ id: 7, subject: "Falha", description: "A falha foi observada.", actions: [{ id: 1, createdBy: { profileType: 1 }, description: longAction }] });
+  assert.equal(result.incomplete, false);
+  assert.equal(result.truncated, true);
+  assert.equal(result.actionsTaken[0].length, 500);
+});
+
 test("Phase 3A segments role-marked chat and ignores boilerplate for factual extraction", () => {
   const result = summarizeTicket({
     id: 6246,

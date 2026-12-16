@@ -59,6 +59,7 @@ test("metric pages aggregate group dimensions, deduplicate IDs and report indepe
 
   const complete = summarizeTicketMetricPages({ ...base, top: 2, currentSkip: 2, historicalSkip: 2 }, [], [], "2026-12-15T12:00:00.000Z");
   assert.equal(complete.complete, true);
+  assert.match(complete.aggregation_scope, /não formam snapshot transacional/);
   assert.equal(complete.current_next_skip, null);
   assert.equal(complete.historical_next_skip, null);
   const ceiling = summarizeTicketMetricPages({ ...base, currentSkip: 10000, historicalSkip: 10000 }, [{ id: "c" }], [{ id: "h" }]);

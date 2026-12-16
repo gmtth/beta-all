@@ -1139,6 +1139,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
             subject: "Falha intermitente no equipamento",
             matchedIn: ["interactions"],
             matchedText: "Após reconectar o módulo, o desligamento não voltou a ocorrer.",
+            matchedTextTruncated: false,
           }],
           total: 1,
           candidateCount: 1,

@@ -2821,3 +2821,12 @@ A descoberta no Codex disponibiliza current_done e historical_done no schema de 
 Na HML v17, filtros diretos de serviço por ID sintético e active=false falharam com HTTP 400. Um filtro OData tipado equivalente retornou lista vazia com sucesso. A correção local serializa ID numérico e isActive booleano sem aspas para serviços. Os schemas de saída agora aceitam corporateName e parentServiceId nulos. O catálogo do Codex foi inspecionado separadamente e expõe as ferramentas de pessoas e serviços. A saída atual de HML ainda exige a correção proposta para os campos nulos e filtros diretos.
 
 Os testes sintéticos verificam valores nulos no MCP, schema wire, serialização OData e consulta pelo caminho OAuth/MCP/proxy com lista vazia. Suíte MCP local com 390 aprovados e 1 opcional ignorado, sem falhas. Typecheck, catálogo semântico, build e 25 testes de renderização passaram. Fingerprint atualizado para a alteração aditiva dos dois campos de saída. Sem alterações de banco, OAuth ou Produção, sem escrita no Movidesk, merge ou deploy. A validação funcional da correção em HML dependerá de publicação autorizada posterior.
+
+
+### 2026-12-17 — Revisão da PR #179, complemento de pessoas
+
+O Revisor identificou que a serialização tipada de atividade cobria somente serviços. Em HML, a consulta somente leitura com ID sintético e active=false retornou HTTP 400. O filtro equivalente com ID textual entre aspas e isActive false sem aspas retornou lista vazia com sucesso. A [documentação de pessoas do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api) define o ID como string alfanumérica.
+
+O ajuste preserva IDs de pessoas como strings e serializa isActive como booleano para pessoas e serviços. Testes sintéticos cobrem o caminho OAuth/MCP/proxy até a requisição HTTP simulada, corporateName nulo, lista vazia e erro HTTP distinto de ausência. A regressão de serviços permanece coberta. Nenhuma mudança de OAuth, banco ou Produção, sem escrita no Movidesk, merge ou deploy. A publicação em HML e a validação da versão corrigida continuam pendentes da coordenação de revisão.
+
+Validação local desta revisão — typecheck aprovado, suíte MCP com 392 aprovados, 1 opcional ignorado e nenhuma falha. O teste de integração sintético verifica o filtro enviado e diferencia sucesso vazio de HTTP 400.

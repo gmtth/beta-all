@@ -416,3 +416,75 @@ test("work_process_get reports an absent process as a complete successful lookup
     hasMore: false, nextCursor: null, complete: true,
   });
 });
+
+
+test("client scope survives read, proposal and simulated approval without leaking to another client", async () => {
+  const key = "vacme";
+  let pending: WorkProcessProposalInput | undefined;
+  const approved: Array<{ key: string | null; content: string }> = [];
+  const tools = setup({
+    getProcess: async () => ({
+      processId, title: "Processo sintético", summary: "Resumo", status: "active",
+      updatedAt: "2026-12-10T12:00:00Z", relations: [], hasMoreItems: false, nextItemCursor: null,
+      items: [{ itemId, itemKind: "rule", revisionNumber: 1, content: "Regra anterior",
+        classification: "internal", clientScopeKey: key, approvedAt: "2026-12-10T12:00:00Z", lastConfirmedAt: null }],
+    }),
+    submit: async (input) => { pending = input; return proposalId; },
+    search: async (_query, scope) => approved.filter((item) => item.key === null || item.key === scope).map((item) => ({
+      processId, processTitle: "Processo sintético", processSummary: "Resumo", matchedIn: ["content"],
+      itemId, itemKind: "rule", revisionNumber: 2, content: item.content, classification: "internal",
+      clientSpecific: item.key !== null, approvedAt: "2026-12-10T12:00:00Z",
+    })),
+  });
+  const read = await invoke(tools.get("work_process_get")!, { processId, client: "Acme" });
+  const readKey = (read.structuredContent!.items as Array<{ clientScopeKey: string }>)[0].clientScopeKey;
+  assert.equal(readKey, key);
+  const submitted = await invoke(tools.get("work_process_submit_proposal")!, {
+    target_process_id: processId, change_summary: "Ajuste sintético", idempotency_key: proposalId,
+    changes: [{ operation: "add_item", item_kind: "rule", content: "Regra sintética",
+      classification: "internal", client_scope_key: readKey }],
+  });
+  assert.equal(submitted.isError, undefined);
+  assert.ok(pending);
+  // The approval RPC copies the proposed scope to the current revision.
+  approved.push({ key: pending.changes[0].client_scope_key ?? null, content: pending.changes[0].content! });
+  assert.equal(approved[0].key, key);
+  const search = tools.get("work_process_search")!;
+  const same = await invoke(search, { query: "regra sintética", client: "Acme" });
+  const other = await invoke(search, { query: "regra sintética", client: "Outro" });
+  const unscoped = await invoke(search, { query: "regra sintética" });
+  assert.equal((same.structuredContent!.results as unknown[]).length, 1);
+  assert.equal((other.structuredContent!.results as unknown[]).length, 0);
+  assert.equal((unscoped.structuredContent!.results as unknown[]).length, 0);
+});
+
+test("proposal scopes accept names, canonical keys and explicitly marked legacy keys", async () => {
+  const scopes: Array<string | null | undefined> = [];
+  const tools = setup({ submit: async (input) => { scopes.push(input.changes[0].client_scope_key); return proposalId; } });
+  const submit = tools.get("work_process_submit_proposal")!;
+  const cases = [
+    { value: "Thyssenkrupp do Brasil", expected: "vthyssenkrupp-s-vdo-s-vbrasil" },
+    { value: "vacme", expected: "vacme" },
+    { value: "vfoo-s-vbar", expected: "vfoo-s-vbar" },
+    { value: "acme-brasil", format: "key", expected: "acme-brasil" },
+    { value: "vacme", format: "name", expected: "vvacme" },
+    { value: "acme", format: "name", expected: "vacme" },
+  ];
+  for (const entry of cases) {
+    const result = await invoke(submit, {
+      target_process_id: processId, change_summary: "Ajuste sintético", idempotency_key: proposalId,
+      changes: [{ operation: "update_item", target_item_id: itemId, base_revision_number: 1,
+        content: "Regra sintética", classification: "internal", client_scope_key: entry.value,
+        ...(entry.format ? { client_scope_key_format: entry.format } : {}) }],
+    });
+    assert.equal(result.isError, undefined);
+    assert.equal(scopes.at(-1), entry.expected);
+  }
+  const invalid = await invoke(submit, {
+    target_process_id: processId, change_summary: "Ajuste sintético", idempotency_key: proposalId,
+    changes: [{ operation: "add_item", item_kind: "rule", content: "Regra sintética",
+      classification: "internal", client_scope_key: "Invalid Key", client_scope_key_format: "key" }],
+  });
+  assert.equal(invalid.isError, true);
+  assert.equal(scopes.length, cases.length);
+});

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveClientScopeKey } from "../app/client-scope-key";
 import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
@@ -9,7 +10,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const proposalAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const uuidSchema = z.string().uuid();
-const clientScopeSchema = z.string().trim().min(1).max(120).nullable().optional().describe("Chave normalizada de escopo do cliente; null/ausente indica item geral. Itens shareable não podem ter escopo de cliente.");
+const clientScopeSchema = z.string().trim().min(1).max(120).nullable().optional().describe("Chave canônica retornada na leitura ou nome do cliente; null/ausente indica item geral. Use client_scope_key_format para desambiguar nomes e chaves legadas. Itens shareable não podem ter escopo de cliente.");
+const clientScopeFormatSchema = z.enum(["key", "name"]).optional().describe("key preserva a chave fornecida; name normaliza o nome. Omitido reconhece chaves canônicas codificadas e normaliza nomes legados.");
 const maxSearchOffset = 10_000;
 const processLimitSchema = z.number().int().min(1).max(50).optional();
 const processGetSchema = z.object({
@@ -61,11 +63,11 @@ function processReadFailure(error: unknown, fallback: string) {
 
 const addItemSchema = z.object({
   operation: z.literal("add_item").describe("Adiciona um novo item ao processo alvo."), item_kind: itemKindSchema, content: z.string().trim().min(1).max(4000).describe("Texto completo e atômico do item, sem misturar regras independentes."),
-  classification: classificationSchema, client_scope_key: clientScopeSchema,
+  classification: classificationSchema, client_scope_key: clientScopeSchema, client_scope_key_format: clientScopeFormatSchema,
 }).strict();
 const updateItemSchema = z.object({
   operation: z.literal("update_item").describe("Atualiza item existente sem sobrescrever revisão concorrente."), target_item_id: uuidSchema.describe("UUID do item existente a atualizar."), base_revision_number: z.number().int().min(1).describe("Revisão atual observada na busca; protege contra edição obsoleta."),
-  content: z.string().trim().min(1).max(4000).describe("Novo conteúdo completo do item."), classification: classificationSchema, client_scope_key: clientScopeSchema,
+  content: z.string().trim().min(1).max(4000).describe("Novo conteúdo completo do item."), classification: classificationSchema, client_scope_key: clientScopeSchema, client_scope_key_format: clientScopeFormatSchema,
 }).strict();
 const retireItemSchema = z.object({
   operation: z.literal("retire_item").describe("Propõe aposentar um item existente."), target_item_id: uuidSchema.describe("UUID do item existente a aposentar."), base_revision_number: z.number().int().min(1).describe("Revisão atual observada; evita aposentar uma versão que mudou."),
@@ -195,6 +197,10 @@ const proposalSchema = z.object({
     context.addIssue({ code: z.ZodIssueCode.custom, message: "retire_process must be the only change" });
   }
   for (const [index, change] of proposal.changes.entries()) {
+    if ((change.operation === "add_item" || change.operation === "update_item")
+      && change.client_scope_key_format && !change.client_scope_key) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["changes", index, "client_scope_key"], message: "scope format requires a client scope" });
+    }
     if ((change.operation === "add_item" || change.operation === "update_item")
       && change.classification === "shareable" && change.client_scope_key) {
       context.addIssue({ code: z.ZodIssueCode.custom, path: ["changes", index, "client_scope_key"], message: "shareable items cannot have a client scope" });
@@ -423,8 +429,9 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
       try {
         const changes: WorkProcessProposalChange[] = parsed.data.changes.map((change) => {
           if (change.operation !== "add_item" && change.operation !== "update_item") return change;
-          const normalizedScope = change.client_scope_key ? normalizeClientScopeKey(change.client_scope_key) : null;
-          return { ...change, client_scope_key: normalizedScope };
+          const { client_scope_key_format: format, ...payload } = change;
+          const normalizedScope = change.client_scope_key ? resolveClientScopeKey(change.client_scope_key, format) : null;
+          return { ...payload, client_scope_key: normalizedScope };
         });
         if (changes.some((change) => (change.operation === "add_item" || change.operation === "update_item")
           && change.client_scope_key === "")) {

@@ -2800,3 +2800,33 @@ Validação local: 387 testes TypeScript aprovados, 1 opcional ignorado, 0 falha
 ### 2026-12-16 — Homologação v17, métricas
 
 A versão 17 foi publicada com o código integrado a644ff0. O catálogo HTTP público retornou 28 ferramentas e confirmou current_skip, historical_skip, current_done e historical_done, descrição de continuação, defaults booleanos false e schemas de traceId e diagnostics. OAuth e Protected Resource responderam 200. Detalhes de deployment no [guia Sites](../../docs/components/sites.md). O conector Codex confirmou health healthy em homologation 1.1.0 e métricas reais com status HTTP 200, traceId e diagnósticos. Com ambas as fontes concluídas, não houve requisições upstream. A descoberta no ChatGPT Web ainda precisa ser verificada. Produção inalterada.
+
+### 2026-12-16 — Divergência do catálogo do app Íris MCP Hml
+
+O relato do ChatGPT Web em [chat autenticado](https://chatgpt.com/c/6b2316dc-ca00-83e8-befe-2d40e8abf8ff) indica ausência de current_done e historical_done no schema de entrada de movidesk_get_ticket_metrics. O health retornou healthy/homologation, traceId 4cca782c-02c0-42e4-bc8d-f30a74649307, conforme evidência fornecida pelo usuário.
+
+A HML permanece na versão 17 do Site appgprj_6b1d6e73142c8191b258adbbe464b01e. A leitura HTTP do tools/list moderno 2026-07-28 e legado 2025-11-25 mostrou os quatro campos, os dois booleanos com default=false e a descrição atualizada. Essa leitura do catálogo foi pública, sem token OAuth. O código usa o mesmo manifesto para descoberta autenticada e pública. O registro da ferramenta Íris MCP Hml disponível nesta sessão Codex ainda descreve a versão anterior, sem os dois booleanos e sem diagnostics. O relato Web concorda com essa divergência. A chamada autenticada anterior à atualização do registro retornou ambos os estados skipped_done, requestCount=0, complete=true e traceId 7ddb4d39-844d-4c37-a351-885f318dd3b1. Nesta investigação chamadas posteriores pelo conector retornaram Unknown tool; não foi possível repetir o teste autenticado.
+
+O primeiro ponto divergente observado é o registro de ferramentas do app, após o catálogo do servidor. Não foi possível inspecionar o mecanismo interno de atualização do registro nem comprovar a causa de sua defasagem. A documentação da OpenAI orienta atualizar os metadados do app após mudanças de schema. [Procedimento de atualização](https://developers.openai.com/plugins/deploy/connect-chatgpt#refresh-metadata).
+
+Pendência de homologação — o responsável com permissão de gerenciar o app deve abrir Plugins, selecionar Íris MCP Hml e executar Refresh/atualizar ferramentas, revisar as mudanças e manter a conexão e os escopos atuais. Em workspace gerenciado, o administrador pode usar as configurações de apps e Tool control. Abrir um chat novo, selecionar o app exato e confirmar no schema de entrada os dois booleanos. Executar movidesk_get_ticket_metrics com metric=pending e ambos true. Exigir complete=true, next=null, traceId e diagnostics das duas fontes com state=skipped_done e requestCount=0. Registrar evidência antes de encerrar.
+
+Nenhuma alteração no runtime, no banco, no OAuth ou na Produção foi necessária para corrigir o catálogo já publicado. Não foi feito novo deployment. A atualização do registro externo e o teste Web continuam pendentes.
+
+
+### 2026-12-17 — Fase de correção de contratos, onda pessoas e serviços
+
+A descoberta no Codex disponibiliza current_done e historical_done no schema de entrada de movidesk_get_ticket_metrics. A chamada autenticada em HML v17 com ambas true retornou complete=true, next=null, skipped_done e requestCount=0 para as duas fontes, traceId 3b3234bb-099f-4e66-9147-a469268027a2. A validação Web informada por Matheus também concluiu após Refresh, traceId 965c3e80-bf53-45cc-9d07-e7e00266bcd0, [chat](https://chatgpt.com/c/6b239f7f-c680-83e8-a33c-a0949576a8a4). O item de descoberta Web está encerrado, sem nova publicação.
+
+Na HML v17, filtros diretos de serviço por ID sintético e active=false falharam com HTTP 400. Um filtro OData tipado equivalente retornou lista vazia com sucesso. A correção local serializa ID numérico e isActive booleano sem aspas para serviços. Os schemas de saída agora aceitam corporateName e parentServiceId nulos. O catálogo do Codex foi inspecionado separadamente e expõe as ferramentas de pessoas e serviços. A saída atual de HML ainda exige a correção proposta para os campos nulos e filtros diretos.
+
+Os testes sintéticos verificam valores nulos no MCP, schema wire, serialização OData e consulta pelo caminho OAuth/MCP/proxy com lista vazia. Suíte MCP local com 390 aprovados e 1 opcional ignorado, sem falhas. Typecheck, catálogo semântico, build e 25 testes de renderização passaram. Fingerprint atualizado para a alteração aditiva dos dois campos de saída. Sem alterações de banco, OAuth ou Produção, sem escrita no Movidesk, merge ou deploy. A validação funcional da correção em HML dependerá de publicação autorizada posterior.
+
+
+### 2026-12-17 — Revisão da PR #179, complemento de pessoas
+
+O Revisor identificou que a serialização tipada de atividade cobria somente serviços. Em HML, a consulta somente leitura com ID sintético e active=false retornou HTTP 400. O filtro equivalente com ID textual entre aspas e isActive false sem aspas retornou lista vazia com sucesso. A [documentação de pessoas do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api) define o ID como string alfanumérica.
+
+O ajuste preserva IDs de pessoas como strings e serializa isActive como booleano para pessoas e serviços. Testes sintéticos cobrem o caminho OAuth/MCP/proxy até a requisição HTTP simulada, corporateName nulo, lista vazia e erro HTTP distinto de ausência. A regressão de serviços permanece coberta. Nenhuma mudança de OAuth, banco ou Produção, sem escrita no Movidesk, merge ou deploy. A publicação em HML e a validação da versão corrigida continuam pendentes da coordenação de revisão.
+
+Validação local desta revisão — typecheck aprovado, suíte MCP com 392 aprovados, 1 opcional ignorado e nenhuma falha. O teste de integração sintético verifica o filtro enviado e diferencia sucesso vazio de HTTP 400.

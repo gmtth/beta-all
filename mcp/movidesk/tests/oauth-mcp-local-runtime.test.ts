@@ -159,6 +159,10 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   let movideskResponseOverride: Response | null = null;
   let movideskResponseQueue: Response[] | null = null;
   let attachmentResponseQueue: Response[] | null = null;
+  let serviceFixtureEnabled = false;
+  const serviceFilters: string[] = [];
+  let personFixture: Response | null = null;
+  const personFilters: string[] = [];
   let holdMovideskReadUntilCancelled = false;
   let heldMovideskReadWasCancelled = false;
   let signalMovideskReadStarted: (() => void) | undefined;
@@ -197,6 +201,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         && url.pathname === "/public/v1/storage/download"
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
+      if (personFixture && url.origin === "https://api.movidesk.com" &&
+          url.pathname === "/public/v1/persons" && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN && request.method === "GET") {
+        personFilters.push(url.searchParams.get("$filter") ?? "");
+        return personFixture;
+      }
+      if (serviceFixtureEnabled && url.origin === "https://api.movidesk.com" &&
+          url.pathname === "/public/v1/services" && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN && request.method === "GET") {
+        serviceFilters.push(url.searchParams.get("$filter") ?? "");
+        return Response.json([]);
+      }
       if (isSyntheticAttachmentRead) {
         assert.equal(url.searchParams.get("id"), "A1B2C3D4E5F60718");
         assert.equal(request.headers.get("accept"), "*/*");
@@ -1334,6 +1348,46 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       ]);
       assert.deepEqual(movideskIncludePastAttempts.slice(pastBefore), [false, true]);
       assert.deepEqual(blockedFetchAttempts, []);
+    });
+
+    await t.test("person ID and inactive filters preserve nulls, empty results and upstream failures", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      const args = { id: "person-42", active: false, top: 1 };
+      try {
+        personFixture = Response.json([{ id: "person-42", corporateName: null, isActive: false }]);
+        const found = await session.client.callTool({ name: "movidesk_search_people", arguments: args });
+        assert.notEqual(found.isError, true);
+        assert.deepEqual(found.structuredContent, { results: [{ id: "person-42", corporateName: null, isActive: false }], truncated: true });
+        assert.equal(personFilters.at(-1), "id eq 'person-42' and isActive eq false");
+        personFixture = Response.json([]);
+        const empty = await session.client.callTool({ name: "movidesk_search_people", arguments: args });
+        assert.notEqual(empty.isError, true);
+        assert.deepEqual(empty.structuredContent, { results: [], truncated: false });
+        personFixture = Response.json({}, { status: 400 });
+        const failed = await session.client.callTool({ name: "movidesk_search_people", arguments: args });
+        assert.equal(failed.isError, true);
+        assert.equal((failed.structuredContent as { error: { code: string } }).error.code, "INVALID_ARGUMENT");
+        assert.equal(personFilters.length, 3);
+      } finally {
+        personFixture = null;
+        await session.close();
+      }
+    });
+
+    await t.test("service ID and inactive filters reach upstream as typed literals and empty results succeed", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      serviceFixtureEnabled = true;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const result = await session.client.callTool({ name: "movidesk_list_services", arguments: { id: "42", active: false, top: 1 } });
+        assert.notEqual(result.isError, true);
+        assert.deepEqual(result.structuredContent, { results: [], truncated: false });
+        assert.equal(serviceFilters.at(-1), "id eq 42 and isActive eq false");
+      } finally {
+        serviceFixtureEnabled = false;
+        await session.close();
+      }
     });
 
     await t.test("metrics expose source diagnostics, continue naturally and preserve upstream rate limits", async () => {

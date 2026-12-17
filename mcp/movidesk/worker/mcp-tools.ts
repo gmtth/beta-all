@@ -78,7 +78,7 @@ const contentMatchSchema = z.object({
 }).passthrough();
 const personRecordSchema = z.object({
   id: ticketIdentifierSchema, businessName: z.string().optional().describe("Nome empresarial quando retornado."),
-  corporateName: z.string().optional().describe("Nome corporativo quando retornado."),
+  corporateName: z.string().nullable().optional().describe("Nome corporativo quando retornado; null quando não informado."),
   personName: z.string().optional().describe("Nome da pessoa quando retornado."),
   email: z.string().optional().describe("E-mail conforme permissões e campos solicitados."),
   profileType: z.json().optional().describe("Tipo de perfil informado pela API."),
@@ -87,7 +87,7 @@ const personRecordSchema = z.object({
 const serviceRecordSchema = z.object({
   id: ticketIdentifierSchema, name: z.string().optional().describe("Nome do serviço quando retornado."),
   isActive: z.boolean().optional().describe("Situação ativa quando informada."),
-  parentServiceId: ticketIdentifierSchema,
+  parentServiceId: ticketIdentifierSchema.nullable().describe("ID do serviço pai, ou null quando não há serviço pai."),
   categories: z.json().optional().describe("Categorias conforme configuração e expansão da API."),
   defaultCategory: z.json().optional().describe("Categoria padrão, se selecionada."),
   defaultUrgency: z.json().optional().describe("Urgência padrão, se selecionada."),

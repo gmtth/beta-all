@@ -1146,3 +1146,11 @@ GitHub confirma #177 integrada em a644ff04f685e7dcb695b9c6b419cb9ac02f896d. A re
 O merge de #177 ocorreu antes do parecer formal sobre o head final. A revisão posterior registra o desvio e não substitui o gate prévio exigido pelo AGENTS.
 
 Revisei #178 no head 4d6ce418c6b3b3138d99824185ab69dae733a63d. O diff contém somente registros de publicação e validação em homologação nos três documentos, coerentes com as evidências apresentadas. Quality 49921316615 e CodeQL 49921303222 passaram. Parecer favorável, merge squash confirmado em 18144c74f87c8480fea881d9ee23ffb17fb32459. Não houve publicação em produção por esta revisão. A descoberta no ChatGPT Web permanece pendente.
+
+### 2026-12-17 — Integração e publicação das PRs #179 e #180
+
+Matheus autorizou explicitamente o lote com 3 PRs abertas, excluindo a #133. A #179 foi integrada por squash em `0a052904b94fcddcf08f21954b22bc7f2d9700d5` e publicada em Produção v137, fonte Sites `19b3dfab1843542632d38af37d0f63ef525cbf5e`, deployment `appgdep_6b2451cbd15c81918038ca17e706a538` com sucesso.
+
+A #180 foi reconciliada com a nova main, preservando o fingerprint combinado. O head `4f7ad8423695991bfd3127205718b1381612987f` passou nos 12 checks e sua árvore coincidiu com a árvore validada em HML `a35ce204a9a102d190e37da798ce9a199bf64d6a`. O squash integrado é `bc382d9c16550a47bf6a6f1310b41ff04489b1a2`.
+
+Produção v138 publicada com sucesso em https://beta-mcp.thngrns.chatgpt.site, fonte Sites `b60d9e2fe405d30c70282fa8001326ccb67cd20e`, deployment `appgdep_6b24549905f08191932ca44ecabeddb3`. Build oficial concluído, audiência e ambiente preservados. Health autenticado confirmou oito RPCs online, trace `5ab437b6-e10c-48c8-8351-98714b29f0a8`. Filtros sintéticos de pessoas e serviços com atividade falsa retornaram vazio válido. Métricas com fontes concluídas retornaram skipped_done, trace `a9854e04-5556-4335-babf-29142733e5c8`. Chave canônica validada por fixtures locais, sem proposta real. O campo runtime.environment retornou unknown no smoke, apesar de o deployment do Site de Produção estar confirmado. A reconexão Web anterior foi informada pelo usuário, sem novo teste manual de autorização após esta publicação. A #133 permaneceu intocada.

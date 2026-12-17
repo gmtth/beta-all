@@ -277,3 +277,20 @@ PR #177 integrada em main a644ff0. CI e CodeQL passaram. Homologação v17 publi
 ### 2026-12-16 — Verificação do catálogo do conector HML
 
 O catálogo HTTP da HML v17 inclui as flags nos transportes moderno e legado. O registro do app observado no Codex omite as flags, em concordância com o relato do ChatGPT Web. A causa interna da defasagem não foi comprovada. O procedimento de Refresh do app e a validação em chat novo estão registrados no [dossier MCP](../../mcp/movidesk/DOSSIER.md). Não houve novo deployment, mudança de OAuth ou alteração de banco. A validação Web permanece pendente.
+
+### 2026-12-17 — Fase de correção de contratos de pessoas e serviços
+
+Escopo da PR #179 — registrar a validação Web do catálogo, reproduzir em testes sintéticos a nulabilidade e a serialização de filtros de serviços, aplicar somente o patch comprovado e executar testes de contrato. A PR #180 pertence ao Revisor e permanece intocada. Sem merge, deploy, alterações de OAuth, banco ou escrita no Movidesk.
+
+Evidência Web fornecida por Matheus — após Refresh, chat novo expôs current_done e historical_done. Ambas true retornaram complete=true, skipped_done e zero requisições nas duas fontes, traceId 965c3e80-bf53-45cc-9d07-e7e00266bcd0. [Conversa](https://chatgpt.com/c/6b239f7f-c680-83e8-a33c-a0949576a8a4). O item Web do catálogo está validado. A descoberta no Codex Windows será verificada separadamente.
+
+Reprodução somente leitura na HML v17 — id sintético de serviço, isolado ou com active=false, retornou HTTP 400. O filtro OData id eq 0 and isActive eq false retornou lista vazia com sucesso. A leitura do código mostra serialização de todos os campos entre aspas e schemas de saída sem os dois campos anuláveis. Os testes locais usarão apenas dados sintéticos. Aceite — null preservado no contrato MCP, filtros tipados e busca vazia diferenciada de erro.
+
+
+### 2026-12-17 — Fase de correção de contratos, onda pessoas e serviços
+
+A descoberta no Codex disponibiliza current_done e historical_done no schema de entrada de movidesk_get_ticket_metrics. A chamada autenticada em HML v17 com ambas true retornou complete=true, next=null, skipped_done e requestCount=0 para as duas fontes, traceId 3b3234bb-099f-4e66-9147-a469268027a2. A validação Web informada por Matheus também concluiu após Refresh, traceId 965c3e80-bf53-45cc-9d07-e7e00266bcd0, [chat](https://chatgpt.com/c/6b239f7f-c680-83e8-a33c-a0949576a8a4). O item de descoberta Web está encerrado, sem nova publicação.
+
+Na HML v17, filtros diretos de serviço por ID sintético e active=false falharam com HTTP 400. Um filtro OData tipado equivalente retornou lista vazia com sucesso. A correção local serializa ID numérico e isActive booleano sem aspas para serviços. Os schemas de saída agora aceitam corporateName e parentServiceId nulos. O catálogo do Codex foi inspecionado separadamente e expõe as ferramentas de pessoas e serviços. A saída atual de HML ainda exige a correção proposta para os campos nulos e filtros diretos.
+
+Os testes sintéticos verificam valores nulos no MCP, schema wire, serialização OData e consulta pelo caminho OAuth/MCP/proxy com lista vazia. Suíte MCP local com 390 aprovados e 1 opcional ignorado, sem falhas. Typecheck, catálogo semântico, build e 25 testes de renderização passaram. Fingerprint atualizado para a alteração aditiva dos dois campos de saída. Sem alterações de banco, OAuth ou Produção, sem escrita no Movidesk, merge ou deploy. A validação funcional da correção em HML dependerá de publicação autorizada posterior.

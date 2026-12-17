@@ -1,3 +1,4 @@
+import { formatMovideskFilter } from "./movidesk-odata";
 import { canonicalResource, getAuthorizedOAuthPrincipal, json, OAUTH_SCOPE } from "../oauth/_lib";
 
 const UPSTREAM_TIMEOUT_MS = 15_000;
@@ -103,7 +104,7 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
   const filters = filterFields
     .map((field) => {
       const value = incoming.searchParams.get(field);
-      return value?.trim() ? `${field} eq '${escapeOData(value.trim())}'` : "";
+      return value?.trim() ? formatMovideskFilter(resource, field, value) : "";
     })
     .filter(Boolean);
   const rawFilter = incoming.searchParams.get("filter")?.trim() ?? "";
@@ -131,5 +132,3 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
     return json({ error: "Movidesk indisponível." }, { status: 502 });
   }
 }
-
-function escapeOData(value: string) { return value.replace(/'/g, "''"); }

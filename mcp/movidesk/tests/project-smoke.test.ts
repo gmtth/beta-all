@@ -1542,3 +1542,20 @@ test("project smoke: feedback success and storage failure remain clear over MCP"
     else process.env.FEEDBACK_CAPTURE_ENABLED = previousFlag;
   }
 });
+
+test("people and services preserve nullable upstream fields in MCP output", async () => {
+  const session = await connectMovideskMcpClient({
+    searchPeople: async () => [{ id: 42, businessName: "Pessoa sintética", corporateName: null }],
+    listServices: async () => [{ id: 42, name: "Serviço sintético", parentServiceId: null }],
+  });
+  try {
+    for (const [name, args, expected] of [
+      ["movidesk_search_people", { id: "42" }, { id: 42, businessName: "Pessoa sintética", corporateName: null }],
+      ["movidesk_list_services", { id: "42" }, { id: 42, name: "Serviço sintético", parentServiceId: null }],
+    ] as const) {
+      const result = await session.client.callTool({ name, arguments: args });
+      assert.notEqual(result.isError, true, name);
+      assert.deepEqual(result.structuredContent, { results: [expected], truncated: false }, name);
+    }
+  } finally { await session.close(); }
+});

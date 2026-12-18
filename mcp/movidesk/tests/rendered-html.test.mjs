@@ -213,7 +213,10 @@ test("OAuth authorization grants MCP request scopes within the active account gr
   assert.match(route, /name="scope" value="\$\{escapeHtml\(grantedScope\)\}"/);
   assert.match(route, /user\.email\.toLowerCase\(\), grantedScope, resource/);
   assert.match(route, /if \(grantedScope !== scope\) callback\.searchParams\.set\("scope", grantedScope\)/);
-  assert.match(route, /A lista mostra apenas os escopos solicitados pelo ChatGPT e habilitados para esta conta/);
+  assert.match(route, /Habilitadas na conta/);
+  assert.match(route, /Solicitadas e não habilitadas/);
+  assert.match(route, /scopeSummary\.enabledNotRequested/);
+  assert.match(route, /scopeSummary\.requestedNotEnabled/);
   assert.doesNotMatch(route, /areUserScopesEnabled/);
 });
 

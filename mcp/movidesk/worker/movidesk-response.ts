@@ -12,6 +12,17 @@ export class MovideskProxyError extends Error {
   }
 }
 
+// Error responses from intermediaries may be HTML. The caller still has
+// the HTTP status and must classify it instead of losing it to JSON parsing.
+export function parseMovideskProxyBody(text: string, ok: boolean): unknown {
+  if (!text) return null;
+  try { return JSON.parse(text); }
+  catch {
+    if (ok) throw new InvalidMovideskResponseError();
+    return null;
+  }
+}
+
 export function mcpTicketError(error: unknown) {
   const message = error instanceof Error ? error.message : "";
   const status = error instanceof MovideskProxyError ? error.status : message === "ticket_not_found" ? 404 : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;

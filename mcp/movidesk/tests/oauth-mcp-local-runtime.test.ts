@@ -160,6 +160,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   let movideskResponseQueue: Response[] | null = null;
   let attachmentResponseQueue: Response[] | null = null;
   let serviceFixtureEnabled = false;
+  let serviceFixtureResponse: Response | null = null;
   const serviceFilters: string[] = [];
   let personFixture: Response | null = null;
   const personFilters: string[] = [];
@@ -209,7 +210,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       if (serviceFixtureEnabled && url.origin === "https://api.movidesk.com" &&
           url.pathname === "/public/v1/services" && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN && request.method === "GET") {
         serviceFilters.push(url.searchParams.get("$filter") ?? "");
-        return Response.json([]);
+        return serviceFixtureResponse ?? Response.json([]);
       }
       if (isSyntheticAttachmentRead) {
         assert.equal(url.searchParams.get("id"), "A1B2C3D4E5F60718");
@@ -1635,6 +1636,37 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.deepEqual(blockedFetchAttempts, []);
       } finally {
         await session.close();
+        movideskResponseQueue = null;
+      }
+    });
+
+    await t.test("520 is an upstream failure, including HTML and a single failed metric source", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      serviceFixtureEnabled = true;
+      serviceFixtureResponse = new Response("<html>private provider body</html>", { status: 520 });
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        const service = await session.client.callTool({ name: "movidesk_list_services", arguments: { id: "42", top: 1 } });
+        assert.equal(service.isError, true);
+        const serviceError = (service.structuredContent as { error: { code: string; status: number; retryable: boolean; traceId: string } }).error;
+        assert.equal(serviceError.code, "UPSTREAM_UNAVAILABLE");
+        assert.equal(serviceError.status, 520);
+        assert.equal(serviceError.retryable, true);
+        assert.match(serviceError.traceId, /^[0-9a-f-]{36}$/i);
+        assert.doesNotMatch(JSON.stringify(service), /private provider body/);
+        movideskResponseQueue = [Response.json([]), Response.json({ error: "private provider body" }, { status: 520 })];
+        const metric = await session.client.callTool({ name: "movidesk_get_ticket_metrics", arguments: { metric: "pending" } });
+        assert.equal(metric.isError, true);
+        const data = metric.structuredContent as { error: { code: string; status: number }; diagnostics: { current: { httpStatus: number }; historical: { httpStatus: number } }; groups?: unknown };
+        assert.equal(data.error.code, "UPSTREAM_UNAVAILABLE");
+        assert.equal(data.error.status, 520);
+        assert.equal(data.diagnostics.current.httpStatus, 200);
+        assert.equal(data.diagnostics.historical.httpStatus, 520);
+        assert.equal(data.groups, undefined, "failed source must not produce totals");
+      } finally {
+        await session.close();
+        serviceFixtureEnabled = false;
+        serviceFixtureResponse = null;
         movideskResponseQueue = null;
       }
     });

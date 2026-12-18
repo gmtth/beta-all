@@ -2869,3 +2869,10 @@ Testes locais sintéticos verificam isolamento do host, paginação, filtragem d
 A PR [#182](https://github.com/gmtth/beta-all/pull/182) permanece em rascunho, sem merge. O Site HML `appgprj_6b1d6e73142c8191b258adbbe464b01e` recebeu a versão 19, fonte Sites `8121c483e35ce101f933d2b5404ddb7bb0469167`, deployment `appgdep_6b247fdebc848191a3e4d315f005f94d` (`succeeded`). A audiência pública existente foi preservada. O código veio da árvore da PR `39378e0461152cb06dd1643df3dc7b025f0197e9`. Produção não foi publicada.
 
 A descoberta HTTP em HML retornou 36 ferramentas, incluindo `cenci_listar_bases`. O health básico autenticado informou `homologation`, versão de aplicação `1.1.0`, estado `degraded`, traceId `86403acf-e247-4391-abd8-30797eb57918`. Essa chamada não valida a Cencihub. Não foram configurados segredos nesta operação nem executadas consultas reais à Cencihub. Para o teste funcional, configurar os secrets próprios da conta de serviço HML e confirmar que a rota web aceita o bearer da API. A consulta de bases permanece fixa em `https://cencihubhomologacao.com.br`.
+
+
+### Cencihub HML — revisão de secrets 15, 2026-12-18
+
+A versão 19 foi republicada somente em HML com revisão de ambiente 15, deployment `appgdep_6b2481a745e881919b7b9e8fea157f24` (`succeeded`), fonte `8121c483e35ce101f933d2b5404ddb7bb0469167`. Os dois secrets Cencihub HML estão presentes no inventário, com valores redigidos.
+
+A descoberta HTTP confirmou `cenci_listar_bases`, parâmetro `page` e escopo `cencihub:read`. A chamada sem autenticação foi rejeitada. O health autenticado retornou ambiente homologation, status degraded, traceId `6c966175-c672-42ef-af68-0aa0db6ec3c3`; a sessão não possui `cencihub:read`. O teste funcional da Cencihub permanece pendente de reconexão com esse escopo. Produção e merge não foram alterados.

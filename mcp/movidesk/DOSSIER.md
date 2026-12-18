@@ -2883,3 +2883,8 @@ A descoberta HTTP confirmou `cenci_listar_bases`, parâmetro `page` e escopo `ce
 O discovery HML anuncia cinco escopos de recurso, incluindo `cencihub:read`, e `offline_access` no servidor de autorização. A sessão do conector HML observada tinha quatro escopos, traceId `d48e1add-8d5d-46d7-9569-617422020af3`. A captura de tela mostra os mesmos quatro, com a query OAuth truncada. A causa exata da ausência na solicitação ou na concessão por conta ainda exige os parâmetros `scope` da tentativa e a configuração da conta.
 
 A proposta da PR separa no consentimento os escopos concedidos nesta conexão, os habilitados ainda não solicitados e os solicitados não habilitados. A emissão do token continua limitada à interseção original. Typecheck, 404 testes MCP com um opcional ignorado, build e 25 testes de apresentação passaram. A alteração de apresentação ainda não foi publicada em HML. Não houve mudança de permissões, merge ou publicação em Produção.
+
+
+### Evidência complementar do pedido OAuth HML
+
+O parâmetro `scope` fornecido na tentativa contém `knowledge:read feedback:write knowledge:write cencihub:read movidesk:read`. A conta da captura é master ativa e a leitura do D1 HML confirmou os seis escopos habilitados, incluindo Cencihub e offline. O teste local da função de concessão com esse pedido retorna os cinco escopos solicitados. `offline_access` não foi solicitado nessa tentativa. A tela anterior omitiu Cencihub, mas a origem da diferença entre as tentativas permanece sem evidência conclusiva. Não foram acessados tokens nem alteradas permissões.

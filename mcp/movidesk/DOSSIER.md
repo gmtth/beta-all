@@ -2862,3 +2862,10 @@ A ferramenta `cenci_listar_bases` consulta exclusivamente `https://cencihubhomol
 A autenticação experimental usa a conta de serviço HML configurada em `CENCI_HML_API_EMAIL` e `CENCI_HML_API_PASSWORD`, obtendo bearer em `/api/v1/auth/login` no mesmo host. A aceitação desse bearer pela rota da interface web ainda precisa ser confirmada em homologação. Se a rota exigir cookie de sessão, a ferramenta falhará com autorização negada e será necessária uma integração suportada pela Cencihub. Não são reutilizados cookies ou tokens fornecidos em capturas.
 
 Testes locais sintéticos verificam isolamento do host, paginação, filtragem de campos e erro de autorização. Não houve acesso à API real, merge ou deploy.
+
+
+### Cencihub — publicação experimental em homologação, 2026-12-18
+
+A PR [#182](https://github.com/gmtth/beta-all/pull/182) permanece em rascunho, sem merge. O Site HML `appgprj_6b1d6e73142c8191b258adbbe464b01e` recebeu a versão 19, fonte Sites `8121c483e35ce101f933d2b5404ddb7bb0469167`, deployment `appgdep_6b247fdebc848191a3e4d315f005f94d` (`succeeded`). A audiência pública existente foi preservada. O código veio da árvore da PR `39378e0461152cb06dd1643df3dc7b025f0197e9`. Produção não foi publicada.
+
+A descoberta HTTP em HML retornou 36 ferramentas, incluindo `cenci_listar_bases`. O health básico autenticado informou `homologation`, versão de aplicação `1.1.0`, estado `degraded`, traceId `86403acf-e247-4391-abd8-30797eb57918`. Essa chamada não valida a Cencihub. Não foram configurados segredos nesta operação nem executadas consultas reais à Cencihub. Para o teste funcional, configurar os secrets próprios da conta de serviço HML e confirmar que a rota web aceita o bearer da API. A consulta de bases permanece fixa em `https://cencihubhomologacao.com.br`.

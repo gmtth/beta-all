@@ -2876,3 +2876,10 @@ A descoberta HTTP em HML retornou 36 ferramentas, incluindo `cenci_listar_bases`
 A versão 19 foi republicada somente em HML com revisão de ambiente 15, deployment `appgdep_6b2481a745e881919b7b9e8fea157f24` (`succeeded`), fonte `8121c483e35ce101f933d2b5404ddb7bb0469167`. Os dois secrets Cencihub HML estão presentes no inventário, com valores redigidos.
 
 A descoberta HTTP confirmou `cenci_listar_bases`, parâmetro `page` e escopo `cencihub:read`. A chamada sem autenticação foi rejeitada. O health autenticado retornou ambiente homologation, status degraded, traceId `6c966175-c672-42ef-af68-0aa0db6ec3c3`; a sessão não possui `cencihub:read`. O teste funcional da Cencihub permanece pendente de reconexão com esse escopo. Produção e merge não foram alterados.
+
+
+### Consentimento OAuth — diagnóstico de escopos, 2026-12-18
+
+O discovery HML anuncia cinco escopos de recurso, incluindo `cencihub:read`, e `offline_access` no servidor de autorização. A sessão do conector HML observada tinha quatro escopos, traceId `d48e1add-8d5d-46d7-9569-617422020af3`. A captura de tela mostra os mesmos quatro, com a query OAuth truncada. A causa exata da ausência na solicitação ou na concessão por conta ainda exige os parâmetros `scope` da tentativa e a configuração da conta.
+
+A proposta da PR separa no consentimento os escopos concedidos nesta conexão, os habilitados ainda não solicitados e os solicitados não habilitados. A emissão do token continua limitada à interseção original. Typecheck, 404 testes MCP com um opcional ignorado, build e 25 testes de apresentação passaram. A alteração de apresentação ainda não foi publicada em HML. Não houve mudança de permissões, merge ou publicação em Produção.

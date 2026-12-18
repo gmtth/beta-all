@@ -97,6 +97,17 @@ export function grantedOAuthScopes(requestedScope: string, enabledScopes: readon
   return enabledScopes.filter((scope) => requested.has(scope));
 }
 
+/** Explain the consent intersection without changing the scopes issued to the client. */
+export function summarizeOAuthScopes(requestedScope: string, enabledScopes: readonly string[]) {
+  const requested = new Set(requestedScope.split(/\s+/).filter(Boolean));
+  const enabled = new Set(enabledScopes);
+  return {
+    granted: grantedOAuthScopes(requestedScope, enabledScopes),
+    enabledNotRequested: SUPPORTED_OAUTH_SCOPES.filter((scope) => enabled.has(scope) && !requested.has(scope)),
+    requestedNotEnabled: SUPPORTED_OAUTH_SCOPES.filter((scope) => requested.has(scope) && !enabled.has(scope)),
+  };
+}
+
 export function validRedirectForClient(clientId: string, uri: string, env: Record<string, string | undefined>) {
   const client = oauthClient(clientId);
   if (!client) return false;

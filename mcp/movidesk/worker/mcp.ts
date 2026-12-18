@@ -22,7 +22,7 @@ import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
-import { MovideskProxyError } from "./movidesk-response";
+import { MovideskProxyError, parseMovideskProxyBody } from "./movidesk-response";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
 import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
@@ -165,7 +165,7 @@ class LocalMovideskClient implements MovideskReader {
     if (!response) throw new Error("Movidesk route returned no response");
     if (observation) applyMetricResponse(observation, response);
     const text = await response.text();
-    const data = text ? JSON.parse(text) : null;
+    const data = parseMovideskProxyBody(text, response.ok);
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "invalid_token") throw new McpAuthorizationFailure("invalid_token");
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "forbidden") throw new McpAuthorizationFailure("invalid_token");
     if (!response.ok) {

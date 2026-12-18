@@ -174,3 +174,13 @@ test("first-time settings ignore expired, consumed, or revoked legacy token gran
     assert.equal(validRefreshScopes["knowledge:write"], true);
   } finally { database.sqlite.close(); }
 });
+
+
+import { summarizeOAuthScopes } from "../app/oauth/clients.js";
+
+test("consent explains enabled and requested scopes without expanding the grant", () => {
+  const summary = summarizeOAuthScopes("movidesk:read knowledge:write", ["movidesk:read", "cencihub:read", "offline_access"]);
+  assert.deepEqual(summary.granted, ["movidesk:read"]);
+  assert.deepEqual(summary.enabledNotRequested, ["cencihub:read", "offline_access"]);
+  assert.deepEqual(summary.requestedNotEnabled, ["knowledge:write"]);
+});

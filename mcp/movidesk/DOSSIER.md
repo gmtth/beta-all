@@ -2838,3 +2838,27 @@ Produção v138, fonte Sites b60d9e2fe405d30c70282fa8001326ccb67cd20e, revisão 
 Na nova leitura seletiva de serviços, Produção e HML retornaram vazio válido. Em HML, métricas para 17/12 retornaram 200 em /tickets (1630 ms) e timeout 504 no proxy de /tickets/past (15861 ms), trace e0d9cdab-da77-4bae-818e-bb770cf7f175. Não há evidência de recuperação integral nem identificador do provedor disponível. Não foram repetidas consultas em sequência.
 
 O teste sintético do caminho MCP classificou 520 como UPSTREAM_UNAVAILABLE com status e trace, inclusive quando a resposta upstream era HTML. O rótulo INVALID_ARGUMENT relatado não foi reproduzido nesse caminho. Corrigida a perda de status quando uma resposta de erro do proxy chega sem JSON. Respostas de sucesso malformadas continuam sendo erros. Métricas com falha de uma fonte não retornam totais, conforme o contrato vigente. Testes cobrem 200 vazio, 400, 429, 520, fontes concluídas e paginação. Typecheck, catálogo semântico e suíte TypeScript passaram, com 396 aprovados e 1 opcional ignorado. Sem merge, publicação ou escrita no Movidesk.
+
+### Integração Cencihub em rascunho
+
+A proposta adiciona sete consultas MCP de leitura para estoque, máquina, estoque da máquina, avarias, último ressuprimento, dashboard e produtos. A autorização usa o novo escopo `cencihub:read`, com concessão administrativa para analistas e padrão existente de contas master. Para receber o novo escopo, o analista precisa ter a permissão habilitada e reconectar o cliente. A renovação preserva os escopos do token anterior.
+
+Configuração do servidor em ambiente autorizado de homologação
+
+- `CENCI_API_BASE_URL` deve conter a URL HTTPS do tenant até `/api/v1`.
+- `CENCI_API_EMAIL` e `CENCI_API_PASSWORD` devem ser segredos do servidor, fornecidos por uma conta de serviço somente leitura.
+
+O cliente autentica em `/auth/login`, mantém o token temporariamente em memória e tenta renovar uma vez após 401. Não segue redirecionamentos e limita tamanho, tempo e campos retornados. Identidade do operador, IP e porta da máquina são omitidos. A listagem de produtos e estoque informa truncamento quando a origem declara páginas adicionais. O OpenAPI não documenta parâmetros de página nesses endpoints.
+
+Os testes usam respostas sintéticas. O endpoint real e as credenciais do tenant ainda precisam ser confirmados em homologação. A PR permanece em rascunho, sem merge ou publicação.
+
+Validação local da proposta em rascunho — typecheck, catálogo semântico, build, testes de renderização e regressões MCP aprovados. Testes sintéticos cobrem as sete rotas, autorização, login/renovação, erros, projeção de campos e transporte MCP. Nenhuma chamada à API real ou publicação foi feita.
+
+
+### Consulta de bases Cencihub em rascunho
+
+A ferramenta `cenci_listar_bases` consulta exclusivamente `https://cencihubhomologacao.com.br/sistema/company`, com paginação de 50 registros e escopo `cencihub:read`. Retorna ID, nome e domínio validado, além da paginação. Domínios ausentes ou inválidos são retornados como nulos. Campos de conexão do banco e dados de sessão são descartados.
+
+A autenticação experimental usa a conta de serviço HML configurada em `CENCI_HML_API_EMAIL` e `CENCI_HML_API_PASSWORD`, obtendo bearer em `/api/v1/auth/login` no mesmo host. A aceitação desse bearer pela rota da interface web ainda precisa ser confirmada em homologação. Se a rota exigir cookie de sessão, a ferramenta falhará com autorização negada e será necessária uma integração suportada pela Cencihub. Não são reutilizados cookies ou tokens fornecidos em capturas.
+
+Testes locais sintéticos verificam isolamento do host, paginação, filtragem de campos e erro de autorização. Não houve acesso à API real, merge ou deploy.

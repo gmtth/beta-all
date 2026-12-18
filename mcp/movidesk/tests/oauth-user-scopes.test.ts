@@ -33,10 +33,11 @@ test("master accounts automatically receive every supported scope while analyst 
     database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("analyst@example.com", "support");
 
     const masterScopes = await ensureUserScopeDefaults(database, "master@example.com", 100);
-    assert.deepEqual(Object.keys(masterScopes).sort(), ["feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "offline_access"]);
+    assert.deepEqual(Object.keys(masterScopes).sort(), ["cencihub:read", "feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "offline_access"]);
     assert.ok(Object.values(masterScopes).every(Boolean));
 
     const analystScopes = await getUserScopeGrants(database, "analyst@example.com", 100);
+    assert.equal(analystScopes["cencihub:read"], false);
     assert.equal(analystScopes["feedback:write"], true);
     assert.equal(analystScopes["knowledge:read"], true);
     assert.equal(analystScopes.offline_access, true);

@@ -6,12 +6,20 @@ const mcpConfig = `{
   "serverUrl": "https://beta-mcp.thngrns.chatgpt.site/mcp/",
   "oauth": {
     "authorizationServer": "https://beta-mcp.thngrns.chatgpt.site",
-    "scope": "movidesk:read knowledge:read knowledge:write feedback:write offline_access",
+    "scope": "movidesk:read knowledge:read knowledge:write feedback:write cencihub:read offline_access",
     "pkce": "S256"
   }
 }`;
 
 const tools = [
+  { name: "cenci_consultar_estoque", title: "Consultar estoque Cencihub", detail: "Consulta estoque com filtros operacionais.", input: "grupo_produto, tipo_produto, marca ou estoque; requer cencihub:read" },
+  { name: "cenci_consultar_maquina", title: "Consultar máquina", detail: "Consulta dados operacionais da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_estoque_maquina", title: "Consultar estoque da máquina", detail: "Consulta posições e totais.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_avarias", title: "Consultar avarias", detail: "Consulta avarias da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_ultimo_ressuprimento", title: "Consultar último ressuprimento", detail: "Consulta o último ressuprimento.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_dashboard_maquina", title: "Consultar dashboard", detail: "Consulta o resumo da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_listar_bases", title: "Listar bases", detail: "Lista ID, nome e domínio na homologação Cencihub.", input: "page; requer cencihub:read" },
+  { name: "cenci_listar_produtos", title: "Listar produtos", detail: "Consulta produtos e limites da origem.", input: "sem parâmetros; requer cencihub:read" },
   { name: "movidesk_get_ticket", title: "Consultar ticket", detail: "Consulta um ticket autorizado pelo identificador numérico.", input: "ticket_id numérico" },
   { name: "movidesk_get_ticket_timeline", title: "Obter linha do tempo", detail: "Ordena ações e interações, preserva metadados e identifica manifestações do cliente e respostas públicas da equipe.", input: "ticket_id ou protocol" },
   { name: "movidesk_list_ticket_attachments", title: "Listar anexos do ticket", detail: "Lista metadados dos arquivos por interação e retorna cursor quando houver outra página; não baixa o conteúdo. A API não fornece tamanho nem MIME.", input: "ticket_id ou protocol, include_past, limit/cursor; requer movidesk:read" },
@@ -48,7 +56,7 @@ const items = [
   { label: "Endpoint MCP", value: "https://beta-mcp.thngrns.chatgpt.site/mcp/" },
   { label: "OAuth discovery", value: "https://beta-mcp.thngrns.chatgpt.site/.well-known/oauth-authorization-server" },
   { label: "Client ID", value: "movidesk-mcp-app" },
-  { label: "Escopos disponíveis", value: "movidesk:read knowledge:read knowledge:write feedback:write offline_access" },
+  { label: "Escopos disponíveis", value: "movidesk:read knowledge:read knowledge:write feedback:write cencihub:read offline_access" },
   { label: "PKCE", value: "S256 obrigatório" },
 ];
 

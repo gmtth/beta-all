@@ -20,6 +20,8 @@ import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
+import { registerCenciTools } from "./cenci-tools";
+import { CENCIHUB_READ_SCOPE } from "../app/oauth/clients";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
 import { MovideskProxyError, parseMovideskProxyBody } from "./movidesk-response";
@@ -279,6 +281,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
   registerMovideskTools(instrumentedServer, movideskClient, accessToken);
+  registerCenciTools(instrumentedServer, { resource, authorize: () => authorizeOAuthPrincipal(accessToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
   registerKnowledgeTools(instrumentedServer, new SupabaseKnowledgeStore(), {
     resource,
     authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -324,6 +327,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
+    registerCenciTools(instrumented, { resource, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),

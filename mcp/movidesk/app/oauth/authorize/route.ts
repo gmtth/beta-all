@@ -5,6 +5,7 @@ import { getEnabledUserScopes } from "../user-scopes";
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char] ?? char); }
 function bad(message: string) { return json({ error: "invalid_request", error_description: message }, { status: 400 }); }
 const scopeDescriptions: Record<string, string> = {
+  "cencihub:read": "Consultar estoque e informações operacionais da Cencihub",
   "movidesk:read": "Consultar chamados e informações do Movidesk",
   "knowledge:read": "Consultar fontes e registros da base de conhecimento",
   "knowledge:write": "Importar chamados solicitados e enviar propostas de processos de trabalho para revisão humana",

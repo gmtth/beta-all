@@ -9,6 +9,7 @@ import { exposeToolSecuritySchemes } from "../worker/tool-security-schemes";
 import { registerKnowledgeTools, type KnowledgeStore } from "../worker/knowledge-tools";
 import type { ToolSecurityScheme } from "../worker/tool-security-schemes";
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
+import { registerCenciTools } from "../worker/cenci-tools";
 import { registerFeedbackTools } from "../worker/feedback-tools";
 import { registerWorkProcessTools } from "../worker/work-process-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
@@ -174,6 +175,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0, outcome: "created" }),
   };
   registerMovideskTools(instrumented, movidesk, "synthetic-token");
+  registerCenciTools(instrumented as unknown as Parameters<typeof registerCenciTools>[0], { resource, authorize: async () => denied });
   registerKnowledgeTools(instrumented, knowledge, {
     resource, authorizeRead: async () => denied, authorizeImport: async () => denied, getMovideskTicket: async () => null,
   });
@@ -224,6 +226,14 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.ok(metricTool.description?.includes(field), field + " documented for clients");
     }
     const expectedScopes: Record<string, string[]> = {
+      cenci_consultar_estoque: ["cencihub:read"],
+      cenci_consultar_maquina: ["cencihub:read"],
+      cenci_consultar_estoque_maquina: ["cencihub:read"],
+      cenci_consultar_avarias: ["cencihub:read"],
+      cenci_consultar_ultimo_ressuprimento: ["cencihub:read"],
+      cenci_consultar_dashboard_maquina: ["cencihub:read"],
+      cenci_listar_produtos: ["cencihub:read"],
+      cenci_listar_bases: ["cencihub:read"],
       movidesk_get_ticket: ["movidesk:read"],
       movidesk_get_ticket_timeline: ["movidesk:read"],
       movidesk_list_ticket_attachments: ["movidesk:read"],
@@ -260,18 +270,18 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
         ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
         : name === "iris_health_check"
           ? { ...readOnlyAnnotations, openWorldHint: true }
-        : name.startsWith("movidesk_")
+        : name.startsWith("movidesk_") || name.startsWith("cenci_")
           ? { ...readOnlyAnnotations, openWorldHint: true }
         : name === "work_process_submit_proposal" || name === "record_feedback"
           ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
         : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 28);
+    assert.equal(catalog.tools.length, 36);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "754dca7ae3f990fa24ea8102d740c63cda87569e009473d55f59abc253788004", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "f7ba39ca550c635ccdd7defd9e330775082845b9cab2979dec9dc33cf071c73e", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

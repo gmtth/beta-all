@@ -317,7 +317,7 @@ test("MCP instructions document the published tools and ticket id search", async
   for (const tool of toolNames) assert.match(panel, new RegExp(tool), `the setup page documents ${tool}`);
   assert.match(panel, /id, filter, keyword/);
   assert.match(panel, /somente leitura/);
-  assert.match(panel, /feedback:write offline_access/);
+  assert.match(panel, /feedback:write cencihub:read offline_access/);
   assert.match(panel, /visualizar parâmetros/i);
   assert.match(panel, /A cópia foi bloqueada/);
   assert.doesNotMatch(panel, /barra final obrigatória/);

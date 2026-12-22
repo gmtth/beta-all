@@ -13,6 +13,8 @@ const mcpConfig = `{
 
 const tools = [
   { name: "cenci_consultar_estoque", title: "Consultar estoque Cencihub", detail: "Consulta estoque com filtros operacionais.", input: "grupo_produto, tipo_produto, marca ou estoque; requer cencihub:read" },
+  { name: "cenci_listar_maquinas", title: "Pesquisar máquinas Cencihub", detail: "Pesquisa por local e status com paginação.", input: "page, per_page, status, search; requer cencihub:read" },
+  { name: "cenci_consultar_produtos_maquina", title: "Consultar produtos da máquina", detail: "Consulta produtos e posições da máquina.", input: "maquinaId; requer cencihub:read" },
   { name: "cenci_consultar_maquina", title: "Consultar máquina", detail: "Consulta dados operacionais da máquina.", input: "maquinaId; requer cencihub:read" },
   { name: "cenci_consultar_estoque_maquina", title: "Consultar estoque da máquina", detail: "Consulta posições e totais.", input: "maquinaId; requer cencihub:read" },
   { name: "cenci_consultar_avarias", title: "Consultar avarias", detail: "Consulta avarias da máquina.", input: "maquinaId; requer cencihub:read" },

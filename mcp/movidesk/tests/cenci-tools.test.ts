@@ -57,7 +57,7 @@ test("Cenci tools advertise only cencihub:read and deny access before upstream",
   registerCenciTools(server as unknown as Parameters<typeof registerCenciTools>[0], {
     resource: "https://example.test/mcp/", authorize: async () => ({ authorized: false, error: "insufficient_scope" }), client,
   });
-  assert.equal(tools.size, 10);
+  assert.equal(tools.size, 12);
   for (const { config: c } of tools.values()) assert.deepEqual(c.securitySchemes, [{ type: "oauth2", scopes: ["cencihub:read"] }]);
   await tools.get("cenci_consultar_maquina")!.handler({ maquinaId: 42 });
   assert.equal(calls, 0);
@@ -100,9 +100,10 @@ test("all seven Cenci tools call only their documented read endpoints", async ()
     "/api/v1/maquina/42/dashboard", "/api/v1/produtos",
   ]);
   assert.equal(new URL(paths[0], config.baseUrl).searchParams.get("marca"), "Sintética");
-  const invalid = await handlers.get("cenci_consultar_estoque")!({}) as { isError?: boolean };
-  assert.equal(invalid.isError, true);
-  assert.equal(paths.length, 7);
+  const unfiltered = await handlers.get("cenci_consultar_estoque")!({}) as { isError?: boolean };
+  assert.notEqual(unfiltered.isError, true);
+  assert.equal(paths.at(-1), "/api/v1/consulta-estoque");
+  assert.equal(paths.length, 8);
 });
 
 test("Cenci MCP wire distinguishes success from upstream failure", async () => {
@@ -142,7 +143,7 @@ test("Cencihub catalog and operations use only fixed documented paths", async ()
     resource: "https://example.test/mcp/", authorize: async () => ({ authorized: true } as never),
     client: new CenciClient(fetcher, () => config),
   });
-  const catalogs = { cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos", depositos: "/depositos", grupos_produtos: "/grupo-produtos", marcas: "/marcas", medidas: "/medidas",
+  const catalogs = { fornecedores: "/fornecedors", cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos", depositos: "/depositos", grupos_produtos: "/grupo-produtos", marcas: "/marcas", medidas: "/medidas",
     tipos_produtos: "/tipo-produtos", tipos_contratos: "/tipo-contratos", produtos_especificos: "/produto-especifico",
     vinculos_produto_perfil: "/produto-perfils", vinculos_produto_cargo: "/produto-cargos", motivos_entrada: "/motivo-entrada" };
   for (const [cadastro, path] of Object.entries(catalogs)) {
@@ -162,4 +163,26 @@ test("Cencihub catalog and operations use only fixed documented paths", async ()
     await handlers.get("cenci_consultar_cadastro")!({ cadastro, id: 3 });
     assert.equal(calls.at(-1), "/api/v1/" + cadastro + "/3");
   }
+});
+
+test("Cencihub machine search sends documented pagination, status and local search", async () => {
+  let requested: URL | undefined;
+  const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+    const parsed = new URL(String(url));
+    if (parsed.pathname.endsWith("/auth/login")) return Response.json({ status: true, access_token: "synthetic" });
+    assert.equal(init?.method, "GET");
+    requested = parsed;
+    return Response.json({ status: true, data: [{ id: 4, codigo_maquina: "SYNTHETIC", ip: "private", porta: "private" }], current_page: 2, last_page: 3, per_page: 10 });
+  }) as typeof fetch;
+  const handlers = new Map<string, (args: Record<string, unknown>) => Promise<unknown>>();
+  const server = { registerTool(name: string, _config: unknown, handler: (args: Record<string, unknown>) => Promise<unknown>) { handlers.set(name, handler); } };
+  registerCenciTools(server as unknown as Parameters<typeof registerCenciTools>[0], {
+    resource: "https://example.test/mcp/", authorize: async () => ({ authorized: true } as never), client: new CenciClient(fetcher, () => config),
+  });
+  const result = await handlers.get("cenci_listar_maquinas")!({ page: 2, per_page: 10, status: "all", search: "Local" }) as { structuredContent: unknown };
+  assert.equal(requested?.pathname, "/api/v1/maquina");
+  assert.deepEqual(Object.fromEntries(requested!.searchParams), { page: "2", per_page: "10", status: "all", search: "Local" });
+  assert.deepEqual(result.structuredContent, { data: [{ id: 4, codigo_maquina: "SYNTHETIC" }], truncated: true, pagination: { current_page: 2, last_page: 3, per_page: 10 } });
+  await handlers.get("cenci_consultar_produtos_maquina")!({ maquinaId: 4 });
+  assert.equal(requested?.pathname, "/api/v1/maquina/4/produtos");
 });

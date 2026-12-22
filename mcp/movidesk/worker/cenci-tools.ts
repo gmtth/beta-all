@@ -14,7 +14,7 @@ const stockFilters = z.object({
 });
 // Fixed paths from the Cencihub API inventory. No caller-supplied URLs.
 const catalogPaths = {
-  cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos",
+  fornecedores: "/fornecedors", cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos",
   depositos: "/depositos",
   grupos_produtos: "/grupo-produtos",
   marcas: "/marcas",
@@ -27,7 +27,7 @@ const catalogPaths = {
   motivos_entrada: "/motivo-entrada",
 } as const;
 const detailPaths = {
-  cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos",
+  fornecedores: "/fornecedors", cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos",
   depositos: "/depositos", grupos_produtos: "/grupo-produtos", marcas: "/marcas",
   medidas: "/medidas", tipos_produtos: "/tipo-produtos", tipos_contratos: "/tipo-contratos",
   produtos_especificos: "/produto-especifico", vinculos_produto_perfil: "/produto-perfils",
@@ -51,7 +51,7 @@ function failure(error: unknown) {
   const code = error instanceof CenciError ? error.code : "INTERNAL_ERROR";
   const messages: Record<string, string> = {
     NOT_CONFIGURED: "A integração Cencihub não está configurada no servidor.",
-    INVALID_ARGUMENT: "Informe ao menos um filtro de estoque ou uma página válida.",
+    INVALID_ARGUMENT: "Informe parâmetros válidos para a consulta.",
     NOT_FOUND: "Registro não encontrado na Cencihub.",
     PERMISSION_DENIED: "A Cencihub recusou a autorização do serviço.",
     RATE_LIMITED: "A Cencihub limitou temporariamente as consultas.",
@@ -77,16 +77,16 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
     } catch (error) { return failure(error); }
   };
   server.registerTool("cenci_consultar_estoque", {
-    title: "Consultar estoque Cencihub", description: "Consulta estoque por grupo, tipo, marca ou estoque. Informe ao menos um filtro. Confira pagination e truncated antes de generalizar os resultados. Somente leitura.",
+    title: "Consultar estoque Cencihub", description: "Consulta estoque com filtros opcionais por grupo, tipo, marca ou estoque. Confira pagination e truncated antes de generalizar os resultados. Somente leitura.",
     inputSchema: stockFilters, outputSchema: output, annotations, ...{ securitySchemes },
   }, async (args: z.infer<typeof stockFilters>) => {
     const query = Object.fromEntries(Object.entries(args).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
-    if (!Object.keys(query).length) return failure(new CenciError("INVALID_ARGUMENT"));
     return run("/consulta-estoque", query);
   });
   const machineSchema = z.object({ maquinaId: machineId });
   for (const [name, title, description, suffix] of [
     ["cenci_consultar_maquina", "Consultar máquina", "Consulta os dados operacionais de uma máquina pelo ID.", ""],
+    ["cenci_consultar_produtos_maquina", "Consultar produtos da máquina", "Consulta produtos e posições vinculados à máquina.", "/produtos"],
     ["cenci_consultar_estoque_maquina", "Consultar estoque da máquina", "Consulta totais e posições de estoque da máquina.", "/estoque"],
     ["cenci_consultar_avarias", "Consultar avarias", "Consulta posições com avarias da máquina.", "/avarias"],
     ["cenci_consultar_ultimo_ressuprimento", "Consultar último ressuprimento", "Consulta o último ressuprimento sem identificar o operador.", "/ressuprimento/ultimo"],
@@ -102,7 +102,7 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
   }, async () => run("/produtos"));
   server.registerTool("cenci_listar_cadastros", {
     title: "Listar cadastros Cencihub",
-    description: "Lista cargos, centros de custo, perfis, turnos, depósitos, grupos, marcas, medidas, tipos, produtos específicos, vínculos por perfil ou cargo e motivos de entrada. Escolha o cadastro. A origem pode limitar a página; confira pagination e truncated.",
+    description: "Lista fornecedores, cargos, centros de custo, perfis, turnos, depósitos, grupos, marcas, medidas, tipos, produtos específicos, vínculos por perfil ou cargo e motivos de entrada. Escolha o cadastro. A origem pode limitar a página; confira pagination e truncated.",
     inputSchema: z.object({ cadastro: catalogKind.describe("Cadastro documentado a listar.") }),
     outputSchema: output, annotations, ...{ securitySchemes },
   }, async ({ cadastro }: { cadastro: keyof typeof catalogPaths }) => run(catalogPaths[cadastro]));
@@ -118,5 +118,18 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
     inputSchema: z.object({ operacao: operationKind.describe("Listagem operacional desejada.") }),
     outputSchema: output, annotations, ...{ securitySchemes },
   }, async ({ operacao }: { operacao: keyof typeof operationPaths }) => run(operationPaths[operacao]));
+
+  server.registerTool("cenci_listar_maquinas", {
+    title: "Pesquisar máquinas Cencihub",
+    description: "Lista máquinas com paginação, filtro de status e busca textual por local. Use current_page e last_page para continuar. O padrão de status é ativo.",
+    inputSchema: z.object({
+      page: z.number().int().min(1).max(100000).default(1).describe("Página, iniciando em 1."),
+      per_page: z.number().int().min(1).max(100).default(50).describe("Itens por página, de 1 a 100."),
+      status: z.enum(["0", "1", "all"]).default("1").describe("Status: 0 inativo, 1 ativo, all todos."),
+      search: z.string().trim().min(1).max(120).optional().describe("Busca textual no local da máquina."),
+    }),
+    outputSchema: output, annotations, ...{ securitySchemes },
+  }, async ({ page = 1, per_page = 50, status = "1", search }: { page?: number; per_page?: number; status?: string; search?: string }) =>
+    run("/maquina", { page: String(page), per_page: String(per_page), status, ...(search ? { search } : {}) }));
 
 }

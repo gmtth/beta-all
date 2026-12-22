@@ -2912,3 +2912,6 @@ A PR em rascunho acrescenta cenci_listar_cadastros, cenci_consultar_cadastro e c
 O adaptador reconhece o envelope de paginação em array unitário observado em depósitos e medidas. Os resultados mantêm a projeção de campos permitidos e indicam truncamento. As listagens ainda não oferecem navegação por página; os parâmetros de paginação precisam ser confirmados no OpenAPI antes de expor novos argumentos.
 
 O login individual e o encapsulamento de sessão continuam pendentes. O adaptador experimental ainda usa configuração de serviço e não está aprovado para publicação. Nenhuma credencial foi adicionada. Testes locais cobrem os caminhos fixos, projeção, autorização e catálogo MCP.
+
+
+O OpenAPI 3.1 fornecido em 22/12/2026 foi comparado nas versões JSON e YAML, com conteúdo equivalente. Foram acrescentadas a pesquisa paginada de máquinas com os parâmetros documentados, a consulta de produtos da máquina e a listagem/detalhe de fornecedores com projeção limitada a campos comerciais. A consulta de estoque aceita filtros opcionais conforme o contrato. A paginação de outras listagens permanece limitada aos parâmetros explicitamente documentados. O relatório de consumo via POST e operações de vínculo seguem fora do escopo de leitura implementado.

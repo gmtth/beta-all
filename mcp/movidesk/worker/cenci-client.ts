@@ -24,7 +24,10 @@ const allowedFields = new Set([
   "ca", "chama_api", "padrao", "permite_excecao", "grupo_produto", "tipo_produto", "descricao_2",
   "codigo_de_barras_epi", "situacao", "valor", "localizacao_produto_estoque_principal",
   "quantidade_entrada", "medida_entrada", "medida_saida", "marca", "vencimento_ca",
-  "descricao", "nome", "codigo", "sigla", "grupo_produto_id", "tipo_produto_id", "marca_id",
+  "descricao", "nome", "codigo", "sigla", "nome_fantasia", "razao_social", "obrigatorio", "percentual_uso", "produto_retirada", "vencimento_higienizado", "utiliza_produto_perfil", "horario_inicio", "horario_fim",
+  "centro_custo_id", "tipo_vencimento", "classe_tipo", "tipo_produto_pais", "produtos",
+  "obrigatorio", "vencimento_higienizado", "grupo_produto_id", "segunda", "terca", "quarta",
+  "quinta", "sexta", "sabado", "domingo", "tipo", "setor", "padrao", "eepi", "grupo_produto_id", "tipo_produto_id", "marca_id",
   "medida_id", "deposito_id", "estoque_id", "perfil_id", "cargo_id", "motivo_entrada_id", "data_entrada",
 ]);
 

@@ -79,10 +79,26 @@ test("production Worker entry allows unauthenticated MCP discovery through Worke
       assert.deepEqual(await metadata.json(), {
         resource: origin + "/mcp/",
         authorization_servers: [origin],
-        scopes_supported: ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write", "cencihub:read"],
+        scopes_supported: ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write"],
         bearer_methods_supported: ["header"],
       }, path);
     }
+
+    const hml = "https://beta-mcp-homolog.thngrns.chatgpt.site";
+    const cenciMetadata = await miniflare.dispatchFetch(hml + "/.well-known/oauth-protected-resource/cenci/mcp");
+    assert.equal(cenciMetadata.status, 200);
+    assert.deepEqual(await cenciMetadata.json(), {
+      resource: hml + "/cenci/mcp/", authorization_servers: [hml],
+      scopes_supported: ["cencihub:read"], bearer_methods_supported: ["header"],
+    });
+    const cenciList = await miniflare.dispatchFetch(hml + "/cenci/mcp/", {
+      method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    });
+    assert.equal(cenciList.status, 200);
+    const cenciBody = await cenciList.text();
+    assert.match(cenciBody, /cenci_consultar_estoque/);
+    assert.doesNotMatch(cenciBody, /movidesk_get_ticket/);
 
     const response = await miniflare.dispatchFetch("https://iris-workerd.test/mcp/", {
       method: "POST",

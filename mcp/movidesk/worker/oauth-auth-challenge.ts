@@ -10,7 +10,8 @@ const USER_DESCRIPTIONS = {
 } satisfies Record<OAuthTokenFailure, string>;
 
 export function protectedResourceMetadataUrl(resource: string) {
-  return new URL("/.well-known/oauth-protected-resource", resource).toString();
+  const url = new URL(resource);
+  return new URL(url.pathname === "/cenci/mcp/" ? "/.well-known/oauth-protected-resource/cenci/mcp" : "/.well-known/oauth-protected-resource", url).toString();
 }
 
 export function bearerAuthenticateChallenge(error: OAuthTokenFailure, resource: string, scopes: string[] = []) {

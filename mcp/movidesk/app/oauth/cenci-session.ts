@@ -88,3 +88,6 @@ export async function loginCenci(email: string, password: string, fetcher: typeo
     return { token: body.access_token, expiresAt: now + Math.min(ttl * 1000 - 1000, CENCI_SESSION_MAX_MS) };
   } catch { return null; }
 }
+
+/** The Cencihub connection has its own OAuth resource and is available only in HML. */
+export function cenciResource(origin: string) { return origin + "/cenci/mcp/"; }

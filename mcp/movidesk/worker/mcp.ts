@@ -1,3 +1,4 @@
+import { cenciResource, isCenciHmlOrigin } from "../app/oauth/cenci-session";
 import { applyMetricResponse, emptyMetricObservation, type MetricSourceObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
@@ -250,7 +251,7 @@ class MovideskAttachmentFailure extends Error {
 }
 
 export function protectedResourceMetadata(origin: string) {
-  return buildProtectedResourceMetadata(origin, [...SUPPORTED_RESOURCE_SCOPES]);
+  return buildProtectedResourceMetadata(origin, SUPPORTED_RESOURCE_SCOPES.filter(s => s !== "cencihub:read"));
 }
 
 export async function handleMcp(request: Request, context?: TelemetryContext): Promise<Response | null> {
@@ -267,7 +268,13 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   ]).has(pathname)) {
     return json(protectedResourceMetadata(url.origin), { headers: { "cache-control": "public, max-age=300" } });
   }
-  if (pathname !== "/mcp" || request.method !== "POST") return null;
+  if (isCenciHmlOrigin(url.origin) && request.method === "GET" &&
+      ["/.well-known/oauth-protected-resource/cenci/mcp", "/cenci/mcp/.well-known/oauth-protected-resource"].includes(pathname)) {
+    return json({ resource: cenciResource(url.origin), authorization_servers: [url.origin],
+      scopes_supported: ["cencihub:read"], bearer_methods_supported: ["header"] });
+  }
+  const cenciEndpoint = isCenciHmlOrigin(url.origin) && pathname === "/cenci/mcp";
+  if ((!cenciEndpoint && pathname !== "/mcp") || request.method !== "POST") return null;
   // MCP discovery must complete before a client can inspect tool-level OAuth
   // securitySchemes. Protected calls are rejected by each registered handler.
   const accessToken = bearerToken(request.headers.get("authorization")) ?? "";
@@ -277,11 +284,13 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     return json({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found: server/discover" } }, { status: 404 });
   }
   const server = new McpServer(MCP_SERVER_INFO);
-  const resource = canonicalResource(url.origin);
+  const resource = cenciEndpoint ? cenciResource(url.origin) : canonicalResource(url.origin);
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
+  if (!cenciEndpoint) {
   registerMovideskTools(instrumentedServer, movideskClient, accessToken);
-  registerCenciTools(instrumentedServer, { resource, accessToken, authorize: () => authorizeOAuthPrincipal(accessToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+  } else registerCenciTools(instrumentedServer, { resource, accessToken, authorize: () => authorizeOAuthPrincipal(accessToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+  if (!cenciEndpoint) {
   registerKnowledgeTools(instrumentedServer, new SupabaseKnowledgeStore(), {
     resource,
     authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -298,6 +307,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     authorizeWrite: () => authorizeOAuthPrincipal(accessToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
   });
   registerHealthTools(instrumentedServer, { resource, authorize: (scope) => authorizeOAuthPrincipal(accessToken, [scope], resource, "mcp") });
+  }
   instrumentedServer.exposeSecuritySchemes();
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);
@@ -327,7 +337,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
-    registerCenciTools(instrumented, { resource, accessToken: requestToken, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),

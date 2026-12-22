@@ -143,9 +143,19 @@ test("authorization requests individual login only on HML and stores only the co
     });
     const route = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].contents).toString("base64"));
     const origin = "https://beta-mcp-homolog.thngrns.chatgpt.site";
-    const resource = origin + "/mcp/";
+    const resource = origin + "/cenci/mcp/";
     const fields = { client_id: MCP_CLIENT_ID, redirect_uri: "https://chatgpt.com/connector_platform_oauth_redirect",
-      state: "state", scope: "movidesk:read cencihub:read", resource, code_challenge: "synthetic-challenge", code_challenge_method: "S256" };
+      state: "state", scope: "cencihub:read", resource, code_challenge: "synthetic-challenge", code_challenge_method: "S256" };
+    const irisFields = { ...fields, resource: origin + "/mcp/", scope: "movidesk:read cencihub:read" };
+    const irisPage = await route.GET(new Request(origin + "/oauth/authorize?" + new URLSearchParams({ ...irisFields, response_type: "code" })));
+    const irisHtml = await irisPage.text();
+    assert.doesNotMatch(irisHtml, /name="cenci_password"|Conectar Cencihub/);
+    const irisGrant = await route.POST(new Request(origin + "/oauth/authorize", {
+      method: "POST", headers: { origin }, body: new URLSearchParams({ ...irisFields, terms_accepted: "accepted" }),
+    }));
+    assert.equal(irisGrant.status, 302);
+    assert.equal(new URL(irisGrant.headers.get("location")!).searchParams.get("scope"), "movidesk:read");
+    assert.equal(loginCalls, 0);
     const page = await route.GET(new Request(origin + "/oauth/authorize?" + new URLSearchParams({ ...fields, response_type: "code" })));
     const html = await page.text();
     assert.match(html, /name="cenci_password"/);
@@ -155,12 +165,6 @@ test("authorization requests individual login only on HML and stores only the co
     }));
     assert.equal((await post("https://evil.example")).status, 400);
     assert.equal((await post("https://beta-mcp.thngrns.chatgpt.site", "https://beta-mcp.thngrns.chatgpt.site")).status, 400);
-    assert.equal(loginCalls, 0);
-    const initial = await route.POST(new Request(origin + "/oauth/authorize", {
-      method: "POST", headers: { origin }, body: new URLSearchParams({ ...fields, terms_accepted: "accepted" }),
-    }));
-    assert.equal(initial.status, 302);
-    assert.equal(new URL(initial.headers.get("location")!).searchParams.get("scope"), "movidesk:read");
     assert.equal(loginCalls, 0);
     const response = await post(origin);
     assert.equal(response.status, 302);

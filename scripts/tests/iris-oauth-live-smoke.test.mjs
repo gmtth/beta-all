@@ -41,7 +41,7 @@ globalThis.fetch = async (input, options) => {
   if (["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource/mcp/",
        "/.well-known/oauth-protected-resource", "/mcp/.well-known/oauth-protected-resource"].includes(path)) {
     return Response.json({ resource: origin + "/mcp/", authorization_servers: [origin],
-      scopes_supported: environmentScopes, bearer_methods_supported: ["header"] });
+      scopes_supported: scopes, bearer_methods_supported: ["header"] });
   }
   throw Error("unexpected request");
 };`;

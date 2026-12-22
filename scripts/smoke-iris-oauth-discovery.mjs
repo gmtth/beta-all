@@ -19,7 +19,7 @@ async function check(path, verify) {
     });
     assert.equal(response.status, 200, "status HTTP");
     assert.match(response.headers.get("content-type") ?? "", /^application\/json\b/i);
-    verify(await response.json(), origin, scopes);
+    verify(await response.json(), origin, path === "/.well-known/oauth-authorization-server" ? scopes : irisResourceScopes);
     console.log("OK " + path);
   } catch (error) {
     failures.push(path + ": " + error.message);

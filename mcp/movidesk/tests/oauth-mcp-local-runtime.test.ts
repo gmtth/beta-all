@@ -400,18 +400,6 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.equal(listing.headers.get("pragma"), "no-cache");
       const listed = await listing.json() as { result?: { tools?: Array<Record<string, unknown> & { name: string; securitySchemes?: unknown[]; inputSchema?: { type?: unknown; properties?: unknown }; outputSchema?: unknown; annotations?: Record<string, unknown>; description?: unknown }> } };
       const expectedScopes: Record<string, string[]> = {
-        cenci_consultar_estoque: ["cencihub:read"],
-        cenci_consultar_maquina: ["cencihub:read"],
-        cenci_consultar_estoque_maquina: ["cencihub:read"],
-        cenci_consultar_avarias: ["cencihub:read"],
-        cenci_consultar_ultimo_ressuprimento: ["cencihub:read"],
-        cenci_consultar_dashboard_maquina: ["cencihub:read"],
-        cenci_listar_cadastros: ["cencihub:read"],
-        cenci_consultar_cadastro: ["cencihub:read"],
-        cenci_listar_operacao: ["cencihub:read"],
-        cenci_listar_maquinas: ["cencihub:read"],
-        cenci_consultar_produtos_maquina: ["cencihub:read"],
-        cenci_listar_produtos: ["cencihub:read"],
         movidesk_get_ticket: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_timeline: [MOVIDESK_READ_SCOPE],
         movidesk_list_ticket_attachments: [MOVIDESK_READ_SCOPE],
         movidesk_get_attachment: [MOVIDESK_READ_SCOPE],
@@ -445,7 +433,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(catalogOrder, [
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
         "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
-        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata", "cenci_consultar_estoque", "cenci_consultar_maquina", "cenci_consultar_produtos_maquina", "cenci_consultar_estoque_maquina", "cenci_consultar_avarias", "cenci_consultar_ultimo_ressuprimento", "cenci_consultar_dashboard_maquina", "cenci_listar_produtos", "cenci_listar_cadastros", "cenci_consultar_cadastro", "cenci_listar_operacao", "cenci_listar_maquinas", "knowledge_list_sources",
+        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata", "knowledge_list_sources",
         "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
       ], "catalog order is a stable public contract");
       const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
@@ -543,7 +531,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(resourceMetadata, {
         resource: RESOURCE,
         authorization_servers: [RESOURCE_ORIGIN],
-        scopes_supported: [MOVIDESK_READ_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, "feedback:write", "cencihub:read"],
+        scopes_supported: [MOVIDESK_READ_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, "feedback:write"],
         bearer_methods_supported: ["header"],
       });
     });

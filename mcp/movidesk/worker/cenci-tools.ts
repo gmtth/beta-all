@@ -51,7 +51,7 @@ const sharedClient = new CenciClient();
 function failure(error: unknown) {
   const code = error instanceof CenciError ? error.code : "INTERNAL_ERROR";
   const messages: Record<string, string> = {
-    CENCI_SESSION_EXPIRED: "Conecte novamente a Cencihub na autorização OAuth da Íris.",
+    CENCI_SESSION_EXPIRED: "Reconecte o servidor Cencihub HML em /cenci/mcp/ para renovar a sessão.",
     NOT_CONFIGURED: "A integração Cencihub não está configurada no servidor.",
     INVALID_ARGUMENT: "Informe parâmetros válidos para a consulta.",
     NOT_FOUND: "Registro não encontrado na Cencihub.",

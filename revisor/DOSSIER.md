@@ -1167,3 +1167,19 @@ A revisão conferiu a árvore da PR, o diff, a base e os nove jobs da [CI da PR]
 **Homologação:** deployment `appgdep_6b2a9960bc088191a7fb43d943e31ebc` concluído em https://beta-mcp-homolog.thngrns.chatgpt.site, versão 19, fonte Sites `8121c483e35ce101f933d2b5404ddb7bb0469167`. A fonte existente foi preservada porque contém o experimento Cencihub ainda não integrado. O smoke padrão detecta o escopo adicional `cencihub:read`; a verificação somente leitura confirmou o contrato restante e o redirecionamento do login com esse escopo adicional explícito.
 
 **Produção:** deployment `appgdep_6b2a99c5c78c819185ce059b1003c51e8d0283da` concluído em https://beta-mcp.thngrns.chatgpt.site, versão 139, fonte Sites `86edcc2da485ea3b9a6ae059b1003c51e8bf2a71`. O runtime gerenciado coincidiu com a main integrada. O smoke público de discovery e redirecionamento passou. Reconexão interativa no ChatGPT/Codex permanece sem confirmação nesta execução. Nenhum dado externo foi alterado.
+
+## Revisão geral — 2026-12-22
+
+**Base:** `6c2d2f50edb12d1be51b91e311064fc587e3a068` em `main`. A revisão abrangeu MCP/OAuth, integração, processos, conhecimento, plugin, Site, CI e estado de publicação. Código, dados e configuração permaneceram intactos.
+
+| Prioridade | Evidência e impacto | Recomendação |
+| --- | --- | --- |
+| P2 | O lint local falhou com 37 erros e 2 avisos, incluindo `app/user-admin-panel.tsx:252` e `worker/mcp.ts:89`. O workflow de qualidade não executa lint, portanto o CI verde não cobre esses diagnósticos. | Corrigir os diagnósticos e incluir lint no CI após estabelecer a linha de base. |
+| P2 | O smoke público de discovery passou em Produção e falhou em HML no metadado de autorização pelo escopo adicional `cencihub:read`. O escopo corresponde ao experimento da #184, ainda em rascunho. | Manter a separação dos recursos e alinhar a expectativa do smoke por ambiente ao contrato aprovado; validar a #184 antes de integrar. |
+| P3 | Os 10 casos de avaliação humana de identidade continuam `not_run`; o validador estrutural passou. A reconexão interativa pelo botão dos clientes também não foi comprovada nesta rodada. | Executar a avaliação humana e o fluxo interativo com cliente autorizado quando disponíveis. |
+
+**Verificações:** [CI de main](https://github.com/gmtth/beta-all/actions/runs/51099037503) aprovada em 9 jobs, incluindo PostgreSQL isolado e integração. Localmente, 398 testes TS passaram e 1 foi ignorado, 28 testes MJS do MCP, 25 de HTML/build, 21 de navegador, 19 de scripts e 79 Python passaram. Typecheck, build, catálogo semântico e validadores de 22 skills e 39 casos de roteamento passaram. Auditoria npm de dependências de produção do MCP reportou zero vulnerabilidades naquele momento. O validador de identidade preserva 10 casos não executados.
+
+**Publicações:** Sites confirmou publicação bem-sucedida de Produção v139 (fonte `86edcc2da485ea3b9a6ae059b1003c51e8bf2a71`) e HML v24 (fonte `02ab39457352a0a5ae8e6879c4d7eb09b2ea4a7b`). O smoke público verifica metadados e primeiro redirecionamento; a conexão interativa e a saúde dos serviços externos não foram verificadas nesta rodada.
+
+**Fila e branches:** #184 permanece rascunho, head `79d880444640a4dc911c28b76782a08eea1276f2`, CI [51113975431](https://github.com/gmtth/beta-all/actions/runs/51113975431) aprovada. Contém a integração Cencihub HML em recurso separado, ainda não integrada. O aceite interativo individual permanece pendente. #133 continua aberta, desatualizada e não mergeável, fora do escopo de integração. Foram consultadas as 156 referências remotas; a branch recente da #183 corresponde à alteração integrada, com diferença documental posterior. As demais referências antigas não receberam nova revisão integral nesta rodada. Nenhum merge ou deploy foi realizado.

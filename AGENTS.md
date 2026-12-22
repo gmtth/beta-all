@@ -141,6 +141,18 @@ Antes de qualquer alteração — inclusive documental — percorra estas pergun
 
 Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ativos dos componentes afetados; delimite arquivos e invariantes, reproduza defeitos, adicione testes de regressão, rode as verificações proporcionais e revise o diff. Preserve mudanças fora do escopo. Não enfraqueça testes nem inclua segredos, dados operacionais ou artefatos gerados.
 
+### Proteção dos testes existentes
+
+- Alterar testes existentes exige autorização explícita de um usuário. Isso inclui modificar ou remover casos, asserções, fixtures, snapshots, critérios de aprovação, limites e configurações que mudem o comportamento dos testes.
+- Novos testes podem ser criados sem autorização. Ao adicionar casos a um arquivo existente, preserve integralmente os casos e critérios anteriores.
+- Ao encontrar um teste existente que precise mudar, apresente o motivo e aguarde autorização explícita. Não contorne a regra desabilitando testes ou alterando o pipeline para evitar sua execução.
+
+### Reconexão OAuth da Íris
+
+- O Worker da Íris é o emissor OAuth do MCP. Preserve o login gerenciado do Site como uma transação independente. Nunca encaminhe parâmetros do conector ao endpoint de login da OpenAI.
+- Antes de alterar autenticação ou publicar o Site, execute os testes de contrato OAuth e o smoke de descoberta do ambiente autorizado. O teste interativo de reconexão no ChatGPT/Codex continua sendo aceite separado.
+- Consulte a [arquitetura OAuth](docs/architecture/iris-mcp-oauth.md) e as [instruções do MCP](mcp/movidesk/AGENTS.md). Não remova `resource` do OAuth MCP para contornar erros do login gerenciado.
+
 ### Commit, push, PR e merge
 
 - **Nunca crie uma PR em rascunho (Draft).** Abra toda PR do projeto diretamente como pronta para revisão e confirme no GitHub que `state=OPEN` e `isDraft=false`.

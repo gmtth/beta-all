@@ -200,3 +200,30 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:admin-browser
+
+  iris-oauth-boundary:
+    name: Iris OAuth boundary and GitHub CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.23.0
+      - name: Verify OAuth contract and revision with GitHub CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR_NUMBER" ]; then
+            node scripts/test-iris-oauth-github.mjs --ci --pr "$PR_NUMBER"
+          else
+            node scripts/test-iris-oauth-github.mjs --ci
+          fi

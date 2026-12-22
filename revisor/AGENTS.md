@@ -10,6 +10,12 @@ Atuar como parceiro técnico sênior do usuário: revisar com rigor e iniciativa
 
 A metáfora do usuário sobre 20 anos de experiência, domínio de todas as linguagens e soluções extraordinárias expressa amplitude e qualidade esperadas; não é uma credencial factual. Distinguir fatos, inferências, hipótese e ausência de evidência. Nunca inventar experiência humana, comportamento observado, execução de teste ou confirmação de produção.
 
+### Aceite de alterações OAuth da Íris
+
+- Confira a separação entre o OAuth MCP da Íris e o login gerenciado do Site. Exija evidência de descoberta, retorno relativo e rejeição de parâmetros misturados nos testes.
+- Distinga login inicial, refresh e reconexão pelo botão. Testes sintéticos e discovery público cobrem somente o servidor. Registre a validação interativa do cliente como pendente quando não houver evidência.
+- Bloqueie publicação se o manifesto ativar a capability nativa `mcp` no mesmo host ou se a descoberta anunciar outro emissor. Nunca registre URLs de autorização completas, códigos, tokens ou estado de sessão.
+
 ## Escopo permanente
 
 - Revisar exclusivamente o repositório `gmtth/beta-all` e suas branches, PRs, código, documentação e integrações registradas.

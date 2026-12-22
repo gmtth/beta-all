@@ -2915,3 +2915,12 @@ O login individual e o encapsulamento de sessão continuam pendentes. O adaptado
 
 
 O OpenAPI 3.1 fornecido em 22/12/2026 foi comparado nas versões JSON e YAML, com conteúdo equivalente. Foram acrescentadas a pesquisa paginada de máquinas com os parâmetros documentados, a consulta de produtos da máquina e a listagem/detalhe de fornecedores com projeção limitada a campos comerciais. A consulta de estoque aceita filtros opcionais conforme o contrato. A paginação de outras listagens permanece limitada aos parâmetros explicitamente documentados. O relatório de consumo via POST e operações de vínculo seguem fora do escopo de leitura implementado.
+
+
+### 2026-12-22 — Login individual Cencihub em rascunho
+
+A PR #184 substitui a conta de serviço pelo login individual no consentimento OAuth da Íris. O formulário exige e-mail e senha Cencihub quando o escopo é concedido. O ambiente é fixo em homologação. O backend autentica na API, descarta a senha e encapsula o bearer com AES-256-GCM em credenciais OAuth de uso único ou rotativas. D1 recebe somente hashes dos códigos e tokens OAuth e metadados já previstos no fluxo.
+
+O envelope vincula usuário Íris, cliente e recurso, separa os usos de código, acesso e renovação e expira no menor prazo entre a validade informada pela Cencihub e 15 minutos. O cliente precisa reconectar após expiração. A autorização D1 existente continua verificando a concessão e a revogação. A chave de 32 bytes em base64 deve ser configurada como secret exclusivo de HML em CENCI_SESSION_KEY. A rotação invalida as sessões existentes. Nenhum valor foi configurado ou publicado nesta etapa.
+
+Testes sintéticos cobrem autenticação, origem, isolamento, adulteração, expiração, emissão, renovação, reutilização e ausência de bearer nos registros D1 simulados. A compatibilidade com os limites de tamanho de token e os fluxos reais do ChatGPT Web e Codex permanece pendente de homologação. A PR continua em rascunho.

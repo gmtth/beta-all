@@ -281,7 +281,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
   registerMovideskTools(instrumentedServer, movideskClient, accessToken);
-  registerCenciTools(instrumentedServer, { resource, authorize: () => authorizeOAuthPrincipal(accessToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+  registerCenciTools(instrumentedServer, { resource, accessToken, authorize: () => authorizeOAuthPrincipal(accessToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
   registerKnowledgeTools(instrumentedServer, new SupabaseKnowledgeStore(), {
     resource,
     authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -327,7 +327,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
-    registerCenciTools(instrumented, { resource, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+    registerCenciTools(instrumented, { resource, accessToken: requestToken, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),

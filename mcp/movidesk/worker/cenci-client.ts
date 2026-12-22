@@ -1,18 +1,8 @@
 type CenciJson = null | string | number | boolean | CenciJson[] | { [key: string]: CenciJson };
 
-type CenciConfig = { baseUrl: string; email: string; password: string };
-type CenciFailureCode = "NOT_CONFIGURED" | "INVALID_ARGUMENT" | "NOT_FOUND" | "PERMISSION_DENIED" | "RATE_LIMITED" | "UPSTREAM_UNAVAILABLE" | "TIMEOUT" | "INTERNAL_ERROR";
+type CenciFailureCode = "NOT_CONFIGURED" | "CENCI_SESSION_EXPIRED" | "INVALID_ARGUMENT" | "NOT_FOUND" | "PERMISSION_DENIED" | "RATE_LIMITED" | "UPSTREAM_UNAVAILABLE" | "TIMEOUT" | "INTERNAL_ERROR";
 export class CenciError extends Error {
   constructor(public code: CenciFailureCode, public status?: number) { super(code); }
-}
-
-export function cenciConfig(env: Record<string, string | undefined> = process.env): CenciConfig | null {
-  try {
-    const url = new URL(env.CENCI_API_BASE_URL ?? "");
-    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
-        url.pathname.replace(/\/$/, "") !== "/api/v1" || !env.CENCI_API_EMAIL || !env.CENCI_API_PASSWORD) return null;
-    return { baseUrl: url.href.replace(/\/$/, ""), email: env.CENCI_API_EMAIL, password: env.CENCI_API_PASSWORD };
-  } catch { return null; }
 }
 
 const allowedFields = new Set([
@@ -76,9 +66,7 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export class CenciClient {
-  private cached?: { config: CenciConfig; token: string; expires: number };
-  private loginPending?: Promise<string>;
-  constructor(private fetcher: typeof fetch = fetch, private config: () => CenciConfig | null = cenciConfig) {}
+  constructor(private fetcher: typeof fetch = fetch) {}
 
   private async request(url: string, init: RequestInit): Promise<Response> {
     try { return await this.fetcher(url, { ...init, redirect: "error", signal: AbortSignal.timeout(15000) }); }
@@ -87,40 +75,15 @@ export class CenciClient {
       throw new CenciError("UPSTREAM_UNAVAILABLE");
     }
   }
-  private async token(config: CenciConfig): Promise<string> {
-    const cached = this.cached;
-    if (cached && cached.expires > Date.now() && cached.config.baseUrl === config.baseUrl &&
-        cached.config.email === config.email && cached.config.password === config.password) return cached.token;
-    if (this.loginPending) return this.loginPending;
-    this.loginPending = (async () => {
-      const response = await this.request(config.baseUrl + "/auth/login", {
-        method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
-        body: JSON.stringify({ email: config.email, password: config.password }),
-      });
-      if (!response.ok) throw new CenciError("UPSTREAM_UNAVAILABLE", response.status);
-      const body = await readJson(response) as { status?: boolean; access_token?: unknown; expires_in?: unknown };
-      if (!body || body.status !== true || typeof body.access_token !== "string" || !body.access_token) throw new CenciError("UPSTREAM_UNAVAILABLE");
-      const seconds = Number(body.expires_in);
-      this.cached = { config, token: body.access_token, expires: Date.now() + (Number.isFinite(seconds) && seconds > 30 ? Math.min(seconds - 30, 300) : 60) * 1000 };
-      return body.access_token;
-    })();
-    try { return await this.loginPending; } finally { this.loginPending = undefined; }
-  }
-  async get(path: string, query: Record<string, string> = {}): Promise<{ data: CenciJson; truncated: boolean; pagination: Record<string, number> | null }> {
-    const config = this.config();
-    if (!config) throw new CenciError("NOT_CONFIGURED");
-    // Paths are constructed by registered tools, never accepted from callers.
-    const url = new URL(config.baseUrl + path);
+
+  async get(path: string, query: Record<string, string>, token: string): Promise<{ data: CenciJson; truncated: boolean; pagination: Record<string, number> | null }> {
+    if (!token || token.length > 8192 || /[\s\x00-\x1f\x7f]/.test(token)) throw new CenciError("CENCI_SESSION_EXPIRED");
+    // The registered tools construct paths; the upstream origin is fixed.
+    const url = new URL("https://cencihubhomologacao.com.br/api/v1" + path);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-    let token = await this.token(config);
-    const send = () => this.request(url.href, { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" } });
-    let response = await send();
-    if (response.status === 401) {
-      this.cached = undefined;
-      token = await this.token(config);
-      response = await send();
-    }
-    if (!response.ok) throw new CenciError(response.status === 404 ? "NOT_FOUND" : response.status === 403 || response.status === 401 ? "PERMISSION_DENIED" : response.status === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE", response.status);
+    const response = await this.request(url.href, { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" } });
+    if (response.status === 401) throw new CenciError("CENCI_SESSION_EXPIRED", 401);
+    if (!response.ok) throw new CenciError(response.status === 404 ? "NOT_FOUND" : response.status === 403 ? "PERMISSION_DENIED" : response.status === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE", response.status);
     const raw = await readJson(response);
     // Some documented list routes wrap the paginator in a single-element array.
     const envelope = Array.isArray(raw) && raw.length === 1 && raw[0] && typeof raw[0] === "object" && "status" in raw[0] && "data" in raw[0] ? raw[0] : raw;

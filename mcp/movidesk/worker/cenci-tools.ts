@@ -1,7 +1,8 @@
+import { openCenciSession } from "../app/oauth/cenci-session";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CENCIHUB_READ_SCOPE } from "../app/oauth/clients";
-import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
+import type { OAuthPrincipal, OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
 import { CenciClient, CenciError } from "./cenci-client";
 
@@ -50,6 +51,7 @@ const sharedClient = new CenciClient();
 function failure(error: unknown) {
   const code = error instanceof CenciError ? error.code : "INTERNAL_ERROR";
   const messages: Record<string, string> = {
+    CENCI_SESSION_EXPIRED: "Conecte novamente a Cencihub na autorização OAuth da Íris.",
     NOT_CONFIGURED: "A integração Cencihub não está configurada no servidor.",
     INVALID_ARGUMENT: "Informe parâmetros válidos para a consulta.",
     NOT_FOUND: "Registro não encontrado na Cencihub.",
@@ -65,14 +67,20 @@ function failure(error: unknown) {
 }
 
 export function registerCenciTools(server: Pick<McpServer, "registerTool">, options: {
-  resource: string; authorize: () => Promise<OAuthPrincipalAuthorization>; client?: CenciClient;
+  resource: string; authorize: () => Promise<OAuthPrincipalAuthorization>; client?: CenciClient; accessToken?: string;
+  getSession?: (principal: OAuthPrincipal) => Promise<string | null>;
 }) {
   const client = options.client ?? sharedClient;
   const run = async (path: string, query: Record<string, string> = {}) => {
     try {
       const auth = await options.authorize();
       if (!auth.authorized) return mcpAuthorizationError(auth.error, options.resource, [CENCIHUB_READ_SCOPE]);
-      const result = await client.get(path, query);
+      const session = options.getSession ? await options.getSession(auth.principal)
+        : await openCenciSession(options.accessToken ?? "", "access", process.env.CENCI_SESSION_KEY,
+          { userId: auth.principal.userId, resource: options.resource });
+      const token = typeof session === "string" ? session : session?.token;
+      if (!auth.principal.userId || !token) throw new CenciError("CENCI_SESSION_EXPIRED");
+      const result = await client.get(path, query, token);
       return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result };
     } catch (error) { return failure(error); }
   };

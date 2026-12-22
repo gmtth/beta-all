@@ -26,3 +26,12 @@ ChatGPT e Codex conectam-se ao URL `https://beta-mcp.thngrns.chatgpt.site/mcp/`.
 4. Em conexão nova no ChatGPT e no Codex, começar apenas pelo URL MCP, conferir emissor, endpoints, CIMD e escopos descobertos, concluir login e testar uma ferramenta de leitura. Conferir também reconexão de uma instalação existente. Testar separadamente um plugin nativo já provisionado, caso esteja em uso. A interface pode exigir selecionar CIMD e aceitar os termos. O smoke público não valida esse fluxo interativo.
 
 Referência externa: [Autenticação para plugins — OpenAI](https://developers.openai.com/plugins/build/auth).
+
+
+## Sessão Cencihub em avaliação em homologação
+
+Para o escopo cencihub:read, a proposta exige autenticação individual na página de consentimento da Íris. O servidor envia a senha exclusivamente à API Cencihub HML. A senha não é persistida. O bearer retornado fica dentro de um envelope autenticado AES-256-GCM nas credenciais OAuth emitidas pela Íris. Códigos, tokens de acesso e de renovação têm usos criptográficos separados e são vinculados ao usuário, cliente e recurso. O D1 mantém os hashes e os controles de concessão existentes.
+
+A sessão dura no máximo 15 minutos e respeita a validade informada pela origem. A renovação OAuth não prolonga a sessão Cencihub. O usuário reconecta quando ela expira. O secret CENCI_SESSION_KEY é exclusivo do ambiente HML e sua rotação invalida os envelopes. A revogação dos registros OAuth continua sendo aplicada.
+
+O formato aumenta o tamanho das credenciais e exige validação real no ChatGPT Web e no Codex antes de qualquer liberação. O login fica restrito ao host de homologação e ao desenvolvimento local. A implementação não autoriza publicação em produção.

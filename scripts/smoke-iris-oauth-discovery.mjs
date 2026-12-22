@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { siteOrigins } from "./sites-environments.mjs";
-import { assertIrisResourceMetadata, assertIrisAuthorizationMetadata, assertManagedSignInRedirect } from "./iris-oauth-contract.mjs";
+import { assertIrisResourceMetadata, assertIrisAuthorizationMetadata, assertManagedSignInRedirect, irisResourceScopes } from "./iris-oauth-contract.mjs";
 
 const target = process.argv[2];
 if (!Object.hasOwn(siteOrigins, target)) {
   throw new Error("Uso: node scripts/smoke-iris-oauth-discovery.mjs production|homolog");
 }
 const origin = siteOrigins[target];
+const scopes = target === "homolog" ? [...irisResourceScopes, "cencihub:read"] : irisResourceScopes;
 const failures = [];
 
 async function check(path, verify) {
@@ -18,7 +19,7 @@ async function check(path, verify) {
     });
     assert.equal(response.status, 200, "status HTTP");
     assert.match(response.headers.get("content-type") ?? "", /^application\/json\b/i);
-    verify(await response.json(), origin);
+    verify(await response.json(), origin, scopes);
     console.log("OK " + path);
   } catch (error) {
     failures.push(path + ": " + error.message);

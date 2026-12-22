@@ -77,16 +77,22 @@ export class CenciClient {
   }
 
   /** Check connectivity with an invalid ID and discard the response body. */
-  async probe(token: string): Promise<"reachable"> {
+  async probe(token: string): Promise<"reachable" | "inconclusive"> {
     if (!token || token.length > 8192 || /\s/.test(token)) throw new CenciError("CENCI_SESSION_EXPIRED");
     const response = await this.request("https://cencihubhomologacao.com.br/api/v1/maquina/0", {
       method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" },
     });
+    if (response.ok && /application\/json/i.test(response.headers.get("content-type") ?? "")) {
+      const body = await readJson(response);
+      return body && typeof body === "object" && !Array.isArray(body) && (body as { status?: unknown }).status === true
+        ? "reachable" : "inconclusive";
+    }
     await response.body?.cancel().catch(() => undefined);
     if (response.status === 401) throw new CenciError("CENCI_SESSION_EXPIRED", 401);
     if (response.status === 403) throw new CenciError("PERMISSION_DENIED", 403);
     if (response.status === 429) throw new CenciError("RATE_LIMITED", 429);
-    if (response.ok || response.status === 404 || response.status === 422) return "reachable";
+    if (response.status === 404 || response.status === 422) return "inconclusive";
+    if (response.ok) return "inconclusive";
     throw new CenciError("UPSTREAM_UNAVAILABLE", response.status);
   }
 

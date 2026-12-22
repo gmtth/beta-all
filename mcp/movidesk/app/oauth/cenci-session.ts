@@ -91,3 +91,7 @@ export async function loginCenci(email: string, password: string, fetcher: typeo
 
 /** The Cencihub connection has its own OAuth resource and is available only in HML. */
 export function cenciResource(origin: string) { return origin + "/cenci/mcp/"; }
+
+export function oauthScopesForOrigin(scopes: readonly string[], origin: string) {
+  return scopes.filter(scope => scope !== "cencihub:read" || isCenciHmlOrigin(origin));
+}

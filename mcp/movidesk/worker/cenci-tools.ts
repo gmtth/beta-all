@@ -95,10 +95,10 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
     description: "Verifica a sessão e a conectividade com a Cencihub HML usando um ID inválido de teste. Não retorna registros. Uma origem acessível não comprova acesso a todos os cadastros. Use traceId para rastrear a execução.",
     inputSchema: z.object({}),
     outputSchema: {
-      status: z.literal("healthy").optional().describe("Diagnóstico concluído com origem acessível."),
+      status: z.enum(["healthy", "degraded"]).optional().describe("Estado observado do diagnóstico."),
       environment: z.literal("homologation").optional().describe("Ambiente consultado."),
       session: z.literal("validated").optional().describe("Sessão individual validada pelo servidor."),
-      upstream: z.literal("reachable").optional().describe("Origem respondeu ao probe sintético."),
+      upstream: z.enum(["reachable", "inconclusive"]).optional().describe("404 e 422 são inconclusivos sobre a autorização na origem."),
       latencyMs: z.number().nonnegative().optional().describe("Tempo do probe em milissegundos."),
       traceId: z.string().uuid().optional().describe("Identificador da execução."),
       error: errorSchema.optional().describe("Falha sanitizada do diagnóstico."),
@@ -111,9 +111,9 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
       const session = await sessionToken();
       if (!session.ok) return session.authorizationError;
       const start = performance.now();
-      await client.probe(session.token);
-      const result = { status: "healthy", environment: "homologation", session: "validated",
-        upstream: "reachable", latencyMs: Math.round(performance.now() - start), traceId };
+      const upstream = await client.probe(session.token);
+      const result = { status: upstream === "reachable" ? "healthy" : "degraded", environment: "homologation", session: "validated",
+        upstream, latencyMs: Math.round(performance.now() - start), traceId };
       return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result };
     } catch (error) { return failure(error, traceId); }
   });
@@ -138,12 +138,12 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
     }, async ({ maquinaId }: z.infer<typeof machineSchema>) => run("/maquina/" + maquinaId + suffix));
   }
   server.registerTool("cenci_listar_produtos", {
-    title: "Listar produtos Cencihub", description: "Consulta a listagem de produtos disponibilizada pela API. Confira pagination e truncated; a API não documenta filtros de busca neste endpoint. Somente leitura.",
+    title: "Listar produtos Cencihub", description: "Consulta a listagem de produtos disponibilizada pela API. Confira pagination e truncated. A API não documenta parâmetros de página ou busca neste endpoint. Se pagination for null, a completude é desconhecida. Somente leitura.",
     inputSchema: z.object({}), outputSchema: output, annotations, ...{ securitySchemes },
   }, async () => run("/produtos"));
   server.registerTool("cenci_listar_cadastros", {
     title: "Listar cadastros Cencihub",
-    description: "Lista fornecedores, cargos, centros de custo, perfis, turnos, depósitos, grupos, marcas, medidas, tipos, produtos específicos, vínculos por perfil ou cargo e motivos de entrada. Escolha o cadastro. A origem pode limitar a página; confira pagination e truncated.",
+    description: "Lista fornecedores, cargos, centros de custo, perfis, turnos, depósitos, grupos, marcas, medidas, tipos, produtos específicos, vínculos por perfil ou cargo e motivos de entrada. Escolha o cadastro. A API não documenta parâmetro de página. Confira pagination e truncated; pagination null indica completude desconhecida.",
     inputSchema: z.object({ cadastro: catalogKind.describe("Cadastro documentado a listar.") }),
     outputSchema: output, annotations, ...{ securitySchemes },
   }, async ({ cadastro }: { cadastro: keyof typeof catalogPaths }) => run(catalogPaths[cadastro]));
@@ -155,7 +155,7 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
   }, async ({ cadastro, id }: { cadastro: keyof typeof detailPaths; id: number }) => run(detailPaths[cadastro] + "/" + id));
   server.registerTool("cenci_listar_operacao", {
     title: "Listar máquinas e movimentações Cencihub",
-    description: "Lista máquinas, estoques ou entradas de estoque. Confira pagination e truncated; a listagem pode conter apenas a primeira página. Para detalhes de máquina use cenci_consultar_maquina.",
+    description: "Lista máquinas, estoques ou entradas de estoque. A API não documenta parâmetro de página nesta operação. Confira pagination e truncated; pagination null indica completude desconhecida. Para máquinas use cenci_listar_maquinas com paginação.",
     inputSchema: z.object({ operacao: operationKind.describe("Listagem operacional desejada.") }),
     outputSchema: output, annotations, ...{ securitySchemes },
   }, async ({ operacao }: { operacao: keyof typeof operationPaths }) => run(operationPaths[operacao]));

@@ -5,11 +5,17 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { CenciClient, CenciError, projectCenciData } from "../worker/cenci-client";
 import { registerCenciTools } from "../worker/cenci-tools";
-import { CENCI_SESSION_MAX_MS, cenciSessionKeyAvailable, loginCenci, openCenciSession, sealCenciSession } from "../app/oauth/cenci-session";
+import { CENCI_SESSION_MAX_MS, cenciSessionKeyAvailable, loginCenci, openCenciSession, sealCenciSession, oauthScopesForOrigin } from "../app/oauth/cenci-session";
 
 const secret = btoa("x".repeat(32));
 const binding = { userId: "synthetic-user", clientId: "synthetic-client", resource: "https://example.test/mcp/" };
 const principal = { userId: binding.userId, email: "test@example.test", role: "support" };
+
+test("Cencihub OAuth scope is advertised only for HML and local development", () => {
+  const scopes = ["movidesk:read", "cencihub:read", "offline_access"];
+  assert.deepEqual(oauthScopesForOrigin(scopes, "https://beta-mcp.thngrns.chatgpt.site"), ["movidesk:read", "offline_access"]);
+  assert.deepEqual(oauthScopesForOrigin(scopes, "https://beta-mcp-homolog.thngrns.chatgpt.site"), scopes);
+});
 test("Cencihub session encryption binds purpose, identity, resource and expiry", async () => {
   const session = { ...binding, token: "synthetic-bearer", expiresAt: 200000 };
   assert.equal(cenciSessionKeyAvailable(secret), true);
@@ -84,7 +90,7 @@ test("Cencihub health check probes without returning records and rejects failure
     assert.equal(String(url), "https://cencihubhomologacao.com.br/api/v1/maquina/0");
     assert.equal(init?.method, "GET");
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer synthetic");
-    return Response.json({ private: "never returned" }, { status });
+    return Response.json({ status: true, private: "never returned" }, { status });
   }) as typeof fetch);
   const server = new McpServer({ name: "test", version: "1" });
   registerCenciTools(server, { resource: binding.resource, authorize: async () => ({ authorized: true, principal }), getSession: async () => "synthetic", client });
@@ -96,6 +102,12 @@ test("Cencihub health check probes without returning records and rejects failure
     const health = catalog.tools.find(t => t.name === "cenci_health_check");
     assert.ok(health?.outputSchema);
     assert.equal(health.annotations?.readOnlyHint, true);
+    const missingRoute = await remote.callTool({ name: "cenci_health_check", arguments: {} });
+    assert.equal((missingRoute.structuredContent as { status: string }).status, "degraded");
+    status = 422;
+    const invalid = await remote.callTool({ name: "cenci_health_check", arguments: {} });
+    assert.equal((invalid.structuredContent as { upstream: string }).upstream, "inconclusive");
+    status = 200;
     const ok = await remote.callTool({ name: "cenci_health_check", arguments: {} });
     assert.equal((ok.structuredContent as { upstream: string }).upstream, "reachable");
     assert.doesNotMatch(JSON.stringify(ok), /never returned|synthetic/);

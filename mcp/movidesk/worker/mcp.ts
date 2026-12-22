@@ -318,10 +318,11 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
 export async function handleModernMcp(request: Request, context?: TelemetryContext, db?: D1Database, eventSecret = ""): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "") || "/";
-  if (pathname !== "/mcp" || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
+  const cenciEndpoint = isCenciHmlOrigin(url.origin) && pathname === "/cenci/mcp";
+  if ((!cenciEndpoint && pathname !== "/mcp") || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
 
   const accessToken = bearerToken(request.headers.get("authorization")) ?? "";
-  const resource = canonicalResource(url.origin);
+  const resource = cenciEndpoint ? cenciResource(url.origin) : canonicalResource(url.origin);
   if (!db) return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "MCP runtime storage is unavailable." } }, { status: 503 });
   const eventBus = modernMcpEventBus(db, eventSecret);
   const resourceChangeTracker = new D1ResourceChangeTracker(db, eventSecret);
@@ -336,6 +337,10 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const registry = new McpServer(MCP_SERVER_INFO);
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
+    const workProcessStore = new SupabaseWorkProcessStore();
+    if (cenciEndpoint) {
+      registerCenciTools(instrumented, { resource, accessToken: requestToken, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+    } else {
     registerMovideskTools(instrumented, movideskClient, requestToken);
 
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
@@ -344,7 +349,6 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       authorizeImport: () => authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
       getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
     });
-    const workProcessStore = new SupabaseWorkProcessStore();
     registerWorkProcessTools(instrumented, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -355,6 +359,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       authorizeWrite: () => authorizeOAuthPrincipal(requestToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
     });
     registerHealthTools(instrumented, { resource, authorize: (scope) => authorizeOAuthPrincipal(requestToken, [scope], resource, "mcp") });
+    }
     instrumented.exposeSecuritySchemes();
 
     const handlers = (registry.server as unknown as { _requestHandlers: Map<string, (request: unknown, extra: unknown) => Promise<unknown>> })._requestHandlers;
@@ -363,7 +368,8 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2(mcpServerInfo(url.origin), { capabilities: { resources: { subscribe: true } } });
+    const modernServer = new McpServerV2(mcpServerInfo(url.origin), { capabilities: cenciEndpoint ? {} : { resources: { subscribe: true } } });
+    if (!cenciEndpoint) {
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,
@@ -373,6 +379,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
         catch { /* Event persistence must not make an authorized resource read unavailable. */ }
       },
     });
+    }
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
     const schemasByTool = new Map<string, { inputSchema?: unknown; outputSchema?: unknown }>();
     for (const tool of manifest.tools ?? []) {

@@ -12,4 +12,6 @@ As páginas de autorização usam a identidade visual da Íris. O login gerencia
 
 ## Contrato e diagnóstico
 
-O recurso Cencihub publica `cenci_health_check` com autorização individual e escopo `cencihub:read`. O probe GET de ID inválido verifica alcance e descarta o corpo. Respostas 404 e 422 indicam alcance, sem comprovar acesso aos demais cadastros. Falhas de autenticação, permissão, limite e transporte mantêm seus códigos sanitizados. A identidade da execução é correlacionada à auditoria. A checklist normativa está em `mcp/movidesk/AGENTS.md`.
+O recurso Cencihub publica `cenci_health_check` com autorização individual e escopo `cencihub:read`. O probe GET de ID inválido descarta os dados da origem. Respostas 404 e 422 são inconclusivas e produzem estado degradado. Sucesso requer resposta JSON com status verdadeiro. Falhas de autenticação, permissão, limite e transporte mantêm seus códigos sanitizados. A identidade da execução é correlacionada à auditoria. A checklist normativa está em `mcp/movidesk/AGENTS.md`.
+
+O recurso separado aceita os transportes MCP moderno e legado. O painel HML apresenta seu endereço e as ferramentas Cencihub. A API documenta paginação para máquinas; as outras listagens informam a limitação quando não há parâmetros documentados. A descoberta OAuth em Produção exclui o escopo Cencihub.

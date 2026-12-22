@@ -116,7 +116,8 @@ test("legacy documentation URLs redirect to the matching docs sections without c
   for (const [path, target] of legacyRoutes) assert.match(await read(path), new RegExp(`redirect\\("${target.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}"\\)`));
   await assert.rejects(read("app/action/page.tsx"), { code: "ENOENT" });
   const worker = await read("worker/mcp.ts");
-  assert.match(worker, /pathname !== "\/mcp" \|\| request\.method !== "POST"/);
+  assert.match(worker, /!cenciEndpoint && pathname !== "\/mcp"/);
+  assert.match(worker, /request\.method !== "POST"/);
 });
 
 test("legal documents preserve the consent version and link within docs", async () => {

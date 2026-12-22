@@ -3,7 +3,6 @@ import {
   OFFLINE_ACCESS_SCOPE,
   REFRESH_TOKEN_TTL_SECONDS,
   canonicalResource,
-  normalizeMcpResource,
   ensureSchema,
   hash,
   json,
@@ -26,9 +25,7 @@ export async function POST(request: Request) {
   if (String(form.get("client_secret") ?? "")) return json({ error: "invalid_client" }, { status: 401 });
 
   const now = Date.now();
-  const origin = new URL(request.url).origin;
-  const resource = normalizeMcpResource(String(form.get("resource") ?? canonicalResource(origin)), origin);
-  if (!resource) return json({ error: "invalid_grant" }, { status: 400 });
+  const resource = String(form.get("resource") ?? canonicalResource(new URL(request.url).origin));
   if (grant === "refresh_token") {
     const refreshToken = String(form.get("refresh_token") ?? "");
     if (!refreshToken) return json({ error: "invalid_grant" }, { status: 400 });

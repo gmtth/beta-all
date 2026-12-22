@@ -9,7 +9,6 @@ ChatGPT e Codex conectam-se ao URL `https://beta-mcp.thngrns.chatgpt.site/mcp/`.
 | Discovery do recurso | `/.well-known/oauth-protected-resource/mcp`, variante com barra, variante na raiz e alias sob `/mcp` retornam a mesma identidade de recurso, com a barra final e o emissor do próprio ambiente. Preservar aliases históricos para clientes existentes. |
 | Discovery do emissor | `/.well-known/oauth-authorization-server` anuncia `/oauth/authorize`, `/oauth/token`, CIMD, PKCE S256, identificação do emissor na resposta, cliente público e refresh. A seleção de CIMD pode depender do cliente. DCR e OIDC não fazem parte deste contrato. |
 | Escopos | O recurso anuncia `movidesk:read`, `knowledge:read`, `knowledge:write` e `feedback:write`. Cada ferramenta declara o mínimo necessário. `offline_access` é do emissor e habilita renovação para os clientes previstos. A concessão efetiva respeita o pedido, a conta e o aceite vigente. |
-| Recurso na autorização | O emissor anuncia /mcp/ como audiência canônica. Para compatibilidade, autorização e troca/renovação de token também aceitam /mcp na mesma origem e o vinculam à audiência canônica. Outros recursos continuam recusados. |
 | Login | Preservar callbacks aceitos do ChatGPT e o loopback do Codex, validação de redirecionamento, PKCE, vínculo do token ao recurso, expiração, renovação e revogação. Preservar também o cliente predefinido compatível. |
 | MCP | Descoberta e catálogo públicos nos transportes moderno e legado. Operações protegidas exigem token e permissões. Os desafios OAuth apontam para os metadados da Íris. Manter o catálogo e as capacidades existentes do Worker. |
 
@@ -27,3 +26,15 @@ ChatGPT e Codex conectam-se ao URL `https://beta-mcp.thngrns.chatgpt.site/mcp/`.
 4. Em conexão nova no ChatGPT e no Codex, começar apenas pelo URL MCP, conferir emissor, endpoints, CIMD e escopos descobertos, concluir login e testar uma ferramenta de leitura. Conferir também reconexão de uma instalação existente. Testar separadamente um plugin nativo já provisionado, caso esteja em uso. A interface pode exigir selecionar CIMD e aceitar os termos. O smoke público não valida esse fluxo interativo.
 
 Referência externa: [Autenticação para plugins — OpenAI](https://developers.openai.com/plugins/build/auth).
+
+## Reconexão e diagnóstico
+
+Existem duas transações. ChatGPT autoriza o MCP em `/oauth/authorize`, com o recurso da Íris, callback do conector e PKCE. Quando falta sessão do Site, a Íris encaminha o retorno como caminho relativo a `/signin-with-chatgpt`. O login gerenciado pelo Site usa seu próprio cliente, callback e parâmetros de identidade.
+
+O endpoint de login da OpenAI rejeitou `resource` não vazio no teste sintético de 2026-12-22. Esse parâmetro é necessário na transação MCP e não deve ser copiado para o login do Site. A origem da configuração interna do botão de reconexão do ChatGPT permanece sem confirmação.
+
+Se a conexão salva usar o emissor incorreto, confira a descoberta ao configurar um novo servidor MCP personalizado com `https://beta-mcp.thngrns.chatgpt.site/mcp/`. Preserve a conexão existente até validar a nova. Os endpoints esperados são `/oauth/authorize` e `/oauth/token` na origem da Íris. Se o botão continuar enviando a solicitação ao login OpenAI, encaminhe ao suporte da plataforma um relato privado com horário e códigos de erro, sem URL de sessão ou credenciais.
+
+## Verificação
+
+A CI executa os testes sintéticos de fronteira e valida a revisão Git com `gh`. O smoke público pode ser executado com `node scripts/smoke-iris-oauth-discovery.mjs production` ou `homolog`. Ele confere discovery e o primeiro redirecionamento do login sem seguir URLs de autorização. O workflow manual **Iris OAuth live discovery** executa o mesmo smoke e pode ser iniciado com `gh workflow run iris-oauth-live.yml -f target=production` após autenticar o GitHub CLI. Esse teste não valida a interface de reconexão nem a troca de tokens no cliente.

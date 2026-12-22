@@ -52,6 +52,13 @@ Há regressão? -> bloquear entrega; preservar a ferramenta que já funcionava.
 - **Verificação:** testes, build, catálogo e smoke test.
 - **Rastreabilidade:** formato de resposta e manutenção do dossiê.
 
+### Fronteira entre OAuth MCP e login do Site
+
+- O cliente ChatGPT inicia a autorização em `/oauth/authorize` da Íris com `resource`, escopos da Íris, PKCE e estado do conector.
+- Sem sessão do Site, preserve a solicitação como caminho de retorno relativo em `/signin-with-chatgpt`. O login gerenciado tem cliente, callback, estado, nonce e PKCE próprios. Nunca encaminhe `resource`, callback ou escopos da Íris ao login OpenAI.
+- Mantenha a capability nativa `mcp` desabilitada nos dois manifestos Sites. Confira descoberta e redirecionamento sem sessão com o smoke `scripts/smoke-iris-oauth-discovery.mjs` no ambiente autorizado.
+- Teste conexão inicial e reconexão separadamente. Um HTTP 200 de discovery ou uma sessão existente não comprova o botão de reconexão. Registre bloqueios da plataforma sem desativar PKCE, audiência ou permissões.
+
 ## Escopo e princípios
 
 - Preserve a [arquitetura OAuth da Íris](../../docs/architecture/iris-mcp-oauth.md): o Worker é a autoridade de descoberta e autenticação em `/mcp/`. Mudanças em issuer, recurso, escopos, CIMD, callbacks ou ownership da rota exigem revisão explícita do contrato e atualização dos testes. Antes de considerar uma publicação validada, execute o smoke público de descoberta nos dois caminhos com e sem barra e confira o login nos clientes afetados.

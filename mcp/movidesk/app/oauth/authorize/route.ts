@@ -1,5 +1,5 @@
 import { getChatGPTUser, chatGPTSignInPath } from "../../chatgpt-auth";
-import { IRIS_TERMS_VERSION, canonicalResource, db, ensureSchema, getUserRole, grantedOAuthScopes, json, normalizeMcpResource, randomToken, hash, masterEmails, oauthClient, SUPPORTED_OAUTH_SCOPES, validateAuthorizationRequest } from "../_lib";
+import { IRIS_TERMS_VERSION, canonicalResource, db, ensureSchema, getUserRole, grantedOAuthScopes, json, randomToken, hash, masterEmails, oauthClient, SUPPORTED_OAUTH_SCOPES, validateAuthorizationRequest } from "../_lib";
 import { getEnabledUserScopes } from "../user-scopes";
 
 function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char] ?? char); }
@@ -32,8 +32,7 @@ export async function GET(request: Request) {
   const scope = url.searchParams.get("scope") ?? "";
   const challenge = url.searchParams.get("code_challenge") ?? "";
   const method = url.searchParams.get("code_challenge_method") ?? "";
-  const resource = normalizeMcpResource(url.searchParams.get("resource") || canonicalResource(url.origin), url.origin);
-  if (!resource) return bad("Invalid OAuth parameters.");
+  const resource = url.searchParams.get("resource") || canonicalResource(url.origin);
   const client = validate(requestedClient, url.searchParams.get("response_type") ?? "", redirectUri, scope, challenge, method, resource, url.origin);
   if (!client) return bad("Invalid OAuth parameters.");
   await ensureSchema();
@@ -105,8 +104,7 @@ export async function POST(request: Request) {
   const method = String(form.get("code_challenge_method") ?? "");
   const termsAccepted = form.get("terms_accepted") === "accepted";
   const origin = new URL(request.url).origin;
-  const resource = normalizeMcpResource(String(form.get("resource") ?? canonicalResource(origin)), origin);
-  if (!resource) return bad("Invalid authorization.");
+  const resource = String(form.get("resource") ?? canonicalResource(origin));
   const client = validate(requestedClient, "code", redirectUri, scope, challenge, method, resource, origin);
   const user = await getChatGPTUser();
   await ensureSchema();

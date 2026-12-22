@@ -9,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prependWindowsPath } from "./windows-env.mjs";
 import { siteOrigins } from "./sites-environments.mjs";
+import { assertWorkerOwnedMcp as requireWorkerOwnedMcp } from "./iris-oauth-contract.mjs";
 
 const monorepoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteManifests = {
@@ -16,12 +17,6 @@ const siteManifests = {
   homolog: path.join(monorepoRoot, "mcp", "movidesk-environments", "homolog", ".openai", "hosting.json"),
 };
 
-function requireWorkerOwnedMcp(manifest) {
-  if (manifest.capabilities !== undefined &&
-      (!Array.isArray(manifest.capabilities) || manifest.capabilities.includes("mcp"))) {
-    throw new Error("Pré-voo bloqueado: o Worker da Íris é o único servidor OAuth de /mcp. Remova a capability nativa mcp do manifesto Sites.");
-  }
-}
 
 function usage() {
   process.stdout.write(

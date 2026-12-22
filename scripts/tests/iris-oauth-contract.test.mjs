@@ -53,3 +53,39 @@ test("managed login rejects outer connector parameters and callback", () => {
   duplicate.searchParams.append("state", "another");
   assert.throws(() => assertManagedSignInRedirect(duplicate, origin));
 });
+
+test("discovery preserves the complete OAuth contract", () => {
+  for (const patch of [
+    { resource: origin + "/mcp" },
+    { authorization_servers: [origin, "https://auth.openai.com"] },
+    { scopes_supported: irisResourceScopes.slice(1) },
+    { bearer_methods_supported: ["query"] },
+  ]) assert.throws(() => assertIrisResourceMetadata({ ...resource, ...patch }, origin));
+  for (const patch of [
+    { issuer: "https://auth.openai.com" },
+    { authorization_endpoint: origin + "/oauth/authorize?resource=wrong" },
+    { client_id_metadata_document_supported: false },
+    { authorization_response_iss_parameter_supported: false },
+    { code_challenge_methods_supported: ["plain", "S256"] },
+    { token_endpoint_auth_methods_supported: ["client_secret_basic"] },
+    { grant_types_supported: ["authorization_code"] },
+    { scopes_supported: [...issuer.scopes_supported, "openid"] },
+  ]) assert.throws(() => assertIrisAuthorizationMetadata({ ...issuer, ...patch }, origin));
+});
+
+test("managed sign-in rejects missing, duplicated or substituted security parameters", () => {
+  for (const key of ["client_id", "redirect_uri", "response_type", "scope", "state", "nonce", "code_challenge", "code_challenge_method"]) {
+    const missing = login();
+    missing.searchParams.delete(key);
+    assert.throws(() => assertManagedSignInRedirect(missing, origin), key);
+    const duplicated = login();
+    duplicated.searchParams.append(key, duplicated.searchParams.get(key));
+    assert.throws(() => assertManagedSignInRedirect(duplicated, origin), key);
+  }
+  const malformed = login();
+  malformed.searchParams.set("code_challenge", "short");
+  assert.throws(() => assertManagedSignInRedirect(malformed, origin));
+  const foreign = login();
+  foreign.hostname = "auth.openai.com.example";
+  assert.throws(() => assertManagedSignInRedirect(foreign, origin));
+});

@@ -13,7 +13,7 @@ function run(command, args, cwd = root) {
   return result.stdout.trim();
 }
 
-function parseArgs(args) {
+export function parseArgs(args) {
   const options = {};
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i];
@@ -29,17 +29,35 @@ function parseArgs(args) {
   return options;
 }
 
+export const requiredQualityChecks = [
+  "GitHub Actions workflow lint",
+  "Node tests, build, and typecheck",
+  "Cross-platform script regression tests",
+  "MCP v2 spike tests",
+  "Plugin regression and catalog validation",
+  "Supabase migrations and pgTAP on isolated database",
+  "Work-process MCP and Supabase integration",
+  "Work-process admin browser regression tests",
+  "Iris OAuth boundary and GitHub CLI",
+];
+
 export function summarizeChecks(pages, sha) {
-  if (!Array.isArray(pages)) throw new Error("Resposta inválida da API de checks.");
-  const checks = pages.flatMap(page => page.check_runs ?? []);
-  if (!checks.length || checks.some(check => check.head_sha !== sha)) throw new Error("Checks ausentes ou de outra revisão.");
+  if (!Array.isArray(pages) || !pages.length ||
+      pages.some(page => !page || !Array.isArray(page.check_runs))) {
+    throw new Error("Resposta inválida da API de checks.");
+  }
+  const checks = pages.flatMap(page => page.check_runs);
+  if (!checks.length || checks.some(check => !check || check.head_sha !== sha || typeof check.name !== "string")) {
+    throw new Error("Checks ausentes ou de outra revisão.");
+  }
+  const names = new Set(checks.map(check => check.name));
   return {
     passed: checks.filter(check => check.status === "completed" && check.conclusion === "success"),
     pending: checks.filter(check => check.status !== "completed"),
     other: checks.filter(check => check.status === "completed" && check.conclusion !== "success"),
+    missing: requiredQualityChecks.filter(name => !names.has(name)),
   };
 }
-
 function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options["--ci"] && (process.env.GITHUB_ACTIONS !== "true" || options["--target"])) throw new Error("Modo CI reservado ao GitHub Actions, sem smoke externo.");
@@ -67,7 +85,8 @@ function main() {
   const pages = JSON.parse(run("gh", ["api", "--paginate", "--slurp", "repos/" + repo + "/commits/" + sha + "/check-runs?filter=latest&per_page=100"]));
   const checks = summarizeChecks(pages, sha);
   console.log("Checks: " + checks.passed.length + " aprovados, " + checks.pending.length + " pendentes, " + checks.other.length + " com outra conclusão.");
-  if (checks.pending.length || checks.other.length) process.exitCode = 1;
+  if (checks.missing.length) console.error("Checks obrigatórios ausentes: " + checks.missing.join(", "));
+  if (checks.pending.length || checks.other.length || checks.missing.length) process.exitCode = 1;
   if (options["--target"]) {
     const result = spawnSync(process.execPath, ["scripts/smoke-iris-oauth-discovery.mjs", options["--target"]], { cwd: root, stdio: "inherit" });
     if (result.error || result.status !== 0) process.exitCode = 1;

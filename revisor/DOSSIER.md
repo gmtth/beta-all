@@ -1202,3 +1202,20 @@ A pedido de Matheus, registrei a avaliação preliminar dos 10 casos de [identid
 | 010 | Satisfatório | Explicou a continuidade das instruções sem inventar memória pessoal. |
 
 **Limite do parecer:** nove resultados satisfatórios e um parcial nesta simulação. A ativação pelo marketplace, a continuidade real entre conversas e a avaliação humana independente permanecem pendentes. O catálogo e a folha de avaliação humana mantêm `not_run`; não foi concedido aceite de release. Recomendo reavaliar o caso 001 no cliente suportado e concluir a rodada humana prevista na [folha](../plugins/iris/tests/iris-identity-human-evaluation-template-v1.md).
+
+### 2026-12-22 — Revisão comparativa das skills #89, #102, #103 e #172
+
+Base atual consultada `b9313192e58035d4b0c609164f8c37fbd92f3d0d`, plugin `1.0.85`. Comparei cada merge com seu primeiro pai, o contrato atual e os registros anteriores de revisão. Usei os pontos de vista de instruções, execução de IA e experiência do usuário.
+
+| PR | Mudança e parecer |
+| --- | --- |
+| [#89](https://github.com/gmtth/beta-all/pull/89) | Migração técnica Beta → Íris e identidade visual. Renomeações afetam invocação direta e instalações antigas; preservar dados legados e validar atualização do cliente. |
+| [#102](https://github.com/gmtth/beta-all/pull/102) | Aposentadoria deliberada de QA Resultados; QA Registro mantém DOCX obrigatório, sem comentários individuais no ClickUp. Mudança funcional aprovada pelo usuário. |
+| [#103](https://github.com/gmtth/beta-all/pull/103) | Extraiu detalhes de QA, mídia e artefatos para referências; generalizou prioridade. O código escrito ainda exige os gates, mas o carregamento e a aplicação no cliente exigem validação. |
+| [#172](https://github.com/gmtth/beta-all/pull/172) | Acrescentou autodiagnóstico automático condicionado a evidência, índice 0–60%, autorização e captura habilitada, com respeito ao opt-out. Mudança transversal de comportamento. |
+
+**Achado para decisão:** na #103, a regra anterior de prioridade citava explicitamente erro 500 como urgente. A nova regra usa impacto, gravidade e impedimento operacional. Em uma comparação sintética, o modelo classificou um 500 não crítico com alternativa como urgente antes e normal depois. A generalização foi revisada e aprovada na época; confirmar se o desvio nesse caso representa a política desejada ou se falta uma exceção explícita. O teste estrutural atual exige que o texto não cite 500 na linha de urgência e não prova equivalência semântica.
+
+**Evidência:** seis pares sintéticos no Codex CLI, antes/depois, para triagem, mídia, DOCX, prioridade, QA e opt-out de feedback. Protocolo e referências aplicáveis foram fornecidos no prompt. Os exemplos de mídia e DOCX preservaram as decisões centrais com as referências disponíveis. Três tentativas adicionais de leitura autônoma de referências ficaram bloqueadas no ambiente local do CLI; não comprovam falha no marketplace. A suíte Python passou 79 testes, com 22 skills e 39 casos de roteamento estrutural. Avaliação humana e execução no cliente permanecem pendentes.
+
+**Recomendação:** ampliar avaliações pareadas com casos de fronteira e observar a ativação real de referências e ferramentas em cliente suportado. Nenhuma correção, publicação ou mudança de dados foi realizada.

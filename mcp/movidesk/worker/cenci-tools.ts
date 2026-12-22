@@ -12,6 +12,31 @@ const stockFilters = z.object({
   marca: z.string().trim().min(1).max(120).optional().describe("Marca do produto."),
   estoque: z.string().trim().min(1).max(120).optional().describe("Identificador ou filtro de estoque aceito pela origem."),
 });
+// Fixed paths from the Cencihub API inventory. No caller-supplied URLs.
+const catalogPaths = {
+  cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos",
+  depositos: "/depositos",
+  grupos_produtos: "/grupo-produtos",
+  marcas: "/marcas",
+  medidas: "/medidas",
+  tipos_produtos: "/tipo-produtos",
+  tipos_contratos: "/tipo-contratos",
+  produtos_especificos: "/produto-especifico",
+  vinculos_produto_perfil: "/produto-perfils",
+  vinculos_produto_cargo: "/produto-cargos",
+  motivos_entrada: "/motivo-entrada",
+} as const;
+const detailPaths = {
+  cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos",
+  depositos: "/depositos", grupos_produtos: "/grupo-produtos", marcas: "/marcas",
+  medidas: "/medidas", tipos_produtos: "/tipo-produtos", tipos_contratos: "/tipo-contratos",
+  produtos_especificos: "/produto-especifico", vinculos_produto_perfil: "/produto-perfils",
+  vinculos_produto_cargo: "/produto-cargos", produtos: "/produtos", estoques: "/estoques",
+} as const;
+const operationPaths = { maquinas: "/maquina", estoques: "/estoques", entradas_estoque: "/entrada-estoque" } as const;
+const catalogKind = z.enum(Object.keys(catalogPaths) as [keyof typeof catalogPaths, ...(keyof typeof catalogPaths)[]]);
+const detailKind = z.enum(Object.keys(detailPaths) as [keyof typeof detailPaths, ...(keyof typeof detailPaths)[]]);
+const operationKind = z.enum(Object.keys(operationPaths) as [keyof typeof operationPaths, ...(keyof typeof operationPaths)[]]);
 const output = {
   data: z.json().describe("Dados operacionais da origem, com campos pessoais e de rede removidos."),
   truncated: z.boolean().describe("Indica limite de resposta ou páginas adicionais na origem."),
@@ -75,4 +100,23 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
     title: "Listar produtos Cencihub", description: "Consulta a listagem de produtos disponibilizada pela API. Confira pagination e truncated; a API não documenta filtros de busca neste endpoint. Somente leitura.",
     inputSchema: z.object({}), outputSchema: output, annotations, ...{ securitySchemes },
   }, async () => run("/produtos"));
+  server.registerTool("cenci_listar_cadastros", {
+    title: "Listar cadastros Cencihub",
+    description: "Lista cargos, centros de custo, perfis, turnos, depósitos, grupos, marcas, medidas, tipos, produtos específicos, vínculos por perfil ou cargo e motivos de entrada. Escolha o cadastro. A origem pode limitar a página; confira pagination e truncated.",
+    inputSchema: z.object({ cadastro: catalogKind.describe("Cadastro documentado a listar.") }),
+    outputSchema: output, annotations, ...{ securitySchemes },
+  }, async ({ cadastro }: { cadastro: keyof typeof catalogPaths }) => run(catalogPaths[cadastro]));
+  server.registerTool("cenci_consultar_cadastro", {
+    title: "Consultar cadastro Cencihub por ID",
+    description: "Recupera um registro por ID numérico em um cadastro com endpoint de detalhe documentado. Inclui produtos e estoques. Use a listagem correspondente para obter o ID.",
+    inputSchema: z.object({ cadastro: detailKind.describe("Tipo de registro."), id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe("ID numérico do registro.") }),
+    outputSchema: output, annotations, ...{ securitySchemes },
+  }, async ({ cadastro, id }: { cadastro: keyof typeof detailPaths; id: number }) => run(detailPaths[cadastro] + "/" + id));
+  server.registerTool("cenci_listar_operacao", {
+    title: "Listar máquinas e movimentações Cencihub",
+    description: "Lista máquinas, estoques ou entradas de estoque. Confira pagination e truncated; a listagem pode conter apenas a primeira página. Para detalhes de máquina use cenci_consultar_maquina.",
+    inputSchema: z.object({ operacao: operationKind.describe("Listagem operacional desejada.") }),
+    outputSchema: output, annotations, ...{ securitySchemes },
+  }, async ({ operacao }: { operacao: keyof typeof operationPaths }) => run(operationPaths[operacao]));
+
 }

@@ -24,6 +24,8 @@ const allowedFields = new Set([
   "ca", "chama_api", "padrao", "permite_excecao", "grupo_produto", "tipo_produto", "descricao_2",
   "codigo_de_barras_epi", "situacao", "valor", "localizacao_produto_estoque_principal",
   "quantidade_entrada", "medida_entrada", "medida_saida", "marca", "vencimento_ca",
+  "descricao", "nome", "codigo", "sigla", "grupo_produto_id", "tipo_produto_id", "marca_id",
+  "medida_id", "deposito_id", "estoque_id", "perfil_id", "cargo_id", "motivo_entrada_id", "data_entrada",
 ]);
 
 /** Only documented operational fields leave the adapter. User identity and network fields are omitted. */
@@ -116,7 +118,10 @@ export class CenciClient {
       response = await send();
     }
     if (!response.ok) throw new CenciError(response.status === 404 ? "NOT_FOUND" : response.status === 403 || response.status === 401 ? "PERMISSION_DENIED" : response.status === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE", response.status);
-    const body = await readJson(response) as Record<string, unknown>;
+    const raw = await readJson(response);
+    // Some documented list routes wrap the paginator in a single-element array.
+    const envelope = Array.isArray(raw) && raw.length === 1 && raw[0] && typeof raw[0] === "object" && "status" in raw[0] && "data" in raw[0] ? raw[0] : raw;
+    const body = envelope as Record<string, unknown>;
     if (!body || body.status !== true || !("data" in body)) throw new CenciError("UPSTREAM_UNAVAILABLE");
     let data = body.data;
     if (typeof data === "string") {

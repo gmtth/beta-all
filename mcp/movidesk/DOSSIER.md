@@ -2903,3 +2903,12 @@ O OAuth atual emite tokens opacos, armazena hashes no D1 e valida renovação e 
 - Prototipar e revisar o fluxo de login individual e a sessão criptografada em homologação, sem credenciais em argumentos MCP ou logs.
 - Validar renovação, desconexão, expiração e isolamento entre analistas nos clientes reais.
 - Manter a PR em rascunho, sem merge ou publicação até a validação.
+
+
+### 2026-12-22 — Ampliação das consultas Cencihub
+
+A PR em rascunho acrescenta cenci_listar_cadastros, cenci_consultar_cadastro e cenci_listar_operacao. Os seletores usam exclusivamente caminhos do inventário de API previamente verificado. Cobrem cadastros operacionais, detalhes por ID, máquinas, estoques e entradas. Rotas de escrita, inclusive GET de vínculo de produto, e a rota web de bases permanecem fora do escopo.
+
+O adaptador reconhece o envelope de paginação em array unitário observado em depósitos e medidas. Os resultados mantêm a projeção de campos permitidos e indicam truncamento. As listagens ainda não oferecem navegação por página; os parâmetros de paginação precisam ser confirmados no OpenAPI antes de expor novos argumentos.
+
+O login individual e o encapsulamento de sessão continuam pendentes. O adaptador experimental ainda usa configuração de serviço e não está aprovado para publicação. Nenhuma credencial foi adicionada. Testes locais cobrem os caminhos fixos, projeção, autorização e catálogo MCP.

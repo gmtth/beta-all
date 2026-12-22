@@ -57,7 +57,7 @@ test("Cenci tools advertise only cencihub:read and deny access before upstream",
   registerCenciTools(server as unknown as Parameters<typeof registerCenciTools>[0], {
     resource: "https://example.test/mcp/", authorize: async () => ({ authorized: false, error: "insufficient_scope" }), client,
   });
-  assert.equal(tools.size, 7);
+  assert.equal(tools.size, 10);
   for (const { config: c } of tools.values()) assert.deepEqual(c.securitySchemes, [{ type: "oauth2", scopes: ["cencihub:read"] }]);
   await tools.get("cenci_consultar_maquina")!.handler({ maquinaId: 42 });
   assert.equal(calls, 0);
@@ -125,4 +125,41 @@ test("Cenci MCP wire distinguishes success from upstream failure", async () => {
     assert.equal(missing.isError, true);
     assert.equal((missing.structuredContent as { error: { code: string } }).error.code, "NOT_FOUND");
   } finally { await client.close(); await server.close(); }
+});
+
+test("Cencihub catalog and operations use only fixed documented paths", async () => {
+  const calls: string[] = [];
+  const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+    const path = new URL(String(url)).pathname;
+    if (path.endsWith("/auth/login")) return Response.json({ status: true, access_token: "synthetic" });
+    assert.equal(init?.method, "GET");
+    calls.push(path);
+    return Response.json([{ status: true, data: [{ id: 3, descricao: "Synthetic", password: "private" }], current_page: 1, last_page: 2 }]);
+  }) as typeof fetch;
+  const handlers = new Map<string, (args: Record<string, unknown>) => Promise<unknown>>();
+  const server = { registerTool(name: string, _config: unknown, handler: (args: Record<string, unknown>) => Promise<unknown>) { handlers.set(name, handler); } };
+  registerCenciTools(server as unknown as Parameters<typeof registerCenciTools>[0], {
+    resource: "https://example.test/mcp/", authorize: async () => ({ authorized: true } as never),
+    client: new CenciClient(fetcher, () => config),
+  });
+  const catalogs = { cargos: "/cargos", centros_custos: "/centro-custos", perfis: "/perfils", turnos: "/turnos", depositos: "/depositos", grupos_produtos: "/grupo-produtos", marcas: "/marcas", medidas: "/medidas",
+    tipos_produtos: "/tipo-produtos", tipos_contratos: "/tipo-contratos", produtos_especificos: "/produto-especifico",
+    vinculos_produto_perfil: "/produto-perfils", vinculos_produto_cargo: "/produto-cargos", motivos_entrada: "/motivo-entrada" };
+  for (const [cadastro, path] of Object.entries(catalogs)) {
+    const result = await handlers.get("cenci_listar_cadastros")!({ cadastro }) as { structuredContent: unknown };
+    assert.equal(calls.at(-1), "/api/v1" + path);
+    assert.deepEqual(result.structuredContent, { data: [{ id: 3, descricao: "Synthetic" }], truncated: true, pagination: { current_page: 1, last_page: 2 } });
+    if (cadastro !== "motivos_entrada") {
+      await handlers.get("cenci_consultar_cadastro")!({ cadastro, id: 3 });
+      assert.equal(calls.at(-1), "/api/v1" + path + "/3");
+    }
+  }
+  for (const [operacao, path] of Object.entries({ maquinas: "/maquina", estoques: "/estoques", entradas_estoque: "/entrada-estoque" })) {
+    await handlers.get("cenci_listar_operacao")!({ operacao });
+    assert.equal(calls.at(-1), "/api/v1" + path);
+  }
+  for (const cadastro of ["produtos", "estoques"]) {
+    await handlers.get("cenci_consultar_cadastro")!({ cadastro, id: 3 });
+    assert.equal(calls.at(-1), "/api/v1/" + cadastro + "/3");
+  }
 });

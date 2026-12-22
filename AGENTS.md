@@ -141,6 +141,12 @@ Antes de qualquer alteração — inclusive documental — percorra estas pergun
 
 Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ativos dos componentes afetados; delimite arquivos e invariantes, reproduza defeitos, adicione testes de regressão, rode as verificações proporcionais e revise o diff. Preserve mudanças fora do escopo. Não enfraqueça testes nem inclua segredos, dados operacionais ou artefatos gerados.
 
+### Proteção dos testes existentes
+
+- Alterar testes existentes exige autorização explícita de um usuário. Isso inclui modificar ou remover casos, asserções, fixtures, snapshots, critérios de aprovação, limites e configurações que mudem o comportamento dos testes.
+- Novos testes podem ser criados sem autorização. Ao adicionar casos a um arquivo existente, preserve integralmente os casos e critérios anteriores.
+- Ao encontrar um teste existente que precise mudar, apresente o motivo e aguarde autorização explícita. Não contorne a regra desabilitando testes ou alterando o pipeline para evitar sua execução.
+
 ### Reconexão OAuth da Íris
 
 - O Worker da Íris é o emissor OAuth do MCP. Preserve o login gerenciado do Site como uma transação independente. Nunca encaminhe parâmetros do conector ao endpoint de login da OpenAI.

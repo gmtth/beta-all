@@ -120,6 +120,15 @@ test("legacy documentation URLs redirect to the matching docs sections without c
   assert.match(worker, /request\.method !== "POST"/);
 });
 
+test("MCP instructions use the current origin and separate Cencihub HML", async () => {
+  const panel = await read("app/mcp-instructions-panel.tsx");
+  assert.match(panel, /setOrigin\(window\.location\.origin\)/);
+  assert.match(panel, /makeMcpConfig\(origin\)/);
+  assert.match(panel, /connectionItems\.map/);
+  assert.match(panel, /\/cenci\/mcp\//);
+  assert.match(panel, /cenci_health_check/);
+});
+
 test("legal documents preserve the consent version and link within docs", async () => {
   const docs = await read("app/docs/legal-documents.tsx");
   const authorize = await read("app/oauth/authorize/route.ts");
@@ -309,8 +318,8 @@ test("ticket date filters use the documented UTC literal", async () => {
 
 test("MCP instructions document the published tools and ticket id search", async () => {
   const panel = await read("app/mcp-instructions-panel.tsx");
-  assert.match(panel, /"serverUrl": "https:\/\/beta-mcp\.thngrns\.chatgpt\.site\/mcp\/"/);
-  assert.match(panel, /"authorizationServer": "https:\/\/beta-mcp\.thngrns\.chatgpt\.site"/);
+  assert.match(panel, /"serverUrl": "\$\{origin\}\/mcp\/"/);
+  assert.match(panel, /"authorizationServer": "\$\{origin\}"/);
   assert.doesNotMatch(panel, /movidesk-oauth-proxy-pkce\.thngrns\.chatgpt\.site/);
   const registrations = await Promise.all([
     read("worker/mcp-tools.ts"),
@@ -321,7 +330,7 @@ test("MCP instructions document the published tools and ticket id search", async
   for (const tool of toolNames) assert.match(panel, new RegExp(tool), `the setup page documents ${tool}`);
   assert.match(panel, /id, filter, keyword/);
   assert.match(panel, /somente leitura/);
-  assert.match(panel, /feedback:write cencihub:read offline_access/);
+  assert.match(panel, /feedback:write offline_access/);
   assert.match(panel, /visualizar parâmetros/i);
   assert.match(panel, /A cópia foi bloqueada/);
   assert.doesNotMatch(panel, /barra final obrigatória/);

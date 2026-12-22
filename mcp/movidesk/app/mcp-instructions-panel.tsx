@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-const mcpConfig = `{
-  "serverUrl": "https://beta-mcp.thngrns.chatgpt.site/mcp/",
+const makeMcpConfig = (origin: string) => `{
+  "serverUrl": "${origin}/mcp/",
   "oauth": {
-    "authorizationServer": "https://beta-mcp.thngrns.chatgpt.site",
+    "authorizationServer": "${origin}",
     "scope": "movidesk:read knowledge:read knowledge:write feedback:write offline_access",
     "pkce": "S256"
   }
@@ -61,7 +61,7 @@ const items = [
   { label: "Endpoint MCP", value: "https://beta-mcp.thngrns.chatgpt.site/mcp/" },
   { label: "OAuth discovery", value: "https://beta-mcp.thngrns.chatgpt.site/.well-known/oauth-authorization-server" },
   { label: "Client ID", value: "movidesk-mcp-app" },
-  { label: "Escopos disponíveis", value: "movidesk:read knowledge:read knowledge:write feedback:write cencihub:read offline_access" },
+  { label: "Escopos disponíveis", value: "movidesk:read knowledge:read knowledge:write feedback:write offline_access" },
   { label: "PKCE", value: "S256 obrigatório" },
 ];
 
@@ -81,7 +81,13 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
 export default function McpInstructionsPanel() {
   const [cenciAvailable, setCenciAvailable] = useState(false);
-  useEffect(() => { setCenciAvailable(window.location.hostname === "beta-mcp-homolog.thngrns.chatgpt.site"); }, []);
+  const [origin, setOrigin] = useState("https://beta-mcp.thngrns.chatgpt.site");
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    setCenciAvailable(window.location.hostname === "beta-mcp-homolog.thngrns.chatgpt.site");
+  }, []);
+  const mcpConfig = makeMcpConfig(origin);
+  const connectionItems = items.map(item => ({ ...item, value: item.value.replace("https://beta-mcp.thngrns.chatgpt.site", origin) }));
   const [configCopyStatus, setConfigCopyStatus] = useState<"idle" | "copied" | "error">("idle");
   async function copyConfig() {
     try {
@@ -93,7 +99,7 @@ export default function McpInstructionsPanel() {
     window.setTimeout(() => setConfigCopyStatus("idle"), 2400);
   }
   return <div className="instructions-content mcp-instructions">
-    <section className="instruction-block mcp-connection"><div className="section-kicker">CONECTOR MCP</div><h2>Conectar a Íris ao ChatGPT</h2><p>No ChatGPT, adicione um servidor MCP personalizado e informe o endpoint abaixo. Depois, escolha OAuth e conclua a autorização. O ChatGPT usa a descoberta do servidor para localizar as ferramentas disponíveis.</p><div className="copy-grid">{items.map((item) => <CopyField key={item.label} {...item} />)}</div><div className="notice"><span aria-hidden="true">✓</span><div><strong>Endpoint de conexão</strong><small>O endereço recomendado termina em <code>/mcp/</code>. O servidor também aceita a rota sem a barra final.</small></div></div></section>
+    <section className="instruction-block mcp-connection"><div className="section-kicker">CONECTOR MCP</div><h2>Conectar a Íris ao ChatGPT</h2><p>No ChatGPT, adicione um servidor MCP personalizado e informe o endpoint abaixo. Depois, escolha OAuth e conclua a autorização. O ChatGPT usa a descoberta do servidor para localizar as ferramentas disponíveis.</p><div className="copy-grid">{connectionItems.map((item) => <CopyField key={item.label} {...item} />)}</div><div className="notice"><span aria-hidden="true">✓</span><div><strong>Endpoint de conexão</strong><small>O endereço recomendado termina em <code>/mcp/</code>. O servidor também aceita a rota sem a barra final.</small></div></div></section>
     {cenciAvailable && <section className="instruction-block"><div className="section-kicker">CENCIHUB HML</div><h2>Conexão independente</h2><p>Adicione um segundo servidor MCP com OAuth. A sessão Cencihub é independente da Íris e deve ser reconectada quando expirar.</p><CopyField label="MCP Cencihub HML" value="https://beta-mcp-homolog.thngrns.chatgpt.site/cenci/mcp/" /><p className="hint">Escopo: cencihub:read. Use cenci_health_check para diagnosticar a conexão.</p></section>}
     <section className="instruction-block"><div className="section-kicker">AUTORIZAÇÃO</div><h2>OAuth com PKCE S256</h2><p>Este conector usa Authorization Code com <strong>PKCE S256 obrigatório</strong>. O escopo concedido depende das permissões habilitadas para sua conta; <code>knowledge:write</code> permite importações solicitadas e envio automático de propostas de processos para revisão humana. <code>offline_access</code> permite renovar a sessão.</p></section>
     <section className="instruction-block"><div className="section-kicker">FERRAMENTAS</div><h2>O que a Íris pode fazer</h2><p>Consultas ao Movidesk são somente leitura. No Supabase, a Íris pode pesquisar a cópia indexada, propor processos que ficam pendentes até aprovação humana, importar chamados quando autorizado e registrar feedback quando essa permissão estiver habilitada. O autodiagnóstico não pede autorização a cada ocorrência, mas só se aplica a baixa confiabilidade com lacuna material observada; a captura deste ambiente está desligada. Consulte os <a href="/docs#terms">Termos de Uso</a> e o <a href="/docs#privacy">Aviso de Privacidade</a> para conhecer o escopo, os dados registrados e a retenção. Nenhuma ferramenta altera o ticket original.</p><details className="mcp-tool-disclosure"><summary>Ver {tools.filter(tool => cenciAvailable || !tool.name.startsWith("cenci_")).length} ferramentas e permissões</summary><div className="tool-list">{tools.filter(tool => cenciAvailable || !tool.name.startsWith("cenci_")).map((tool) => <div className="tool-row" key={tool.name}><div><strong>{tool.title}</strong><code>{tool.name}</code><small>{tool.detail}</small></div><span>{tool.input}</span></div>)}</div></details><p className="hint">Filtros compartilhados de tickets: <code>{sharedFilters}</code>.</p></section>

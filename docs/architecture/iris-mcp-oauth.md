@@ -26,3 +26,16 @@ ChatGPT e Codex conectam-se ao URL `https://beta-mcp.thngrns.chatgpt.site/mcp/`.
 4. Em conexão nova no ChatGPT e no Codex, começar apenas pelo URL MCP, conferir emissor, endpoints, CIMD e escopos descobertos, concluir login e testar uma ferramenta de leitura. Conferir também reconexão de uma instalação existente. Testar separadamente um plugin nativo já provisionado, caso esteja em uso. A interface pode exigir selecionar CIMD e aceitar os termos. O smoke público não valida esse fluxo interativo.
 
 Referência externa: [Autenticação para plugins — OpenAI](https://developers.openai.com/plugins/build/auth).
+
+## Reconexão e diagnóstico
+
+Existem duas transações. ChatGPT autoriza o MCP em `/oauth/authorize`, com o recurso da Íris, callback do conector e PKCE. Quando falta sessão do Site, a Íris encaminha o retorno como caminho relativo a `/signin-with-chatgpt`. O login gerenciado pelo Site usa seu próprio cliente, callback e parâmetros de identidade.
+
+O endpoint de login da OpenAI rejeitou `resource` não vazio no teste sintético de 2026-12-22. Esse parâmetro é necessário na transação MCP e não deve ser copiado para o login do Site. A origem da configuração interna do botão de reconexão do ChatGPT permanece sem confirmação.
+
+Se a conexão salva usar o emissor incorreto, confira a descoberta ao configurar um novo servidor MCP personalizado com `https://beta-mcp.thngrns.chatgpt.site/mcp/`. Preserve a conexão existente até validar a nova. Os endpoints esperados são `/oauth/authorize` e `/oauth/token` na origem da Íris. Se o botão continuar enviando a solicitação ao login OpenAI, encaminhe ao suporte da plataforma um relato privado com horário e códigos de erro, sem URL de sessão ou credenciais.
+
+## Verificação
+
+A CI executa os testes sintéticos de fronteira e valida a revisão Git com `gh`. O smoke público pode ser executado com `node scripts/smoke-iris-oauth-discovery.mjs production` ou `homolog`. Ele confere discovery e o primeiro redirecionamento do login sem seguir URLs de autorização. O workflow manual **Iris OAuth live discovery** executa o mesmo smoke e pode ser iniciado com `gh workflow run iris-oauth-live.yml -f target=production` após autenticar o GitHub CLI. Esse teste não valida a interface de reconexão nem a troca de tokens no cliente.
+Para verificar uma PR localmente com o GitHub CLI, autentique com `gh auth login --hostname github.com --web`, instale as dependências em `mcp/movidesk` com `npm ci` e execute, na raiz, `node scripts/test-iris-oauth-github.mjs --pr 183`. A árvore deve estar limpa e no mesmo SHA da PR. O comando confere a árvore remota, executa os testes sintéticos e consulta os checks do SHA. Checks obrigatórios ausentes, pendentes ou com conclusão diferente de sucesso fazem o comando falhar. Os nomes obrigatórios são conferidos contra os jobs do workflow de qualidade nos testes sintéticos. Use `--target homolog` ou `--target production` para incluir o smoke público do ambiente autorizado. A consulta usa acesso de leitura e não publica nem mescla alterações.

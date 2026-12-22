@@ -2838,3 +2838,11 @@ Produção v138, fonte Sites b60d9e2fe405d30c70282fa8001326ccb67cd20e, revisão 
 Na nova leitura seletiva de serviços, Produção e HML retornaram vazio válido. Em HML, métricas para 17/12 retornaram 200 em /tickets (1630 ms) e timeout 504 no proxy de /tickets/past (15861 ms), trace e0d9cdab-da77-4bae-818e-bb770cf7f175. Não há evidência de recuperação integral nem identificador do provedor disponível. Não foram repetidas consultas em sequência.
 
 O teste sintético do caminho MCP classificou 520 como UPSTREAM_UNAVAILABLE com status e trace, inclusive quando a resposta upstream era HTML. O rótulo INVALID_ARGUMENT relatado não foi reproduzido nesse caminho. Corrigida a perda de status quando uma resposta de erro do proxy chega sem JSON. Respostas de sucesso malformadas continuam sendo erros. Métricas com falha de uma fonte não retornam totais, conforme o contrato vigente. Testes cobrem 200 vazio, 400, 429, 520, fontes concluídas e paginação. Typecheck, catálogo semântico e suíte TypeScript passaram, com 396 aprovados e 1 opcional ignorado. Sem merge, publicação ou escrita no Movidesk.
+
+### 2026-12-22 — Fronteira de reconexão OAuth
+
+O erro relatado no botão de reconexão ocorreu em `auth.openai.com/api/accounts/authorize`. O cliente da captura coincide com o cliente de login gerenciado cadastrado no Site. Em testes sintéticos sem sessão, o mesmo endpoint respondeu `400 invalid_authorize_request` quando recebeu `resource` não vazio, tanto com /mcp quanto com /mcp/. Sem esse parâmetro, a resposta mudou para redirecionamento; isso não comprova autorização concluída. A descoberta pública de Produção anunciou o emissor da Íris.
+
+A autorização MCP e o login do Site permanecem separados. O teste do handler verifica o retorno relativo e rejeita cliente ou escopos misturados. O smoke verifica o redirecionamento inicial do login gerenciado sem seguir a URL. Os manifestos continuam sem capability nativa `mcp`; a CI confere o contrato e a revisão via GitHub CLI.
+
+A PR #183 foi redirecionada para prevenir essa regressão. A tolerância à barra proposta inicialmente não explica o erro no endpoint da OpenAI e foi retirada. A configuração interna do botão do ChatGPT continua fora do repositório. A reconexão interativa e a leitura autenticada precisam ser confirmadas no cliente afetado.

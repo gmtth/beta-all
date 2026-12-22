@@ -129,7 +129,7 @@ test("authorization requests individual login only on HML and stores only the co
         b.onResolve({ filter: /^\.\.\/\.\.\/chatgpt-auth$/ }, () => ({ path: "user", namespace: "test" }));
         b.onLoad({ filter: /.*/, namespace: "test" }, ({ path }) => {
           if (path === "user") return { contents: "export const getChatGPTUser = async () => globalThis.__cenciOAuthTest.user; export const chatGPTSignInPath = () => '/signin';" };
-          if (path === "scopes") return { contents: "export const getEnabledUserScopes = async () => ['movidesk:read', 'cencihub:read'];" };
+          if (path === "scopes") return { contents: "export const getEnabledUserScopes = async () => ['movidesk:read', 'knowledge:read', 'cencihub:read'];" };
           return { resolveDir: fileURLToPath(new URL("../", import.meta.url)), contents:
             "export { oauthClient, validRedirectForClient, validateAuthorizationRequest, grantedOAuthScopes, SUPPORTED_OAUTH_SCOPES } from " + JSON.stringify(libPath) + ";" +
             "export const IRIS_TERMS_VERSION = 'test'; export const canonicalResource = origin => origin + '/mcp/';" +
@@ -146,10 +146,24 @@ test("authorization requests individual login only on HML and stores only the co
     const resource = origin + "/cenci/mcp/";
     const fields = { client_id: MCP_CLIENT_ID, redirect_uri: "https://chatgpt.com/connector_platform_oauth_redirect",
       state: "state", scope: "cencihub:read", resource, code_challenge: "synthetic-challenge", code_challenge_method: "S256" };
-    const irisFields = { ...fields, resource: origin + "/mcp/", scope: "movidesk:read cencihub:read" };
+    const irisFields = { ...fields, resource: origin + "/mcp/", scope: "movidesk:read cencihub:read feedback:write" };
     const irisPage = await route.GET(new Request(origin + "/oauth/authorize?" + new URLSearchParams({ ...irisFields, response_type: "code" })));
     const irisHtml = await irisPage.text();
     assert.doesNotMatch(irisHtml, /name="cenci_password"|Conectar Cencihub/);
+    assert.match(irisHtml, /Habilitadas na conta e não solicitadas/);
+    assert.match(irisHtml, /knowledge:read/);
+    assert.match(irisHtml, /Cencihub em conexão separada/);
+    assert.match(irisHtml, /cencihub:read/);
+    assert.match(irisHtml, /Solicitadas e não habilitadas/);
+    assert.match(irisHtml, /feedback:write/);
+    const unrequested = await route.GET(new Request(origin + "/oauth/authorize?" + new URLSearchParams({
+      ...irisFields, scope: "movidesk:read", response_type: "code",
+    })));
+    const unrequestedHtml = await unrequested.text();
+    const unrequestedSection = unrequestedHtml.split("Habilitadas na conta e não solicitadas")[1]?.split("</ul>")[0] ?? "";
+    assert.match(unrequestedSection, /cencihub:read/);
+    assert.match(unrequestedSection, /knowledge:read/);
+    assert.doesNotMatch(unrequestedHtml, /name="cenci_password"/);
     const irisGrant = await route.POST(new Request(origin + "/oauth/authorize", {
       method: "POST", headers: { origin }, body: new URLSearchParams({ ...irisFields, terms_accepted: "accepted" }),
     }));

@@ -70,13 +70,6 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-export const CENCI_HML_ORIGIN = "https://cencihubhomologacao.com.br";
-
-export function cenciBasesConfig(env: Record<string, string | undefined> = process.env): CenciConfig | null {
-  if (!env.CENCI_HML_API_EMAIL || !env.CENCI_HML_API_PASSWORD) return null;
-  return { baseUrl: CENCI_HML_ORIGIN + "/api/v1", email: env.CENCI_HML_API_EMAIL, password: env.CENCI_HML_API_PASSWORD };
-}
-
 export class CenciClient {
   private cached?: { config: CenciConfig; token: string; expires: number };
   private loginPending?: Promise<string>;
@@ -108,39 +101,6 @@ export class CenciClient {
     })();
     try { return await this.loginPending; } finally { this.loginPending = undefined; }
   }
-  /** The web route is HML-only. Never send API credentials to another origin. */
-  async listBases(page: number): Promise<{ data: Array<{ id: number; name: string; domain: string | null }>; pagination: { current_page: number; last_page: number; total: number; next_page: number | null } }> {
-    if (!Number.isSafeInteger(page) || page < 1 || page > 100000) throw new CenciError("INVALID_ARGUMENT");
-    const config = this.config();
-    if (!config || config.baseUrl !== CENCI_HML_ORIGIN + "/api/v1") throw new CenciError("NOT_CONFIGURED");
-    const url = new URL("/sistema/company", CENCI_HML_ORIGIN);
-    for (const [key, value] of Object.entries({ default: "", perfil: "", status: "1", paginate: "50", page: String(page), fildBy: "id", orderBy: "DESC" })) url.searchParams.set(key, value);
-    let token = await this.token(config);
-    const send = () => this.request(url.href, { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/vnd.api+json" } });
-    let response = await send();
-    if (response.status === 401) {
-      this.cached = undefined;
-      token = await this.token(config);
-      response = await send();
-    }
-    if (!response.ok) throw new CenciError(response.status === 401 || response.status === 403 ? "PERMISSION_DENIED" : response.status === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE", response.status);
-    const body = await readJson(response) as { data?: { data?: unknown; current_page?: unknown; last_page?: unknown; total?: unknown } };
-    const result = body?.data;
-    if (!result || !Array.isArray(result.data) || !Number.isSafeInteger(result.current_page) || !Number.isSafeInteger(result.last_page) || !Number.isSafeInteger(result.total)) throw new CenciError("UPSTREAM_UNAVAILABLE");
-    const current = result.current_page as number, last = result.last_page as number, total = result.total as number;
-    if (current !== page || last < 1 || total < 0 || result.data.length > 50) throw new CenciError("UPSTREAM_UNAVAILABLE");
-    const data = result.data.map((row: unknown) => {
-      if (!row || typeof row !== "object") throw new CenciError("UPSTREAM_UNAVAILABLE");
-      const { id, name, domain } = row as Record<string, unknown>;
-      if (!Number.isSafeInteger(id) || typeof name !== "string") throw new CenciError("UPSTREAM_UNAVAILABLE");
-      // Reject credentials, URLs with userinfo, and non-host domain values.
-      if (name.length > 250) throw new CenciError("UPSTREAM_UNAVAILABLE");
-      const safeDomain = typeof domain === "string" && domain.length <= 253 && /^[a-zA-Z0-9.-]+(?::[0-9]+)?$/.test(domain) ? domain : null;
-      return { id: id as number, name: name.replace(/[\u0000-\u001f]/g, ""), domain: safeDomain };
-    });
-    return { data, pagination: { current_page: current, last_page: last, total, next_page: current < last ? current + 1 : null } };
-  }
-
   async get(path: string, query: Record<string, string> = {}): Promise<{ data: CenciJson; truncated: boolean; pagination: Record<string, number> | null }> {
     const config = this.config();
     if (!config) throw new CenciError("NOT_CONFIGURED");

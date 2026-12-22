@@ -2888,3 +2888,18 @@ A proposta da PR separa no consentimento os escopos concedidos nesta conexão, o
 ### Evidência complementar do pedido OAuth HML
 
 O parâmetro `scope` fornecido na tentativa contém `knowledge:read feedback:write knowledge:write cencihub:read movidesk:read`. A conta da captura é master ativa e a leitura do D1 HML confirmou os seis escopos habilitados, incluindo Cencihub e offline. O teste local da função de concessão com esse pedido retorna os cinco escopos solicitados. `offline_access` não foi solicitado nessa tentativa. A tela anterior omitiu Cencihub, mas a origem da diferença entre as tentativas permanece sem evidência conclusiva. Não foram acessados tokens nem alteradas permissões.
+
+
+### 2026-12-22 — Retomada da PR #182
+
+A consulta de bases foi removida do catálogo e do adaptador. A rota de interface web não consta no contrato da API e rejeitou o bearer em teste anterior. Permanecem sete consultas de leitura documentadas.
+
+O adaptador original usa credenciais de serviço e permanece experimental. A decisão de usar contas individuais exige substituir esse mecanismo antes de qualquer publicação. O encapsulamento do bearer em sessão OAuth criptografada ainda não foi validado.
+
+O OAuth atual emite tokens opacos, armazena hashes no D1 e valida renovação e revogação por registros no banco. A sessão Cencihub precisaria sobreviver à renovação sem persistir o bearer no D1. Avaliar vínculo com identidade, expiração, revogação, tamanho dos tokens e suporte efetivo de ChatGPT Web e Codex.
+
+## Próximos passos
+
+- Prototipar e revisar o fluxo de login individual e a sessão criptografada em homologação, sem credenciais em argumentos MCP ou logs.
+- Validar renovação, desconexão, expiração e isolamento entre analistas nos clientes reais.
+- Manter a PR em rascunho, sem merge ou publicação até a validação.

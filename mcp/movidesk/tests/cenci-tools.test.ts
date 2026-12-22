@@ -57,7 +57,7 @@ test("Cenci tools advertise only cencihub:read and deny access before upstream",
   registerCenciTools(server as unknown as Parameters<typeof registerCenciTools>[0], {
     resource: "https://example.test/mcp/", authorize: async () => ({ authorized: false, error: "insufficient_scope" }), client,
   });
-  assert.equal(tools.size, 8);
+  assert.equal(tools.size, 7);
   for (const { config: c } of tools.values()) assert.deepEqual(c.securitySchemes, [{ type: "oauth2", scopes: ["cencihub:read"] }]);
   await tools.get("cenci_consultar_maquina")!.handler({ maquinaId: 42 });
   assert.equal(calls, 0);
@@ -125,31 +125,4 @@ test("Cenci MCP wire distinguishes success from upstream failure", async () => {
     assert.equal(missing.isError, true);
     assert.equal((missing.structuredContent as { error: { code: string } }).error.code, "NOT_FOUND");
   } finally { await client.close(); await server.close(); }
-});
-
-test("Cenci bases use only HML, paginate and discard database credentials", async () => {
-  const calls: string[] = [];
-  const hml = { baseUrl: "https://cencihubhomologacao.com.br/api/v1", email: "synthetic", password: "synthetic" };
-  const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
-    const url = new URL(String(input));
-    calls.push(url.href);
-    assert.equal(url.origin, "https://cencihubhomologacao.com.br");
-    if (url.pathname === "/api/v1/auth/login") return Response.json({ status: true, access_token: "synthetic" });
-    assert.equal(url.pathname, "/sistema/company");
-    assert.equal(url.searchParams.get("page"), "1");
-    assert.equal(init?.method, "GET");
-    return Response.json({ data: { current_page: 1, last_page: 2, total: 51, data: [
-      { id: 1, name: "Synthetic", domain: "example.test", bd_password: "secret", bd_username: "secret", bd_hostname: "secret" },
-      { id: 2, name: "Other", domain: "user:secret@example.test" }
-    ] }, permission: { token: "secret" } });
-  }) as typeof fetch;
-  const client = new CenciClient(fetcher, () => hml);
-  assert.deepEqual(await client.listBases(1), { data: [{ id: 1, name: "Synthetic", domain: "example.test" }, { id: 2, name: "Other", domain: null }], pagination: { current_page: 1, last_page: 2, total: 51, next_page: 2 } });
-  assert.equal(calls.length, 2);
-  const wrong = new CenciClient(fetcher, () => config);
-  await assert.rejects(wrong.listBases(1), (e: unknown) => e instanceof CenciError && e.code === "NOT_CONFIGURED");
-  assert.equal(calls.length, 2);
-  const denied = new CenciClient((async (input: string | URL | Request) => String(input).endsWith("/auth/login")
-    ? Response.json({ status: true, access_token: "synthetic" }) : Response.json({}, { status: 403 })) as typeof fetch, () => hml);
-  await assert.rejects(denied.listBases(1), (e: unknown) => e instanceof CenciError && e.code === "PERMISSION_DENIED");
 });

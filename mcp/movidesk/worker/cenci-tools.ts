@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CENCIHUB_READ_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
-import { CenciClient, CenciError, cenciBasesConfig } from "./cenci-client";
+import { CenciClient, CenciError } from "./cenci-client";
 
 const machineId = z.number().int().positive().max(Number.MAX_SAFE_INTEGER).describe("ID numérico da máquina na Cencihub.");
 const stockFilters = z.object({
@@ -21,7 +21,6 @@ const output = {
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const securitySchemes = [{ type: "oauth2" as const, scopes: [CENCIHUB_READ_SCOPE] }];
 const sharedClient = new CenciClient();
-const basesClient = new CenciClient(fetch, cenciBasesConfig);
 
 function failure(error: unknown) {
   const code = error instanceof CenciError ? error.code : "INTERNAL_ERROR";
@@ -41,7 +40,7 @@ function failure(error: unknown) {
 }
 
 export function registerCenciTools(server: Pick<McpServer, "registerTool">, options: {
-  resource: string; authorize: () => Promise<OAuthPrincipalAuthorization>; client?: CenciClient; basesClient?: CenciClient;
+  resource: string; authorize: () => Promise<OAuthPrincipalAuthorization>; client?: CenciClient;
 }) {
   const client = options.client ?? sharedClient;
   const run = async (path: string, query: Record<string, string> = {}) => {
@@ -72,23 +71,6 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
       inputSchema: machineSchema, outputSchema: output, annotations, ...{ securitySchemes },
     }, async ({ maquinaId }: z.infer<typeof machineSchema>) => run("/maquina/" + maquinaId + suffix));
   }
-  server.registerTool("cenci_listar_bases", {
-    title: "Listar bases Cencihub",
-    description: "Lista metadados das bases ativas exclusivamente na Cencihub de homologação. Retorna ID, nome e domínio; use next_page para continuar. Requer cencihub:read. A autenticação da rota web precisa ser aceita pela origem.",
-    inputSchema: z.object({ page: z.number().int().min(1).max(100000).default(1).describe("Página solicitada, iniciando em 1.") }),
-    outputSchema: {
-      data: z.array(z.object({ id: z.number().int(), name: z.string(), domain: z.string().nullable() })).optional(),
-      pagination: z.object({ current_page: z.number().int(), last_page: z.number().int(), total: z.number().int(), next_page: z.number().int().nullable() }).optional(),
-      error: output.error,
-    }, annotations, ...{ securitySchemes },
-  }, async ({ page = 1 }: { page?: number }) => {
-    try {
-      const auth = await options.authorize();
-      if (!auth.authorized) return mcpAuthorizationError(auth.error, options.resource, [CENCIHUB_READ_SCOPE]);
-      const result = await (options.basesClient ?? basesClient).listBases(page);
-      return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result };
-    } catch (error) { return failure(error); }
-  });
   server.registerTool("cenci_listar_produtos", {
     title: "Listar produtos Cencihub", description: "Consulta a listagem de produtos disponibilizada pela API. Confira pagination e truncated; a API não documenta filtros de busca neste endpoint. Somente leitura.",
     inputSchema: z.object({}), outputSchema: output, annotations, ...{ securitySchemes },

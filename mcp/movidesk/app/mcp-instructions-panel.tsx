@@ -18,7 +18,6 @@ const tools = [
   { name: "cenci_consultar_avarias", title: "Consultar avarias", detail: "Consulta avarias da máquina.", input: "maquinaId; requer cencihub:read" },
   { name: "cenci_consultar_ultimo_ressuprimento", title: "Consultar último ressuprimento", detail: "Consulta o último ressuprimento.", input: "maquinaId; requer cencihub:read" },
   { name: "cenci_consultar_dashboard_maquina", title: "Consultar dashboard", detail: "Consulta o resumo da máquina.", input: "maquinaId; requer cencihub:read" },
-  { name: "cenci_listar_bases", title: "Listar bases", detail: "Lista ID, nome e domínio na homologação Cencihub.", input: "page; requer cencihub:read" },
   { name: "cenci_listar_produtos", title: "Listar produtos", detail: "Consulta produtos e limites da origem.", input: "sem parâmetros; requer cencihub:read" },
   { name: "movidesk_get_ticket", title: "Consultar ticket", detail: "Consulta um ticket autorizado pelo identificador numérico.", input: "ticket_id numérico" },
   { name: "movidesk_get_ticket_timeline", title: "Obter linha do tempo", detail: "Ordena ações e interações, preserva metadados e identifica manifestações do cliente e respostas públicas da equipe.", input: "ticket_id ou protocol" },

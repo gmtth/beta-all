@@ -215,19 +215,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.23.0
-      - name: Verify checked-out revision with GitHub CLI
+      - name: Verify OAuth contract and revision with GitHub CLI
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
-          remote_tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$EXPECTED_SHA" --jq .tree.sha)"
-          test "$(git rev-parse 'HEAD^{tree}')" = "$remote_tree"
           if [ -n "$PR_NUMBER" ]; then
-            pr_head="$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)"
-            test "$pr_head" = "$EXPECTED_SHA"
+            node scripts/test-iris-oauth-github.mjs --ci --pr "$PR_NUMBER"
+          else
+            node scripts/test-iris-oauth-github.mjs --ci
           fi
-      - name: Test OAuth discovery and sign-in boundaries
-        run: node --test scripts/tests/iris-oauth-contract.test.mjs

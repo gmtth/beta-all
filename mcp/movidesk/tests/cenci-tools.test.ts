@@ -68,7 +68,7 @@ test("Cencihub tools require both Iris authorization and an individual session",
     resource: binding.resource, authorize: async () => authorized ? { authorized: true, principal } : { authorized: false, error: "insufficient_scope" },
     getSession: async () => session, client,
   });
-  assert.equal(handlers.size, 12);
+  assert.equal(handlers.size, 13);
   await handlers.get("cenci_consultar_maquina")!({ maquinaId: 1 });
   authorized = true;
   const missing = await handlers.get("cenci_consultar_maquina")!({ maquinaId: 1 });
@@ -78,6 +78,34 @@ test("Cencihub tools require both Iris authorization and an individual session",
   assert.equal((await handlers.get("cenci_consultar_maquina")!({ maquinaId: 1 })).isError, undefined);
   assert.equal(calls, 1);
 });
+test("Cencihub health check probes without returning records and rejects failures", async () => {
+  let status = 404;
+  const client = new CenciClient((async (url: string | URL | Request, init?: RequestInit) => {
+    assert.equal(String(url), "https://cencihubhomologacao.com.br/api/v1/maquina/0");
+    assert.equal(init?.method, "GET");
+    assert.equal(new Headers(init?.headers).get("authorization"), "Bearer synthetic");
+    return Response.json({ private: "never returned" }, { status });
+  }) as typeof fetch);
+  const server = new McpServer({ name: "test", version: "1" });
+  registerCenciTools(server, { resource: binding.resource, authorize: async () => ({ authorized: true, principal }), getSession: async () => "synthetic", client });
+  const remote = new Client({ name: "test", version: "1" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await server.connect(a); await remote.connect(b);
+  try {
+    const catalog = await remote.listTools();
+    const health = catalog.tools.find(t => t.name === "cenci_health_check");
+    assert.ok(health?.outputSchema);
+    assert.equal(health.annotations?.readOnlyHint, true);
+    const ok = await remote.callTool({ name: "cenci_health_check", arguments: {} });
+    assert.equal((ok.structuredContent as { upstream: string }).upstream, "reachable");
+    assert.doesNotMatch(JSON.stringify(ok), /never returned|synthetic/);
+    status = 401;
+    const expired = await remote.callTool({ name: "cenci_health_check", arguments: {} });
+    assert.equal(expired.isError, true);
+    assert.equal((expired.structuredContent as { error: { code: string } }).error.code, "CENCI_SESSION_EXPIRED");
+  } finally { await remote.close(); await server.close(); }
+});
+
 test("Cencihub MCP wire returns structured success and upstream errors", async () => {
   const server = new McpServer({ name: "test", version: "1" });
   let status = 200;

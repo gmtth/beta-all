@@ -76,6 +76,20 @@ export class CenciClient {
     }
   }
 
+  /** Check connectivity with an invalid ID and discard the response body. */
+  async probe(token: string): Promise<"reachable"> {
+    if (!token || token.length > 8192 || /\s/.test(token)) throw new CenciError("CENCI_SESSION_EXPIRED");
+    const response = await this.request("https://cencihubhomologacao.com.br/api/v1/maquina/0", {
+      method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" },
+    });
+    await response.body?.cancel().catch(() => undefined);
+    if (response.status === 401) throw new CenciError("CENCI_SESSION_EXPIRED", 401);
+    if (response.status === 403) throw new CenciError("PERMISSION_DENIED", 403);
+    if (response.status === 429) throw new CenciError("RATE_LIMITED", 429);
+    if (response.ok || response.status === 404 || response.status === 422) return "reachable";
+    throw new CenciError("UPSTREAM_UNAVAILABLE", response.status);
+  }
+
   async get(path: string, query: Record<string, string>, token: string): Promise<{ data: CenciJson; truncated: boolean; pagination: Record<string, number> | null }> {
     if (!token || token.length > 8192 || /[\s\x00-\x1f\x7f]/.test(token)) throw new CenciError("CENCI_SESSION_EXPIRED");
     // The registered tools construct paths; the upstream origin is fixed.

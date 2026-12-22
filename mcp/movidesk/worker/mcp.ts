@@ -116,7 +116,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
             }
             userEmail = authorization.principal.email;
           }
-          if (name === "iris_health_check") {
+          if (name === "iris_health_check" || name === "cenci_health_check") {
             traceId = crypto.randomUUID();
             const previousExtra = args.length && args[args.length - 1] && typeof args[args.length - 1] === "object"
               ? args[args.length - 1] as Record<string, unknown>

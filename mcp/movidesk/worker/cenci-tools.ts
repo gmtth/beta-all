@@ -38,17 +38,18 @@ const operationPaths = { maquinas: "/maquina", estoques: "/estoques", entradas_e
 const catalogKind = z.enum(Object.keys(catalogPaths) as [keyof typeof catalogPaths, ...(keyof typeof catalogPaths)[]]);
 const detailKind = z.enum(Object.keys(detailPaths) as [keyof typeof detailPaths, ...(keyof typeof detailPaths)[]]);
 const operationKind = z.enum(Object.keys(operationPaths) as [keyof typeof operationPaths, ...(keyof typeof operationPaths)[]]);
+const errorSchema = z.object({ code: z.string(), message: z.string(), traceId: z.string().uuid(), retryable: z.boolean(), status: z.number().int().optional() });
 const output = {
-  data: z.json().describe("Dados operacionais da origem, com campos pessoais e de rede removidos."),
-  truncated: z.boolean().describe("Indica limite de resposta ou páginas adicionais na origem."),
-  pagination: z.record(z.string(), z.number().int()).nullable(),
-  error: z.object({ code: z.string(), message: z.string(), traceId: z.string().uuid(), retryable: z.boolean(), status: z.number().int().optional() }).optional(),
+  data: z.json().optional().describe("Dados operacionais da origem, com campos pessoais e de rede removidos."),
+  truncated: z.boolean().optional().describe("Indica limite de resposta ou páginas adicionais na origem."),
+  pagination: z.record(z.string(), z.number().int()).nullable().optional(),
+  error: errorSchema.optional().describe("Falha sanitizada quando a consulta não é concluída."),
 };
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const securitySchemes = [{ type: "oauth2" as const, scopes: [CENCIHUB_READ_SCOPE] }];
 const sharedClient = new CenciClient();
 
-function failure(error: unknown) {
+function failure(error: unknown, traceId: string = crypto.randomUUID()) {
   const code = error instanceof CenciError ? error.code : "INTERNAL_ERROR";
   const messages: Record<string, string> = {
     CENCI_SESSION_EXPIRED: "Reconecte o servidor Cencihub HML em /cenci/mcp/ para renovar a sessão.",
@@ -61,7 +62,7 @@ function failure(error: unknown) {
     TIMEOUT: "A consulta à Cencihub excedeu o tempo limite.",
     INTERNAL_ERROR: "Não foi possível concluir a consulta à Cencihub.",
   };
-  const detail = { code, message: messages[code], traceId: crypto.randomUUID(), retryable: ["RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT"].includes(code),
+  const detail = { code, message: messages[code], traceId, retryable: ["RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "TIMEOUT"].includes(code),
     ...(error instanceof CenciError && error.status ? { status: error.status } : {}) };
   return { isError: true as const, content: [{ type: "text" as const, text: detail.message }], structuredContent: { error: detail } };
 }
@@ -71,19 +72,51 @@ export function registerCenciTools(server: Pick<McpServer, "registerTool">, opti
   getSession?: (principal: OAuthPrincipal) => Promise<string | null>;
 }) {
   const client = options.client ?? sharedClient;
+  const sessionToken = async () => {
+    const auth = await options.authorize();
+    if (!auth.authorized) return { ok: false, authorizationError: mcpAuthorizationError(auth.error, options.resource, [CENCIHUB_READ_SCOPE]) } as const;
+    const session = options.getSession ? await options.getSession(auth.principal)
+      : await openCenciSession(options.accessToken ?? "", "access", process.env.CENCI_SESSION_KEY,
+        { userId: auth.principal.userId, resource: options.resource });
+    const token = typeof session === "string" ? session : session?.token;
+    if (!auth.principal.userId || !token) throw new CenciError("CENCI_SESSION_EXPIRED");
+    return { ok: true, token } as const;
+  };
   const run = async (path: string, query: Record<string, string> = {}) => {
     try {
-      const auth = await options.authorize();
-      if (!auth.authorized) return mcpAuthorizationError(auth.error, options.resource, [CENCIHUB_READ_SCOPE]);
-      const session = options.getSession ? await options.getSession(auth.principal)
-        : await openCenciSession(options.accessToken ?? "", "access", process.env.CENCI_SESSION_KEY,
-          { userId: auth.principal.userId, resource: options.resource });
-      const token = typeof session === "string" ? session : session?.token;
-      if (!auth.principal.userId || !token) throw new CenciError("CENCI_SESSION_EXPIRED");
-      const result = await client.get(path, query, token);
+      const session = await sessionToken();
+      if (!session.ok) return session.authorizationError;
+      const result = await client.get(path, query, session.token);
       return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result };
     } catch (error) { return failure(error); }
   };
+  server.registerTool("cenci_health_check", {
+    title: "Diagnosticar Cencihub",
+    description: "Verifica a sessão e a conectividade com a Cencihub HML usando um ID inválido de teste. Não retorna registros. Uma origem acessível não comprova acesso a todos os cadastros. Use traceId para rastrear a execução.",
+    inputSchema: z.object({}),
+    outputSchema: {
+      status: z.literal("healthy").optional().describe("Diagnóstico concluído com origem acessível."),
+      environment: z.literal("homologation").optional().describe("Ambiente consultado."),
+      session: z.literal("validated").optional().describe("Sessão individual validada pelo servidor."),
+      upstream: z.literal("reachable").optional().describe("Origem respondeu ao probe sintético."),
+      latencyMs: z.number().nonnegative().optional().describe("Tempo do probe em milissegundos."),
+      traceId: z.string().uuid().optional().describe("Identificador da execução."),
+      error: errorSchema.optional().describe("Falha sanitizada do diagnóstico."),
+    },
+    annotations, ...{ securitySchemes },
+  }, async (_args, extra) => {
+    const suppliedTrace = (extra as unknown as { traceId?: unknown })?.traceId;
+    const traceId = z.string().uuid().safeParse(suppliedTrace).success ? suppliedTrace as string : crypto.randomUUID();
+    try {
+      const session = await sessionToken();
+      if (!session.ok) return session.authorizationError;
+      const start = performance.now();
+      await client.probe(session.token);
+      const result = { status: "healthy", environment: "homologation", session: "validated",
+        upstream: "reachable", latencyMs: Math.round(performance.now() - start), traceId };
+      return { content: [{ type: "text" as const, text: JSON.stringify(result) }], structuredContent: result };
+    } catch (error) { return failure(error, traceId); }
+  });
   server.registerTool("cenci_consultar_estoque", {
     title: "Consultar estoque Cencihub", description: "Consulta estoque com filtros opcionais por grupo, tipo, marca ou estoque. Confira pagination e truncated antes de generalizar os resultados. Somente leitura.",
     inputSchema: stockFilters, outputSchema: output, annotations, ...{ securitySchemes },

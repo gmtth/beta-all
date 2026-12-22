@@ -9,3 +9,7 @@ O smoke público confirmou discovery OAuth e o primeiro redirecionamento do logi
 A autorização de /mcp nunca concede cencihub:read. Para acessar a Cencihub, configure um segundo servidor MCP em https://beta-mcp-homolog.thngrns.chatgpt.site/cenci/mcp/ e autorize-o com a conta Cencihub HML. A sessão dura até 15 minutos. Ao expirar, reconecte apenas esse servidor. O OAuth e as ferramentas da Íris permanecem independentes.
 
 As páginas de autorização usam a identidade visual da Íris. O login gerenciado pelo Sites permanece sob controle da plataforma. Validar a conexão interativa nos clientes após a publicação.
+
+## Contrato e diagnóstico
+
+O recurso Cencihub publica `cenci_health_check` com autorização individual e escopo `cencihub:read`. O probe GET de ID inválido verifica alcance e descarta o corpo. Respostas 404 e 422 indicam alcance, sem comprovar acesso aos demais cadastros. Falhas de autenticação, permissão, limite e transporte mantêm seus códigos sanitizados. A identidade da execução é correlacionada à auditoria. A checklist normativa está em `mcp/movidesk/AGENTS.md`.

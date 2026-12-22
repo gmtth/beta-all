@@ -226,6 +226,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.ok(metricTool.description?.includes(field), field + " documented for clients");
     }
     const expectedScopes: Record<string, string[]> = {
+      cenci_health_check: ["cencihub:read"],
       cenci_consultar_estoque: ["cencihub:read"],
       cenci_consultar_maquina: ["cencihub:read"],
       cenci_consultar_estoque_maquina: ["cencihub:read"],
@@ -280,12 +281,12 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
           ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
         : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 40);
+    assert.equal(catalog.tools.length, 41);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "18599d9b4886338c3464e82c9d2db3b79988fd2d0a92b29d1606eb600fa60f0a", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "f9753b375b0b9d28ea04fbacc06c6320fb2e39456993ac6ee4bef2c956e93e3e", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

@@ -384,9 +384,22 @@ A [documentação oficial de Serviços](https://atendimento.movidesk.com/kb/pt-b
 
 **Verificação:** typecheck e build passaram na combinação de Homologação. Em cópia isolada, 30 testes focados passaram após adequar apenas a expectativa do teste de escopos ao cencihub:read presente nessa combinação. A suíte completa dessa combinação não foi executada. Na branch da #189 passaram typecheck, suíte TypeScript, build e 25 testes de renderização. Raiz e metadados OAuth responderam 200. A listagem MCP sem cache confirmou 32 ferramentas, incluindo o diagnóstico read-only com movidesk:read. Chamada sem autenticação foi rejeitada sem resultado de diagnóstico. A ferramenta existente movidesk_list_metadata no conector IRIS HML retornou uma página com um serviço, controle autenticado parcial. O conector disponível não expôs a ferramenta nova para chamada autenticada. As três rotas candidatas continuam sem comprovação autenticada. Nenhum chamado foi consultado ou alterado.
 
+### Resultado informado pelo usuário — sondagem autenticada em Homologação, 2026-12-23
+
+O usuário trouxe o relatório de quatro chamadas de `movidesk_probe_catalog` no MCP Íris HML, em ordem services, statuses, urgencies e categories, com intervalo informado de pelo menos 65 segundos. Cada chamada retornou HTTP 200, outcome ok, shape array, cinco itens e coverage diagnostic_sample_only. Foram 4 sucessos e 20 itens de amostra. A evidência é o relatório fornecido pelo usuário, sem acesso independente aos retornos brutos ou aos logs dessa sessão. Nenhum chamado, pessoa ou ação foi consultado, conforme o relato. Nenhuma escrita foi executada.
+
+| Rota | Amostra informada | Limite da conclusão |
+|---|---|---|
+| services | 1146358 — 2 Sistema, 1146359 — 3 Máquina, 1146360 — Usuário (Criar, editar, inativar), 1146363 — Cadastros, 1146365 — Funções do Sistema | Os cinco estavam inativos, com defaultCategory e defaultUrgency nulos e categories vazia. O estado dos demais serviços é desconhecido. |
+| statuses | 305449 — Aguardando, 305450 — Novo, 305451 — Em atendimento, 305452 — Cancelado, 305453 — Resolvido | Há nomes de status na resposta autenticada. A amostra não confirma todos os status nem a relação de cada um com baseStatus e justificativas. |
+| urgencies | 193757 — 1 - Prioridade, 184904 — 2 - Urgente, 184901 — 3 - Alta, 184902 — 4 - Média, 184903 — 5 - Baixa | Cinco níveis foram observados. A quantidade total e a validade por serviço permanecem desconhecidas. |
+| categories | 287142 — 1 - Implantação Sistema+Máquina, 287143 — 1.1 - Implantação Sistema, 287144 — 1.2 - Implantação Máquina, 287151 — 2 - Erro Máquina, 287152 — 2.1 - Máquina Inoperante | Os nomes sugerem hierarquia. O vínculo pai/filho e a relação com serviços não foram comprovados. |
+
+As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova a amostra relatada e não estabelece contrato público, estabilidade, paginação ou cobertura integral. A ferramenta atual envia `$top=5` e não oferece `$skip`. Não usar os exemplos como lista completa ou prova de que todos os valores são editáveis.
+
 ## Próximos passos
 
-- **Alta — concluir diagnóstico autenticado (#189):** atualizar a conexão HML no cliente para descobrir movidesk_probe_catalog e consultar statuses, urgencies, categories e services, espaçando as chamadas para respeitar o limite compartilhado. Registrar status, formato e cobertura sem dados pessoais. Confirmar ou descartar os caminhos com evidências e remover a ferramenta temporária após a investigação. Não mesclar nem publicar a #189 em Produção.
+- **Alta — validar cobertura dos catálogos (#189):** investigar paginação e ordenação suportadas para as quatro rotas, com documentação ou testes GET limitados em Homologação. Verificar se parâmetros são respeitados, identificar término e possíveis duplicatas, respeitar o limite compartilhado e registrar limites de cobertura. Validar vínculos de status/justificativa e serviço/categoria/urgência antes de desenhar as consultas permanentes. Manter a ferramenta temporária fora de Produção.
 
 - **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
 

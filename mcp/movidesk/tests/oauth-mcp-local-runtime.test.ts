@@ -1393,15 +1393,16 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       const session = await connectClient(dispatch, tokenBody.access_token!);
       try {
         for (const route of ["statuses", "urgencies", "categories"]) {
-          catalogFixture = Response.json([{ id: 10, name: "Synthetic", isActive: true, secret: TEST_MOVIDESK_TOKEN }]);
+          catalogFixture = Response.json([14, 13, 12, 11, 10].map(id => ({ id, name: "Synthetic", isActive: true, secret: TEST_MOVIDESK_TOKEN })));
           const result = await session.client.callTool({ name: "movidesk_list_" + route, arguments: { top: 2, skip: 2, order_by_id: true } });
           assert.notEqual(result.isError, true);
-          assert.deepEqual((result.structuredContent as any).results, [{ id: "10", name: "Synthetic", attributes: { isActive: true } }]);
+          assert.deepEqual((result.structuredContent as any).results, [12, 13].map(id => ({ id: String(id), name: "Synthetic", attributes: { isActive: true } })));
+          assert.equal((result.structuredContent as any).sourceCount, 5);
           const request = catalogRequests.at(-1)!;
           assert.equal(request.pathname, "/public/v1/" + route);
-          assert.equal(request.searchParams.get("$top"), "2");
-          assert.equal(request.searchParams.get("$skip"), "2");
-          assert.equal(request.searchParams.get("$orderby"), "id asc");
+          assert.equal(request.searchParams.has("$top"), false);
+          assert.equal(request.searchParams.has("$skip"), false);
+          assert.equal(request.searchParams.has("$orderby"), false);
         }
         catalogFixture = Response.json([]);
         const empty = await session.client.callTool({ name: "movidesk_list_statuses", arguments: { top: 2 } });

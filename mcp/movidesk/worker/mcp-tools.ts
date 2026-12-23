@@ -845,7 +845,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
   const catalogTool = (route: "statuses" | "urgencies" | "categories", title: string, guidance: string) => [{
-      title, description: guidance + " Consulta somente leitura, paginada por top e skip. order_by_id solicita ordenação por ID. A cobertura depende do suporte da API à paginação. Requer movidesk:read.",
+      title, description: guidance + " Consulta somente leitura, paginada por top e skip. A Íris divide a coleção recebida da API em páginas e aplica order_by_id localmente. A origem pode limitar a coleção recebida. Requer movidesk:read.",
       inputSchema: catalogPageInput, outputSchema: { ...catalogPageOutput.shape, error: mcpTicketErrorSchema.optional() },
       securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
     }, async (args: z.infer<typeof catalogPageInput>) => {

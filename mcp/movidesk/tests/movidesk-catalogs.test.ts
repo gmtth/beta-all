@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { catalogPage, catalogPageInput } from "../worker/movidesk-catalogs";
+import { catalogPage, catalogPageInput, catalogSourcePage } from "../worker/movidesk-catalogs";
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
 import { MovideskProxyError } from "../worker/movidesk-response";
 import { probeCatalog } from "../worker/movidesk-catalog-probe";
@@ -64,4 +64,18 @@ test("catalog errors identify safe failure stages without exposing provider bodi
     assert.ok(result.content[0].text.includes(expected));
     assert.equal(JSON.stringify(result).includes("synthetic"), false);
   }
+});
+
+test("locally pages an oversized source response without repeating or losing records", () => {
+  const raw = [5, 3, 1, 4, 2].map(id => ({ id, name: "Status " + id }));
+  const pages = [0, 2, 4].map(skip => {
+    const args = catalogPageInput.parse({ top: 2, skip, order_by_id: true });
+    const source = catalogSourcePage(raw, args);
+    return catalogPage({ results: source.rows, sourceCount: source.total }, args);
+  });
+  assert.deepEqual(pages.flatMap(p => p.results.map(r => r.id)), ["1", "2", "3", "4", "5"]);
+  assert.deepEqual(pages.map(p => p.nextSkip), [2, 4, null]);
+  assert.deepEqual(pages.map(p => p.sourceCount), [5, 5, 5]);
+  assert.equal(pages[2].mayHaveMore, false);
+  assert.throws(() => catalogSourcePage([...raw, raw[0]], catalogPageInput.parse({})));
 });

@@ -12,6 +12,10 @@ O usuário autorizou revisar e mesclar as PRs anteriormente abertas, exceto #133
 
 O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` recebeu a versão 141, fonte Sites `4f37d91bfb33a9acf2abb8b16bf564c1c9cce152`, derivada de `main` `6fb941139ca711cd6b1fc65dabf3f753e19861cc`. Deployment `appgdep_6b2c0b8e3ba081919925ec89fef4f3a6` concluiu `succeeded` em [Produção](https://beta-mcp.thngrns.chatgpt.site), com audiência pública e revisão de ambiente 19 preservadas. O dry-run copiou 115 arquivos sem remoções; o diff do checkout isolado conteve apenas os arquivos esperados. Build e empacotamento passaram. `npm ci` reportou nove vulnerabilidades moderadas e avisos de scripts de instalação bloqueados. O smoke OAuth passou após publicação; `initialize` e `tools/list` responderam 200 com 31 ferramentas, e as três novas declararam `movidesk:read` e leitura. Nenhum chamado ou concessão real foi alterado. A validação interativa no cliente permanece pendente.
 
+## Regra de PRs em rascunho — 2026-12-23
+
+A pedido do usuário, as instruções do Revisor passam a proibir qualquer tentativa de merge de PR em draft. A retirada do rascunho fica reservada ao usuário para todos os agentes. Consulte o estado atual no GitHub antes de mesclar. As regras estão em [AGENTS raiz](../AGENTS.md) e [AGENTS do Revisor](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.
+
 ## Revisão, merge e Produção da PR #186 — 2026-12-23
 
 A pedido explícito do usuário, revisei a [PR #186](https://github.com/gmtth/beta-all/pull/186), head `09ed2691209393249638b24905f4e1621aa97b91`, contra `main` `d71f7b71514f4df472c06b193960c742d0902f06`. O diff introduz `movidesk:write` como permissão explícita, desabilitada por padrão inclusive para master, com concessão e revogação administrativas. Não adiciona ferramenta de edição de chamados. O GitHub informou checks de qualidade concluídos com sucesso e merge sem conflitos. Os 81 testes OAuth/Worker selecionados e o typecheck passaram no checkout isolado. O smoke OAuth de descoberta anterior à publicação passou na versão então ativa.

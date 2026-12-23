@@ -3011,3 +3011,7 @@ Fonte Sites 1d1cb844551e0ce99827043943a25885c9fb3020, deployment appgdep_6b2c1d6
 O usuário informou que a sondagem de status com top=2 retornou HTTP 200, array e returnedCount=5, com e sem ordenação. A consulta permanente retornou invalid_catalog_response (proxy HTTP 502). O código rejeitava arrays maiores que top. A evidência é compatível com essa rejeição, reproduzida com cinco registros sintéticos. O relatório não fornece a resposta bruta da origem.
 
 A consulta permanente agora lê a coleção limitada a 128 KiB, valida IDs únicos e divide os registros na Íris. Quando solicitada, a ordenação por ID ocorre localmente. sourceCount informa a quantidade recebida nessa chamada, sem garantir que a API expôs todo o cadastro. A origem pode impor um limite próprio e os dados podem mudar entre páginas. A consulta falha de forma explícita se exceder o limite ou se os registros forem inválidos. Testes sintéticos cobrem cinco registros em três páginas, duplicatas, autorização, erros e transporte MCP. A validação autenticada em HML permanece pendente.
+
+### Homologação v29 — paginação local
+
+Deployment appgdep_6b2c217b9578819183e7a59b32837d72 concluído, fonte Sites f906a835ddcaa82bf2d38819b8862363ed36eb7a, revisão 20 preservada. Build e typecheck passaram. A API pode devolver mais itens que o top solicitado. A Íris agora ordena e divide localmente a coleção recebida e informa sourceCount. A completude da origem continua desconhecida. Falta validar as páginas com o conector autenticado HML.

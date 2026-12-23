@@ -159,6 +159,8 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
   let movideskResponseOverride: Response | null = null;
   let movideskResponseQueue: Response[] | null = null;
   let attachmentResponseQueue: Response[] | null = null;
+  let catalogFixture: Response | null = null;
+  const catalogRequests: URL[] = [];
   let serviceFixtureEnabled = false;
   let serviceFixtureResponse: Response | null = null;
   const serviceFilters: string[] = [];
@@ -202,6 +204,12 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         && url.pathname === "/public/v1/storage/download"
         && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN
         && request.method === "GET";
+      if (catalogFixture && url.origin === "https://api.movidesk.com" &&
+          ["/public/v1/statuses", "/public/v1/urgencies", "/public/v1/categories"].includes(url.pathname) &&
+          url.searchParams.get("token") === TEST_MOVIDESK_TOKEN && request.method === "GET") {
+        catalogRequests.push(url);
+        return catalogFixture.clone();
+      }
       if (personFixture && url.origin === "https://api.movidesk.com" &&
           url.pathname === "/public/v1/persons" && url.searchParams.get("token") === TEST_MOVIDESK_TOKEN && request.method === "GET") {
         personFilters.push(url.searchParams.get("$filter") ?? "");
@@ -1138,6 +1146,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
           ["movidesk_detect_recurrent_issues", { min_occurrences: 2 }],
           ["movidesk_search_people", {}],
           ["movidesk_list_services", {}],
+          ["movidesk_list_statuses", {}], ["movidesk_list_urgencies", {}], ["movidesk_list_categories", {}],
         ] as const;
         for (const [name, arguments_] of movideskCalls) {
           const result = await session.client.callTool({ name, arguments: arguments_ });
@@ -1377,6 +1386,31 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         personFixture = null;
         await session.close();
       }
+    });
+
+    await t.test("catalog tools use fixed authorized read routes and preserve paging and failures", async () => {
+      process.env.MOVIDESK_TOKEN = TEST_MOVIDESK_TOKEN;
+      const session = await connectClient(dispatch, tokenBody.access_token!);
+      try {
+        for (const route of ["statuses", "urgencies", "categories"]) {
+          catalogFixture = Response.json([{ id: 10, name: "Synthetic", isActive: true, secret: TEST_MOVIDESK_TOKEN }]);
+          const result = await session.client.callTool({ name: "movidesk_list_" + route, arguments: { top: 2, skip: 2, order_by_id: true } });
+          assert.notEqual(result.isError, true);
+          assert.deepEqual((result.structuredContent as any).results, [{ id: "10", name: "Synthetic", attributes: { isActive: true } }]);
+          const request = catalogRequests.at(-1)!;
+          assert.equal(request.pathname, "/public/v1/" + route);
+          assert.equal(request.searchParams.get("$top"), "2");
+          assert.equal(request.searchParams.get("$skip"), "2");
+          assert.equal(request.searchParams.get("$orderby"), "id asc");
+        }
+        catalogFixture = Response.json([]);
+        const empty = await session.client.callTool({ name: "movidesk_list_statuses", arguments: { top: 2 } });
+        assert.deepEqual((empty.structuredContent as any).results, []);
+        catalogFixture = Response.json({ error: TEST_MOVIDESK_TOKEN }, { status: 429, headers: { "retry-after": "60" } });
+        const failure = await session.client.callTool({ name: "movidesk_list_statuses", arguments: { top: 2 } });
+        assert.equal(failure.isError, true);
+        assert.equal(JSON.stringify(failure).includes(TEST_MOVIDESK_TOKEN), false);
+      } finally { catalogFixture = null; await session.close(); }
     });
 
     await t.test("service ID and inactive filters reach upstream as typed literals and empty results succeed", async () => {

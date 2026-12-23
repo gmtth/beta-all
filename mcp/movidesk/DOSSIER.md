@@ -1,5 +1,17 @@
 # Dossiê do projeto MCP Movidesk
 
+### Consultas para edição — implementação local de 2026-12-23
+
+A pedido do usuário, foram adicionadas as consultas de equipes vinculadas a uma pessoa (`movidesk_get_agent_teams`), ativos vinculados à pessoa (`movidesk_get_person_assets`) e valores de campos adicionais do chamado (`movidesk_get_ticket_custom_fields`). Todas exigem `movidesk:read`, usam as rotas existentes de pessoas e chamados e declaram os limites de cobertura. Dados não informados são distintos de listas vazias. Não são catálogos globais de equipes, ativos ou opções de campos.
+
+A pesquisa no índice oficial de APIs e nos documentos de [Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api), [Tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), [Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) e [campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/354161/manipulacao-campos-adicionais) não confirmou endpoints públicos de leitura dos catálogos completos de urgências, status personalizados, justificativas, tags, ativos ou definições e opções de campos adicionais. A API de opções de campos adicionais documenta operações de alteração do cadastro, que não foram usadas. A urgência padrão continua disponível por serviço em `movidesk_list_metadata`. Não foram criadas ferramentas que afirmem fornecer catálogos indisponíveis.
+
+A regra geral de consistência de ferramentas novas foi acrescentada ao AGENTS raiz. Os rótulos administrativos e as instruções MCP foram atualizados. O usuário autorizou ajustar as expectativas dos testes de catálogo para os novos nomes, ordem e escopos, preservando as verificações existentes. Testes locais usam fontes sintéticas. A disponibilidade dos campos relacionados na conta real e o consumo em clientes autenticados seguem sem validação. Nenhum chamado real foi consultado ou alterado nesta etapa.
+
+
+
+**Verificação desta implementação:** suíte TypeScript completa aprovada, incluindo descoberta e contratos OAuth MCP. Os testes de catálogo conferem os 31 nomes, ordem, escopos, anotações e esquemas. A impressão digital dos 28 contratos anteriores permaneceu igual. Typecheck, build, 25 testes de renderização, validador semântico e lint dos arquivos novos passaram. O lint amplo dos arquivos tocados ainda aponta seis erros preexistentes em linhas não alteradas de mcp-tools.ts e user-admin-panel.tsx. Não houve publicação ou teste contra dados reais.
+
 ### Inventário da edição de chamados — pesquisa de 2026-12-23
 
 **Escopo e evidência.** Pesquisa da documentação pública do Movidesk, leitura do código do MCP e consultas somente leitura ao conector Íris de Homologação. Nenhum chamado foi consultado ou alterado nesta pesquisa. Não houve teste de escrita. A documentação descreve campos e formatos, sem garantir que cada alteração seja aceita na conta. As consultas de Homologação não provam que a fonte Movidesk seja uma base separada da Produção.
@@ -329,6 +341,8 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 **Second brain — concessão OAuth mínima para cliente MCP (2026-12-13):** ao tentar configurar uma conexão separada para Homologação em ChatGPT, a descoberta automática OAuth falhou. A configuração manual mostrou endpoints preenchidos, mas foi cancelada antes de criar o plugin ou autorizar qualquer acesso; nenhuma ferramenta foi chamada. A revisão do código identificou que o OAuth emitia todos os scopes habilitados na conta mesmo quando o cliente solicitava apenas o scope de uma ferramenta. A implementação local agora limita os scopes MCP à interseção entre solicitação do cliente e permissões ativas da conta; o GPT Action mantém o comportamento existente. A regra foi atualizada em `AGENTS.md`. Testes focados OAuth/Worker/renderização passaram em 43/43; suíte MCP padrão + OAuth passou em 136/136; typecheck, build Vinext e validador do catálogo passaram. `npm ci` observou 31 avisos de vulnerabilidade no grafo de dependências, não investigados neste ajuste. A mudança ainda não foi integrada/publicada, e o comportamento do conector personalizado no ChatGPT segue não verificado.
 
 ## Próximos passos
+
+- **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
 
 - **Alta — organizar a etapa movidesk:read proposta pelo usuário:** mapear os catálogos por campo, reutilizar as consultas de serviços e pessoas e definir consultas adicionais apenas para dados disponíveis e autorizados. Validar cobertura e limites em Homologação antes de iniciar a implementação de escrita.
 

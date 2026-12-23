@@ -141,6 +141,10 @@ Antes de qualquer alteração — inclusive documental — percorra estas pergun
 
 Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ativos dos componentes afetados; delimite arquivos e invariantes, reproduza defeitos, adicione testes de regressão, rode as verificações proporcionais e revise o diff. Preserve mudanças fora do escopo. Não enfraqueça testes nem inclua segredos, dados operacionais ou artefatos gerados.
 
+### Consistência das ferramentas novas
+
+Antes de criar uma ferramenta, examine as ferramentas adjacentes que resolvem necessidades semelhantes. Siga os padrões existentes de qualidade, semântica e comportamento funcional, incluindo nomes, descrições, entradas e saídas tipadas, autorização, limites, paginação, erros, evidências e testes. Preserve diferenças justificadas pelo contrato da fonte e documente as limitações. Atualize os registros de descoberta, a interface administrativa e o dossier quando aplicável. Não anuncie cobertura de um catálogo que a fonte não fornece.
+
 ### Proteção dos testes existentes
 
 - Alterar testes existentes exige autorização explícita de um usuário. Isso inclui modificar ou remover casos, asserções, fixtures, snapshots, critérios de aprovação, limites e configurações que mudem o comportamento dos testes.

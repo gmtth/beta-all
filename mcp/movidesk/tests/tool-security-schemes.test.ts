@@ -239,6 +239,9 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       movidesk_detect_recurrent_issues: ["movidesk:read"],
       movidesk_search_people: ["movidesk:read"],
       movidesk_list_services: ["movidesk:read"],
+      movidesk_get_agent_teams: ["movidesk:read"],
+      movidesk_get_person_assets: ["movidesk:read"],
+      movidesk_get_ticket_custom_fields: ["movidesk:read"],
       movidesk_list_metadata: ["movidesk:read"],
       knowledge_list_sources: ["knowledge:read"],
       knowledge_search: ["knowledge:read"],
@@ -266,12 +269,16 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
           ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
         : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 28);
+    assert.equal(catalog.tools.length, 31);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
+    const newTools = new Set(["movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields"]);
+    const previousCatalog = normalizedCatalog.filter((tool) => !newTools.has(String(tool.name)));
+    const previousFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(previousCatalog))).digest("hex");
+    assert.equal(previousFingerprint, "754dca7ae3f990fa24ea8102d740c63cda87569e009473d55f59abc253788004", "Existing tool contracts must remain unchanged.");
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "754dca7ae3f990fa24ea8102d740c63cda87569e009473d55f59abc253788004", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "c6668c38bfe28e7562b166fcd9b1d420b4298f9b2820e31623d6902883b78296", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);
@@ -300,7 +307,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
-      if (["iris_health_check", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_list_metadata", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_get_ticket", "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_search_people", "movidesk_list_services"].includes(tool.name)) assertDescribed(wireTool.outputSchema, "output.");
+      if (["iris_health_check", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_list_metadata", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_get_ticket", "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_search_people", "movidesk_list_services", "movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields"].includes(tool.name)) assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);

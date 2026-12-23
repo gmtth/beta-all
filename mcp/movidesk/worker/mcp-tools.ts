@@ -1,3 +1,4 @@
+import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { z } from "zod";
 import { MovideskAnalysisSession } from "./movidesk-analysis";
@@ -841,6 +842,31 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");
     return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
+  const readContext = async (label: string, load: () => Promise<unknown>, project: (raw: unknown) => unknown) => {
+    try {
+      const structuredContent = project(await load());
+      return { content: [{ type: "text" as const, text: label }], structuredContent };
+    } catch (error) { return mcpTicketToolFailure(error); }
+  };
+  server.registerTool("movidesk_get_agent_teams", {
+    title: "Consultar equipes de um agente",
+    description: "Consulta as equipes vinculadas a uma pessoa pelo ID exato no cadastro de pessoas. Retorna associações da pessoa, não o catálogo completo de equipes. teams=null significa que a API não informou as associações. Confira perfil e atividade antes de usar para atribuição. Requer movidesk:read; somente leitura.",
+    inputSchema: agentTeamsSchema, outputSchema: { ...agentTeamsOutput.shape, error: mcpTicketErrorSchema.optional() },
+    securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+  }, async ({ person_id }: z.infer<typeof agentTeamsSchema>) => readContext("Equipes vinculadas à pessoa consultada.", () => client.searchPeople({ id: person_id, select: "id,isActive,profileType,teams", top: 2 }, accessToken), (raw) => personTeams(raw, person_id)));
+  server.registerTool("movidesk_get_person_assets", {
+    title: "Consultar ativos vinculados a uma pessoa",
+    description: "Consulta os ativos vinculados à pessoa de ID exato no Movidesk. Não lista todos os ativos nem comprova que um ativo pode ser vinculado a qualquer chamado. assets=null significa que a API não informou os vínculos. Requer movidesk:read; somente leitura.",
+    inputSchema: personAssetsSchema, outputSchema: { ...personAssetsOutput.shape, error: mcpTicketErrorSchema.optional() },
+    securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+  }, async ({ person_id }: z.infer<typeof personAssetsSchema>) => readContext("Ativos vinculados à pessoa consultada.", () => client.searchPeople({ id: person_id, select: "id,isActive,atAssets", top: 2 }, accessToken), (raw) => personAssets(raw, person_id)));
+  server.registerTool("movidesk_get_ticket_custom_fields", {
+    title: "Consultar campos adicionais de um chamado",
+    description: "Consulta os valores de campos adicionais retornados para um chamado pelo ID interno. Preserva IDs de campo e regra, linha e itens selecionados. Não retorna definições, campos vazios nem catálogo de opções possíveis. values=null indica que a API não informou o campo. Requer movidesk:read; somente leitura.",
+    inputSchema: ticketCustomFieldsSchema, outputSchema: { ...ticketCustomFieldsOutput.shape, error: mcpTicketErrorSchema.optional() },
+    securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+  }, async ({ ticket_id }: z.infer<typeof ticketCustomFieldsSchema>) => readContext("Campos adicionais retornados para o chamado.", () => client.getTicket(ticket_id, accessToken), (raw) => ticketCustomFields(raw, ticket_id)));
+
   server.registerTool("movidesk_list_metadata", { title: "Consultar metadados do Movidesk", description: "Use para descobrir o catálogo de serviços e as categorias/urgências padrão configuradas em cada serviço. Retorna também os valores fixos de baseStatus. A API de serviços não fornece o catálogo completo de status customizados nem todas as urgências possíveis; não infira esses valores a partir desta resposta. A listagem é paginada; quando truncated=true, consulte a próxima página com skip + top. O limite publicado do Movidesk é 10 requisições por minuto; evite paginar em loop automático. Somente leitura.", inputSchema: metadataSchema, outputSchema: {
     services: z.array(z.object({
       id: z.string().describe("ID do serviço no Movidesk."),

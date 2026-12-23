@@ -26,15 +26,16 @@ function testDatabase() {
   return database;
 }
 
-test("master accounts automatically receive every supported scope while analyst write scopes stay opt-in", async () => {
+test("master and analyst accounts require explicit grants for Movidesk writes", async () => {
   const database = testDatabase();
   try {
     database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("master@example.com", "master");
     database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("analyst@example.com", "support");
 
     const masterScopes = await ensureUserScopeDefaults(database, "master@example.com", 100);
-    assert.deepEqual(Object.keys(masterScopes).sort(), ["feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "offline_access"]);
-    assert.ok(Object.values(masterScopes).every(Boolean));
+    assert.deepEqual(Object.keys(masterScopes).sort(), ["feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "movidesk:write", "offline_access"]);
+    assert.equal(masterScopes["movidesk:write"], false);
+    assert.ok(Object.entries(masterScopes).every(([scope, enabled]) => scope === "movidesk:write" || enabled));
 
     const analystScopes = await getUserScopeGrants(database, "analyst@example.com", 100);
     assert.equal(analystScopes["feedback:write"], true);
@@ -42,6 +43,7 @@ test("master accounts automatically receive every supported scope while analyst 
     assert.equal(analystScopes.offline_access, true);
     assert.equal(analystScopes["movidesk:read"], true);
     assert.equal(analystScopes["knowledge:write"], false);
+    assert.equal(analystScopes["movidesk:write"], false);
   } finally { database.sqlite.close(); }
 });
 
@@ -53,9 +55,27 @@ test("master defaults restore disabled existing scopes and enable scopes added t
       .run("master@example.com", "knowledge:write", 50);
 
     const scopes = await ensureUserScopeDefaults(database, "master@example.com", 100);
-    assert.ok(Object.values(scopes).every(Boolean));
+    assert.ok(Object.entries(scopes).every(([scope, enabled]) => scope === "movidesk:write" ? !enabled : enabled));
     assert.equal(database.sqlite.prepare("SELECT enabled FROM oauth_user_scopes WHERE user_email = ? AND scope = ?")
       .get("master@example.com", "knowledge:write")?.enabled, 1);
+  } finally { database.sqlite.close(); }
+});
+
+test("Movidesk writes never inherit legacy token scopes and explicit grants remain revocable for both roles", async () => {
+  const database = testDatabase();
+  try {
+    for (const role of ["master", "support"]) {
+      const email = `${role}@example.com`;
+      database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run(email, role);
+      database.sqlite.prepare("INSERT INTO oauth_tokens (user_email, scope, expires_at) VALUES (?, ?, ?)")
+        .run(email, "movidesk:read movidesk:write", 200);
+      assert.equal((await ensureUserScopeDefaults(database, email, 100))["movidesk:write"], false);
+      database.sqlite.prepare("UPDATE oauth_user_scopes SET enabled = 1 WHERE user_email = ? AND scope = ?").run(email, "movidesk:write");
+      assert.equal((await ensureUserScopeDefaults(database, email, 100))["movidesk:write"], true);
+      database.sqlite.prepare("UPDATE oauth_user_scopes SET enabled = 0 WHERE user_email = ? AND scope = ?").run(email, "movidesk:write");
+      assert.equal(await areUserScopesEnabled(database, email, ["movidesk:write"], 100), false);
+      assert.equal(await areUserScopesEnabled(database, email, ["movidesk:read"], 100), true);
+    }
   } finally { database.sqlite.close(); }
 });
 

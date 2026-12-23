@@ -531,7 +531,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(resourceMetadata, {
         resource: RESOURCE,
         authorization_servers: [RESOURCE_ORIGIN],
-        scopes_supported: [MOVIDESK_READ_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, "feedback:write"],
+        scopes_supported: [MOVIDESK_READ_SCOPE, "movidesk:write", KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, "feedback:write"],
         bearer_methods_supported: ["header"],
       });
     });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { IRIS_TERMS_VERSION, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, OFFLINE_ACCESS_SCOPE, OAUTH_SCOPE, grantedOAuthScopes, permissionLabelForScopes, oauthClient, validateAuthorizationRequest, validRedirectForClient, isOAuthTokenRecordValid, oauthTokenFailure } from "../app/oauth/clients.js";
+import { IRIS_TERMS_VERSION, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, MCP_CLIENT_ID, MOVIDESK_WRITE_SCOPE, OFFLINE_ACCESS_SCOPE, OAUTH_SCOPE, grantedOAuthScopes, permissionLabelForScopes, oauthClient, validateAuthorizationRequest, validRedirectForClient, isOAuthTokenRecordValid, oauthTokenFailure } from "../app/oauth/clients.js";
 
 const env = {};
 const mcpRedirect = "https://chatgpt.com/connector/oauth/mcp-123";
@@ -39,6 +39,15 @@ test("MCP authorization grants only requested scopes that the account has enable
   assert.deepEqual(grantedOAuthScopes(KNOWLEDGE_READ_SCOPE, enabled), [KNOWLEDGE_READ_SCOPE]);
   assert.deepEqual(grantedOAuthScopes(`${KNOWLEDGE_READ_SCOPE} ${KNOWLEDGE_WRITE_SCOPE}`, [KNOWLEDGE_READ_SCOPE]), [KNOWLEDGE_READ_SCOPE]);
   assert.deepEqual(grantedOAuthScopes(KNOWLEDGE_WRITE_SCOPE, [KNOWLEDGE_READ_SCOPE]), []);
+});
+
+test("Movidesk write is a separate OAuth permission and read tokens cannot authorize it", () => {
+  assert.equal(validateAuthorizationRequest(MCP_CLIENT_ID, "code", mcpRedirect, MOVIDESK_WRITE_SCOPE, "challenge", "S256", env), true);
+  assert.deepEqual(grantedOAuthScopes(`${OAUTH_SCOPE} ${MOVIDESK_WRITE_SCOPE}`, [OAUTH_SCOPE]), [OAUTH_SCOPE]);
+  const token = { client_id: MCP_CLIENT_ID, scope: OAUTH_SCOPE, expires_at: 2_000, user_email: "analyst@example.com", resource: "https://iris.example/mcp/" };
+  assert.equal(oauthTokenFailure(token, [MOVIDESK_WRITE_SCOPE], token.resource, 1_000), "insufficient_scope");
+  assert.equal(oauthTokenFailure({ ...token, scope: MOVIDESK_WRITE_SCOPE }, [OAUTH_SCOPE], token.resource, 1_000), "insufficient_scope");
+  assert.equal(permissionLabelForScopes(MOVIDESK_WRITE_SCOPE), "Movidesk · edição de chamados");
 });
 
 test("MCP rejects unsupported or duplicate scopes", () => {

@@ -1,4 +1,4 @@
-import { OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, OAUTH_SCOPE, KNOWLEDGE_READ_SCOPE, FEEDBACK_WRITE_SCOPE } from "./clients";
+import { OFFLINE_ACCESS_SCOPE, SUPPORTED_OAUTH_SCOPES, OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, FEEDBACK_WRITE_SCOPE } from "./clients";
 
 type ScopeDatabase = {
   prepare(sql: string): {
@@ -21,6 +21,13 @@ export async function ensureUserScopeDefaults(database: ScopeDatabase, email: st
   const current = Object.fromEntries((existing.results ?? []).map(({ scope, enabled }) => [scope, enabled === 1])) as Record<string, boolean>;
   if (account?.role === "master") {
     for (const scope of SUPPORTED_OAUTH_SCOPES) {
+      if (scope === MOVIDESK_WRITE_SCOPE) {
+        if (current[scope] === undefined) {
+          await database.prepare("INSERT OR IGNORE INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 0, ?)")
+            .bind(normalizedEmail, scope, now).run();
+        }
+        continue;
+      }
       if (current[scope]) continue;
       await database.prepare("INSERT INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(user_email, scope) DO UPDATE SET enabled = 1, updated_at = excluded.updated_at")
         .bind(normalizedEmail, scope, now).run();
@@ -38,7 +45,7 @@ export async function ensureUserScopeDefaults(database: ScopeDatabase, email: st
   ]);
   const legacyScopes = new Set([...(accessTokens.results ?? []), ...(refreshTokens.results ?? [])].flatMap((token) => token.scope.split(/\s+/).filter(Boolean)));
   for (const scope of missingScopes) {
-    const enabled = DEFAULT_ANALYST_SCOPES.includes(scope as (typeof DEFAULT_ANALYST_SCOPES)[number]) || legacyScopes.has(scope);
+    const enabled = scope !== MOVIDESK_WRITE_SCOPE && (DEFAULT_ANALYST_SCOPES.includes(scope as (typeof DEFAULT_ANALYST_SCOPES)[number]) || legacyScopes.has(scope));
     await database.prepare("INSERT OR IGNORE INTO oauth_user_scopes (user_email, scope, enabled, updated_at) VALUES (?, ?, ?, ?)")
       .bind(normalizedEmail, scope, enabled ? 1 : 0, now).run();
   }

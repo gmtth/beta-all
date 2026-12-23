@@ -228,9 +228,10 @@ test("scope account controls omit repeated explanatory copy and preserve master 
   assert.match(panel, /Escopos habilitados para a conta/);
   assert.doesNotMatch(panel, /Cada token recebe apenas os escopos que o ChatGPT solicitou nesta conexão/);
   assert.doesNotMatch(panel, /Todos os escopos são habilitados automaticamente/);
-  assert.match(panel, /item\.role === "master" \? "Escopo permanente"/);
+  assert.match(panel, /const permanent = item\.role === "master" && scope !== "movidesk:write"/);
+  assert.match(panel, /permanent \? "Escopo permanente"/);
   assert.match(panel, /disabled=\{locked\}/);
-  assert.match(usersApi, /target\.role === "master" && !body\.enabled/);
+  assert.match(usersApi, /target\.role === "master" && scope !== MOVIDESK_WRITE_SCOPE && !body\.enabled/);
   assert.match(scopeDefaults, /account\?\.role === "master"/);
 });
 

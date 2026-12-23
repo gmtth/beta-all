@@ -1,11 +1,12 @@
 export const MCP_CLIENT_ID = "movidesk-mcp-app";
 export const OAUTH_SCOPE = "movidesk:read";
+export const MOVIDESK_WRITE_SCOPE = "movidesk:write";
 export const KNOWLEDGE_READ_SCOPE = "knowledge:read";
 export const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 export const FEEDBACK_WRITE_SCOPE = "feedback:write";
 export const IRIS_TERMS_VERSION = "2026-12-15-v7";
 export const OFFLINE_ACCESS_SCOPE = "offline_access";
-export const SUPPORTED_RESOURCE_SCOPES = [OAUTH_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE] as const;
+export const SUPPORTED_RESOURCE_SCOPES = [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE] as const;
 export const SUPPORTED_OAUTH_SCOPES = [...SUPPORTED_RESOURCE_SCOPES, OFFLINE_ACCESS_SCOPE] as const;
 export const ACCESS_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 60 * 60;
@@ -109,6 +110,7 @@ export function permissionLabelForScopes(scope: string) {
   const requested = new Set(scope.split(" ").filter(Boolean));
   const labels: string[] = [];
   if (requested.has(OAUTH_SCOPE)) labels.push("Movidesk · leitura de tickets");
+  if (requested.has(MOVIDESK_WRITE_SCOPE)) labels.push("Movidesk · edição de chamados");
   if (requested.has(KNOWLEDGE_READ_SCOPE)) labels.push("Base de conhecimento · leitura");
   if (requested.has(KNOWLEDGE_WRITE_SCOPE)) labels.push("Base de conhecimento · importação solicitada e propostas de processos");
   if (requested.has(FEEDBACK_WRITE_SCOPE)) labels.push("Feedback da Íris · registro de avaliações e lacunas observadas");

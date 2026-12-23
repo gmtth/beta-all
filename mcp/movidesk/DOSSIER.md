@@ -376,6 +376,8 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 
 ## Próximos passos
 
+- **Alta — padronização transversal dos contratos MCP:** executar os gates P0 e P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). A auditoria fornecida relata diferenças na interface; o catálogo moderno local da base apresentou 31/31 schemas de saída objeto. Reconciliar com a HML e a PR #189 antes de alterar contratos. Concluir cada gate com evidência serializada, regressões e limites do cliente registrados. P2 depende de benefício e fonte comprovados.
+
 - **Alta — validar as rotas candidatas com leitura autenticada:** confirmar origem e permissões do token no servidor, obter autorização explícita para publicar diagnóstico em Homologação e testar somente GET das rotas candidatas, com limites e saída sanitizada. Concluir apenas após verificar formato, dados e contrato de cada rota. Ver sondagem pública registrada acima.
 
 - **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
@@ -2958,3 +2960,9 @@ O erro relatado no botão de reconexão ocorreu em `auth.openai.com/api/accounts
 A autorização MCP e o login do Site permanecem separados. O teste do handler verifica o retorno relativo e rejeita cliente ou escopos misturados. O smoke verifica o redirecionamento inicial do login gerenciado sem seguir a URL. Os manifestos continuam sem capability nativa `mcp`; a CI confere o contrato e a revisão via GitHub CLI.
 
 A PR #183 foi redirecionada para prevenir essa regressão. A tolerância à barra proposta inicialmente não explica o erro no endpoint da OpenAI e foi retirada. A configuração interna do botão do ChatGPT continua fora do repositório. A reconexão interativa e a leitura autenticada precisam ser confirmadas no cliente afetado.
+
+### 2026-12-23 — Auditoria de contratos e plano de padronização
+
+Relatório HML fornecido pelo usuário descreve 35 ferramentas e valida paginação de status 2/2/1, com cinco registros recebidos. A interface relatou 2/35 saídas tipadas, sem captura de `tools/list` bruto. Na base `76a559dc5e9ed3307e926fd0eee270dfb3da94ad`, uma inspeção local do handler moderno, com Cloudflare simulado e paginação do catálogo, observou 31/31 schemas de saída objeto e 31/31 conjuntos de anotações booleanas. Não foi verificada conformidade de cada resposta nem o consumo pelo cliente HML. A PR #189 segue aberta e não mesclada, com quatro ferramentas de catálogo adicionais. As duas bases precisam ser reconciliadas após integração autorizada.
+
+O [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md) organiza 12 frentes em P0, P1 e P2, com critérios por ferramenta, segurança, compatibilidade e evidências por camada. Esta rodada altera apenas documentação. Não houve chamadas autenticadas ao Movidesk, publicação, alteração de testes ou escrita em dados.

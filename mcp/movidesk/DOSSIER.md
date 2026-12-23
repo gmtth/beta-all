@@ -395,7 +395,7 @@ O usuário trouxe o relatório de quatro chamadas de `movidesk_probe_catalog` no
 | urgencies | 193757 — 1 - Prioridade, 184904 — 2 - Urgente, 184901 — 3 - Alta, 184902 — 4 - Média, 184903 — 5 - Baixa | Cinco níveis foram observados. A quantidade total e a validade por serviço permanecem desconhecidas. |
 | categories | 287142 — 1 - Implantação Sistema+Máquina, 287143 — 1.1 - Implantação Sistema, 287144 — 1.2 - Implantação Máquina, 287151 — 2 - Erro Máquina, 287152 — 2.1 - Máquina Inoperante | Os nomes sugerem hierarquia. O vínculo pai/filho e a relação com serviços não foram comprovados. |
 
-As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova a amostra relatada e não estabelece contrato público, estabilidade, paginação ou cobertura integral. A ferramenta atual envia `$top=5` e não oferece `$skip`. Não usar os exemplos como lista completa ou prova de que todos os valores são editáveis.
+As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova a amostra relatada e não estabelece contrato público, estabilidade, paginação ou cobertura integral. A ferramenta atual envia `$top=5` e não oferece `$skip`. A [documentação geral de paginação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/122106/criaratualizar-artigo) descreve `$top`, `$skip` e limite de 1.000 registros por consulta. A [API de Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) também documenta esses parâmetros. O suporte deles nas outras três rotas ainda precisa ser testado. Não usar os exemplos como lista completa ou prova de que todos os valores são editáveis.
 
 ## Próximos passos
 

@@ -1,5 +1,25 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Contagem de PRs prontas — 2026-12-23
+
+A pedido do usuário, a regra de autorização adicional acima de duas PRs abertas passa a contar somente PRs prontas para revisão. Rascunhos ficam fora da contagem e continuam proibidos de merge. A instrução normativa está em [AGENTS.md](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.
+
+## Revisão e integração das PRs #185, #187 e #188 — Produção v141 — 2026-12-23
+
+O usuário autorizou revisar e mesclar as PRs anteriormente abertas, exceto #133, e publicar o estado integrado em Produção. A nova PR de diagnóstico ficou fora do escopo. A autorização cobriu a #184 apesar do título de rascunho, mas não removeu seus bloqueios técnicos. Não houve alteração em Homologação.
+
+- [#185](https://github.com/gmtth/beta-all/pull/185) atualizou apenas a resolução de `hono` de 4.13.23 para 4.13.28 no lockfile. CI passou, o diff foi revisado e o squash entrou em `main` no SHA `a39940c6387ae850a4a352a9d35ea69cab2d5b98`.
+- [#187](https://github.com/gmtth/beta-all/pull/187) alinhou a lista exata de escopos do verificador OAuth e o teste sintético com `movidesk:write`. CI passou, o teste existente tinha autorização explícita para a atualização e os oito testes selecionados passaram após integração. Squash `5d231225cc5dbe5e42b2741bf8f988a11d5dd3ff`.
+- [#188](https://github.com/gmtth/beta-all/pull/188) acrescentou três consultas de leitura de contexto de edição, preservando os contratos anteriores e distinguindo vínculos de catálogos. O conflito documental com #187 foi reconciliado pela implementação, preservando ambos os registros e removendo uma entrada duplicada. O head final `14cab09cb8d6a2c0ba4a20374e5aae9b6b71ad86` passou no CI [#51399190848](https://github.com/gmtth/beta-all/actions/runs/51399190848); a árvore integrada corresponde à merge-tree revisada. Squash `6fb941139ca711cd6b1fc65dabf3f753e19861cc`.
+
+**#184 permanece aberta e sem merge.** O rascunho Cencihub tinha `mergeable=false`; a comparação com `main` encontrou conflitos em `app/mcp-instructions-panel.tsx`, `app/oauth/clients.ts`, `app/user-admin-panel.tsx` e `tests/oauth-user-scopes.test.ts` sob `mcp/movidesk/`. O [CI #51135406971](https://github.com/gmtth/beta-all/actions/runs/51135406971) falhou na integração Supabase descartável por limite do registry e porta 54324 ocupada. A descrição ainda prevê secret exclusivo de HML e validações de consentimento e reconexão pendentes. É necessária reconciliação independente dos contratos OAuth e testes, revisão dos limites de ambiente e novo CI antes de integrar. #133 e a nova PR de diagnóstico não foram modificadas.
+
+O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` recebeu a versão 141, fonte Sites `4f37d91bfb33a9acf2abb8b16bf564c1c9cce152`, derivada de `main` `6fb941139ca711cd6b1fc65dabf3f753e19861cc`. Deployment `appgdep_6b2c0b8e3ba081919925ec89fef4f3a6` concluiu `succeeded` em [Produção](https://beta-mcp.thngrns.chatgpt.site), com audiência pública e revisão de ambiente 19 preservadas. O dry-run copiou 115 arquivos sem remoções; o diff do checkout isolado conteve apenas os arquivos esperados. Build e empacotamento passaram. `npm ci` reportou nove vulnerabilidades moderadas e avisos de scripts de instalação bloqueados. O smoke OAuth passou após publicação; `initialize` e `tools/list` responderam 200 com 31 ferramentas, e as três novas declararam `movidesk:read` e leitura. Nenhum chamado ou concessão real foi alterado. A validação interativa no cliente permanece pendente.
+
+## Regra de PRs em rascunho — 2026-12-23
+
+A pedido do usuário, as instruções do Revisor passam a proibir qualquer tentativa de merge de PR em draft. A retirada do rascunho fica reservada ao usuário para todos os agentes. Consulte o estado atual no GitHub antes de mesclar. As regras estão em [AGENTS raiz](../AGENTS.md) e [AGENTS do Revisor](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.
+
 ## Revisão, merge e Produção da PR #186 — 2026-12-23
 
 A pedido explícito do usuário, revisei a [PR #186](https://github.com/gmtth/beta-all/pull/186), head `09ed2691209393249638b24905f4e1621aa97b91`, contra `main` `d71f7b71514f4df472c06b193960c742d0902f06`. O diff introduz `movidesk:write` como permissão explícita, desabilitada por padrão inclusive para master, com concessão e revogação administrativas. Não adiciona ferramenta de edição de chamados. O GitHub informou checks de qualidade concluídos com sucesso e merge sem conflitos. Os 81 testes OAuth/Worker selecionados e o typecheck passaram no checkout isolado. O smoke OAuth de descoberta anterior à publicação passou na versão então ativa.
@@ -1229,3 +1249,11 @@ Base atual consultada `b9313192e58035d4b0c609164f8c37fbd92f3d0d`, plugin `1.0.85
 **Evidência:** seis pares sintéticos no Codex CLI, antes/depois, para triagem, mídia, DOCX, prioridade, QA e opt-out de feedback. Protocolo e referências aplicáveis foram fornecidos no prompt. Os exemplos de mídia e DOCX preservaram as decisões centrais com as referências disponíveis. Três tentativas adicionais de leitura autônoma de referências ficaram bloqueadas no ambiente local do CLI; não comprovam falha no marketplace. A suíte Python passou 79 testes, com 22 skills e 39 casos de roteamento estrutural. Avaliação humana e execução no cliente permanecem pendentes.
 
 **Recomendação:** ampliar avaliações pareadas com casos de fronteira e observar a ativação real de referências e ferramentas em cliente suportado. Nenhuma correção, publicação ou mudança de dados foi realizada.
+
+## Revisão da PR #190 — bloqueio por quantidade de PRs — 2026-12-23
+
+A [PR #190](https://github.com/gmtth/beta-all/pull/190), head `18883d5da3588e945318453ce41d8ecd606d07b6`, propõe reservar ao usuário a retirada de PRs de rascunho e proibir agentes de tentar mesclá-las. O diff de quatro arquivos é exclusivamente documental, coerente com a decisão. `git diff --check` e merge-tree contra `main` `e08c6536ce5d427220f2fb1cb1d49a4684164111` passaram. O [CI #51403595478](https://github.com/gmtth/beta-all/actions/runs/51403595478) concluiu com sucesso. GitHub informou PR aberta, pronta e mergeable.
+
+Na consulta ao GitHub estavam abertas #133, #184 (draft), #189 e #190. A regra vigente exige autorização explícita no pedido atual para mesclar quando há mais de duas PRs abertas. O pedido de merge da #190 não trouxe autorização específica para esse volume. Não tentei o merge. Aguardamos autorização explícita ou redução da quantidade de PRs abertas, seguida de nova conferência dos checks e do estado. Não publiquei Sites nem alterei outras PRs.
+
+**Conclusão da #190 — 2026-12-23:** após ser informado das quatro PRs abertas, o usuário respondeu “bora mesclar a 190”, autorizando explicitamente o merge nesse contexto. A nova consulta confirmou #190 aberta, pronta, mergeable e com CI aprovado, mantendo quatro abertas. O GitHub confirmou merge por squash no SHA `8380967ac494f0d33ef53f5be5df026dccadec8f`, em 2026-12-23 18:20:39 UTC. A árvore integrada corresponde à merge-tree revisada. Nenhum Site foi publicado e nenhuma outra PR foi alterada.

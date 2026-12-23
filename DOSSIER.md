@@ -35,6 +35,8 @@ Referência atualizada em 2026-12-16. PR #174 integrada em `main`; PR #176 e Pro
 
 ## Decisões transversais vigentes
 
+- A decisão de 2026-12-23 determina que o limite de duas PRs abertas para autorização adicional considera somente PRs prontas para revisão. Rascunhos ficam fora da contagem e seguem impedidos de merge. A regra vigente está nas [instruções do Revisor](revisor/AGENTS.md).
+- A decisão de 2026-12-23 reserva ao usuário a retirada de PRs de rascunho e proíbe o Revisor de tentar mesclar PRs nesse estado. As regras normativas estão no [AGENTS raiz](AGENTS.md) e nas [instruções do Revisor](revisor/AGENTS.md).
 - `gmtth/beta-all` é o repositório único de trabalho. Componentes têm diretórios e ciclos de validação/publicação próprios; os repositórios antigos são proveniência, não destinos de desenvolvimento.
 - Identidade OAuth representa a conta autorizada. Permissões são cadastradas por e-mail no painel administrativo; a tela OAuth informa os escopos concedidos e não solicita que a pessoa monte uma lista. A ausência de um escopo não deve impedir o uso dos demais escopos habilitados. Contratos completos no dossier MCP.
 - Credenciais de serviço Movidesk/Supabase ficam no servidor e não substituem autorização OAuth por usuário. A classificação e o acesso precisam ser validados no backend antes do contexto chegar ao modelo.
@@ -120,7 +122,7 @@ Em 2026-12-14, o usuário definiu que todas as novas PRs do projeto devem nascer
 
 Em 2026-12-14, o usuário decidiu que cada worktree deve concluir uma PR antes de iniciar outra. O critério de conclusão está em [Worktree e isolamento por conversa](AGENTS.md#worktree-e-isolamento-por-conversa).
 
-Em 2026-12-14, o usuário também definiu que o Revisor deve contar todas as PRs abertas antes de cada merge, incluindo rascunhos e a PR sob análise. Acima de duas, exige autorização explícita no pedido atual para mesclar apesar da fila. A regra normativa está em [`revisor/AGENTS.md`](revisor/AGENTS.md#autoridade-exclusiva-de-merge-e-produção).
+Em 2026-12-14, o usuário também definiu que o Revisor deve contar todas as PRs abertas antes de cada merge, incluindo rascunhos e a PR sob análise. Acima de duas, exige autorização explícita no pedido atual para mesclar apesar da fila. A regra normativa está em [`revisor/AGENTS.md`](revisor/AGENTS.md#autoridade-exclusiva-de-merge-e-produção). A contagem de rascunhos foi substituída pela decisão de 2026-12-23, que considera somente PRs prontas.
 
 Decisão vigente do usuário (atualizada em 2026-12-08): somente o agente Revisor pode executar merge de PRs do monorepo e publicar o Site MCP em Produção. O Revisor deve revisar antes de cada merge e confirmar o SHA integrado e o destino antes da publicação. Homologação só pode ser publicada quando o usuário pedir explicitamente; implementar, validar, commitar, fazer push ou atualizar uma PR não são autorização de deploy. Regras normativas em [`AGENTS.md`](AGENTS.md), [`mcp/movidesk/AGENTS.md`](mcp/movidesk/AGENTS.md) e [`revisor/AGENTS.md`](revisor/AGENTS.md).
 

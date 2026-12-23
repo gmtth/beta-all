@@ -1,5 +1,21 @@
 # Dossiê do projeto MCP Movidesk
 
+### Fluxo de edição aprovado pelo usuário — 2026-12-23
+
+O usuário aprovou a sequência funcional da ferramenta única de edição de chamados.
+
+1. O usuário pede a alteração.
+2. A Íris consulta o chamado.
+3. Consulta os cadastros necessários.
+4. Confere se a alteração é válida.
+5. Mostra o valor atual e o novo.
+6. Solicita a confirmação do usuário.
+7. Confere novamente a autorização e os dados.
+8. Envia a alteração ao Movidesk.
+9. Consulta o resultado e informa o que foi gravado.
+
+A confirmação deve corresponder à proposta exata. Se houver mudança relevante nos dados entre a proposta e a gravação, apresentar a nova proposta para confirmação. Recusa, cancelamento, falha ou ausência de suporte à confirmação impedem a gravação. A aprovação do fluxo não autoriza alterações em chamados reais. Criação de chamados e criação ou edição de ações permanecem fora desta ferramenta.
+
 ### Consultas para edição — implementação local de 2026-12-23
 
 A pedido do usuário, foram adicionadas as consultas de equipes vinculadas a uma pessoa (`movidesk_get_agent_teams`), ativos vinculados à pessoa (`movidesk_get_person_assets`) e valores de campos adicionais do chamado (`movidesk_get_ticket_custom_fields`). Todas exigem `movidesk:read`, usam as rotas existentes de pessoas e chamados e declaram os limites de cobertura. Dados não informados são distintos de listas vazias. Não são catálogos globais de equipes, ativos ou opções de campos.

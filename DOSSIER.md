@@ -35,6 +35,7 @@ Referência atualizada em 2026-12-16. PR #174 integrada em `main`; PR #176 e Pro
 
 ## Decisões transversais vigentes
 
+- A decisão de 2026-12-23 reserva ao usuário a retirada de PRs de rascunho e proíbe o Revisor de tentar mesclar PRs nesse estado. As regras normativas estão no [AGENTS raiz](AGENTS.md) e nas [instruções do Revisor](revisor/AGENTS.md).
 - `gmtth/beta-all` é o repositório único de trabalho. Componentes têm diretórios e ciclos de validação/publicação próprios; os repositórios antigos são proveniência, não destinos de desenvolvimento.
 - Identidade OAuth representa a conta autorizada. Permissões são cadastradas por e-mail no painel administrativo; a tela OAuth informa os escopos concedidos e não solicita que a pessoa monte uma lista. A ausência de um escopo não deve impedir o uso dos demais escopos habilitados. Contratos completos no dossier MCP.
 - Credenciais de serviço Movidesk/Supabase ficam no servidor e não substituem autorização OAuth por usuário. A classificação e o acesso precisam ser validados no backend antes do contexto chegar ao modelo.

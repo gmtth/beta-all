@@ -1241,3 +1241,9 @@ Base atual consultada `b9313192e58035d4b0c609164f8c37fbd92f3d0d`, plugin `1.0.85
 **Evidência:** seis pares sintéticos no Codex CLI, antes/depois, para triagem, mídia, DOCX, prioridade, QA e opt-out de feedback. Protocolo e referências aplicáveis foram fornecidos no prompt. Os exemplos de mídia e DOCX preservaram as decisões centrais com as referências disponíveis. Três tentativas adicionais de leitura autônoma de referências ficaram bloqueadas no ambiente local do CLI; não comprovam falha no marketplace. A suíte Python passou 79 testes, com 22 skills e 39 casos de roteamento estrutural. Avaliação humana e execução no cliente permanecem pendentes.
 
 **Recomendação:** ampliar avaliações pareadas com casos de fronteira e observar a ativação real de referências e ferramentas em cliente suportado. Nenhuma correção, publicação ou mudança de dados foi realizada.
+
+## Revisão da PR #190 — bloqueio por quantidade de PRs — 2026-12-23
+
+A [PR #190](https://github.com/gmtth/beta-all/pull/190), head `18883d5da3588e945318453ce41d8ecd606d07b6`, propõe reservar ao usuário a retirada de PRs de rascunho e proibir agentes de tentar mesclá-las. O diff de quatro arquivos é exclusivamente documental, coerente com a decisão. `git diff --check` e merge-tree contra `main` `e08c6536ce5d427220f2fb1cb1d49a4684164111` passaram. O [CI #51403595478](https://github.com/gmtth/beta-all/actions/runs/51403595478) concluiu com sucesso. GitHub informou PR aberta, pronta e mergeable.
+
+Na consulta ao GitHub estavam abertas #133, #184 (draft), #189 e #190. A regra vigente exige autorização explícita no pedido atual para mesclar quando há mais de duas PRs abertas. O pedido de merge da #190 não trouxe autorização específica para esse volume. Não tentei o merge. Aguardamos autorização explícita ou redução da quantidade de PRs abertas, seguida de nova conferência dos checks e do estado. Não publiquei Sites nem alterei outras PRs.

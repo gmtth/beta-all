@@ -3001,3 +3001,7 @@ Typecheck, suíte TypeScript, build e 25 testes de renderização passaram. O te
 O usuário forneceu dois relatórios de chamadas a `movidesk_list_statuses` com top=2, skip=0 e order_by_id=true. Ambos receberam UPSTREAM_UNAVAILABLE sem código HTTP da origem. As demais consultas foram interrompidas. O relatório é evidência fornecida pelo usuário, sem corpo bruto ou logs da origem. A descoberta pública da v27 e os testes sintéticos anteriores não comprovam o funcionamento autenticado.
 
 A rota agrupava falhas de conexão, resposta inválida e limite de tamanho em respostas 502 pouco distinguíveis. O diagnóstico das três ferramentas passa a indicar a etapa segura de falha e o HTTP da origem quando disponível, sem expor corpo, token ou URL. Timeout e tamanho recebem códigos próprios. A causa do incidente permanece não confirmada até a nova observação autenticada. A consulta de ordenação é uma diferença frente à sondagem anterior e ainda precisa ser verificada. Nenhuma escrita foi executada.
+
+### Homologação v28 — diagnóstico ampliado
+
+Fonte Sites 1d1cb844551e0ce99827043943a25885c9fb3020, deployment appgdep_6b2c1d696e008191b50aba949683cf95 concluído, revisão 20 preservada. Build e typecheck passaram. A causa raiz da falha autenticada permanece não confirmada. A próxima chamada deve informar HTTP ou etapa segura, sem corpo ou credenciais.

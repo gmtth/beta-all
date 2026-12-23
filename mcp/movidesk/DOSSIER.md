@@ -1,5 +1,21 @@
 # Dossiê do projeto MCP Movidesk
 
+### Sondagem pública de rotas de configuração — 2026-12-23
+
+Uma sondagem HTTP GET sem credencial, sem corpo e sem leitura de chamados comparou nomes candidatos com uma rota inexistente em https://api.movidesk.com/public/v1/. A resposta de autenticação não comprova contrato nem acesso aos dados.
+
+| Caminho | Resposta observada |
+|---|---|
+| /services | 401, controle com rota documentada |
+| /statuses, /urgencies, /categories | 401, exigência de autenticação observada. Existência e conteúdo ainda não confirmados |
+| /justifications | 404 com tipo JSON |
+| /teams, /tags, /assets, /customFields | 404 com tipo HTML |
+| /__nonexistent_probe__ | 404 com tipo HTML, controle negativo |
+
+Foram feitas dez requisições GET sem token. A pesquisa por URLs exatas não encontrou contrato público para os três caminhos que responderam 401. É possível que a autenticação ocorra antes da resolução final da operação. Não interpretar 401 como prova de catálogo acessível, nem 404 sem autenticação como prova definitiva de ausência. Não houve teste autenticado ou escrita.
+
+**Próxima verificação:** confirmar a autorização de publicação em Homologação antes de preparar uma sondagem autenticada restrita no servidor, com lista fixa de operações GET, credencial mantida no servidor, limites de requisição e respostas sanitizadas. Conferir os retornos e seus relacionamentos antes de expor ferramentas. A credencial de serviço pode apontar para Movidesk de Produção mesmo quando o MCP está em Homologação. Não usar tentativas de escrita.
+
 ### Fluxo de edição aprovado pelo usuário — 2026-12-23
 
 O usuário aprovou a sequência funcional da ferramenta única de edição de chamados.
@@ -357,6 +373,8 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 **Second brain — concessão OAuth mínima para cliente MCP (2026-12-13):** ao tentar configurar uma conexão separada para Homologação em ChatGPT, a descoberta automática OAuth falhou. A configuração manual mostrou endpoints preenchidos, mas foi cancelada antes de criar o plugin ou autorizar qualquer acesso; nenhuma ferramenta foi chamada. A revisão do código identificou que o OAuth emitia todos os scopes habilitados na conta mesmo quando o cliente solicitava apenas o scope de uma ferramenta. A implementação local agora limita os scopes MCP à interseção entre solicitação do cliente e permissões ativas da conta; o GPT Action mantém o comportamento existente. A regra foi atualizada em `AGENTS.md`. Testes focados OAuth/Worker/renderização passaram em 43/43; suíte MCP padrão + OAuth passou em 136/136; typecheck, build Vinext e validador do catálogo passaram. `npm ci` observou 31 avisos de vulnerabilidade no grafo de dependências, não investigados neste ajuste. A mudança ainda não foi integrada/publicada, e o comportamento do conector personalizado no ChatGPT segue não verificado.
 
 ## Próximos passos
+
+- **Alta — validar as rotas candidatas com leitura autenticada:** confirmar origem e permissões do token no servidor, obter autorização explícita para publicar diagnóstico em Homologação e testar somente GET das rotas candidatas, com limites e saída sanitizada. Concluir apenas após verificar formato, dados e contrato de cada rota. Ver sondagem pública registrada acima.
 
 - **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
 

@@ -1,5 +1,52 @@
 # Dossiê do projeto MCP Movidesk
 
+### Inventário da edição de chamados — pesquisa de 2026-12-23
+
+**Escopo e evidência.** Pesquisa da documentação pública do Movidesk, leitura do código do MCP e consultas somente leitura ao conector Íris de Homologação. Nenhum chamado foi consultado ou alterado nesta pesquisa. Não houve teste de escrita. A documentação descreve campos e formatos, sem garantir que cada alteração seja aceita na conta. As consultas de Homologação não provam que a fonte Movidesk seja uma base separada da Produção.
+
+**Decisões vigentes.** O MVP terá uma única ferramenta de escrita para editar dados de chamados existentes, incluindo título, categoria e os demais campos suportados que sejam validados. Criação de chamados e criação/edição de ações ou interações ficam fora dela. Consultas internas podem ser reutilizadas sem expor uma ferramenta pública por campo. A proposta deve mostrar valores atuais e novos, receber confirmação explícita pelo mecanismo MCP escolhido e revalidar identidade, permissão e estado antes de escrever. Recusa, cancelamento, falha ou cliente sem suporte impedem a escrita. A permissão movidesk:write é separada e desativada por padrão. O nome movidesk_update_ticket é uma sugestão de projeto.
+
+**Matriz da API de Tickets.** A possibilidade abaixo é documental e não representa teste de edição.
+
+| Campo | Situação e cuidado |
+|---|---|
+| subject | Título, até 350 caracteres. |
+| category, urgency | Categoria e urgência cadastradas; conferir compatibilidade com tipo, serviço e categoria. |
+| status, justification | Status e motivo relacionado. A documentação portuguesa orienta informar ambos na alteração de status; a justificativa é obrigatória quando a configuração exigir. |
+| type | 1 interno, 2 público. Destacar mudança de visibilidade. |
+| owner, ownerTeam | Responsável por ID e equipe associada. Validar ambos em conjunto. Trocar vínculo não altera cadastro da pessoa. |
+| serviceFirstLevelId | ID do serviço selecionado, inclusive na hierarquia. Nomes e níveis retornados são derivados. Verificar atividade e elegibilidade. |
+| tags | Lista de etiquetas; nomes novos podem criar registros no cadastro. Não criar etiquetas implicitamente. |
+| clients | Lista de solicitantes. Atualizar arrays pode substituir a lista inteira; mostrar inclusões e remoções. |
+| customFieldValues | Valores dos campos adicionais, com IDs do campo e da regra, linha e valor ou itens conforme tipo. Não confundir com edição de opções do cadastro. |
+| assets, parentTickets, childrenTickets | Vínculos documentados no objeto do chamado; confirmar comportamento de atualização e efeitos antes de habilitar. |
+| sequence | Campo descrito sem indicação explícita de somente leitura; edição não comprovada. |
+| slaSolutionDate | Prazo de solução com efeito manual no SLA; destacar o impacto. |
+| resolvedIn, closedIn | Datas documentadas em UTC; efeito de edição e relação com status/histórico não comprovados. |
+| cc | Documentação portuguesa marca somente leitura; referência inglesa não explicita a restrição. Manter indisponível até esclarecer. |
+| id, protocol, baseStatus, origin, createdDate, createdBy, serviceFull e nomes dos níveis, históricos e indicadores | Somente leitura ou derivados. Datas de criação e criador são imutáveis após criação. Não enviar no pedido de edição. |
+| actions | Fora do MVP desta ferramenta. Ações, apontamentos, despesas e anexos de ações pertencem ao fluxo separado. |
+
+A API documenta PATCH /tickets com os campos a alterar. Listas como clients são substituídas pelos valores enviados; actions, timeAppointments, expenses e attachments de ações são exceções documentadas ao apagamento de itens. Não enviar listas parciais como se fossem alterações individuais. Após gravação, considerar atraso de replicação e conferir o resultado sem repetir a escrita automaticamente.
+
+**Campos adicionais.** A API de Tickets documenta valores simples e itens selecionados, inclusive buscas de pessoa, cliente ou agente. A API ticketCustomFieldValue com InsertValues, UpdateValues e DeleteValues altera opções de listas no cadastro do campo, com suporte documentado para listas de valores. Não é uma consulta de definições nem uma alteração de valor de um chamado. Não usar essas operações na ferramenta de edição de chamado. A pesquisa não comprovou uma API pública de leitura completa de definições, regras e opções; confirmar com o fornecedor ou obter configuração autorizada antes de oferecer opções não verificadas.
+
+**Consultas e cobertura atual.**
+
+| Necessidade | API e MCP disponíveis | Lacuna |
+|---|---|---|
+| Serviços e categorias por serviço | GET /services; movidesk_list_services e movidesk_list_metadata. Retornam serviço, atividade, categorias configuradas, indicação de todas as categorias e padrões quando informados. | Lista vazia com allowAllCategories=true não é ausência de categorias. Conferir também tipo e elegibilidade do serviço. |
+| Urgências | /services expõe defaultUrgency; list_metadata retorna o padrão. | Catálogo completo e relação categoria/urgência não comprovados na consulta atual. |
+| Status e justificativas | list_metadata retorna seis valores fixos de baseStatus. | Status personalizados, justificativas permitidas e obrigatoriedade não são fornecidos por essa ferramenta. Não foi localizada consulta pública completa na pesquisa. |
+| Responsáveis, equipes e clientes | GET /persons via movidesk_search_people com critério seletivo. A documentação de pessoas descreve teams e perfil. | Validar quais campos a API efetivamente retorna e a associação de equipe ao agente. Não há ferramenta dedicada de catálogo de equipes. Busca ampla de pessoas é bloqueada. |
+| Campos adicionais | GET /tickets pode retornar customFieldValues preenchidos; documentação descreve estrutura. | Campos vazios podem não aparecer. Definições, regras de exibição e catálogo completo de opções não estão disponíveis na ferramenta atual. |
+| Tags e ativos | /tickets descreve tags e ativos vinculados; /persons descreve ativos ligados à pessoa. | Não foi comprovado catálogo público completo de tags ou ativos pela pesquisa. Não há consulta dedicada no MCP. |
+| Validação da edição | Nenhuma ferramenta de escrita de chamados implementada nesta etapa. | Projetar validação, confirmação, tratamento de erro, auditoria e verificação posterior. Não usar escrita exploratória como validação. |
+
+**Evidência de Homologação.** Em 2026-12-23, movidesk_list_metadata com top=5 e skip=0 retornou cinco serviços, todos inativos, com allowAllCategories=true, sem categoria ou urgência padrão, e truncated=true. Os seis grupos base foram retornados. Uma consulta movidesk_list_services com filtro isActive eq true e top=5 retornou zero registros. Isso não comprova ausência de serviços ativos na conta inteira nem a cobertura de todos os serviços; não foi feito inventário integral. A consulta anterior de 25 serviços também era uma página parcial. O limite publicado é de 10 requisições por minuto; evitar paginação automática em massa. Nenhuma pessoa, ativo ou chamado foi consultado nesta etapa.
+
+**Fontes.** [Tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), [Tickets em inglês](https://support.movidesk.com/kb/pt-br/article/161485/tickets-api), [Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos), [Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api), [manutenção de opções de campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/354161/manipulacao-campos-adicionais), [configuração de campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/63674/campos-adicionais-para-tickets). Implementação de consulta em worker/mcp-tools.ts e worker/mcp.ts.
+
 **Fundação de `movidesk:write` — 2026-12-23, implementação local:** o OAuth reconhece o escopo separado de escrita e o painel master permite concedê-lo ou revogá-lo por conta. O padrão é desativado para analistas e masters, sem herdar concessão de tokens antigos. As permissões anteriores mantêm seu comportamento. A ferramenta de edição ainda não existe e nenhuma alteração no Movidesk foi executada. A validação e o estado de entrega desta mudança devem ser acompanhados no registro abaixo.
 
 **Validação da fundação OAuth:** 81 testes focados passaram, incluindo descoberta no Worker, autorização, concessão e revogação. Typecheck, build e 25 testes de renderização passaram. O ESLint dos arquivos alterados apontou um erro preexistente em `user-admin-panel.tsx`, na chamada `loadTokenLifetime` dentro de um efeito React. A linha está fora da alteração. Nenhum chamado foi consultado ou alterado.
@@ -280,6 +327,11 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 **Second brain — concessão OAuth mínima para cliente MCP (2026-12-13):** ao tentar configurar uma conexão separada para Homologação em ChatGPT, a descoberta automática OAuth falhou. A configuração manual mostrou endpoints preenchidos, mas foi cancelada antes de criar o plugin ou autorizar qualquer acesso; nenhuma ferramenta foi chamada. A revisão do código identificou que o OAuth emitia todos os scopes habilitados na conta mesmo quando o cliente solicitava apenas o scope de uma ferramenta. A implementação local agora limita os scopes MCP à interseção entre solicitação do cliente e permissões ativas da conta; o GPT Action mantém o comportamento existente. A regra foi atualizada em `AGENTS.md`. Testes focados OAuth/Worker/renderização passaram em 43/43; suíte MCP padrão + OAuth passou em 136/136; typecheck, build Vinext e validador do catálogo passaram. `npm ci` observou 31 avisos de vulnerabilidade no grafo de dependências, não investigados neste ajuste. A mudança ainda não foi integrada/publicada, e o comportamento do conector personalizado no ChatGPT segue não verificado.
 
 ## Próximos passos
+
+- **Alta — fechar a cobertura de configuração para edição:** confirmar com documentação ou fornecedor a disponibilidade de catálogos de status, justificativas, urgências, campos adicionais, tags e ativos; validar retorno seletivo de equipes. Registrar fonte e limites por campo. Ver [inventário de edição](#inventário-da-edição-de-chamados--pesquisa-de-2026-12-23). Não presumir que valores observados em chamados formam catálogo completo.
+- **Alta — fechar desenho funcional da ferramenta única:** definir campos habilitados, dependências, listas, impactos de visibilidade/SLA e comportamento quando não for possível validar. Preservar escopo separado de ações e criação. Concluir com proposta revisada pelo usuário.
+- **Alta — validar confirmação e escrita em Homologação:** verificar suporte do cliente MCP, autorização e estado atual; recusa/cancelamento/falha não podem gravar. Qualquer teste de alteração exige autorização específica e somente o chamado 20261127000000454. Confirmar impacto na fonte antes de testar, pois o ambiente MCP de Homologação pode usar Movidesk de Produção.
+
 
 **Reconciliação de status — 2026-12-16:** a lista abaixo contém snapshots escritos antes da aprovação, merge e publicação da PR #174. Revisão/CI/merge/publicação das entregas registradas ali foram concluídos; não trate referências a esses itens como PR aberta nem como tarefa de implementação pendente. Pendências reais atuais: verificar remotamente, somente leitura, o ledger e as RPCs das sete migrations; definir uma execução segura por a base ser compartilhada com Produção; depois repetir probes sintéticos e fazer UAT manual no Codex Windows/ChatGPT Web. Onda 1.4 permanece adiada; SLA exige configuração oficial antes de qualquer métrica de conformidade. O fechamento operacional e evidências estão no resumo canônico acima e no [dossier Supabase](../../infra/supabase/DOSSIER.md#próximos-passos).
 

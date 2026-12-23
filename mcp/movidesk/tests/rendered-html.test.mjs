@@ -293,8 +293,9 @@ test("individual ticket lookups use Movidesk direct identifiers", async () => {
 
 test("ticket proxy sanitizes Movidesk authentication and rate-limit errors", async () => {
   const route = await read("app/api/tickets/route.ts");
-  assert.match(route, /upstream\.status === 401\) return json\(\{ error: "movidesk_unauthenticated" \}/);
-  assert.match(route, /upstream\.status === 429\) return json\(\{ error: "movidesk_rate_limited" \}/);
+  assert.match(route, /upstream\.status === 401 \? "movidesk_unauthenticated"/);
+  assert.match(route, /upstream\.status === 429 \? "movidesk_rate_limited"/);
+  assert.match(route, /movideskProxyFailure\("upstream_http", upstream\.status, upstream\.status, headers, code\)/);
   assert.match(route, /safeRetryAfter\(upstream\.headers\.get\("retry-after"\)\)/);
 });
 

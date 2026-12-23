@@ -399,7 +399,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **Alta — validar paginação e vínculos em HML:** testar páginas distintas, término, ordenação e duplicatas dos quatro catálogos; conferir categorias e urgência padrão dos serviços e investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados fornecidos pelo usuário antes de declarar cobertura completa.
+- **Alta — validar paginação e vínculos em HML:** paginação de status validada no relatório de 2026-12-23. Validar páginas distintas, término, ordenação e duplicatas de urgências e categorias; verificar serviços e seus vínculos em teste separado. Investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados antes de declarar cobertura completa.
 
 - **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
 
@@ -3024,3 +3024,9 @@ A sondagem diagnóstica mantém seu contrato próprio. Ferramentas de conhecimen
 
 Publicação concluída no Site Íris Hml, fonte Sites `c5a089f9da192254e736b2a0d9e060bfbcc8f025`, deployment `appgdep_6b2c25f1dfd0819190445accc43a5587`, revisão de ambiente 20 preservada. Código do monorepositório `ad77e5cefd1896d7720d1e65fc71e88d82b85794`. Typecheck do checkout HML passou. Raiz, metadados OAuth e descoberta pública MCP responderam 200; `tools/list` apresentou 35 ferramentas. O smoke público não executou consultas autenticadas. Produção não foi publicada. A validação funcional autenticada e a paginação real continuam pendentes.
 A CI da primeira tentativa encontrou uma verificação textual da rota de tickets ainda vinculada à implementação antiga. A verificação foi atualizada para conferir o mapeamento e a chamada ao diagnóstico compartilhado. A suíte JavaScript local passou com 28/28; os testes de execução continuam cobrindo 401 e 429.
+
+### 2026-12-23 — Paginação de status validada pelo usuário em HML
+
+O relatório fornecido registra duas sequências de três chamadas de `movidesk_list_statuses` com top=2, skip=0/2/4 e order_by_id=true. A primeira identifica a v29; a segunda não informa explicitamente a versão. Em ambas, as páginas retornaram 2, 2 e 1 registros, com IDs 305449 a 305453 em ordem crescente, sem repetição. sourceCount permaneceu 5; nextSkip foi 2, 4 e null; mayHaveMore foi true, true e false. coverage=page_only. O relatório informa respeito ao intervalo mínimo de 65 segundos e ausência de erros.
+
+A evidência confirma o percurso da coleção recebida nessas chamadas. A completude do cadastro na origem permanece desconhecida. O usuário informou uso exclusivo da Íris HML, somente leitura de status, sem consulta de chamados ou alteração no Movidesk. A evidência é o relatório fornecido pelo usuário, sem acesso independente aos retornos brutos. Não houve teste de urgências, categorias ou vínculos nesta rodada.

@@ -405,6 +405,8 @@ Estas regras operacionais estão vigentes até que o usuário as substitua expli
 
 ### Regras de contratos e dados
 
+- Ferramentas Movidesk devem usar o diagnóstico compartilhado de falhas, preservando categoria, origem, etapa e HTTP da origem quando disponível. Diferencie o HTTP do proxy, mantenha mensagens e detalhes sanitizados e teste falhas e resultados vazios. Não exponha corpos brutos ou credenciais.
+
 - IDs internos e protocolos devem permanecer distinguíveis quando o contrato oferece ambos.
 - Datas `from_date` e `to_date` devem ser aplicadas ao mesmo `date_field`; o limite superior deve ser consistente e documentado.
 - `top` e `skip` devem ser preservados e testados em cada ferramenta que os oferece.

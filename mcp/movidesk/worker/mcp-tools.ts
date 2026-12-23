@@ -104,9 +104,13 @@ function mcpTicketToolFailure(error: unknown) {
   const originalMessage = error instanceof Error ? error.message : "";
   const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
   const message = /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
-  return { isError: true, content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+  const stage = normalized.details && "stage" in normalized.details ? String(normalized.details.stage) : "";
+  const upstream = normalized.details && "upstreamHttpStatus" in normalized.details ? normalized.details.upstreamHttpStatus : null;
+  const detail = stage ? " [" + stage + (typeof upstream === "number" ? "; Movidesk HTTP " + upstream : "") + "]" : "";
+  return { isError: true, content: [{ type: "text" as const, text: message + " (diagnóstico: " + diagnostic + ")" + detail }], structuredContent: { error: normalized } };
 }
 function normalizeAnalysisError(error: unknown) {
+  if (error instanceof MovideskProxyError) return mcpTicketError(error);
   if (error && typeof error === "object" && (error as { code?: unknown }).code === "invalid_upstream_response") return mcpTicketError(new InvalidMovideskResponseError());
   if (error && typeof error === "object") {
     const value = error as { status?: unknown; retryAfterSeconds?: unknown };
@@ -364,6 +368,7 @@ function sanitizeToolErrors(server: any) {
           return await handler(...args);
         } catch (error) {
           if (error instanceof McpAuthorizationFailure) throw error;
+          if (error instanceof MovideskProxyError || error instanceof InvalidMovideskResponseError) return mcpTicketToolFailure(error);
           const message = error instanceof Error ? error.message : "";
           const safeUserMessages = new Set([
             "Informe ao menos um critério de escopo além de keyword.",
@@ -418,7 +423,8 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       const normalized = mcpTicketError(error);
       const legacyCode = safeMovideskError(error).code;
       const diagnostic = normalized.code === "NOT_FOUND" ? normalized.code : legacyCode;
-      return { isError: true, content: [{ type: "text" as const, text: `${normalized.message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+      const detail = "stage" in normalized.details ? " [" + String(normalized.details.stage) + ("upstreamHttpStatus" in normalized.details && typeof normalized.details.upstreamHttpStatus === "number" ? "; Movidesk HTTP " + normalized.details.upstreamHttpStatus : "") + "]" : "";
+      return { isError: true, content: [{ type: "text" as const, text: normalized.message + " (diagnóstico: " + diagnostic + ")" + detail }], structuredContent: { error: normalized } };
     }
   });
   server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se ainda não souber onde está o ticket. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. returnedActionCount conta ações retornadas; expectedActionCount usa o contador da API quando disponível; complete é null se a API não fornece esse contador e false quando a quantidade diverge. Se a chamada retornar error estruturado, ela falhou e não equivale a uma timeline vazia. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(timelineEventSchema).describe("Ações/interações ordenadas cronologicamente."), firstClientManifestation: timelineEventSchema.nullable().describe("Primeira manifestação atribuída ao cliente, se identificada."), lastTeamResponse: timelineEventSchema.nullable().describe("Última resposta atribuída à equipe, se identificada."), terminalStatus: z.string().nullable(), returnedActionCount: z.number().describe("Quantidade de ações retornadas na resposta."), expectedActionCount: z.number().nullable().describe("Quantidade declarada pela API quando disponível."), complete: z.boolean().nullable().describe("null quando a API não fornece o contador; false quando a quantidade retornada diverge do esperado."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
@@ -643,7 +649,10 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
         : diagnostic === "attachment_too_large" ? `O arquivo excede o limite de ${Math.floor(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MiB desta ferramenta.`
         : diagnostic === "timeout" ? "A recuperação do arquivo excedeu o tempo limite."
         : "Não foi possível recuperar o arquivo do Movidesk.";
-      return { ...mcpTicketToolFailure(error), content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }] };
+      const normalizedFailure = mcpTicketToolFailure(error);
+      const details = normalizedFailure.structuredContent.error.details;
+      const stage = "stage" in details ? " [" + String(details.stage) + ("upstreamHttpStatus" in details && typeof details.upstreamHttpStatus === "number" ? "; Movidesk HTTP " + details.upstreamHttpStatus : "") + "]" : "";
+      return { ...normalizedFailure, content: [{ type: "text" as const, text: message + " (diagnóstico: " + diagnostic + ")" + stage }] };
     }
     } catch (error) { return mcpTicketToolFailure(error); }
   });
@@ -852,15 +861,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       try {
         const structuredContent = catalogPage(await client.listCatalog({ catalog: route, ...args }, accessToken), args);
         return { content: [{ type: "text" as const, text: title + ": " + structuredContent.results.length + " registro(s) nesta página." }], structuredContent };
-      } catch (error) {
-        const failure = mcpTicketToolFailure(error);
-        const safeStages = new Set(["upstream_catalog_error", "invalid_catalog_json", "invalid_catalog_response", "catalog_response_too_large", "catalog_timeout", "catalog_connection_failed"]);
-        if (!(error instanceof MovideskProxyError) || !safeStages.has(error.code)) return failure;
-        const detail = error.code === "upstream_catalog_error"
-          ? "Movidesk HTTP " + error.status
-          : error.code + " (proxy HTTP " + error.status + ")";
-        return { ...failure, content: [{ type: "text" as const, text: failure.content[0].text + " [" + detail + "]" }] };
-      }
+      } catch (error) { return mcpTicketToolFailure(error); }
     }] as const;
   server.registerTool("movidesk_list_statuses", ...catalogTool("statuses", "Listar status", "Status configurados. A compatibilidade com o tipo do chamado e as justificativas precisam ser verificadas."));
   server.registerTool("movidesk_list_urgencies", ...catalogTool("urgencies", "Listar urgências", "Urgências cadastradas. A urgência padrão de um serviço não define todas as urgências permitidas."));

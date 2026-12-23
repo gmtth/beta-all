@@ -1,4 +1,4 @@
-import { authorizeMovidesk, fetchMovideskBinary, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../_movidesk";
+import { authorizeMovidesk, fetchMovideskBinary, movideskProxyFailure, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../_movidesk";
 import { json } from "../../oauth/_lib";
 import { catalogPage, catalogRoutes, catalogSourcePage } from "../../../worker/movidesk-catalogs";
 
@@ -22,12 +22,12 @@ export async function GET(request: Request) {
     if (!response.ok) {
       const retry = response.headers.get("retry-after");
       const headers = retry && /^\d{1,4}$/.test(retry) ? { "retry-after": retry } : undefined;
-      return json({ error: "upstream_catalog_error" }, { status: response.status, headers });
+      return movideskProxyFailure("upstream_http", response.status, response.status, headers, "upstream_catalog_error");
     }
-    if (!bytes) return json({ error: "invalid_catalog_response" }, { status: 502 });
+    if (!bytes) return movideskProxyFailure("invalid_response", 502, response.status);
     let data: unknown;
     try { data = JSON.parse(new TextDecoder().decode(bytes)); }
-    catch { return json({ error: "invalid_catalog_json" }, { status: 502 }); }
+    catch { return movideskProxyFailure("invalid_json", 502, response.status); }
     try {
       const args = { top, skip, order_by_id: order === "true" };
       const source = catalogSourcePage(data, args);
@@ -39,10 +39,10 @@ export async function GET(request: Request) {
         return value;
       };
       return json({ results: page.results.map(({ id, name, attributes }) => redact({ id, name, ...attributes })), sourceCount: source.total });
-    } catch { return json({ error: "invalid_catalog_response" }, { status: 502 }); }
+    } catch { return movideskProxyFailure("invalid_response", 502, response.status); }
   } catch (error) {
-    if (error instanceof MovideskPayloadTooLargeError) return json({ error: "catalog_response_too_large" }, { status: 502 });
-    if (error instanceof MovideskTimeoutError) return json({ error: "catalog_timeout" }, { status: 504 });
-    return json({ error: "catalog_connection_failed" }, { status: 502 });
+    if (error instanceof MovideskPayloadTooLargeError) return movideskProxyFailure("response_too_large", 502);
+    if (error instanceof MovideskTimeoutError) return movideskProxyFailure("timeout", 504);
+    return movideskProxyFailure("connection_failed", 502);
   }
 }

@@ -1,7 +1,12 @@
+import type { MovideskFailureStage } from "../../worker/movidesk-response";
 import { formatMovideskFilter } from "./movidesk-odata";
 import { canonicalResource, getAuthorizedOAuthPrincipal, json, OAUTH_SCOPE } from "../oauth/_lib";
 
 const UPSTREAM_TIMEOUT_MS = 15_000;
+
+export function movideskProxyFailure(stage: MovideskFailureStage, status: number, upstreamHttpStatus: number | null = null, headers?: HeadersInit, code = "movidesk_proxy_failure") {
+  return json({ error: code, diagnostic: { stage, upstreamHttpStatus } }, { status, headers });
+}
 
 export class MovideskTimeoutError extends Error {
   constructor() {
@@ -94,7 +99,7 @@ export async function authorizeMovidesk(request: Request) {
   const principal = await getAuthorizedOAuthPrincipal(access, [OAUTH_SCOPE], canonicalResource(requestUrl.origin));
   if (!principal) return { response: json({ error: "invalid_token" }, { status: 401 }) } as const;
   const token = process.env.MOVIDESK_TOKEN;
-  if (!token) return { response: json({ error: "Proxy não configurado." }, { status: 503 }) } as const;
+  if (!token) return { response: movideskProxyFailure("configuration", 503) } as const;
   return { access, token } as const;
 }
 
@@ -124,11 +129,17 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
   target.searchParams.set("token", token);
   try {
     const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal);
+    if (!upstream.ok) {
+      const retry = upstream.headers.get("retry-after");
+      const headers = retry && /^\d{1,4}$/.test(retry) && Number(retry) <= 3600 ? { "retry-after": retry } : undefined;
+      return movideskProxyFailure("upstream_http", upstream.status, upstream.status, headers);
+    }
     let data: unknown;
-    try { data = text ? JSON.parse(text) : null; } catch { data = { error: "Movidesk returned a non-JSON response." }; }
-    return json(data, { status: upstream.status });
+    try { data = text ? JSON.parse(text) : null; }
+    catch { return movideskProxyFailure("invalid_json", 502, upstream.status); }
+    return json(data);
   } catch (error) {
-    if (error instanceof MovideskTimeoutError) return json({ error: "Movidesk indisponível." }, { status: 504 });
-    return json({ error: "Movidesk indisponível." }, { status: 502 });
+    if (error instanceof MovideskTimeoutError) return movideskProxyFailure("timeout", 504);
+    return movideskProxyFailure("connection_failed", 502);
   }
 }

@@ -1690,6 +1690,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         assert.equal(serviceError.code, "UPSTREAM_UNAVAILABLE");
         assert.equal(serviceError.status, 520);
         assert.equal(serviceError.retryable, true);
+        assert.deepEqual((serviceError as any).details, { stage: "upstream_http", upstreamHttpStatus: 520, proxyHttpStatus: 520 });
         assert.match(serviceError.traceId, /^[0-9a-f-]{36}$/i);
         assert.doesNotMatch(JSON.stringify(service), /private provider body/);
         movideskResponseQueue = [Response.json([]), Response.json({ error: "private provider body" }, { status: 520 })];
@@ -1698,6 +1699,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         const data = metric.structuredContent as { error: { code: string; status: number }; diagnostics: { current: { httpStatus: number }; historical: { httpStatus: number } }; groups?: unknown };
         assert.equal(data.error.code, "UPSTREAM_UNAVAILABLE");
         assert.equal(data.error.status, 520);
+        assert.deepEqual((data.error as any).details, { stage: "upstream_http", upstreamHttpStatus: 520, proxyHttpStatus: 520 });
         assert.equal(data.diagnostics.current.httpStatus, 200);
         assert.equal(data.diagnostics.historical.httpStatus, 520);
         assert.equal(data.groups, undefined, "failed source must not produce totals");

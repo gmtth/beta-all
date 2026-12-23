@@ -50,14 +50,14 @@ test("diagnostic pagination and candidate justification path use fixed parameter
 });
 
 test("catalog errors identify safe failure stages without exposing provider bodies", async () => {
-  for (const [code, status, expected] of [
-    ["upstream_catalog_error", 400, "Movidesk HTTP 400"],
-    ["invalid_catalog_response", 502, "invalid_catalog_response"],
-    ["catalog_response_too_large", 502, "catalog_response_too_large"],
-    ["catalog_connection_failed", 502, "catalog_connection_failed"],
+  for (const [stage, status, upstreamHttpStatus, expected] of [
+    ["upstream_http", 400, 400, "Movidesk HTTP 400"],
+    ["invalid_response", 502, 200, "invalid_response"],
+    ["response_too_large", 502, null, "response_too_large"],
+    ["connection_failed", 502, null, "connection_failed"],
   ] as const) {
     let handler: any;
-    const client = { listCatalog: async () => { throw new MovideskProxyError(code, status); } } as unknown as MovideskReader;
+    const client = { listCatalog: async () => { throw new MovideskProxyError("synthetic_error", status, "movidesk_proxy", null, { stage, upstreamHttpStatus }); } } as unknown as MovideskReader;
     registerMovideskTools({ registerTool: (name: string, _config: unknown, fn: unknown) => { if (name === "movidesk_list_statuses") handler = fn; } }, client, "synthetic");
     const result = await handler(catalogPageInput.parse({}));
     assert.equal(result.isError, true);

@@ -1,5 +1,9 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Contagem de PRs prontas — 2026-12-23
+
+A pedido do usuário, a regra de autorização adicional acima de duas PRs abertas passa a contar somente PRs prontas para revisão. Rascunhos ficam fora da contagem e continuam proibidos de merge. A instrução normativa está em [AGENTS.md](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.
+
 ## Revisão e integração das PRs #185, #187 e #188 — Produção v141 — 2026-12-23
 
 O usuário autorizou revisar e mesclar as PRs anteriormente abertas, exceto #133, e publicar o estado integrado em Produção. A nova PR de diagnóstico ficou fora do escopo. A autorização cobriu a #184 apesar do título de rascunho, mas não removeu seus bloqueios técnicos. Não houve alteração em Homologação.

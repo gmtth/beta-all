@@ -6,6 +6,7 @@ function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (char) => 
 function bad(message: string) { return json({ error: "invalid_request", error_description: message }, { status: 400 }); }
 const scopeDescriptions: Record<string, string> = {
   "movidesk:read": "Consultar chamados e informações do Movidesk",
+  "movidesk:write": "Editar campos de chamados existentes no Movidesk quando uma ferramenta de edição estiver disponível",
   "knowledge:read": "Consultar fontes e registros da base de conhecimento",
   "knowledge:write": "Importar chamados solicitados e enviar propostas de processos de trabalho para revisão humana",
   "feedback:write": "Registrar feedback explícito e limitações observadas da Íris",

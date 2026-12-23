@@ -6,7 +6,7 @@ const mcpConfig = `{
   "serverUrl": "https://beta-mcp.thngrns.chatgpt.site/mcp/",
   "oauth": {
     "authorizationServer": "https://beta-mcp.thngrns.chatgpt.site",
-    "scope": "movidesk:read knowledge:read knowledge:write feedback:write offline_access",
+    "scope": "movidesk:read movidesk:write knowledge:read knowledge:write feedback:write offline_access",
     "pkce": "S256"
   }
 }`;
@@ -48,7 +48,7 @@ const items = [
   { label: "Endpoint MCP", value: "https://beta-mcp.thngrns.chatgpt.site/mcp/" },
   { label: "OAuth discovery", value: "https://beta-mcp.thngrns.chatgpt.site/.well-known/oauth-authorization-server" },
   { label: "Client ID", value: "movidesk-mcp-app" },
-  { label: "Escopos disponíveis", value: "movidesk:read knowledge:read knowledge:write feedback:write offline_access" },
+  { label: "Escopos disponíveis", value: "movidesk:read movidesk:write knowledge:read knowledge:write feedback:write offline_access" },
   { label: "PKCE", value: "S256 obrigatório" },
 ];
 

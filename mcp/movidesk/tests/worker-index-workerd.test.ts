@@ -79,7 +79,7 @@ test("production Worker entry allows unauthenticated MCP discovery through Worke
       assert.deepEqual(await metadata.json(), {
         resource: origin + "/mcp/",
         authorization_servers: [origin],
-        scopes_supported: ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write"],
+        scopes_supported: ["movidesk:read", "movidesk:write", "knowledge:read", "knowledge:write", "feedback:write"],
         bearer_methods_supported: ["header"],
       }, path);
     }

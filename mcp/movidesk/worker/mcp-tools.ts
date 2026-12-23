@@ -269,7 +269,10 @@ const similarTicketSchema = z.object({
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
-const pick = (value: unknown, keys: string[]) => { const object = (value && typeof value === "object" ? value : {}) as Record<string, unknown>; return Object.fromEntries(keys.map((key) => [key, object[key]]).filter(([, item]) => item !== undefined && item !== null)); };
+const nullableEditFields = new Set(["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId"]);
+const pickPresent = (value: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys
+  .filter(key => Object.hasOwn(value, key) && value[key] !== undefined && (value[key] !== null || nullableEditFields.has(key)))
+  .map(key => [key, value[key]]));
 const apiParams = (args: z.infer<typeof searchSchema>) => {
   // Legacy single-date aliases represent one calendar day. Without this, last_update
   // selected lastUpdate but its actual date was discarded before reaching the API.
@@ -412,12 +415,16 @@ const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infe
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
   server = sanitizeToolErrors(server);
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: {
-    ticket: ticketRecordSchema.optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
+    ticket: ticketRecordSchema.extend({
+      type: z.json().optional().describe("Tipo do chamado informado pela API, normalmente 1 interno ou 2 público."),
+      justification: z.json().optional().describe("Justificativa informada pela API; null é distinto de campo ausente."),
+      serviceFirstLevelId: z.json().optional().describe("ID do serviço selecionado, quando informado; null é distinto de campo ausente."),
+    }).optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
     try {
       const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
-      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
+      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pickPresent(ticket, ["id", "protocol", "subject", "assunto", "category", "status", "justification", "type", "serviceFirstLevelId", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
     } catch (error) {
       if (error instanceof McpAuthorizationFailure) throw error;
       const normalized = mcpTicketError(error);

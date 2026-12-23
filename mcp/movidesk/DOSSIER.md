@@ -3040,3 +3040,8 @@ A [documentação oficial de tickets](https://atendimento.movidesk.com/kb/pt-br/
 ### Homologação v31 — fonte da preparação interna
 
 Site Íris Hml publicado com fonte `93868a4e5a3b1854f4808bc044be28f258b5d41d`, deployment `appgdep_6b2c2b42a4d48191a9d02d2724c0fff9`, revisão de ambiente 20 preservada. Commit do código `e50223ef325bf5028e00252b1e4b8bf790e459fa`. Build e typecheck passaram; raiz, metadados OAuth e descoberta pública retornaram 200, com 35 ferramentas. O preparador permanece interno e sem chamada pública. O teste público não executou edição ou consulta autenticada. Produção não foi publicada.
+### 2026-12-23 — Campos de edição na consulta individual
+
+O relatório HML fornecido pelo usuário para o chamado autorizado mostrou que a busca por protocolo retornou categoria, justificativa, tipo e ID de serviço nulo, enquanto a consulta individual omitiu esses quatro campos. O código de `movidesk_get_ticket` descartava esses campos na projeção de saída, independentemente da resposta da origem. Essa causa explica a diferença observada quando os campos chegam à Íris; a resposta bruta da API não foi fornecida.
+
+A consulta individual agora preserva categoria, justificativa, tipo e ID do serviço quando retornados, incluindo null nos campos de edição. Campos ausentes continuam ausentes. O contrato de saída declara os novos campos opcionais. Os demais campos mantêm o tratamento anterior de null. Teste sintético reproduz a diferença e verifica que dados não selecionados não são expostos. A preparação de edição continua bloqueando propostas sem valor atual conhecido. Nenhuma escrita ou nova consulta autenticada foi executada.

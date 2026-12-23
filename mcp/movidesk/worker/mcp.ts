@@ -21,6 +21,7 @@ import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
+import { catalogProbeMaxBytes, registerCatalogProbe } from "./movidesk-catalog-probe";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
 import { MovideskProxyError, parseMovideskProxyBody } from "./movidesk-response";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
@@ -279,6 +280,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
   registerMovideskTools(instrumentedServer, movideskClient, accessToken);
+  registerCatalogProbe(instrumentedServer, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
   registerKnowledgeTools(instrumentedServer, new SupabaseKnowledgeStore(), {
     resource,
     authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -324,6 +326,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
+    registerCatalogProbe(instrumented, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),

@@ -192,6 +192,7 @@ A referência é a especificação MCP `2026-07-28`. Por pedido explícito do us
 | `movidesk_search_ticket_content` | Pesquisar assunto, descrição e ações; `matchedIn` deve indicar origem real; `$select` fica interno. |
 | `movidesk_search_people` | Manter filtros OData/`active` e escopo autorizado; não confundir pessoa com ator de timeline. |
 | `movidesk_list_services` | Manter filtros e paginação; serviço não é evidência automática de causa/similaridade. |
+| `movidesk_probe_catalog` | Diagnóstico temporário exclusivo de Homologação. Somente GET em rotas fixas, com `movidesk:read`; distinguir falha, amostra e catálogo completo. Nunca consultar chamados nesta ferramenta. |
 | `movidesk_get_agent_teams` | Consultar somente vínculos de uma pessoa identificada; não inferir o catálogo global de equipes. |
 | `movidesk_get_person_assets` | Retornar apenas ativos vinculados à pessoa identificada; diferenciar vínculos vazios de informação não fornecida. |
 | `movidesk_get_ticket_custom_fields` | Preservar IDs de campo e regra, linha e valores retornados; não apresentar valores usados como opções disponíveis. |

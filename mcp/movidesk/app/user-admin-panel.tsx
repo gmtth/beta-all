@@ -73,6 +73,7 @@ const toolTitles: Record<string, string> = {
   movidesk_detect_recurrent_issues: "Detectar recorrências",
   movidesk_search_people: "Pesquisar pessoas",
   movidesk_list_services: "Listar serviços",
+  movidesk_probe_catalog: "Diagnosticar catálogos em homologação",
   movidesk_get_agent_teams: "Consultar equipes de um agente",
   movidesk_get_person_assets: "Consultar ativos de uma pessoa",
   movidesk_get_ticket_custom_fields: "Consultar campos adicionais do chamado",

@@ -407,7 +407,9 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         movidesk_search_tickets: [MOVIDESK_READ_SCOPE], movidesk_get_backlog: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_metrics: [MOVIDESK_READ_SCOPE], movidesk_list_open_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_search_ticket_content: [MOVIDESK_READ_SCOPE], movidesk_find_similar_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_detect_recurrent_issues: [MOVIDESK_READ_SCOPE], movidesk_search_people: [MOVIDESK_READ_SCOPE],
-        movidesk_list_services: [MOVIDESK_READ_SCOPE], movidesk_list_metadata: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
+        movidesk_list_services: [MOVIDESK_READ_SCOPE], movidesk_get_agent_teams: [MOVIDESK_READ_SCOPE],
+        movidesk_get_person_assets: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_custom_fields: [MOVIDESK_READ_SCOPE],
+        movidesk_list_metadata: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
         knowledge_search: [KNOWLEDGE_READ_SCOPE], knowledge_get_record: [KNOWLEDGE_READ_SCOPE], knowledge_import_movidesk_ticket: [MOVIDESK_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE],
         work_process_get: [KNOWLEDGE_READ_SCOPE], work_process_list: [KNOWLEDGE_READ_SCOPE],
         work_process_get_proposal: [KNOWLEDGE_READ_SCOPE], work_process_list_proposals: [KNOWLEDGE_READ_SCOPE],
@@ -433,7 +435,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(catalogOrder, [
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
         "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
-        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_metadata", "knowledge_list_sources",
+        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields", "movidesk_list_metadata", "knowledge_list_sources",
         "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
       ], "catalog order is a stable public contract");
       const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {

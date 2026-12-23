@@ -852,7 +852,15 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       try {
         const structuredContent = catalogPage(await client.listCatalog({ catalog: route, ...args }, accessToken), args);
         return { content: [{ type: "text" as const, text: title + ": " + structuredContent.results.length + " registro(s) nesta página." }], structuredContent };
-      } catch (error) { return mcpTicketToolFailure(error); }
+      } catch (error) {
+        const failure = mcpTicketToolFailure(error);
+        const safeStages = new Set(["upstream_catalog_error", "invalid_catalog_json", "invalid_catalog_response", "catalog_response_too_large", "catalog_timeout", "catalog_connection_failed"]);
+        if (!(error instanceof MovideskProxyError) || !safeStages.has(error.code)) return failure;
+        const detail = error.code === "upstream_catalog_error"
+          ? "Movidesk HTTP " + error.status
+          : error.code + " (proxy HTTP " + error.status + ")";
+        return { ...failure, content: [{ type: "text" as const, text: failure.content[0].text + " [" + detail + "]" }] };
+      }
     }] as const;
   server.registerTool("movidesk_list_statuses", ...catalogTool("statuses", "Listar status", "Status configurados. A compatibilidade com o tipo do chamado e as justificativas precisam ser verificadas."));
   server.registerTool("movidesk_list_urgencies", ...catalogTool("urgencies", "Listar urgências", "Urgências cadastradas. A urgência padrão de um serviço não define todas as urgências permitidas."));

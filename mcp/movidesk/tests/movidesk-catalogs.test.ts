@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { catalogPage, catalogPageInput } from "../worker/movidesk-catalogs";
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
+import { MovideskProxyError } from "../worker/movidesk-response";
 import { probeCatalog } from "../worker/movidesk-catalog-probe";
 
 test("catalog pages preserve recognized relationships and report bounded coverage", () => {
@@ -46,4 +47,21 @@ test("diagnostic pagination and candidate justification path use fixed parameter
   }, { top: 2, skip: 2, order_by_id: true });
   assert.equal(result.outcome, "ok");
   assert.equal(result.coverage, "diagnostic_sample_only");
+});
+
+test("catalog errors identify safe failure stages without exposing provider bodies", async () => {
+  for (const [code, status, expected] of [
+    ["upstream_catalog_error", 400, "Movidesk HTTP 400"],
+    ["invalid_catalog_response", 502, "invalid_catalog_response"],
+    ["catalog_response_too_large", 502, "catalog_response_too_large"],
+    ["catalog_connection_failed", 502, "catalog_connection_failed"],
+  ] as const) {
+    let handler: any;
+    const client = { listCatalog: async () => { throw new MovideskProxyError(code, status); } } as unknown as MovideskReader;
+    registerMovideskTools({ registerTool: (name: string, _config: unknown, fn: unknown) => { if (name === "movidesk_list_statuses") handler = fn; } }, client, "synthetic");
+    const result = await handler(catalogPageInput.parse({}));
+    assert.equal(result.isError, true);
+    assert.ok(result.content[0].text.includes(expected));
+    assert.equal(JSON.stringify(result).includes("synthetic"), false);
+  }
 });

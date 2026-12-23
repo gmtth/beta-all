@@ -1,4 +1,4 @@
-import { authorizeMovidesk, fetchMovideskBinary, MovideskTimeoutError } from "../_movidesk";
+import { authorizeMovidesk, fetchMovideskBinary, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../_movidesk";
 import { json } from "../../oauth/_lib";
 import { catalogPage, catalogRoutes } from "../../../worker/movidesk-catalogs";
 
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     if (!bytes) return json({ error: "invalid_catalog_response" }, { status: 502 });
     let data: unknown;
     try { data = JSON.parse(new TextDecoder().decode(bytes)); }
-    catch { return json({ error: "invalid_catalog_response" }, { status: 502 }); }
+    catch { return json({ error: "invalid_catalog_json" }, { status: 502 }); }
     try {
       const page = catalogPage(data, { top, skip, order_by_id: order === "true" });
       const redact = (value: unknown): unknown => {
@@ -41,6 +41,8 @@ export async function GET(request: Request) {
       return json(page.results.map(({ id, name, attributes }) => redact({ id, name, ...attributes })));
     } catch { return json({ error: "invalid_catalog_response" }, { status: 502 }); }
   } catch (error) {
-    return json({ error: "catalog_unavailable" }, { status: error instanceof MovideskTimeoutError ? 504 : 502 });
+    if (error instanceof MovideskPayloadTooLargeError) return json({ error: "catalog_response_too_large" }, { status: 502 });
+    if (error instanceof MovideskTimeoutError) return json({ error: "catalog_timeout" }, { status: 504 });
+    return json({ error: "catalog_connection_failed" }, { status: 502 });
   }
 }

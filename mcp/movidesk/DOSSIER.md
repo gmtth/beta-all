@@ -399,7 +399,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **Alta — validar cobertura dos catálogos (#189):** investigar paginação e ordenação suportadas para as quatro rotas, com documentação ou testes GET limitados em Homologação. Verificar se parâmetros são respeitados, identificar término e possíveis duplicatas, respeitar o limite compartilhado e registrar limites de cobertura. Validar vínculos de status/justificativa e serviço/categoria/urgência antes de desenhar as consultas permanentes. Manter a ferramenta temporária fora de Produção.
+- **Alta — validar paginação e vínculos em HML:** testar páginas distintas, término, ordenação e duplicatas dos quatro catálogos; conferir categorias e urgência padrão dos serviços e investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados fornecidos pelo usuário antes de declarar cobertura completa.
 
 - **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
 
@@ -2981,3 +2981,11 @@ O erro relatado no botão de reconexão ocorreu em `auth.openai.com/api/accounts
 A autorização MCP e o login do Site permanecem separados. O teste do handler verifica o retorno relativo e rejeita cliente ou escopos misturados. O smoke verifica o redirecionamento inicial do login gerenciado sem seguir a URL. Os manifestos continuam sem capability nativa `mcp`; a CI confere o contrato e a revisão via GitHub CLI.
 
 A PR #183 foi redirecionada para prevenir essa regressão. A tolerância à barra proposta inicialmente não explica o erro no endpoint da OpenAI e foi retirada. A configuração interna do botão do ChatGPT continua fora do repositório. A reconexão interativa e a leitura autenticada precisam ser confirmadas no cliente afetado.
+
+### 2026-12-23 — Consultas permanentes de catálogos
+
+Foram adicionadas `movidesk_list_statuses`, `movidesk_list_urgencies` e `movidesk_list_categories`, com `movidesk:read`, páginas limitadas e atributos reconhecidos retornados pela API. O retorno declara cobertura de página e solicita ordenação por ID apenas quando indicada. A rota aceita somente os três caminhos fixos, sanitiza dados e mantém a credencial no servidor. O diagnóstico temporário de HML ganhou top, skip, ordenação opcional e a hipótese de caminho `justifications`. A existência desse caminho ainda precisa de confirmação autenticada.
+
+A documentação oficial de [serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) descreve categorias e urgência padrão por serviço. A [API de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve compatibilidade de status com tipo e de justificativa com status. Esses vínculos não são garantidos apenas pela presença nos catálogos. A [documentação de justificativas](https://atendimento.movidesk.com/kb/en/article/134/criando-justificativas-para-os-status-dos-tickets) descreve a configuração administrativa. A [orientação de paginação](https://atendimento.movidesk.com/kb/pt-br/article/560756/resolucao-de-problemas-de-gerenciamento-configuracoes-e-acessos) recomenda ordenação estável por ID. A eficácia dos parâmetros em cada rota ainda depende de teste real.
+
+Testes sintéticos cobrem projeção, limites, páginas vazias, caminhos fixos e escopos. O catálogo de transporte preserva o fingerprint das ferramentas anteriores. Nenhuma escrita no Movidesk foi solicitada ou executada nesta implementação.

@@ -1,3 +1,4 @@
+import { catalogPage, catalogPageInput, catalogPageOutput } from "./movidesk-catalogs";
 import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { z } from "zod";
@@ -18,6 +19,7 @@ export interface MovideskReader {
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal): Promise<unknown>;
   searchMetricTickets?(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead>;
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
+  listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
 }
 
@@ -842,6 +844,19 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");
     return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
+  const catalogTool = (route: "statuses" | "urgencies" | "categories", title: string, guidance: string) => [{
+      title, description: guidance + " Consulta somente leitura, paginada por top e skip. order_by_id solicita ordenação por ID. A cobertura depende do suporte da API à paginação. Requer movidesk:read.",
+      inputSchema: catalogPageInput, outputSchema: { ...catalogPageOutput.shape, error: mcpTicketErrorSchema.optional() },
+      securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+    }, async (args: z.infer<typeof catalogPageInput>) => {
+      try {
+        const structuredContent = catalogPage(await client.listCatalog({ catalog: route, ...args }, accessToken), args);
+        return { content: [{ type: "text" as const, text: title + ": " + structuredContent.results.length + " registro(s) nesta página." }], structuredContent };
+      } catch (error) { return mcpTicketToolFailure(error); }
+    }] as const;
+  server.registerTool("movidesk_list_statuses", ...catalogTool("statuses", "Listar status", "Status configurados. A compatibilidade com o tipo do chamado e as justificativas precisam ser verificadas."));
+  server.registerTool("movidesk_list_urgencies", ...catalogTool("urgencies", "Listar urgências", "Urgências cadastradas. A urgência padrão de um serviço não define todas as urgências permitidas."));
+  server.registerTool("movidesk_list_categories", ...catalogTool("categories", "Listar categorias", "Categorias cadastradas. Confira as categorias permitidas na configuração do serviço antes de alterar um chamado."));
   const readContext = async (label: string, load: () => Promise<unknown>, project: (raw: unknown) => unknown) => {
     try {
       const structuredContent = project(await load());

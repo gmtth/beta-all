@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { catalogPage, catalogPageInput } from "../worker/movidesk-catalogs";
+import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
+import { probeCatalog } from "../worker/movidesk-catalog-probe";
+
+test("catalog pages preserve recognized relationships and report bounded coverage", () => {
+  const args = catalogPageInput.parse({ top: 2, skip: 4, order_by_id: true });
+  const result = catalogPage([{ id: 10, name: "A", isActive: true, statusId: 3, justifications: [{ id: 2, name: "J", secret: "x" }], secret: "x" }, { id: "11", name: "B" }], args);
+  assert.deepEqual(result.results[0], { id: "10", name: "A", attributes: { isActive: true, statusId: 3, justifications: [{ id: 2, name: "J" }] } });
+  assert.equal(result.nextSkip, 6);
+  assert.equal(result.coverage, "page_only");
+  assert.equal(result.orderByIdRequested, true);
+  assert.equal(catalogPage([], args).nextSkip, null);
+  assert.equal(catalogPage([{ id: 1, name: "A" }], args).mayHaveMore, false);
+  assert.equal(catalogPage([{ id: 1, name: "A" }], { ...args, top: 1, skip: 10000 }).nextSkip, null);
+  assert.throws(() => catalogPage([{ id: 1 }], args));
+  assert.throws(() => catalogPage([{}, {}, {}], args));
+  assert.throws(() => catalogPage({ error: "bad" }, args));
+  assert.equal(catalogPageInput.safeParse({ top: 51 }).success, false);
+  assert.equal(catalogPageInput.safeParse({ skip: -1 }).success, false);
+});
+
+test("each catalog tool uses the fixed route and read scope", async () => {
+  const tools = new Map<string, { config: any; handler: (args: any) => Promise<any> }>();
+  const calls: unknown[] = [];
+  const client = { listCatalog: async (params: unknown, token: string) => { calls.push([params, token]); return [{ id: 1, name: "A" }]; } } as unknown as MovideskReader;
+  registerMovideskTools({ registerTool: (name: string, config: any, handler: any) => tools.set(name, { config, handler }) }, client, "synthetic");
+  for (const route of ["statuses", "urgencies", "categories"]) {
+    const tool = tools.get("movidesk_list_" + route)!;
+    assert.deepEqual(tool.config.securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read"] }]);
+    assert.equal(tool.config.annotations.readOnlyHint, true);
+    const result = await tool.handler({ top: 2, skip: 2, order_by_id: true });
+    assert.equal(result.structuredContent.results[0].id, "1");
+    assert.deepEqual(calls.at(-1), [{ catalog: route, top: 2, skip: 2, order_by_id: true }, "synthetic"]);
+  }
+});
+
+test("diagnostic pagination and candidate justification path use fixed parameters", async () => {
+  const result = await probeCatalog("justifications", "synthetic", async url => {
+    assert.equal(url.pathname, "/public/v1/justifications");
+    assert.equal(url.searchParams.get("$top"), "2");
+    assert.equal(url.searchParams.get("$skip"), "2");
+    assert.equal(url.searchParams.get("$orderby"), "id asc");
+    return { response: new Response(null), bytes: new TextEncoder().encode("[]") };
+  }, { top: 2, skip: 2, order_by_id: true });
+  assert.equal(result.outcome, "ok");
+  assert.equal(result.coverage, "diagnostic_sample_only");
+});

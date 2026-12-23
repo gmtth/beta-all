@@ -5,6 +5,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { GET as getTickets } from "../app/api/tickets/route";
 import { fetchMovideskBinary, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../app/api/_movidesk";
 import { GET as getPersons } from "../app/api/persons/route";
+import { GET as getCatalogs } from "../app/api/catalogs/route";
 import { GET as getServices } from "../app/api/services/route";
 import { authorizeOAuthPrincipal, canonicalResource, db, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE, recordMcpToolEvent, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/_lib";
 import { registerKnowledgeTools } from "./knowledge-tools";
@@ -158,11 +159,11 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
 class LocalMovideskClient implements MovideskReader {
   constructor(private readonly resourceOrigin: string) {}
 
-  private async get(resource: "tickets" | "persons" | "services", params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal, observation?: MetricSourceObservation) {
+  private async get(resource: "tickets" | "persons" | "services" | "catalogs", params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal, observation?: MetricSourceObservation) {
     const url = new URL(`/api/${resource}`, this.resourceOrigin);
     for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
     const request = new Request(url, { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" }, signal });
-    const response = resource === "tickets" ? await getTickets(request) : resource === "persons" ? await getPersons(request) : await getServices(request);
+    const response = resource === "tickets" ? await getTickets(request) : resource === "persons" ? await getPersons(request) : resource === "catalogs" ? await getCatalogs(request) : await getServices(request);
     if (!response) throw new Error("Movidesk route returned no response");
     if (observation) applyMetricResponse(observation, response);
     const text = await response.text();
@@ -238,6 +239,7 @@ class LocalMovideskClient implements MovideskReader {
     }
   }
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
+  listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("catalogs", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
 }
 

@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 
-export const catalogProbeRoutes = ["statuses", "urgencies", "categories", "services"] as const;
+export const catalogProbeRoutes = ["statuses", "urgencies", "categories", "services", "justifications"] as const;
 export const catalogProbeInput = z.object({
-  route: z.enum(catalogProbeRoutes).describe("Cadastro a consultar. services é o controle documentado."),
+  route: z.enum(catalogProbeRoutes).describe("Cadastro a consultar. justifications é um caminho candidato ainda não confirmado."),
+  top: z.number().int().min(1).max(5).default(5),
+  skip: z.number().int().min(0).max(10000).default(0),
+  order_by_id: z.boolean().default(false),
 });
 export const catalogProbeOutput = z.object({
   route: z.enum(catalogProbeRoutes).describe("Caminho fixo consultado."),
@@ -42,12 +45,14 @@ function sampleRecord(value: unknown, secret: string, depth = 0): SafeRecord {
   }
   return result;
 }
-export async function probeCatalog(route: Route, token: string | undefined, fetcher: ProbeFetch) {
+export async function probeCatalog(route: Route, token: string | undefined, fetcher: ProbeFetch, options: { top?: number; skip?: number; order_by_id?: boolean } = {}) {
   const base = { route, httpStatus: null as number | null, shape: "unknown" as const, returnedCount: null as number | null, sample: [], coverage: "diagnostic_sample_only" as const };
   if (!catalogProbeRoutes.includes(route) || !token) return { ...base, outcome: "unavailable" as const };
   const url = new URL("https://api.movidesk.com/public/v1/" + route);
   url.searchParams.set("token", token);
-  url.searchParams.set("$top", "5");
+  url.searchParams.set("$top", String(options.top ?? 5));
+  if (options.skip) url.searchParams.set("$skip", String(options.skip));
+  if (options.order_by_id) url.searchParams.set("$orderby", "id asc");
   try {
     const { response, bytes } = await fetcher(url);
     const httpStatus = response.status;
@@ -73,12 +78,12 @@ export function registerCatalogProbe(server: unknown, origin: string, fetcher: P
   const registrar = server as { registerTool: (name: string, config: unknown, handler: (args: z.infer<typeof catalogProbeInput>) => Promise<unknown>) => unknown };
   registrar.registerTool("movidesk_probe_catalog", {
     title: "Diagnosticar catálogos do Movidesk em homologação",
-    description: "Diagnóstico temporário exclusivo da Homologação. Consulta uma rota fixa de status, urgências, categorias ou serviços usando a credencial protegida do servidor. Retorna status HTTP, formato e até cinco itens sanitizados. Não consulta chamados nem altera dados. Uma amostra não comprova catálogo completo. Requer movidesk:read.",
+    description: "Diagnóstico temporário exclusivo da Homologação. Consulta uma rota fixa de status, urgências, categorias, serviços ou o caminho candidato de justificativas usando a credencial protegida do servidor. Retorna status HTTP, formato e até cinco itens sanitizados. Não consulta chamados nem altera dados. Uma amostra não comprova catálogo completo. Requer movidesk:read.",
     inputSchema: catalogProbeInput, outputSchema: catalogProbeOutput.shape,
     securitySchemes: [{ type: "oauth2", scopes: [OAUTH_SCOPE] }],
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-  }, async ({ route }: z.infer<typeof catalogProbeInput>) => {
-    const structuredContent = await probeCatalog(route, process.env.MOVIDESK_TOKEN, fetcher);
+  }, async ({ route, ...options }: z.infer<typeof catalogProbeInput>) => {
+    const structuredContent = await probeCatalog(route, process.env.MOVIDESK_TOKEN, fetcher, options);
     return { content: [{ type: "text", text: "Diagnóstico de catálogo concluído. Confira o resultado e a cobertura." }], structuredContent };
   });
 }

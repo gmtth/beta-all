@@ -30,6 +30,7 @@ import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
 import { MCP_SERVER_INFO, mcpServerInfo } from "./mcp-identity";
 import { hasFormElicitationCapability } from "./mcp-elicitation";
+import { createTicketEditApprovalCodec } from "./movidesk-ticket-edit-approval";
 import { z } from "zod";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
@@ -349,7 +350,11 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2(mcpServerInfo(url.origin), { capabilities: { resources: { subscribe: true } } });
+    const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret, requestToken);
+    const modernServer = new McpServerV2(mcpServerInfo(url.origin), {
+      capabilities: { resources: { subscribe: true } },
+      ...(ticketEditApprovalCodec ? { requestState: { verify: ticketEditApprovalCodec.verify } } : {}),
+    });
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,

@@ -5,7 +5,7 @@ Siga as regras de documentação e autoridade descritas no [`AGENTS.md`](../../A
 ## Controle do documento
 
 - **Estado:** Rascunho
-- **Revisão:** 0.2
+- **Revisão:** 0.3
 - **Atualizado em:** 2026-12-24
 - **Origem:** pedido do usuário para continuar o MVP `movidesk:write`, complementado pelas decisões e evidências registradas no [dossier MCP Movidesk](../../mcp/movidesk/DOSSIER.md#inventário-da-edição-de-chamados--pesquisa-de-2026-12-23)
 - **Task ClickUp principal:** Não vinculada — o usuário não indicou task ClickUp para esta iniciativa.
@@ -16,12 +16,13 @@ Siga as regras de documentação e autoridade descritas no [`AGENTS.md`](../../A
 |---|---|---|---|
 | 0.1 | 2026-12-24 | Criação inicial do PRD em rascunho | Decisões de escopo e fluxo no dossier MCP; RF-01 a RF-08 e CA-01 a CA-09 |
 | 0.2 | 2026-12-24 | Registra respostas do usuário sobre elegibilidade de tickets, auditoria e valores manuais | Q-01, Q-03 e Q-04 respondidas; Q-02 segue aberta |
+| 0.3 | 2026-12-24 | Move a descoberta da autoria no Movidesk para a validação prática após a ferramenta ficar pronta | Decisão do usuário: Q-02 não bloqueia a aprovação do PRD nem o desenvolvimento |
 
 ## Visão geral
 
 A edição de tickets permitirá que analistas autorizados peçam à Íris para alterar dados de qualquer chamado existente que consigam consultar no Movidesk. O MVP deve usar uma única ferramenta para título, categoria e demais campos de ticket que a API permita editar, com validação, apresentação dos valores atuais e propostos, confirmação explícita e verificação do resultado. Quando não houver catálogo completo consultável, o analista poderá informar o valor manualmente, sujeito à validação de formato e das dependências que a API e os dados disponíveis permitirem.
 
-A ferramenta não criará chamados nem criará ou editará ações/interações. O usuário confirma a proposta uma vez por elicitação MCP; a confirmação deve corresponder à proposta exata. Nenhuma gravação real deve ocorrer antes de a ferramenta ser implementada e aprovada no fluxo do projeto; a atribuição de autoria pelo Movidesk continua pendente de esclarecimento.
+A ferramenta não criará chamados nem criará ou editará ações/interações. O usuário confirma a proposta uma vez por elicitação MCP; a confirmação deve corresponder à proposta exata. Nenhuma gravação real deve ocorrer antes de a ferramenta ser implementada e aprovada no fluxo do projeto. A autoria apresentada pelo Movidesk será observada na prática depois que a ferramenta estiver pronta; essa descoberta não bloqueia o desenvolvimento.
 
 ## Fatos confirmados
 
@@ -32,7 +33,7 @@ A ferramenta não criará chamados nem criará ou editará ações/interações.
 - O usuário informou que, na leitura do ticket de teste autorizado `20261127000000454` (ID interno `7539`), o Movidesk retornou `subject="teste"`, `category="6 - Dúvida/Sugestão"`, `urgency="5 - Baixa"`, `status="Aguardando"`, `justification="Teste"`, `type=2` e `serviceFirstLevelId=null`. Essa evidência cobre uma resposta de leitura e não comprova catálogos completos nem autoriza escrita. Fonte: [registro no dossier MCP](../../mcp/movidesk/DOSSIER.md#evidência-de-leitura-para-a-edição--resultado-enviado-pelo-usuário-em-2026-12-23).
 - Nenhuma ferramenta pública de edição está implementada. O scope OAuth existente não significa que o runtime já faça alterações no Movidesk.
 - O usuário decidiu que a permissão por conta `movidesk:write` se aplica a qualquer chamado que o analista consiga consultar; não será criado um limite adicional por ticket neste MVP.
-- O usuário decidiu não criar registros próprios de auditoria de edição no D1 nem no Supabase. O histórico/listagem nativa do Movidesk é a referência escolhida para consultar alterações. A atribuição nativa de autoria para atualizações via API continua sem confirmação documental.
+- O usuário decidiu não criar registros próprios de auditoria de edição no D1 nem no Supabase. O histórico/listagem nativa do Movidesk é a referência escolhida para consultar alterações. A autoria que o Movidesk exibe para atualizações via API será observada depois que a ferramenta estiver pronta; não é bloqueador do MVP.
 - O analista pode fornecer manualmente um valor quando a Íris não dispuser de catálogo completo. A entrada manual não elimina validação de formato, elegibilidade do campo ou dependências conhecidas; não autoriza tentativa de escrita exploratória.
 
 ## Objetivos
@@ -40,7 +41,7 @@ A ferramenta não criará chamados nem criará ou editará ações/interações.
 | ID | Objetivo/resultado | Medida observável | Prioridade | Estado/fonte |
 |---|---|---|---|---|
 | OBJ-01 | Permitir que um analista autorizado solicite uma alteração clara e limitada de qualquer ticket que possa consultar. | Uma única operação atende os campos editáveis aprovados e informa quais valores serão alterados. | P0 | Escopo de acesso a qualquer ticket consultável decidido; matriz de campos segue em detalhamento. |
-| OBJ-02 | Evitar alterações não autorizadas, diferentes da proposta confirmada ou sem resultado verificável. | Ausência de gravação nos caminhos negados, recusados, cancelados, inválidos ou com estado divergente; resultado posterior consultado. | P0 | Fluxo aprovado; autoria nativa da API ainda precisa ser esclarecida. |
+| OBJ-02 | Evitar alterações não autorizadas, diferentes da proposta confirmada ou sem resultado verificável. | Ausência de gravação nos caminhos negados, recusados, cancelados, inválidos ou com estado divergente; resultado posterior consultado. | P0 | Fluxo aprovado; autoria nativa será observada após a ferramenta ficar pronta e não bloqueia o MVP. |
 
 ## Histórias de usuário
 
@@ -54,7 +55,7 @@ A ferramenta não criará chamados nem criará ou editará ações/interações.
 |---|---|---|---|---|---|---|
 | Analista com conta OAuth ativa | Qualquer ticket que possa consultar | Solicitar edição | A conta tem concessão explícita de `movidesk:write` | Pode iniciar a proposta; sem grant, a operação é negada antes de qualquer gravação | RF-01, RF-05; CA-01, CA-10 | Decisão do usuário em 2026-12-24; Q-01 respondida |
 | Administrador que gerencia permissões | Contas e `movidesk:write` | Conceder ou revogar o scope | Ação administrativa permitida no painel | A concessão habilita o escopo da conta; revogação impede novas edições | RF-05; CA-01 | Scope separado, configurável por conta e desligado por padrão; fonte: PR #186/dossier MCP |
-| Íris | Proposta e ticket | Validar, pedir confirmação e informar resultado | A solicitação do analista passou pelas regras de acesso aprovadas | Executa somente a proposta aceita e autorizada; demais caminhos terminam sem gravar | RF-02 a RF-08; CA-02 a CA-08 | Fluxo aprovado; atribuição nativa de autoria em Q-02 |
+| Íris | Proposta e ticket | Validar, pedir confirmação e informar resultado | A solicitação do analista passou pelas regras de acesso aprovadas | Executa somente a proposta aceita e autorizada; demais caminhos terminam sem gravar | RF-02 a RF-08; CA-02 a CA-08 | Fluxo aprovado; atribuição nativa será observada após a ferramenta ficar pronta |
 
 ## Escopo e fronteira
 
@@ -70,10 +71,10 @@ A ferramenta não criará chamados nem criará ou editará ações/interações.
 | RF-02 | A Íris deve validar os valores e as combinações entre campos antes de solicitar confirmação. | P0 | Valores incompatíveis, não suportados ou não validáveis não são enviados para gravação; o motivo é explicado ao analista. | US-01, OBJ-02 | Escopo confirmado; regras por campo e catálogos finais em Q-04. |
 | RF-03 | Antes da gravação, a Íris deve mostrar o ticket e cada campo que mudará, com valor atual e valor proposto. | P0 | A proposta identifica todos os campos alterados; listas mostram claramente os itens incluídos e removidos. | US-01, OBJ-01 | Decisão explícita do usuário; listas de API podem ser substituídas por inteiro. |
 | RF-04 | A Íris deve solicitar uma única confirmação explícita pela elicitação MCP para a proposta mostrada. | P0 | Somente a aceitação da proposta exata permite avançar; recusa, cancelamento, resposta inválida, falha ou ausência de suporte encerram sem gravação. | US-01, OBJ-02 | Decisão explícita do usuário; resultado manual de compatibilidade de clientes continua pendente. |
-| RF-05 | A Íris deve aplicar as regras de acesso aprovadas para a conta antes de ler dados para edição e novamente antes de gravar. | P0 | Conta sem `movidesk:write` ou conta inativa recebe negação sem alteração; qualquer ticket consultável está elegível a esta regra. | US-01, US-03, OBJ-02 | Scope por conta e elegibilidade a qualquer ticket consultável decididos; autoria em Q-02. |
+| RF-05 | A Íris deve aplicar as regras de acesso aprovadas para a conta antes de ler dados para edição e novamente antes de gravar. | P0 | Conta sem `movidesk:write` ou conta inativa recebe negação sem alteração; qualquer ticket consultável está elegível a esta regra. | US-01, US-03, OBJ-02 | Scope por conta e elegibilidade a qualquer ticket consultável decididos. |
 | RF-06 | Após a confirmação, a Íris deve conferir se a autorização e o estado relevante do ticket continuam válidos. | P0 | Se os dados relevantes mudaram, não grava a proposta antiga; apresenta a proposta atualizada e pede nova confirmação. | US-01, OBJ-02 | Fluxo aprovado pelo usuário. |
 | RF-07 | Depois de enviar uma edição, a Íris deve consultar o ticket e informar quais valores foram efetivamente gravados. | P0 | O analista recebe o resultado verificado; resultado incerto é identificado como tal e não provoca repetição automática da escrita. | US-02, OBJ-02 | Fluxo aprovado pelo usuário; efeitos de replicação e erros serão detalhados na TechSpec. |
-| RF-08 | A Íris não deve criar registros próprios de auditoria de edição no D1 nem no Supabase; a consulta de histórico deve usar a listagem nativa do Movidesk. | P0 | A solução não grava payloads, propostas, decisões ou resultados de edição nesses bancos; a confirmação e a releitura continuam acontecendo no fluxo MCP. | US-02, OBJ-02 | Decisão explícita do usuário em 2026-12-24; autoria que o Movidesk apresenta para chamadas via API segue em Q-02. |
+| RF-08 | A Íris não deve criar registros próprios de auditoria de edição no D1 nem no Supabase; a consulta de histórico deve usar a listagem nativa do Movidesk. | P0 | A solução não grava payloads, propostas, decisões ou resultados de edição nesses bancos; a confirmação e a releitura continuam acontecendo no fluxo MCP. | US-02, OBJ-02 | Decisão explícita do usuário em 2026-12-24. |
 
 ## Ciclos de vida: estados e transições
 
@@ -130,7 +131,7 @@ Nenhuma registrada. Regras ainda não decididas permanecem em Questões abertas.
 | ID | Pergunta específica | Impacto/artefatos afetados | Responsável/origem | Estado |
 |---|---|---|---|---|
 | Q-01 | A concessão por conta de `movidesk:write` basta para qualquer ticket que o analista possa consultar ou haverá regras adicionais por ticket? | Atores, RF-05, CA-01, CA-05 e escopo de acesso | Produto/usuário | Respondida em 2026-12-24: qualquer ticket que o analista consiga consultar; sem regra adicional por ticket neste MVP. |
-| Q-02 | Qual pessoa o Movidesk registra como autora quando uma atualização é enviada com a credencial da integração? Existe suporte documentado a delegar/impersonar a identidade de cada analista? | RF-05/RF-08, exibição nativa do histórico e operação | Produto/usuário/API Movidesk | Aberta; a documentação consultada mostra `changedBy` para histórico de status e responsável, mas não demonstra autoria geral de todos os campos nem um parâmetro livre para escolher nome/conta. |
+| Q-02 | Qual pessoa o Movidesk registra como autora quando uma atualização é enviada com a credencial da integração? | Observação do histórico nativo depois da ferramenta estar pronta | Produto/usuário/API Movidesk | Adiada por decisão do usuário em 2026-12-24; descobrir na prática após a ferramenta ficar pronta. Não bloqueia aprovação do PRD nem desenvolvimento; não pressupõe seleção ou simulação de um autor. |
 | Q-03 | Quais registros próprios de auditoria devem ser guardados em D1/Supabase? | RF-08, privacidade e persistência | Produto/usuário | Respondida em 2026-12-24: nenhum registro próprio de edição; usar a listagem/histórico nativo do Movidesk. |
 | Q-04 | Como proceder quando faltar catálogo completo para um campo editável? | RF-01/RF-02, escopo e casos de aceite | Produto/usuário | Respondida em 2026-12-24: permitir que o analista informe o valor manualmente, mantendo validações de formato, elegibilidade e dependências conhecidas. |
 
@@ -166,4 +167,4 @@ Antes do corte: **Nenhuma entrega consolidada; corte ainda não realizado.**
 - [x] Fluxos relevantes cobrem decisões/caminhos alternativos; diagramas são usados apenas quando ajudam e não substituem os RFs/CAs.
 - [x] Premissas e questões abertas estão separadas de decisões.
 - [x] Não há solução técnica detalhada nem requisito inventado.
-- **Bloqueios/questões que impedem aprovação:** Q-02 (autoria atribuída pelo Movidesk) e a matriz final de campos/editabilidade ainda precisam ser detalhadas. Q-01 e Q-03 foram decididas; Q-04 decidiu permitir entrada manual com validação. O PRD continua em rascunho e não autoriza implementação comportamental.
+- **Bloqueios/questões que impedem aprovação:** a matriz final de campos/editabilidade ainda precisa ser detalhada. Q-01, Q-03 e Q-04 foram decididas. Q-02 foi adiada por decisão do usuário e não bloqueia aprovação nem desenvolvimento. O PRD continua em rascunho e não autoriza implementação comportamental.

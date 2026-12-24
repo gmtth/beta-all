@@ -4,4 +4,4 @@ Este índice aponta para os PRDs de produto mantidos neste repositório. PRDs em
 
 | Produto/funcionalidade | PRD | Estado | Questões abertas |
 |---|---|---|---|
-| Edição de campos de tickets Movidesk | [prd.md](prd-movidesk-ticket-edit/prd.md) | Rascunho — não aprovado | Q-02 e matriz final de campos |
+| Edição de campos de tickets Movidesk | [prd.md](prd-movidesk-ticket-edit/prd.md) | Rascunho — não aprovado | Matriz final de campos; observar Q-02 após a ferramenta ficar pronta |

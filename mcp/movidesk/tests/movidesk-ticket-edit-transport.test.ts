@@ -10,6 +10,7 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
   let ticket = { id: 123, subject: "Antes", lastUpdate: "2026-12-24T10:00:00Z",
     clients: [{ id: "1", businessName: "Cliente A" }, { id: "2", businessName: "Cliente B" }], tags: ["antiga"] };
   let writes = 0;
+  const claimed = new Set<string>();
   let authorized = true;
   let uncertain = false;
   let failReadAfterWrite = false;
@@ -28,6 +29,7 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
     const registry = new LegacyServer({ name: "synthetic", version: "1" });
     registerTicketEditTool(registry, client, {
       token: "synthetic", codec,
+      claimApproval: async (id) => { if (claimed.has(id)) return false; claimed.add(id); return true; },
       authorize: async () => { if (!authorized) throw new Error("denied"); },
     });
     const tool = (registry as unknown as { _registeredTools: Record<string, { handler: (args: unknown, extra: unknown) => Promise<unknown> }> })
@@ -95,6 +97,8 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
   assert.ok(fresh.result?.requestState);
   uncertain = true;
   assert.equal((await call({ state: fresh.result.requestState, decision: "confirm", subject: "Terceiro" })).result?.structuredContent?.outcome, "uncertain");
+  assert.equal(writes, 2);
+  assert.equal((await call({ state: fresh.result.requestState, decision: "confirm", subject: "Terceiro" })).result?.structuredContent?.outcome, "blocked");
   assert.equal(writes, 2);
   uncertain = false;
   failReadAfterWrite = true;

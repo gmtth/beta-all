@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createMcpToolError } from "./mcp-tool-error";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { FEEDBACK_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
@@ -73,14 +74,14 @@ const eventSchema = eventBaseSchema.superRefine((event, context) => {
 const writeAnnotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 const storageFailure = "Não foi possível registrar este feedback com segurança. Nenhum sucesso de gravação foi confirmado.";
 const feedbackErrorSchema = z.object({
-  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]),
-  message: z.string(), origin: z.enum(["mcp_tool", "knowledge_store", "oauth"]), retryable: z.boolean(), retryAfterSeconds: z.number().nullable(),
-  traceId: z.string().uuid(), details: z.record(z.string(), z.json()).describe("Detalhes JSON adicionais sanitizados, sem resposta bruta ou credenciais."), partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+  code: z.enum(["INVALID_ARGUMENT", "NOT_FOUND", "UNAUTHENTICATED", "PERMISSION_DENIED", "RATE_LIMITED", "UPSTREAM_UNAVAILABLE", "REVISION_CONFLICT", "TIMEOUT", "INTERNAL_ERROR"]).describe("Categoria estável da falha estruturada."),
+  message: z.string().describe("Resumo seguro da falha para orientar a próxima ação."), origin: z.enum(["mcp_tool", "knowledge_store", "oauth"]).describe("Componente que originou a falha."), retryable: z.boolean().describe("Indica se uma nova tentativa pode ser apropriada."), retryAfterSeconds: z.number().nullable().describe("Espera recomendada em segundos, ou null quando desconhecida."),
+  traceId: z.string().uuid().describe("UUID para correlacionar a falha com a telemetria operacional."), details: z.record(z.string(), z.json()).describe("Detalhes JSON adicionais sanitizados, sem resposta bruta ou credenciais."), partial: z.boolean().describe("Indica se somente parte do processamento foi concluída."), sideEffectsOccurred: z.boolean().describe("Indica se pode ter ocorrido algum efeito colateral."),
 }).describe("Falha tipada; não interprete como gravação confirmada.");
 const feedbackToolFailure = (code: z.infer<typeof feedbackErrorSchema>["code"], message: string, diagnostic?: string, sideEffectsOccurred = false) => ({
   isError: true,
   content: [{ type: "text" as const, text: `${message}${diagnostic ? ` (diagnóstico: ${diagnostic})` : ""}` }],
-  structuredContent: { error: { code, message, origin: code === "INVALID_ARGUMENT" ? "mcp_tool" as const : "knowledge_store" as const, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE", retryAfterSeconds: null, traceId: crypto.randomUUID(), details: diagnostic ? { diagnostic } : {}, partial: false, sideEffectsOccurred } },
+  structuredContent: { error: createMcpToolError({ code, message, origin: code === "INVALID_ARGUMENT" ? "mcp_tool" as const : "knowledge_store" as const, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE", details: diagnostic ? { diagnostic } : {}, sideEffectsOccurred }) },
 });
 
 export function registerFeedbackTools(
@@ -115,7 +116,7 @@ export function registerFeedbackTools(
         recorded: z.boolean().describe("Indica gravação confirmada."),
         duplicate: z.boolean().describe("true indica repetição idempotente ignorada; não foi criado novo evento."),
         cluster_suggestion_status: z.enum(["not_requested", "suggested", "linked_confirmed", "already_linked", "dismissed", "not_saved", "skipped_duplicate"]).describe("Estado da sugestão opcional; apenas um master confirma o conceito do grupo."),
-        error: feedbackErrorSchema.optional(),
+        error: feedbackErrorSchema.optional().describe("Falha estruturada, presente quando a operação não foi concluída com sucesso."),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [FEEDBACK_WRITE_SCOPE] }]),
       annotations: writeAnnotations,

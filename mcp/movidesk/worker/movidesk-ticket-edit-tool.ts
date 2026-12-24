@@ -178,6 +178,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
   token: string;
   codec: RequestStateCodec<TicketEditApprovalState> | null;
   authorize: () => Promise<void>;
+  claimApproval: (approvalId: string) => Promise<boolean>;
 }) {
   server.registerTool("movidesk_update_ticket", {
     title: "Editar campos de chamado",
@@ -213,6 +214,9 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       await options.authorize();
       assertTicketEditUnchanged(plan, await readTicket(client, id, options.token));
       await options.authorize();
+      if (!await options.claimApproval(approval.approvalId)) {
+        return result(id, "blocked", "Esta confirmação já foi utilizada. Consulte o chamado antes de solicitar outra alteração.", plan);
+      }
       writeStarted = true;
       const write = await client.patchTicket(id, plan.patch);
       if (write.outcome === "rejected") return result(id, "rejected", "O Movidesk rejeitou a alteração. Status HTTP " + (write.status ?? "indisponível") + ".", plan);

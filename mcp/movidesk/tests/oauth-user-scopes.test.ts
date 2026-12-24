@@ -33,11 +33,12 @@ test("master and analyst accounts require explicit grants for Movidesk writes", 
     database.sqlite.prepare("INSERT INTO oauth_users (email, role, active) VALUES (?, ?, 1)").run("analyst@example.com", "support");
 
     const masterScopes = await ensureUserScopeDefaults(database, "master@example.com", 100);
-    assert.deepEqual(Object.keys(masterScopes).sort(), ["feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "movidesk:write", "offline_access"]);
+    assert.deepEqual(Object.keys(masterScopes).sort(), ["cencihub:read", "feedback:write", "knowledge:read", "knowledge:write", "movidesk:read", "movidesk:write", "offline_access"]);
     assert.equal(masterScopes["movidesk:write"], false);
     assert.ok(Object.entries(masterScopes).every(([scope, enabled]) => scope === "movidesk:write" || enabled));
 
     const analystScopes = await getUserScopeGrants(database, "analyst@example.com", 100);
+    assert.equal(analystScopes["cencihub:read"], false);
     assert.equal(analystScopes["feedback:write"], true);
     assert.equal(analystScopes["knowledge:read"], true);
     assert.equal(analystScopes.offline_access, true);
@@ -192,4 +193,14 @@ test("first-time settings ignore expired, consumed, or revoked legacy token gran
     const validRefreshScopes = await ensureUserScopeDefaults(database, "valid-refresh@example.com", 100);
     assert.equal(validRefreshScopes["knowledge:write"], true);
   } finally { database.sqlite.close(); }
+});
+
+
+import { summarizeOAuthScopes } from "../app/oauth/clients.js";
+
+test("consent explains enabled and requested scopes without expanding the grant", () => {
+  const summary = summarizeOAuthScopes("movidesk:read knowledge:write", ["movidesk:read", "cencihub:read", "offline_access"]);
+  assert.deepEqual(summary.granted, ["movidesk:read"]);
+  assert.deepEqual(summary.enabledNotRequested, ["cencihub:read", "offline_access"]);
+  assert.deepEqual(summary.requestedNotEnabled, ["knowledge:write"]);
 });

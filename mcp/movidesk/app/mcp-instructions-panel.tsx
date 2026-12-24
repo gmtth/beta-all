@@ -1,17 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const mcpConfig = `{
-  "serverUrl": "https://beta-mcp.thngrns.chatgpt.site/mcp/",
+const makeMcpConfig = (origin: string) => `{
+  "serverUrl": "${origin}/mcp/",
   "oauth": {
-    "authorizationServer": "https://beta-mcp.thngrns.chatgpt.site",
+    "authorizationServer": "${origin}",
     "scope": "movidesk:read movidesk:write knowledge:read knowledge:write feedback:write offline_access",
     "pkce": "S256"
   }
 }`;
 
 const tools = [
+  { name: "cenci_health_check", title: "Diagnosticar Cencihub", detail: "Verifica sessão e alcance da origem no MCP separado.", input: "sem parâmetros; requer cencihub:read" },
+  { name: "cenci_consultar_estoque", title: "Consultar estoque Cencihub", detail: "Consulta estoque com filtros operacionais.", input: "grupo_produto, tipo_produto, marca ou estoque; requer cencihub:read" },
+  { name: "cenci_listar_maquinas", title: "Pesquisar máquinas Cencihub", detail: "Pesquisa por local e status com paginação.", input: "page, per_page, status, search; requer cencihub:read" },
+  { name: "cenci_consultar_produtos_maquina", title: "Consultar produtos da máquina", detail: "Consulta produtos e posições da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_maquina", title: "Consultar máquina", detail: "Consulta dados operacionais da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_estoque_maquina", title: "Consultar estoque da máquina", detail: "Consulta posições e totais.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_avarias", title: "Consultar avarias", detail: "Consulta avarias da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_ultimo_ressuprimento", title: "Consultar último ressuprimento", detail: "Consulta o último ressuprimento.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_consultar_dashboard_maquina", title: "Consultar dashboard", detail: "Consulta o resumo da máquina.", input: "maquinaId; requer cencihub:read" },
+  { name: "cenci_listar_cadastros", title: "Listar cadastros Cencihub", detail: "Lista cadastros operacionais documentados.", input: "cadastro; requer cencihub:read" },
+  { name: "cenci_consultar_cadastro", title: "Consultar cadastro Cencihub", detail: "Consulta detalhes de um cadastro por ID.", input: "cadastro, id; requer cencihub:read" },
+  { name: "cenci_listar_operacao", title: "Listar operação Cencihub", detail: "Lista máquinas, estoques ou entradas de estoque.", input: "operacao; requer cencihub:read" },
+  { name: "cenci_listar_produtos", title: "Listar produtos", detail: "Consulta produtos e limites da origem.", input: "sem parâmetros; requer cencihub:read" },
   { name: "movidesk_get_ticket", title: "Consultar ticket", detail: "Consulta um ticket autorizado pelo identificador numérico.", input: "ticket_id numérico" },
   { name: "movidesk_get_ticket_timeline", title: "Obter linha do tempo", detail: "Ordena ações e interações, preserva metadados e identifica manifestações do cliente e respostas públicas da equipe.", input: "ticket_id ou protocol" },
   { name: "movidesk_list_ticket_attachments", title: "Listar anexos do ticket", detail: "Lista metadados dos arquivos por interação e retorna cursor quando houver outra página; não baixa o conteúdo. A API não fornece tamanho nem MIME.", input: "ticket_id ou protocol, include_past, limit/cursor; requer movidesk:read" },
@@ -74,6 +87,14 @@ function CopyField({ label, value }: { label: string; value: string }) {
 }
 
 export default function McpInstructionsPanel() {
+  const [cenciAvailable, setCenciAvailable] = useState(false);
+  const [origin, setOrigin] = useState("https://beta-mcp.thngrns.chatgpt.site");
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    setCenciAvailable(window.location.hostname === "beta-mcp-homolog.thngrns.chatgpt.site");
+  }, []);
+  const mcpConfig = makeMcpConfig(origin);
+  const connectionItems = items.map(item => ({ ...item, value: item.value.replace("https://beta-mcp.thngrns.chatgpt.site", origin) }));
   const [configCopyStatus, setConfigCopyStatus] = useState<"idle" | "copied" | "error">("idle");
   async function copyConfig() {
     try {
@@ -85,9 +106,10 @@ export default function McpInstructionsPanel() {
     window.setTimeout(() => setConfigCopyStatus("idle"), 2400);
   }
   return <div className="instructions-content mcp-instructions">
-    <section className="instruction-block mcp-connection"><div className="section-kicker">CONECTOR MCP</div><h2>Conectar a Íris ao ChatGPT</h2><p>No ChatGPT, adicione um servidor MCP personalizado e informe o endpoint abaixo. Depois, escolha OAuth e conclua a autorização. O ChatGPT usa a descoberta do servidor para localizar as ferramentas disponíveis.</p><div className="copy-grid">{items.map((item) => <CopyField key={item.label} {...item} />)}</div><div className="notice"><span aria-hidden="true">✓</span><div><strong>Endpoint de conexão</strong><small>O endereço recomendado termina em <code>/mcp/</code>. O servidor também aceita a rota sem a barra final.</small></div></div></section>
+    <section className="instruction-block mcp-connection"><div className="section-kicker">CONECTOR MCP</div><h2>Conectar a Íris ao ChatGPT</h2><p>No ChatGPT, adicione um servidor MCP personalizado e informe o endpoint abaixo. Depois, escolha OAuth e conclua a autorização. O ChatGPT usa a descoberta do servidor para localizar as ferramentas disponíveis.</p><div className="copy-grid">{connectionItems.map((item) => <CopyField key={item.label} {...item} />)}</div><div className="notice"><span aria-hidden="true">✓</span><div><strong>Endpoint de conexão</strong><small>O endereço recomendado termina em <code>/mcp/</code>. O servidor também aceita a rota sem a barra final.</small></div></div></section>
+    {cenciAvailable && <section className="instruction-block"><div className="section-kicker">CENCIHUB HML</div><h2>Conexão independente</h2><p>Adicione um segundo servidor MCP com OAuth. A sessão Cencihub é independente da Íris e deve ser reconectada quando expirar.</p><CopyField label="MCP Cencihub HML" value="https://beta-mcp-homolog.thngrns.chatgpt.site/cenci/mcp/" /><p className="hint">Escopo: cencihub:read. Use cenci_health_check para diagnosticar a conexão.</p></section>}
     <section className="instruction-block"><div className="section-kicker">AUTORIZAÇÃO</div><h2>OAuth com PKCE S256</h2><p>Este conector usa Authorization Code com <strong>PKCE S256 obrigatório</strong>. O escopo concedido depende das permissões habilitadas para sua conta; <code>knowledge:write</code> permite importações solicitadas e envio automático de propostas de processos para revisão humana. <code>offline_access</code> permite renovar a sessão.</p></section>
-    <section className="instruction-block"><div className="section-kicker">FERRAMENTAS</div><h2>O que a Íris pode fazer</h2><p>Consultas ao Movidesk são somente leitura. No Supabase, a Íris pode pesquisar a cópia indexada, propor processos que ficam pendentes até aprovação humana, importar chamados quando autorizado e registrar feedback quando essa permissão estiver habilitada. O autodiagnóstico não pede autorização a cada ocorrência, mas só se aplica a baixa confiabilidade com lacuna material observada; a captura deste ambiente está desligada. Consulte os <a href="/docs#terms">Termos de Uso</a> e o <a href="/docs#privacy">Aviso de Privacidade</a> para conhecer o escopo, os dados registrados e a retenção. Nenhuma ferramenta altera o ticket original.</p><details className="mcp-tool-disclosure"><summary>Ver {tools.length} ferramentas e permissões</summary><div className="tool-list">{tools.map((tool) => <div className="tool-row" key={tool.name}><div><strong>{tool.title}</strong><code>{tool.name}</code><small>{tool.detail}</small></div><span>{tool.input}</span></div>)}</div></details><p className="hint">Filtros compartilhados de tickets: <code>{sharedFilters}</code>.</p></section>
+    <section className="instruction-block"><div className="section-kicker">FERRAMENTAS</div><h2>O que a Íris pode fazer</h2><p>Consultas ao Movidesk são somente leitura. No Supabase, a Íris pode pesquisar a cópia indexada, propor processos que ficam pendentes até aprovação humana, importar chamados quando autorizado e registrar feedback quando essa permissão estiver habilitada. O autodiagnóstico não pede autorização a cada ocorrência, mas só se aplica a baixa confiabilidade com lacuna material observada; a captura deste ambiente está desligada. Consulte os <a href="/docs#terms">Termos de Uso</a> e o <a href="/docs#privacy">Aviso de Privacidade</a> para conhecer o escopo, os dados registrados e a retenção. Nenhuma ferramenta altera o ticket original.</p><details className="mcp-tool-disclosure"><summary>Ver {tools.filter(tool => cenciAvailable || !tool.name.startsWith("cenci_")).length} ferramentas e permissões</summary><div className="tool-list">{tools.filter(tool => cenciAvailable || !tool.name.startsWith("cenci_")).map((tool) => <div className="tool-row" key={tool.name}><div><strong>{tool.title}</strong><code>{tool.name}</code><small>{tool.detail}</small></div><span>{tool.input}</span></div>)}</div></details><p className="hint">Filtros compartilhados de tickets: <code>{sharedFilters}</code>.</p></section>
     <section className="instruction-block"><div className="section-kicker">REFERÊNCIA TÉCNICA</div><div className="schema-heading"><div><h2>Parâmetros do conector</h2><p>Resumo informativo; não é um arquivo para importar no ChatGPT.</p></div><button className="schema-copy" type="button" aria-label="Copiar parâmetros do conector" onClick={copyConfig}>{configCopyStatus === "copied" ? "Copiado" : configCopyStatus === "error" ? "Tente novamente" : "Copiar"}</button></div><span className="copy-status mcp-config-copy-status" role="status" aria-live="polite">{configCopyStatus === "error" ? "A cópia foi bloqueada; tente novamente neste navegador." : configCopyStatus === "copied" ? "Parâmetros copiados." : ""}</span><details className="mcp-config-disclosure"><summary>Visualizar parâmetros</summary><pre className="schema-box config-box"><code>{mcpConfig}</code></pre></details></section>
     <section className="instruction-block"><div className="section-kicker">TESTE</div><h2>Confirme a conexão</h2><p>Depois de autorizar, aguarde a descoberta de ferramentas no ChatGPT e teste uma consulta somente leitura, por exemplo:</p><div className="prompt-example">“Consulte o ticket 12345 e resuma os fatos, as ações registradas e as pendências.”</div><p className="hint">Se as ferramentas não aparecerem, confira o resultado da descoberta OAuth, a autorização e o escopo exigido pela ferramenta.</p></section>
   </div>;

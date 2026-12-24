@@ -122,6 +122,18 @@ O plano sequencial, evidências atuais e critério de conclusão estão em [`DOS
 
 ## Contrato de capacidades e metadados MCP
 
+### Contrato obrigatório para toda nova ferramenta e integração
+
+Antes de publicar, comparar com as ferramentas equivalentes existentes e registrar a cobertura no dossier. Aplicar cada requisito abaixo ou justificar explicitamente sua não aplicabilidade.
+
+- Declarar título, descrição operacional, parâmetros e defaults documentados, validação de limites, schema de saída tipado, anotações MCP verdadeiras e securitySchemes com o escopo mínimo. Conferir os metadados efetivamente publicados nos transportes suportados.
+- Usar autorização server-side em toda chamada, incluindo diagnósticos. Validar recurso, sessão, identidade e escopo vigente. Nunca retornar credenciais ou dados sensíveis em erros, logs ou exemplos.
+- Retornar content e structuredContent coerentes, isError em falhas, código estável, mensagem sanitizada, traceId e indicação de retry quando aplicável. Distinguir ausência, erro, truncamento e resultado parcial.
+- Aplicar paginação, limites, filtros, referências e indicadores de completude quando a origem os suportar. Documentar limites reais e alternativas; nunca simular paginação ou dados.
+- Instrumentar chamadas e auditoria conforme o servidor existente. Cobrir timeout, indisponibilidade, rate limit, privacidade e isolamento de escopos.
+- Toda integração externa deve oferecer diagnóstico de disponibilidade acessível no seu próprio recurso OAuth, com sessão e escopo apropriados. Usar probes seguros sem retornar registros; distinguir conectividade observada de autorização funcional e capacidades não verificadas.
+- Testar sucesso, vazio, limites, argumentos inválidos, autorização ausente/negada, sessão expirada e falhas da origem com fixtures. Testar catálogo wire e descoberta do health check no recurso correto, incluindo ausência no recurso indevido. Validar em HML e registrar limitações de clientes.
+
 ### Descrições nativas que ensinam o ChatGPT a usar as ferramentas
 
 - O modo preferencial de orientar o ChatGPT é o metadado nativo MCP de cada ferramenta. Não dependa de uma skill ou de texto externo para explicar como invocar uma ferramenta corretamente.

@@ -13,6 +13,7 @@ globalThis.fetch = async (input, options) => {
   if (options?.redirect !== "manual") throw Error("redirect must remain manual");
   if (url.hostname === "auth.openai.com") throw Error("external authorization must not be followed");
   const origin = url.origin;
+  const environmentScopes = origin.includes("beta-mcp-homolog.") ? [...scopes, "cencihub:read"] : scopes;
   if (origin !== process.env.SMOKE_ORIGIN) throw Error("wrong environment");
   const path = url.pathname;
   if (path === "/signin-with-chatgpt") {
@@ -34,7 +35,7 @@ globalThis.fetch = async (input, options) => {
       authorization_endpoint: origin + "/oauth/authorize", token_endpoint: origin + "/oauth/token",
       client_id_metadata_document_supported: true, authorization_response_iss_parameter_supported: true,
       code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none"],
-      grant_types_supported: ["authorization_code", "refresh_token"], scopes_supported: [...scopes, "offline_access"],
+      grant_types_supported: ["authorization_code", "refresh_token"], scopes_supported: [...environmentScopes, "offline_access"],
     });
   }
   if (["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource/mcp/",

@@ -1350,3 +1350,13 @@ O usuário autorizou reconciliar e mesclar as quatro PRs, sem publicar em Produ�
 | [#193](https://github.com/gmtth/beta-all/pull/193) | Reconciliação do MVP de edição com a main. Acrescentada proteção contra consumo concorrente da mesma confirmação e cobertura do contrato exclusivo do transporte moderno. Typecheck, build, 477 testes locais aprovados e um ignorado; 29 testes adicionais passaram. [CI](https://github.com/gmtth/beta-all/actions/runs/51607330346) aprovado nos nove jobs. Merge `74244a91019a83329c4945a01ec052ebc4a8d304`. |
 
 Os testes de escrita usaram fixtures e armazenamento local isolado. Não houve escrita no Movidesk nem deployment. A integração no GitHub não comprova publicação dos novos comportamentos.
+
+## 2026-12-24 — Revisão final e merge da PR #199
+
+Fila conferida no GitHub antes do merge. Havia uma PR pronta (#199) e um rascunho (#133), excluído do merge. A autorização atual abrangeu a integração das PRs prontas.
+
+A [#199](https://github.com/gmtth/beta-all/pull/199) foi revisada contra `8136395c184f8e56a9093d4d1e73a700ee2abcc5`, no head `087801bebbe0fdfaebdf5594d11f6dffcdbc768b`. Os desafios anunciam os escopos do recurso independentemente da conta, mantendo a concessão limitada ao consentimento e às permissões vigentes. O cliente controla a solicitação efetiva. A validação interativa do botão de reconexão continua pendente.
+
+Typecheck e 80 testes focados passaram localmente, assim como os 29 testes MJS. O [CI da PR](https://github.com/gmtth/beta-all/actions/runs/51609951250) passou nos nove jobs. Merge squash confirmado em `5b85bcb4a13bb96f403ba1bb4e50709eecfcc32e`. A árvore integrada é idêntica à do head revisado e o [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/51610996022) passou.
+
+O pedido desta rodada se limitou à integração na main. Não houve publicação em Produção ou Homologação. O smoke público anterior de HML registrou divergência de metadata de Cencihub e permanece uma verificação do ambiente publicado.

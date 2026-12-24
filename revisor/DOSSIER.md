@@ -1376,3 +1376,11 @@ A triagem dos merges sem referência textual direta no ledger examinou metadados
 ### Evidências e limites
 
 Typecheck, 479 testes TypeScript e 29 MJS passaram na main, com um teste TypeScript ignorado. Inventário MCP de 35 ferramentas passou. Os quatro testes do avaliador da #133 passaram. O smoke OAuth público passou em Produção e falhou em HML pela diferença de `cencihub:read` no metadata do emissor. Esses smokes não comprovam o botão de reconexão nem uma sessão autenticada. Não houve merge, alteração de produto ou publicação nesta rodada.
+
+## 2026-12-24 — Merge da #202 e publicação da v145
+
+O pedido explícito de merge abrangeu a única PR pronta (#202). A #133 permaneceu em rascunho e foi excluída. O head `5e2c3456c650f4331d789441cfcfe18248539ee2` estava limpo e com CI aprovado. Merge confirmado em `e039a25d9ab3e72f26b23a45919aac5cfa2c26df`.
+
+A revisão cobriu o diagnóstico de `movidesk:write`, os 22 contratos de leitura, filtros booleanos e a distinção entre token inválido e escopo insuficiente. Passaram 485 testes TS, com um ignorado, 29 testes JS, typecheck, build e inventário de 35 contratos. O CI pós-merge concluiu com nove jobs aprovados após repetir o job de integração cujo primeiro início falhou por limite do registry.
+
+O checkout Sites de Produção foi sincronizado com o SHA integrado e conferido nos cinco arquivos de runtime alterados. Build e pacote oficiais passaram. A v145, fonte Sites `36d078e683cb3d840d8e06bb15d32d5059f1cb71`, deployment `appgdep_6b2d8111590c8191b589bbd28a5a3e03`, terminou `succeeded` com audiência pública preservada. Discovery OAuth e inicialização MCP pública responderam 200. O escopo efetivo no cliente e a edição real permanecem sem validação autenticada. Nenhuma escrita no Movidesk foi executada.

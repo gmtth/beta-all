@@ -3383,3 +3383,20 @@ O health check omitia `movidesk:write` da lista de scopes verificados. Assim, `p
 Os 22 instrumentos de leitura anunciam somente `movidesk:read`. A edição mantém a exigência de leitura e escrita e a confirmação nativa com proteção contra repetição. O proxy de tickets, pessoas, serviços e catálogos passa a distinguir escopo insuficiente de token inválido. O MCP preserva essa distinção na resposta. Os filtros booleanos agora aceitam os booleanos JSON publicados e rejeitam strings, que antes podiam converter `"false"` em `true`. Os schemas publicados permanecem iguais aos contratos revisados.
 
 Validação local sintética com 485 testes TypeScript aprovados, um ignorado, 29 testes JavaScript aprovados, typecheck, build e inventário de 35 contratos compatíveis entre transportes. Não houve escrita no Movidesk. A confirmação da conexão publicada e das permissões efetivas permanece dependente de publicação e autorização no cliente.
+
+
+### 2026-12-24 — Reconciliação de rejeição parcial na edição
+
+A evidência fornecida pelo usuário para o chamado de teste 7539 mostrou HTTP 400 após alteração de tipo no chamado e na ação. A restauração posterior confirmou os campos expostos, com mudança de lastUpdate. A sequência não foi exposta e sua restauração não foi comprovada.
+
+O fluxo passa a reler o chamado após rejeição HTTP, conferir a autorização e sinalizar resultado incerto quando houver diferenças observáveis ou a leitura falhar. Uma rejeição sem diferenças observadas informa o limite da verificação. Nenhum PATCH é repetido automaticamente. Valores novos ausentes do catálogo consultado bloqueiam antes da confirmação. Datas UTC equivalentes são comparadas com a mesma representação, preservando precisão fracionária.
+
+Os testes sintéticos cobrem alteração parcial com HTTP 400, leitura indisponível, rejeição sem diferença observável, catálogo não validado e datas equivalentes. Não houve escrita real no Movidesk, merge ou publicação nesta correção. A leitura pode omitir campos e efeitos do provedor, e não há transação atômica demonstrada para o PATCH.
+
+### Evidência adicional de clientes e HTTP 400
+
+No chamado de teste autorizado, o envio isolado de `clients: []` reproduziu HTTP 400; a releitura dos campos expostos e de `lastUpdate` não mostrou alteração. O envio do vínculo original retornou unchanged. Isso identifica um gatilho suficiente para 400 nessa amostra, sem provar exclusividade no lote. A [documentação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve a estrutura de clientes e seus identificadores obrigatórios. A edição bloqueia uma lista vazia antes do PATCH. Respostas 4xx exigem releitura porque outro lote apresentou alteração parcial apesar do erro. Campos omitidos na leitura permanecem sem comprovação.
+
+### Status, justificativa e motivo do provedor
+
+No chamado autorizado, o par isolado de status e justificativa recebeu HTTP 400 e a releitura não mostrou alteração dos campos expostos ou de lastUpdate. A amostra não demonstra qual vínculo é válido nem qual falha ocorreu primeiro no lote. O preflight verifica a relação quando o catálogo a informa e registra a limitação quando ausente. O motivo retornado ao cliente é limitado a uma área reconhecida em uma resposta JSON pequena, sem texto livre do provedor. Essa indicação identifica uma menção, sem afirmar causalidade. A releitura após 4xx continua necessária.

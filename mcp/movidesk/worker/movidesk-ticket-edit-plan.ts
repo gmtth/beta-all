@@ -16,7 +16,7 @@ export const ticketEditFields = z.object({
   serviceFirstLevelId: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional().describe("ID do serviço."),
   owner: person.optional().describe("Código da pessoa responsável. Informe também a equipe."),
   ownerTeam: text.max(128).optional().describe("Equipe vinculada ao responsável."),
-  clients: z.array(person).max(100).refine(values => new Set(values.map(value => value.id)).size === values.length, "Clientes repetidos.").optional().describe("Lista final completa de clientes."),
+  clients: z.array(person).min(1, "Informe pelo menos um cliente.").max(100).refine(values => new Set(values.map(value => value.id)).size === values.length, "Clientes repetidos.").optional().describe("Lista final completa de clientes."),
   tags: z.array(text.max(128)).max(100).refine(values => new Set(values).size === values.length, "Tags repetidas.").optional().describe("Lista final completa de tags."),
   sequence: z.number().int().min(-2147483648).max(2147483647).optional().describe("Número do campo Sequência."),
   slaSolutionDate: utcDate.optional().describe("Data UTC para alterar manualmente o SLA de solução."),
@@ -27,6 +27,26 @@ export type TicketEditField = keyof TicketEditFields;
 const dependencies = ["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId",
   "owner", "ownerTeam", "clients", "tags", "sequence", "slaSolutionDate"] as const;
 const validatedScalars = new Set<TicketEditField>(["category", "urgency", "status", "justification", "type", "serviceFirstLevelId"]);
+
+// Movidesk may omit the UTC suffix on UTC timestamps. Preserve fractional
+// precision while normalizing offsets and trailing fractional zeroes.
+export function normalizeTicketTimestamp(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})?$/.exec(value);
+  if (!match) return null;
+  const milliseconds = Date.parse(match[1] + (match[3] ?? "Z"));
+  if (!Number.isFinite(milliseconds)) return null;
+  const fraction = (match[2] ?? "").replace(/0+$/, "");
+  return new Date(milliseconds).toISOString().slice(0, 19) + (fraction ? "." + fraction : "") + "Z";
+}
+
+export function sameTicketField(field: string, before: unknown, after: unknown) {
+  if (field === "slaSolutionDate") {
+    const a = normalizeTicketTimestamp(before), b = normalizeTicketTimestamp(after);
+    if (a !== null && b !== null) return a === b;
+  }
+  return JSON.stringify(before) === JSON.stringify(after);
+}
 
 export class TicketEditPlanError extends Error {
   constructor(readonly code: "invalid_fields" | "invalid_ticket" | "missing_current_value" | "unverified_change" | "ticket_changed", readonly field?: string) {
@@ -62,6 +82,8 @@ export function ticketEditSnapshot(ticket: Record<string, unknown>) {
         const clients = value.map(personId);
         if (clients.every(item => item !== undefined)) current[field] = clients;
       }
+    } else if (field === "slaSolutionDate") {
+      if (value === null || typeof value === "string") current[field] = normalizeTicketTimestamp(value) ?? value;
     } else if (field === "tags") {
       if (Array.isArray(value) && value.every(item => typeof item === "string")) current[field] = value;
     } else if (value === null || typeof value === "string" || typeof value === "number") {
@@ -100,7 +122,7 @@ export function prepareTicketEdit(
       && !validate({ field: field as Exclude<TicketEditField, "subject">, value, resulting })) {
       throw new TicketEditPlanError("unverified_change", field);
     }
-    if (JSON.stringify(current[field]) === JSON.stringify(value)) continue;
+    if (sameTicketField(field, current[field], value)) continue;
     Object.assign(patch, { [field]: value });
     changes.push({ field, before: current[field], after: value });
   }

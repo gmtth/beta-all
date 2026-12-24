@@ -1,3 +1,4 @@
+import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CLIENT_CAPABILITIES_META_KEY, type RequestStateCodec, type ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -7,11 +8,11 @@ import type { MovideskReader } from "./mcp-tools";
 import { hasFormElicitationCapability } from "./mcp-elicitation";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
-import { assertTicketEditUnchanged, prepareTicketEdit, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
+import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { readTicketEditApproval, requestTicketEditApproval, type TicketEditApprovalState } from "./movidesk-ticket-edit-approval";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
-type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number };
+type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
 type EditClient = MovideskReader & { patchTicket(id: string, fields: TicketEditFields): Promise<WriteResult> };
 type CatalogName = "statuses" | "urgencies" | "categories";
 type RecordValue = Record<string, unknown>;
@@ -94,7 +95,12 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
       continue;
     }
     const item = (await catalog(name)).find(row => matches(row.name, value));
-    if (!item) notes.push("O valor de " + field + " não apareceu na página consultada do catálogo. Sua validade e seus vínculos não foram comprovados.");
+    if (!item) {
+      const changing = fields[field] !== undefined && value !== ticket[field]
+        || field === "status" && fields.justification !== undefined && fields.justification !== ticket.justification;
+      if (changing) throw new TicketEditPlanError("unverified_change", field);
+      notes.push("O valor atual de " + field + " não apareceu na página consultada do catálogo. Seus vínculos não foram comprovados.");
+    }
     if (item) {
       const attrs = record(item.attributes) ?? item;
       if (attrs.isActive === false) throw new TicketEditPlanError("unverified_change", field);
@@ -165,13 +171,21 @@ async function readTicket(client: EditClient, id: string, token: string) {
 
 function matchesPatch(ticket: RecordValue, patch: TicketEditFields) {
   const observed = ticketEditSnapshot(ticket);
-  return Object.entries(patch).every(([key, value]) => {
-    if (key === "slaSolutionDate" && typeof observed[key] === "string" && typeof value === "string") {
-      const actual = Date.parse(/(?:Z|[+-]\d\d:\d\d)$/.test(observed[key] as string) ? observed[key] as string : observed[key] + "Z");
-      return Number.isFinite(actual) && actual === Date.parse(value);
-    }
-    return JSON.stringify(observed[key]) === JSON.stringify(value);
-  });
+  return Object.entries(patch).every(([key, value]) => sameTicketField(key, observed[key], value));
+}
+
+// A 4xx response does not prove the provider made no changes.
+function observableChanges(before: RecordValue, after: RecordValue) {
+  const a = ticketEditSnapshot(before), b = ticketEditSnapshot(after);
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  const changed = [...keys].filter(key => !sameTicketField(key, a[key], b[key]));
+  const actionTypes = (ticket: RecordValue) => Array.isArray(ticket.actions)
+    ? ticket.actions.map(action => {
+      const item = record(action);
+      return item && Object.hasOwn(item, "type") ? { id: item.id, type: item.type } : null;
+    }) : null;
+  if (JSON.stringify(actionTypes(before)) !== JSON.stringify(actionTypes(after))) changed.push("actions");
+  return changed;
 }
 
 export function registerTicketEditTool(server: McpServer, client: EditClient, options: {
@@ -212,14 +226,30 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
         return result(id, outcome, "A confirmação foi recusada, cancelada ou deixou de corresponder à proposta. Nada foi enviado.", plan);
       }
       await options.authorize();
-      assertTicketEditUnchanged(plan, await readTicket(client, id, options.token));
+      const beforeWrite = await readTicket(client, id, options.token);
+      assertTicketEditUnchanged(plan, beforeWrite);
       await options.authorize();
       if (!await options.claimApproval(approval.approvalId)) {
         return result(id, "blocked", "Esta confirmação já foi utilizada. Consulte o chamado antes de solicitar outra alteração.", plan);
       }
       writeStarted = true;
       const write = await client.patchTicket(id, plan.patch);
-      if (write.outcome === "rejected") return result(id, "rejected", "O Movidesk rejeitou a alteração. Status HTTP " + (write.status ?? "indisponível") + ".", plan);
+      if (write.outcome === "rejected") {
+        const status = "HTTP " + (write.status ?? "indisponível") + (write.diagnostic
+          ? " (área mencionada pelo provedor: " + write.diagnostic + ")" : "");
+        try {
+          await options.authorize();
+          const changed = observableChanges(beforeWrite, await readTicket(client, id, options.token));
+          if (changed.length) return result(id, "uncertain", "O Movidesk retornou " + status
+            + ", mas a releitura detectou diferenças nos campos observáveis: " + changed.join(", ")
+            + ". Pode ter ocorrido alteração parcial. Consulte o chamado antes de qualquer nova tentativa.", plan);
+          return result(id, "rejected", "O Movidesk retornou " + status
+            + ". A releitura não detectou diferenças nos campos observáveis. Não houve retentativa automática.", plan);
+        } catch {
+          return result(id, "uncertain", "O Movidesk retornou " + status
+            + ", mas não foi possível reconciliar o estado. Consulte o chamado antes de tentar novamente.", plan);
+        }
+      }
       if (write.outcome === "uncertain") return result(id, "uncertain", "Não foi possível determinar se o Movidesk gravou. Consulte o chamado antes de tentar novamente. A escrita não será repetida automaticamente.", plan);
       try {
         if (matchesPatch(await readTicket(client, id, options.token), plan.patch)) {

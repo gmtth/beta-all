@@ -3128,3 +3128,19 @@ Na PR #196, a execução inicial de 198 testes encontrou uma falha no catálogo 
 O novo teste `tests/mcp-p0-contracts.test.ts` verifica a classificação de erros Movidesk, erros de leitura Knowledge e Processos, efeito incerto de gravação de processo, páginas vazias, falhas, duplicatas e limite do backlog, além de condições de entrada e uma resposta de backlog contra o schema publicado. Os testes de métricas, feedback, processos, conhecimento, catálogo e runtime OAuth local também foram executados com dados sintéticos. O inventário local confirmou 34 ferramentas com metadados equivalentes nos dois transportes. Typecheck e verificação do inventário passaram.
 
 A validação usa leitores e respostas locais simulados. Ainda não cobre todas as respostas de todos os handlers contra os schemas nem comprova consumo pelo cliente ou publicação. Nenhum chamado foi consultado e nenhum serviço externo foi alterado.
+
+### 2026-12-24 — Inventário de continuidade do P0
+
+A leitura dos esquemas locais e dos handlers identificou as seguintes formas de cobertura. Os nomes abaixo são ferramentas publicadas no catálogo local da PR #196.
+
+| Ferramentas | Continuidade e limite |
+| --- | --- |
+| `movidesk_get_backlog`, `movidesk_get_ticket_metrics` | Duas fontes independentes, offsets e indicadores de fonte concluída. Cobertura por página, sem total global ou garantia de retrato estável. |
+| `movidesk_list_ticket_attachments` | Cursor sobre anexos reconhecidos no chamado. `hasMore` indica continuação e `complete` também considera metadados ausentes. |
+| `movidesk_list_statuses`, `movidesk_list_urgencies`, `movidesk_list_categories` | Offset e `nextSkip`; `mayHaveMore` sinaliza possibilidade. Uma página cheia não comprova a quantidade global. |
+| `movidesk_search_tickets`, `movidesk_list_open_tickets`, `movidesk_search_people`, `movidesk_list_services`, `movidesk_list_metadata` | Offset com indicador de truncamento. Pessoas e serviços exigem critério seletivo. A cobertura depende dos filtros e do limite da origem. |
+| `movidesk_search_ticket_content`, `movidesk_find_similar_tickets`, `movidesk_detect_recurrent_issues` | A análise usa páginas de candidatos. Resultados e grupos de uma página não demonstram cobertura global. Recorrência também pode ter falhas de enriquecimento. |
+| `knowledge_list_sources`, `knowledge_get_record`, `knowledge_search`, `work_process_get`, `work_process_list`, `work_process_list_proposals`, `work_process_search` | Cursor e indicadores de continuidade. Cursor vinculado à consulta quando aplicável. A conclusão se refere ao conjunto consultado e às permissões vigentes. |
+| `movidesk_get_ticket_timeline` | Contador esperado quando fornecido pela origem; `complete` pode ser nulo. Não oferece continuação de páginas de ações. |
+
+As ferramentas de leitura pontual, saúde e gravação restantes não oferecem paginação de coleção ao cliente. A classificação foi feita por inspeção local. Ainda é necessário comparar saídas sintéticas de cada handler com os esquemas publicados e verificar casos de limite, alteração da origem e respostas parciais onde ainda não houver teste dedicado. A existência dos indicadores não comprova estabilidade dos dados entre chamadas.

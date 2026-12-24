@@ -75,9 +75,10 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
       continue;
     }
     const item = (await catalog(name)).find(row => matches(row.name, value));
-    if (!item) notes.push("O valor de " + field + " foi informado manualmente e não apareceu na página consultada do catálogo.");
+    if (!item) notes.push("O valor de " + field + " não apareceu na página consultada do catálogo. Sua validade e seus vínculos não foram comprovados.");
     if (item) {
       const attrs = record(item.attributes) ?? item;
+      if (attrs.isActive === false) throw new TicketEditPlanError("unverified_change", field);
       const type = attrs.ticketType ?? attrs.type;
       if ((String(type) === "1" || String(type) === "2") && resulting.type != null
         && String(type) !== String(resulting.type)) throw new TicketEditPlanError("unverified_change", field);
@@ -89,7 +90,7 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
       if (field === "category" && typeof resulting.urgency === "string") {
         const allowed = listed(attrs.urgencies, resulting.urgency);
         if (allowed === false && attrs.allowAllUrgencies === false) throw new TicketEditPlanError("unverified_change", "urgency");
-        if (allowed === null && attrs.allowAllUrgencies !== true) notes.push("A relação entre categoria e urgência não foi informada.");
+        if (allowed !== true && attrs.allowAllUrgencies !== true) notes.push("A relação entre categoria e urgência não foi confirmada pelo catálogo.");
       }
     }
     valid.add(field);

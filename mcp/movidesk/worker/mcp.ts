@@ -358,13 +358,6 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
     registerCatalogProbe(instrumented, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
-    registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
-      resource,
-      authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
-      authorizeImport: () => authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
-      getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
-    });
-    const workProcessStore = new SupabaseWorkProcessStore();
     const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret);
     registerTicketEditTool(instrumented, movideskClient, {
       token: requestToken,
@@ -374,6 +367,13 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
         if (!authorization.authorized) throw new McpAuthorizationFailure(authorization.error);
       },
     });
+    registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
+      resource,
+      authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
+      authorizeImport: () => authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
+      getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
+    });
+    const workProcessStore = new SupabaseWorkProcessStore();
     registerWorkProcessTools(instrumented, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),

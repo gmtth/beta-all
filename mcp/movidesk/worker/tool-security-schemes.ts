@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { exposeMcpInputConstraints } from "./mcp-input-constraints";
+import { exposeMcpOutputErrors } from "./mcp-output-constraints";
 
 export type ToolSecurityScheme = { type: "oauth2"; scopes: string[] } | { type: "noauth" };
 
@@ -26,7 +27,7 @@ export function exposeToolSecuritySchemes(
       ...result,
       tools: (result.tools ?? []).map((tool) => {
         const schemes = schemesByTool.get(String(tool.name));
-        return exposeMcpInputConstraints(schemes ? { ...tool, securitySchemes: schemes } : tool);
+        return exposeMcpOutputErrors(exposeMcpInputConstraints(schemes ? { ...tool, securitySchemes: schemes } : tool));
       }),
     };
   });

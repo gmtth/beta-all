@@ -1337,3 +1337,16 @@ Base remota `main` `91a0265ab52c4561acd6c8ab3c3a3e1e83e18d07`. Foram consultadas
 
 
 **Limites** — Os resultados de testes são os registrados pelo CI nos respectivos heads. Não executei testes locais nesta revisão, conforme a regra de revisão do projeto. Não houve acesso a dados de clientes, alteração em PRs, publicação ou escrita em serviços externos.
+
+## 2026-12-24 — Reconciliação e merge das PRs #184, #193, #197 e #198
+
+O usuário autorizou reconciliar e mesclar as quatro PRs, sem publicar em Produção ou Homologação. A revisão preservou os registros documentais concorrentes e os contratos da main atual. O GitHub confirmou os merges squash abaixo.
+
+| PR | Evidência e resultado |
+| --- | --- |
+| [#197](https://github.com/gmtth/beta-all/pull/197) | Registro de validação autenticada limitada em HML. CI aprovado. Merge `7ae7c95b261c5474a2dc5f2b7b548f96e66abbd5`. |
+| [#198](https://github.com/gmtth/beta-all/pull/198) | Reconciliação do dossier com #197 e proteção da retomada de tarefas. CI aprovado. Merge `a7d881b00fc397d9fb95e61f09c931f495b2e14a`. |
+| [#184](https://github.com/gmtth/beta-all/pull/184) | Reconciliação dos contratos MCP e das consultas Cencihub, preservando a restrição do endpoint a HML. Typecheck, suíte local e CI aprovados. Merge `1ed4a71e73263fb78d04ccd381898a1af51f8175`. |
+| [#193](https://github.com/gmtth/beta-all/pull/193) | Reconciliação do MVP de edição com a main. Acrescentada proteção contra consumo concorrente da mesma confirmação e cobertura do contrato exclusivo do transporte moderno. Typecheck, build, 477 testes locais aprovados e um ignorado; 29 testes adicionais passaram. [CI](https://github.com/gmtth/beta-all/actions/runs/51607330346) aprovado nos nove jobs. Merge `74244a91019a83329c4945a01ec052ebc4a8d304`. |
+
+Os testes de escrita usaram fixtures e armazenamento local isolado. Não houve escrita no Movidesk nem deployment. A integração no GitHub não comprova publicação dos novos comportamentos.

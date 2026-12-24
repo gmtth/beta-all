@@ -1384,3 +1384,9 @@ O pedido explícito de merge abrangeu a única PR pronta (#202). A #133 permanec
 A revisão cobriu o diagnóstico de `movidesk:write`, os 22 contratos de leitura, filtros booleanos e a distinção entre token inválido e escopo insuficiente. Passaram 485 testes TS, com um ignorado, 29 testes JS, typecheck, build e inventário de 35 contratos. O CI pós-merge concluiu com nove jobs aprovados após repetir o job de integração cujo primeiro início falhou por limite do registry.
 
 O checkout Sites de Produção foi sincronizado com o SHA integrado e conferido nos cinco arquivos de runtime alterados. Build e pacote oficiais passaram. A v145, fonte Sites `36d078e683cb3d840d8e06bb15d32d5059f1cb71`, deployment `appgdep_6b2d8111590c8191b589bbd28a5a3e03`, terminou `succeeded` com audiência pública preservada. Discovery OAuth e inicialização MCP pública responderam 200. O escopo efetivo no cliente e a edição real permanecem sem validação autenticada. Nenhuma escrita no Movidesk foi executada.
+
+### 2026-12-24 — Confirmação de Produção e publicação em Homologação
+
+A main `17154278a0ea4f8456da9ff860e17d33276cd9df` acrescentou somente este registro documental ao merge da #202. Produção já servia o mesmo runtime na v145, deployment `appgdep_6b2d8111590c8191b589bbd28a5a3e03` com estado succeeded. Não foi necessária uma segunda publicação de Produção.
+
+A Homologação foi sincronizada com a main, preservando o projeto e as origens próprios do ambiente. Build e pacote oficiais passaram. A v35, fonte Sites `ba1a808130167862c394e72fd42bcd6c65df5cb7`, deployment `appgdep_6b2d832f883481919ea32c8db3ae0ba8`, concluiu succeeded. Em ambos os ambientes, discovery OAuth, protected resource e initialize MCP responderam 200. Os smokes públicos não comprovam concessão efetiva de scopes em uma conexão autenticada.

@@ -24,7 +24,7 @@ const output = {
   outcome: z.enum(["verified", "accepted_pending", "uncertain", "unchanged", "declined", "cancelled", "blocked", "rejected"]).describe("Resultado da proposta ou da gravação."),
   ticketId: z.string().describe("ID interno do chamado."),
   message: z.string().describe("Explicação do resultado e de eventuais limites."),
-  changes: z.array(z.object({ field: z.string(), before: z.json(), after: z.json() })).describe("Valores apresentados na confirmação."),
+  changes: z.array(z.object({ field: z.string().describe("Campo alterado."), before: z.json().describe("Valor anterior."), after: z.json().describe("Valor proposto.") })).describe("Valores apresentados na confirmação."),
   notes: z.array(z.string()).describe("Limitações de validação e efeitos informados antes da confirmação."),
 };
 

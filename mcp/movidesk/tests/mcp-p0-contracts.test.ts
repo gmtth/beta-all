@@ -129,6 +129,7 @@ test("knowledge and process reads preserve domain error categories and sanitize 
 test("serialized MCP schemas enforce conditional inputs and accept real backlog output", async () => {
   const inventory = JSON.parse(execFileSync(process.execPath, ["scripts/inventory-mcp-contracts.mjs", "--schemas"], { encoding: "utf8", maxBuffer: 30 * 1024 * 1024 })) as WireTool[];
   assert.ok(inventory.every(tool => tool.transportMatches));
+  assert.ok(inventory.some(tool => tool.name === "movidesk_update_ticket"), "modern-only edit tool must remain available");
   const validator = new AjvJsonSchemaValidator();
   function check(name: string, valid: unknown[], invalid: unknown[]) {
     const tool = inventory.find(item => item.name === name);

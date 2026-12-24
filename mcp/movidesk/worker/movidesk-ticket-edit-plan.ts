@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const text = z.string().min(1).refine(value => value.trim().length > 0, "Valor vazio.");
-const person = z.object({ id: text.max(64) }).strict();
+const person = z.object({ id: text.max(64).describe("Código da pessoa no Movidesk.") }).strict();
 const utcDate = z.string().datetime({ offset: false });
 
 // Fields with a documented ticket PATCH representation. Fields with incomplete

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-export const irisResourceScopes = ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write"];
+export const irisResourceScopes = ["movidesk:read", "movidesk:write", "knowledge:read", "knowledge:write", "feedback:write"];
 
 export function assertWorkerOwnedMcp(manifest) {
   if (manifest.capabilities !== undefined &&

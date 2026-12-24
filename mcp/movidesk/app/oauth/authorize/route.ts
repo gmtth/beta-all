@@ -9,6 +9,7 @@ function bad(message: string) { return json({ error: "invalid_request", error_de
 const scopeDescriptions: Record<string, string> = {
   "cencihub:read": "Consultar estoque e informações operacionais da Cencihub pela conexão separada",
   "movidesk:read": "Consultar chamados e informações do Movidesk",
+  "movidesk:write": "Editar campos de chamados existentes no Movidesk quando uma ferramenta de edição estiver disponível",
   "knowledge:read": "Consultar fontes e registros da base de conhecimento",
   "knowledge:write": "Importar chamados solicitados e enviar propostas de processos de trabalho para revisão humana",
   "feedback:write": "Registrar feedback explícito e limitações observadas da Íris",

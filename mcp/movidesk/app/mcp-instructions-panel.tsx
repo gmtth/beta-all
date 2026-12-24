@@ -6,7 +6,7 @@ const makeMcpConfig = (origin: string) => `{
   "serverUrl": "${origin}/mcp/",
   "oauth": {
     "authorizationServer": "${origin}",
-    "scope": "movidesk:read knowledge:read knowledge:write feedback:write offline_access",
+    "scope": "movidesk:read movidesk:write knowledge:read knowledge:write feedback:write offline_access",
     "pkce": "S256"
   }
 }`;
@@ -51,7 +51,14 @@ const tools = [
   { name: "iris_health_check", title: "Diagnosticar a saúde da Íris", detail: "Verifica runtime, autenticação, permissões e conexões sem consultar dados de clientes; retorna diagnóstico sanitizado e traceId para suporte.", input: "sem parâmetros; requer movidesk:read" },
   { name: "movidesk_detect_recurrent_issues", title: "Detectar recorrências", detail: "Agrupa problemas com evidências por campo, tendência, status, urgência, clientes, concentração e qualidade da amostra.", input: "período, filtros, mínimo de ocorrências e paginação" },
   { name: "movidesk_search_people", title: "Pesquisar pessoas", detail: "Pesquisa pessoas autorizadas usando filtros e paginação.", input: "filtros compartilhados + active" },
+  { name: "movidesk_list_statuses", title: "Listar status", detail: "Consulta paginada do cadastro Movidesk, com atributos informados pela origem.", input: "top, skip e order_by_id" },
+  { name: "movidesk_list_urgencies", title: "Listar urgências", detail: "Consulta paginada do cadastro Movidesk, com atributos informados pela origem.", input: "top, skip e order_by_id" },
+  { name: "movidesk_list_categories", title: "Listar categorias", detail: "Consulta paginada do cadastro Movidesk, com atributos informados pela origem.", input: "top, skip e order_by_id" },
   { name: "movidesk_list_services", title: "Listar serviços", detail: "Lista serviços autorizados usando filtros e paginação.", input: "filtros compartilhados + active" },
+  { name: "movidesk_probe_catalog", title: "Diagnosticar catálogos em homologação", detail: "Ferramenta temporária, exclusiva da Homologação. Consulta uma rota fixa e retorna até cinco itens sanitizados. A amostra não comprova cobertura completa.", input: "route: statuses, urgencies, categories ou services; requer movidesk:read" },
+  { name: "movidesk_get_agent_teams", title: "Consultar equipes de um agente", detail: "Consulta as equipes vinculadas a uma pessoa; não é o catálogo global de equipes.", input: "person_id; requer movidesk:read" },
+  { name: "movidesk_get_person_assets", title: "Consultar ativos de uma pessoa", detail: "Consulta os ativos vinculados à pessoa; não é o catálogo global de ativos.", input: "person_id; requer movidesk:read" },
+  { name: "movidesk_get_ticket_custom_fields", title: "Consultar campos adicionais do chamado", detail: "Consulta valores retornados no chamado; não lista definições ou opções disponíveis.", input: "ticket_id; requer movidesk:read" },
   { name: "movidesk_list_metadata", title: "Consultar metadados do Movidesk", detail: "Consulta serviços, categorias configuradas por serviço, urgência padrão e valores fixos de baseStatus; não inventaria status customizados nem todas as urgências.", input: "top e skip para paginação; requer movidesk:read" },
 ];
 
@@ -61,7 +68,7 @@ const items = [
   { label: "Endpoint MCP", value: "https://beta-mcp.thngrns.chatgpt.site/mcp/" },
   { label: "OAuth discovery", value: "https://beta-mcp.thngrns.chatgpt.site/.well-known/oauth-authorization-server" },
   { label: "Client ID", value: "movidesk-mcp-app" },
-  { label: "Escopos disponíveis", value: "movidesk:read knowledge:read knowledge:write feedback:write offline_access" },
+  { label: "Escopos disponíveis", value: "movidesk:read movidesk:write knowledge:read knowledge:write feedback:write offline_access" },
   { label: "PKCE", value: "S256 obrigatório" },
 ];
 

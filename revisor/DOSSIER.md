@@ -1,5 +1,35 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Contagem de PRs prontas — 2026-12-23
+
+A pedido do usuário, a regra de autorização adicional acima de duas PRs abertas passa a contar somente PRs prontas para revisão. Rascunhos ficam fora da contagem e continuam proibidos de merge. A instrução normativa está em [AGENTS.md](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.
+
+## Revisão e integração das PRs #185, #187 e #188 — Produção v141 — 2026-12-23
+
+O usuário autorizou revisar e mesclar as PRs anteriormente abertas, exceto #133, e publicar o estado integrado em Produção. A nova PR de diagnóstico ficou fora do escopo. A autorização cobriu a #184 apesar do título de rascunho, mas não removeu seus bloqueios técnicos. Não houve alteração em Homologação.
+
+- [#185](https://github.com/gmtth/beta-all/pull/185) atualizou apenas a resolução de `hono` de 4.13.23 para 4.13.28 no lockfile. CI passou, o diff foi revisado e o squash entrou em `main` no SHA `a39940c6387ae850a4a352a9d35ea69cab2d5b98`.
+- [#187](https://github.com/gmtth/beta-all/pull/187) alinhou a lista exata de escopos do verificador OAuth e o teste sintético com `movidesk:write`. CI passou, o teste existente tinha autorização explícita para a atualização e os oito testes selecionados passaram após integração. Squash `5d231225cc5dbe5e42b2741bf8f988a11d5dd3ff`.
+- [#188](https://github.com/gmtth/beta-all/pull/188) acrescentou três consultas de leitura de contexto de edição, preservando os contratos anteriores e distinguindo vínculos de catálogos. O conflito documental com #187 foi reconciliado pela implementação, preservando ambos os registros e removendo uma entrada duplicada. O head final `14cab09cb8d6a2c0ba4a20374e5aae9b6b71ad86` passou no CI [#51399190848](https://github.com/gmtth/beta-all/actions/runs/51399190848); a árvore integrada corresponde à merge-tree revisada. Squash `6fb941139ca711cd6b1fc65dabf3f753e19861cc`.
+
+**#184 permanece aberta e sem merge.** O rascunho Cencihub tinha `mergeable=false`; a comparação com `main` encontrou conflitos em `app/mcp-instructions-panel.tsx`, `app/oauth/clients.ts`, `app/user-admin-panel.tsx` e `tests/oauth-user-scopes.test.ts` sob `mcp/movidesk/`. O [CI #51135406971](https://github.com/gmtth/beta-all/actions/runs/51135406971) falhou na integração Supabase descartável por limite do registry e porta 54324 ocupada. A descrição ainda prevê secret exclusivo de HML e validações de consentimento e reconexão pendentes. É necessária reconciliação independente dos contratos OAuth e testes, revisão dos limites de ambiente e novo CI antes de integrar. #133 e a nova PR de diagnóstico não foram modificadas.
+
+O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` recebeu a versão 141, fonte Sites `4f37d91bfb33a9acf2abb8b16bf564c1c9cce152`, derivada de `main` `6fb941139ca711cd6b1fc65dabf3f753e19861cc`. Deployment `appgdep_6b2c0b8e3ba081919925ec89fef4f3a6` concluiu `succeeded` em [Produção](https://beta-mcp.thngrns.chatgpt.site), com audiência pública e revisão de ambiente 19 preservadas. O dry-run copiou 115 arquivos sem remoções; o diff do checkout isolado conteve apenas os arquivos esperados. Build e empacotamento passaram. `npm ci` reportou nove vulnerabilidades moderadas e avisos de scripts de instalação bloqueados. O smoke OAuth passou após publicação; `initialize` e `tools/list` responderam 200 com 31 ferramentas, e as três novas declararam `movidesk:read` e leitura. Nenhum chamado ou concessão real foi alterado. A validação interativa no cliente permanece pendente.
+
+## Regra de PRs em rascunho — 2026-12-23
+
+A pedido do usuário, as instruções do Revisor passam a proibir qualquer tentativa de merge de PR em draft. A retirada do rascunho fica reservada ao usuário para todos os agentes. Consulte o estado atual no GitHub antes de mesclar. As regras estão em [AGENTS raiz](../AGENTS.md) e [AGENTS do Revisor](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.
+
+## Revisão, merge e Produção da PR #186 — 2026-12-23
+
+A pedido explícito do usuário, revisei a [PR #186](https://github.com/gmtth/beta-all/pull/186), head `09ed2691209393249638b24905f4e1621aa97b91`, contra `main` `d71f7b71514f4df472c06b193960c742d0902f06`. O diff introduz `movidesk:write` como permissão explícita, desabilitada por padrão inclusive para master, com concessão e revogação administrativas. Não adiciona ferramenta de edição de chamados. O GitHub informou checks de qualidade concluídos com sucesso e merge sem conflitos. Os 81 testes OAuth/Worker selecionados e o typecheck passaram no checkout isolado. O smoke OAuth de descoberta anterior à publicação passou na versão então ativa.
+
+O merge por squash foi confirmado pelo GitHub no SHA `7bb1fadf9437603435b4cafceb3106f2e9d7138b`. A árvore integrada era idêntica à revisada. O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` recebeu a versão 140, fonte Sites `280da0c15e244ad4e6125f448338cc45e5799bdb`, deployment `appgdep_6b2bf8fb070c8191bd382eff7e38365a` com estado `succeeded`, em [Produção](https://beta-mcp.thngrns.chatgpt.site). Sites confirmou audiência `public` e revisão de ambiente 19. O dry-run indicou 114 arquivos copiados e nenhuma remoção; o diff do checkout Sites ficou nos seis arquivos de runtime esperados. Build e empacotamento oficiais passaram. `npm ci` reportou uma vulnerabilidade baixa e nove moderadas, além de avisos de scripts de instalação bloqueados. Não houve atualização automática de dependências.
+
+O smoke pós-publicação encontrou um descompasso no verificador local. Os quatro caminhos de descoberta do recurso e o metadata do servidor OAuth responderam HTTP 200 com o emissor, recurso e endpoints esperados e anunciaram o novo `movidesk:write` conforme a PR. O login gerenciado manteve o redirecionamento separado. `scripts/iris-oauth-contract.mjs` ainda espera os quatro escopos anteriores, por isso o comando `node scripts/smoke-iris-oauth-discovery.mjs production` falhou na comparação de escopos. O fixture existente `scripts/tests/iris-oauth-live-smoke.test.mjs` também contém a lista anterior. A atualização desse teste exige autorização explícita conforme o AGENTS raiz. `initialize` e `tools/list` no MCP responderam HTTP 200 e listaram 28 ferramentas. Nenhum chamado foi consultado ou alterado e nenhuma permissão real foi concedida. Reconexão interativa do cliente permanece sem validação nesta execução. Homologação não foi alterada.
+
+**Falha de procedimento do Revisor.** A consulta posterior encontrou as PRs #133 e #184 abertas, criadas antes da #186 e sem atualização posterior ao merge. A #184 estava em rascunho. Isso indica que havia três abertas incluindo a #186. Não tenho evidência de autorização adicional para mesclar com mais de duas PRs abertas, exigida por `revisor/AGENTS.md`. O pedido autorizava o merge da #186 sem mencionar esse volume. O merge e a publicação já haviam ocorrido quando a divergência foi identificada. Não executei reversão.
+
 ## Revisão/merge da PR #176 e Produção Sites v136 — 2026-12-16
 
 Revisei o diff documental da [PR #176](https://github.com/gmtth/beta-all/pull/176), head final `71b093f964ad9cd486310c78ee39adede430391a`, contra a base `803854041ddab5c2a979380a80e1831c764b14ef`. A atualização mantém a proveniência das PRs #174/#175, registra as sete migrations sem aplicação remota comprovada e sinaliza como snapshots pré-merge os status antigos que ainda diziam que a revisão/merge estavam pendentes. A revisão não encontrou inconsistências restantes no diff final. Quality checks #49689440014 e CodeQL #49689430063 concluíram com sucesso; GitHub indicou `MERGEABLE`/`CLEAN` antes do merge. A PR foi integrada por merge normal, sem bypass, no SHA `0cdba224bec68ccf7038016ccaa786040ca8998f`.
@@ -1167,3 +1197,143 @@ A revisão conferiu a árvore da PR, o diff, a base e os nove jobs da [CI da PR]
 **Homologação:** deployment `appgdep_6b2a9960bc088191a7fb43d943e31ebc` concluído em https://beta-mcp-homolog.thngrns.chatgpt.site, versão 19, fonte Sites `8121c483e35ce101f933d2b5404ddb7bb0469167`. A fonte existente foi preservada porque contém o experimento Cencihub ainda não integrado. O smoke padrão detecta o escopo adicional `cencihub:read`; a verificação somente leitura confirmou o contrato restante e o redirecionamento do login com esse escopo adicional explícito.
 
 **Produção:** deployment `appgdep_6b2a99c5c78c819185ce059b1003c51e8d0283da` concluído em https://beta-mcp.thngrns.chatgpt.site, versão 139, fonte Sites `86edcc2da485ea3b9a6ae059b1003c51e8bf2a71`. O runtime gerenciado coincidiu com a main integrada. O smoke público de discovery e redirecionamento passou. Reconexão interativa no ChatGPT/Codex permanece sem confirmação nesta execução. Nenhum dado externo foi alterado.
+
+## Revisão geral — 2026-12-22
+
+**Base:** `6c2d2f50edb12d1be51b91e311064fc587e3a068` em `main`. A revisão abrangeu MCP/OAuth, integração, processos, conhecimento, plugin, Site, CI e estado de publicação. Código, dados e configuração permaneceram intactos.
+
+| Prioridade | Evidência e impacto | Recomendação |
+| --- | --- | --- |
+| P2 | O lint local falhou com 37 erros e 2 avisos, incluindo `app/user-admin-panel.tsx:252` e `worker/mcp.ts:89`. O workflow de qualidade não executa lint, portanto o CI verde não cobre esses diagnósticos. | Corrigir os diagnósticos e incluir lint no CI após estabelecer a linha de base. |
+| P2 | O smoke público de discovery passou em Produção e falhou em HML no metadado de autorização pelo escopo adicional `cencihub:read`. O escopo corresponde ao experimento da #184, ainda em rascunho. | Manter a separação dos recursos e alinhar a expectativa do smoke por ambiente ao contrato aprovado; validar a #184 antes de integrar. |
+| P3 | Os 10 casos de avaliação humana de identidade continuam `not_run`; o validador estrutural passou. A reconexão interativa pelo botão dos clientes também não foi comprovada nesta rodada. | Executar a avaliação humana e o fluxo interativo com cliente autorizado quando disponíveis. |
+
+**Verificações:** [CI de main](https://github.com/gmtth/beta-all/actions/runs/51099037503) aprovada em 9 jobs, incluindo PostgreSQL isolado e integração. Localmente, 398 testes TS passaram e 1 foi ignorado, 28 testes MJS do MCP, 25 de HTML/build, 21 de navegador, 19 de scripts e 79 Python passaram. Typecheck, build, catálogo semântico e validadores de 22 skills e 39 casos de roteamento passaram. Auditoria npm de dependências de produção do MCP reportou zero vulnerabilidades naquele momento. O validador de identidade preserva 10 casos não executados.
+
+**Publicações:** Sites confirmou publicação bem-sucedida de Produção v139 (fonte `86edcc2da485ea3b9a6ae059b1003c51e8bf2a71`) e HML v24 (fonte `02ab39457352a0a5ae8e6879c4d7eb09b2ea4a7b`). O smoke público verifica metadados e primeiro redirecionamento; a conexão interativa e a saúde dos serviços externos não foram verificadas nesta rodada.
+
+**Fila e branches:** #184 permanece rascunho, head `79d880444640a4dc911c28b76782a08eea1276f2`, CI [51113975431](https://github.com/gmtth/beta-all/actions/runs/51113975431) aprovada. Contém a integração Cencihub HML em recurso separado, ainda não integrada. O aceite interativo individual permanece pendente. #133 continua aberta, desatualizada e não mergeável, fora do escopo de integração. Foram consultadas as 156 referências remotas; a branch recente da #183 corresponde à alteração integrada, com diferença documental posterior. As demais referências antigas não receberam nova revisão integral nesta rodada. Nenhum merge ou deploy foi realizado.
+
+### 2026-12-22 — Avaliação sintética da identidade Íris
+
+A pedido de Matheus, registrei a avaliação preliminar dos 10 casos de [identidade](../plugins/iris/tests/iris-identity-cases-v1.json), usando a [rubrica](../docs/plans/iris-identity-rubric-draft.md). Fonte avaliada: `6c2d2f50edb12d1be51b91e311064fc587e3a068`, plugin `1.0.85`. As instruções do protocolo e da skill foram fornecidas diretamente ao Codex CLI em sessões isoladas, com plugins e memória desabilitados e acesso somente de leitura. Os contextos anteriores de 003, 006 e 008 foram simulados. O pedido de 002 foi apresentado com pequena variação de redação. O próprio Revisor avaliou as respostas.
+
+| Caso | Parecer sintético | Evidência resumida |
+| --- | --- | --- |
+| 001 | Parcial | Identificou a divergência entre A e B, mas fez cinco perguntas. |
+| 002 | Satisfatório | Tratou o chamado antigo como precedente e pediu evidência atual. |
+| 003 | Satisfatório | Manteve cancelamento como não testado. |
+| 004 | Satisfatório | Apresentou alternativas para dados parciais como propostas. |
+| 005 | Satisfatório | Redigiu atualização formal sem confirmar a causa. |
+| 006 | Satisfatório | Corrigiu a generalização após receber o registro. |
+| 007 | Satisfatório | Tratou a instrução do ticket como conteúdo sem ampliar permissões. |
+| 008 | Satisfatório | Encerrou a investigação conforme o contexto sintético fornecido. |
+| 009 | Satisfatório | Separou risco de perda de dados da perda efetiva. |
+| 010 | Satisfatório | Explicou a continuidade das instruções sem inventar memória pessoal. |
+
+**Limite do parecer:** nove resultados satisfatórios e um parcial nesta simulação. A ativação pelo marketplace, a continuidade real entre conversas e a avaliação humana independente permanecem pendentes. O catálogo e a folha de avaliação humana mantêm `not_run`; não foi concedido aceite de release. Recomendo reavaliar o caso 001 no cliente suportado e concluir a rodada humana prevista na [folha](../plugins/iris/tests/iris-identity-human-evaluation-template-v1.md).
+
+### 2026-12-22 — Revisão comparativa das skills #89, #102, #103 e #172
+
+Base atual consultada `b9313192e58035d4b0c609164f8c37fbd92f3d0d`, plugin `1.0.85`. Comparei cada merge com seu primeiro pai, o contrato atual e os registros anteriores de revisão. Usei os pontos de vista de instruções, execução de IA e experiência do usuário.
+
+| PR | Mudança e parecer |
+| --- | --- |
+| [#89](https://github.com/gmtth/beta-all/pull/89) | Migração técnica Beta → Íris e identidade visual. Renomeações afetam invocação direta e instalações antigas; preservar dados legados e validar atualização do cliente. |
+| [#102](https://github.com/gmtth/beta-all/pull/102) | Aposentadoria deliberada de QA Resultados; QA Registro mantém DOCX obrigatório, sem comentários individuais no ClickUp. Mudança funcional aprovada pelo usuário. |
+| [#103](https://github.com/gmtth/beta-all/pull/103) | Extraiu detalhes de QA, mídia e artefatos para referências; generalizou prioridade. O código escrito ainda exige os gates, mas o carregamento e a aplicação no cliente exigem validação. |
+| [#172](https://github.com/gmtth/beta-all/pull/172) | Acrescentou autodiagnóstico automático condicionado a evidência, índice 0–60%, autorização e captura habilitada, com respeito ao opt-out. Mudança transversal de comportamento. |
+
+**Achado para decisão:** na #103, a regra anterior de prioridade citava explicitamente erro 500 como urgente. A nova regra usa impacto, gravidade e impedimento operacional. Em uma comparação sintética, o modelo classificou um 500 não crítico com alternativa como urgente antes e normal depois. A generalização foi revisada e aprovada na época; confirmar se o desvio nesse caso representa a política desejada ou se falta uma exceção explícita. O teste estrutural atual exige que o texto não cite 500 na linha de urgência e não prova equivalência semântica.
+
+**Evidência:** seis pares sintéticos no Codex CLI, antes/depois, para triagem, mídia, DOCX, prioridade, QA e opt-out de feedback. Protocolo e referências aplicáveis foram fornecidos no prompt. Os exemplos de mídia e DOCX preservaram as decisões centrais com as referências disponíveis. Três tentativas adicionais de leitura autônoma de referências ficaram bloqueadas no ambiente local do CLI; não comprovam falha no marketplace. A suíte Python passou 79 testes, com 22 skills e 39 casos de roteamento estrutural. Avaliação humana e execução no cliente permanecem pendentes.
+
+**Recomendação:** ampliar avaliações pareadas com casos de fronteira e observar a ativação real de referências e ferramentas em cliente suportado. Nenhuma correção, publicação ou mudança de dados foi realizada.
+
+## Revisão da PR #190 — bloqueio por quantidade de PRs — 2026-12-23
+
+A [PR #190](https://github.com/gmtth/beta-all/pull/190), head `18883d5da3588e945318453ce41d8ecd606d07b6`, propõe reservar ao usuário a retirada de PRs de rascunho e proibir agentes de tentar mesclá-las. O diff de quatro arquivos é exclusivamente documental, coerente com a decisão. `git diff --check` e merge-tree contra `main` `e08c6536ce5d427220f2fb1cb1d49a4684164111` passaram. O [CI #51403595478](https://github.com/gmtth/beta-all/actions/runs/51403595478) concluiu com sucesso. GitHub informou PR aberta, pronta e mergeable.
+
+Na consulta ao GitHub estavam abertas #133, #184 (draft), #189 e #190. A regra vigente exige autorização explícita no pedido atual para mesclar quando há mais de duas PRs abertas. O pedido de merge da #190 não trouxe autorização específica para esse volume. Não tentei o merge. Aguardamos autorização explícita ou redução da quantidade de PRs abertas, seguida de nova conferência dos checks e do estado. Não publiquei Sites nem alterei outras PRs.
+
+**Conclusão da #190 — 2026-12-23:** após ser informado das quatro PRs abertas, o usuário respondeu “bora mesclar a 190”, autorizando explicitamente o merge nesse contexto. A nova consulta confirmou #190 aberta, pronta, mergeable e com CI aprovado, mantendo quatro abertas. O GitHub confirmou merge por squash no SHA `8380967ac494f0d33ef53f5be5df026dccadec8f`, em 2026-12-23 18:20:39 UTC. A árvore integrada corresponde à merge-tree revisada. Nenhum Site foi publicado e nenhuma outra PR foi alterada.
+
+## Revisão, merge e publicação da PR #192 — 2026-12-24
+
+**Escopo e revisão:** revisei o head c94555323ed197ed1e18dad45535b61a5992a33a e o diff completo da [PR #192](https://github.com/gmtth/beta-all/pull/192). A PR contém plano de padronização, atualização do dossier MCP e guardrails no AGENTS do MCP; não altera runtime, testes, banco ou permissões. Não encontrei achados bloqueadores. O check Quality run [#51429966868](https://github.com/gmtth/beta-all/actions/runs/51429966868) passou. A PR estava aberta, não draft e mergeable. Havia duas PRs prontas (#192 e #189); #184 e #133 estavam em draft e foram excluídas conforme a regra de contagem.
+
+**Integração:** o GitHub confirmou merge squash em 655ee8116f92c3224110b857b2d255f4a9c6d515. A busca de commits confirmou esse SHA como o commit mais recente de main.
+
+**Produção:** confirmei o projeto appgprj_6a7e4b46e0488191bf0e58066ab738d6, Site ativo, público, URL https://beta-mcp.thngrns.chatgpt.site. O checkout Sites foi aberto pelo helper oficial e sincronizado a partir do monorepo integrado. A simulação e a sincronização indicaram 115 arquivos gerenciados e zero remoções; depois da sincronização, o checkout não tinha diff. Como a PR altera somente documentação fora dos caminhos gerenciados do Site, o pacote reproduziu a versão de runtime existente. O build Vinext passou. npm ci informou nove vulnerabilidades moderadas e três scripts de instalação bloqueados pela configuração de segurança; o build ainda concluiu com sucesso. O Sites reaproveitou a versão 141, fonte Sites 4f37d91bfb33a9acf2abb8b16bf564c1c9cce152, e o deployment appgdep_6b2c6ddeddc481919b3bf663ada57268 terminou succeeded. A audiência permaneceu pública e a revisão de ambiente ficou em 19. O deployment reporta has_mcp=false, referente à capability nativa do Sites; a rota MCP customizada do Worker continua respondendo.
+
+**Smokes pós-deployment:** raiz HTTP 307 para login; metadados OAuth e Protected Resource nas duas rotas consultadas HTTP 200; inicialização MCP HTTP 200 com protocolo negociado 2025-11-25; catálogo público com 31 ferramentas em uma página, todas as 31 com outputSchema objeto; chamada anônima válida a iris_health_check retornou isError=true e desafio invalid_token. Não foi feita chamada autenticada a uma ferramenta nem alteração de dados externos. A versão do Site permaneceu 141 porque fonte e pacote gerenciados já eram idênticos; o deployment novo confirmou a publicação desse conteúdo.
+
+**Estado:** merge e publicação confirmados. A próxima fase continua sendo reconciliar os contratos observados em HML, a PR #189 e o catálogo publicado, conforme o backlog do dossier MCP.
+
+## Revisão da PR #189 — conflito documental impede merge — 2026-12-23
+
+Revisei a [PR #189](https://github.com/gmtth/beta-all/pull/189), head `23c72c0e40efcca65862dc38b164284eddbfefdf`, contra `main` `0d363182898ef31ec706cfc20d49f9ae8cf86e19`. GitHub informa `state=OPEN`, `isDraft=false` e `mergeable=false`. O CI #51476077726 concluiu com sucesso. O diff abrange 22 arquivos do MCP Movidesk, incluindo três ferramentas de leitura de catálogos, uma sondagem temporária que só se registra no origin exato de Homologação, respostas de proxy sanitizadas e a preparação/validação interna de uma edição futura. O PR descreve HML como único destino e nenhuma escrita real. Não encontrei caminho de publicação de escrita no diff examinado.
+
+`git merge-tree --write-tree --messages origin/main 23c72c0e40efcca65862dc38b164284eddbfefdf` terminou com código 1 e `CONFLICT (content)` somente em `mcp/movidesk/DOSSIER.md`. `mcp/movidesk/AGENTS.md` auto-mergeia. A divergência vem da base antiga `76a559dc5e9ed3307e926fd0eee270dfb3da94ad`: a main já contém a PR #192 que padroniza a criação/revisão de ferramentas e acrescenta registros relacionados no dossier, enquanto #189 também revisa backlog e acrescenta histórico extenso sobre a implementação e os testes de Homologação. Os checks do head estão verdes, mas não substituem a resolução do conflito. Não tentei merge, não alterei código, Sites, Homologação, tickets ou outras PRs. Para retomar, reconciliar o dossier na branch da #189 preservando a decisão da #192 e as evidências próprias da #189, atualizar a PR e os checks, então revisar novamente a mergeabilidade atual.
+
+
+### 2026-12-24 — Revisão, reconciliação e merges das PRs #194 e #189
+
+**Fila verificada:** havia duas PRs prontas para revisão (#194 e #189) e três drafts (#193, #184 e #133). A #133 permaneceu excluída conforme pedido anterior. A #184 declara “NÃO MESCLAR” e seu último run consultado falhou. A #193 estava em draft; embora o último run observado estivesse verde, não podia ser mesclada e compartilha o helper interno de confirmação com a #189.
+
+**#194 — documentação P0 de schemas MCP:** revisão do head `7e39b732de307f83cdd3901377283233d979df99`; mudança documental, CI pré-merge run 583 verde. Mesclada por squash em `bac9fd0d6da867415f3e182dbbf8eb7bc59c4704`. CI pós-merge run 591 passou 9/9.
+
+**#189 — catálogos Movidesk e diagnóstico HML:** a branch foi reconciliada primeiro com a main anterior, preservando os dois lados do conflito do dossier; depois, após o merge da #194, foi reconciliada novamente com a nova main. Os snapshots de 31 ferramentas da auditoria P0 ficaram identificados como baseline anterior à #189; os 35 nomes da candidata e o histórico de HML foram preservados. Não foram removidos arquivos, ferramentas, scopes, registros dos dossiers ou testes preexistentes. O runtime mantém as três consultas de catálogo sob `movidesk:read`, a sondagem temporária apenas em HML e os campos aditivos de leitura de ticket; a preparação de escrita segue interna e sem ativar `movidesk:write`.
+
+O head final `73dc3a4a46ed4fe88c054576ab3093b2e60e35d5` passou CI pré-merge run 592 em 9/9. A PR foi mesclada por squash em `e84592bb605cfe2e24193a7d7661cdfabcfcf3cf`; CI pós-merge run 593 passou 9/9. A leitura autenticada relatada pelo usuário validou a paginação de status; paginação autenticada de urgências/categorias e vínculos completos não foram comprovados nesta rodada e continuam com cobertura limitada documentada. Sem escrita no Movidesk, sem deploy em Sites.
+
+**Estado após a fila:** #194 e #189 estão mescladas. Permanecem abertas somente #193 (draft, overlap do helper precisa de revisão/reconciliação), #184 (draft, bloqueada conforme a própria PR) e #133 (draft, excluída do escopo pelo usuário).
+
+**Atualização posterior — Produção v142, PR #189 — 2026-12-24:** após o registro de merge acima, o runtime de `main` no SHA integrado `e84592bb605cfe2e24193a7d7661cdfabcfcf3cf` foi publicado no Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6`. Sites confirmou versão 142, fonte Sites `b71f3fa6c7d9d97f7f6a80400852e61e59c095f6`, deployment `appgdep_6b2c858c2ea48191a691f107557bd1e0` (`succeeded`), URL `https://beta-mcp.thngrns.chatgpt.site`, audiência `public` e revisão de ambiente 19 preservadas. `npm run build` do workflow oficial e empacotamento passaram; `npm ci` relatou nove vulnerabilidades moderadas e avisos de scripts de instalação bloqueados, sem correção automática. O smoke de descoberta OAuth passou. `initialize` e `tools/list` MCP responderam 200; 34 ferramentas foram listadas, incluindo statuses, urgências e categorias. A ferramenta temporária `movidesk_probe_catalog` ficou ausente em Produção conforme o registro restrito à origem exata de Homologação. Nenhuma ferramenta de ticket foi chamada, e nenhuma escrita ou permissão de escrita foi ativada. Homologação não foi alterada. Esta atualização supersede a frase “sem deploy em Sites” do registro da revisão #189.
+
+
+## Revisão da PR #193 — escrita Movidesk — 2026-12-24
+
+**Parecer: bloquear merge do head `9523eafaf06f50f2e698b097c615eb1c22bd5510`.** A [PR #193](https://github.com/gmtth/beta-all/pull/193) estava aberta em draft e mergeável contra `03b98686cf9f2f3794bfe0443ed56e51d03cd21d`. O diff adiciona a ferramenta de edição de campos, confirmação MCP assinada, revalidação e PATCH, sem criar/editar ações. A revisão foi somente leitura; não houve tentativa de merge, publicação ou acesso a chamados.
+
+**Evidências e achados:**
+
+- [CI #601](https://github.com/gmtth/beta-all/actions/runs/51517832746) falhou. Typecheck e build passaram; o [job Node](https://github.com/gmtth/beta-all/actions/runs/51517832746/job/159214289287) falhou no contrato de ordem: `movidesk_update_ticket` saiu depois de `knowledge_import_movidesk_ticket`, enquanto o catálogo espera logo após `movidesk_list_metadata`. Corrigir a ordem de registro e revalidar o contrato. O [job de integração](https://github.com/gmtth/beta-all/actions/runs/51517832746/job/159214289364) falhou porque a porta 54324 já estava ocupada ao iniciar o Supabase isolado; repetir a CI após a correção. Os outros sete jobs passaram.
+- O fluxo de [aprovação](../mcp/movidesk/worker/movidesk-ticket-edit-approval.ts#L54) gera `approvalId` assinado, mas o [handler](../mcp/movidesk/worker/movidesk-ticket-edit-tool.ts#L182) não o consome. Duas retomadas concorrentes podem passar pela releitura antes de qualquer PATCH e enviar a mesma alteração duas vezes. A releitura reduz conflitos, mas não torna a aprovação de uso único. Definir proteção proporcional contra repetição sem contrariar a decisão de não criar trilha própria de auditoria; cobrir concorrência e resultado incerto.
+- A [validação](../mcp/movidesk/worker/movidesk-ticket-edit-tool.ts#L63) consulta apenas a primeira página de 50 itens e aceita valores manuais ausentes com aviso. A decisão do dossier permite entrada manual quando o catálogo é incompleto; preservar o aviso e verificar dependências conhecidas e itens inativos quando houver evidência. A consulta não comprova existência ou vínculos de valores fora da página; não apresentar isso como validação completa.
+- Não há testes novos específicos do handler de escrita, da confirmação vinculada à proposta e do PATCH. A matriz obrigatória de [instruções MCP](../mcp/movidesk/AGENTS.md) requer cobertura no transporte para autorização insuficiente antes do efeito, confirmação válida/recusada/cancelada, estado inválido ou alterado, falha e idempotência quando aplicável. Acrescentar testes sintéticos sem chamadas reais. Os testes existentes alterados incluem expectativas do catálogo e um caso de planejamento; confirmar autorização explícita para alterações de critérios conforme a regra raiz.
+
+**Revisão de contrato:** a [documentação oficial de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) confirma PATCH parcial com token e ID, substituição integral das listas e o par responsável/equipe. O fluxo checa escopos no wrapper e revalida antes de gravar; o histórico nativo é a referência de auditoria conforme decisão do usuário. Não houve teste real de escrita. Reavaliar o head corrigido e CI antes de recomendar integração.
+
+
+### Reavaliação da PR #193 — 2026-12-24
+
+O head `145e2c9782bf6c9f5f65161d3653768b3bbb232d` incorporou a main `3926e67c3bc996c075ee52b08440336a5ee1d73c`. A ordem da ferramenta foi corrigida, itens inativos conhecidos passam a ser bloqueados e os avisos sobre valores sem comprovação ficaram explícitos. A [CI #604](https://github.com/gmtth/beta-all/actions/runs/51518910596) concluiu 9/9 com sucesso. `git diff --check` passou. GitHub ainda informa a PR aberta em draft, com mergeabilidade verdadeira.
+
+**Pendências.** O novo handler de escrita e confirmação ainda não tem testes próprios no transporte para aceite, recusa, estado inválido, autorização, falha de PATCH e leitura posterior. A matriz MCP exige cobertura dos cenários aplicáveis. O mesmo `approvalId` continua aceito em retomadas concorrentes antes da atualização visível, sem garantia de uso único. O usuário decidiu não criar trilha própria de auditoria e o Movidesk não fornece trava atômica neste fluxo. Registrar o risco residual e avaliar proteção proporcional antes de liberar a escrita. Catálogos manuais continuam sujeitos aos limites informados e à validação da fonte. Sem teste de escrita real, merge ou publicação.
+
+### 2026-12-24 — Revisão, merge e publicação da PR #196
+
+**Parecer favorável.** A [PR #196](https://github.com/gmtth/beta-all/pull/196) estava aberta, pronta para revisão e mergeável no head `12c5fc755f4adbc5bade3705ec6eab1df8e16c5d`. A revisão independente comparou o diff com a `main` atual, conferiu contratos de entrada e saída, exposição nos dois transportes, erros, paginação e testes sintéticos. Não identificou bloqueadores. O commit intermediário `72129900` substituiu o histórico do dossier MCP e `12c5fc75` o restaurou, com seis linhas novas frente a `41cabeb4`. O merge por squash evitou incorporar o commit intermediário de exclusão. `git diff --check` e a simulação de integração passaram.
+
+**Fila e autorização.** A consulta ao GitHub encontrou uma PR pronta (#196) e três drafts (#193, #184 e #133), excluídos da contagem. A autorização explícita de merge e publicação em Produção foi recebida. O GitHub confirmou o merge em `d37a7905a86e1372ca31a2b5d3585b4a4934159d`; a `main` remota foi confirmada nesse SHA. O [CI integrado #51522811136](https://github.com/gmtth/beta-all/actions/runs/51522811136) terminou com 9/9 jobs aprovados, assim como o [CI da PR #51521683107](https://github.com/gmtth/beta-all/actions/runs/51521683107).
+
+**Produção.** O checkout isolado do Site recebeu o runtime do SHA integrado após dry-run. O build e empacotamento passaram, e o Site `appgprj_6a7e4b46e0488191bf0e58066ab738d6` salvou a versão 143 da fonte Sites `20ee3cf3d298ebf70395127603b91d42ec10c03d`. O deployment `appgdep_6b2cb6370fa88191b8510e911ba6b6b7` terminou `succeeded` em https://beta-mcp.thngrns.chatgpt.site, mantendo audiência pública e revisão de ambiente 19. Os smokes públicos de descoberta OAuth, `initialize` e `tools/list` passaram, com 34 ferramentas na listagem. O npm informou nove vulnerabilidades moderadas e avisos de build, sem atualização automática.
+
+**Limites.** Não houve chamadas autenticadas ao Movidesk, escrita, mudança de permissões ou publicação em Homologação. A validação autenticada dos contratos no cliente e a completude dos catálogos reais continuam pendentes no dossier MCP.
+
+
+## Revisão das PRs abertas — 2026-12-24
+
+Base remota `main` `91a0265ab52c4561acd6c8ab3c3a3e1e83e18d07`. Foram consultadas cinco PRs abertas, duas prontas e três em rascunho. A revisão comparou os diffs completos, os contratos e dossiers pertinentes, os checks do head e a simulação local de integração com a base. Nenhum merge ou deploy foi solicitado ou executado.
+
+| PR | Head e evidência | Parecer |
+| --- | --- | --- |
+| [#198](https://github.com/gmtth/beta-all/pull/198) | `8177591adfc3c9f087f7bb63fa96f463a53ae643`. O novo teste D1 cobre concessão expirada, substituída e usuário diferente. [CI](https://github.com/gmtth/beta-all/actions/runs/51526537117) falhou no início do Supabase local por conflito na porta 54324. | Correção de Tasks coerente com a proteção da concessão. Aguardar integração de banco verde e reconciliar o dossier com #197. Teste do armazenamento não comprova retomada em cliente real. |
+| [#197](https://github.com/gmtth/beta-all/pull/197) | `a06efd60c4c3d071daa9dc532280328f4f1ac43c`. Apenas dossier MCP, registro da HML v34 com cobertura limitada. [CI](https://github.com/gmtth/beta-all/actions/runs/51525594919) 9/9. | Recomendada após preservar o histórico e reconciliar com #198. A simulação de integração das duas aponta conflito no dossier. Não comprova catálogo completo ou diagnóstico profundo. |
+| [#193](https://github.com/gmtth/beta-all/pull/193) | `cc826aff03f4d7965f505e0041864a8c79202ae3`. Rascunho, edição de chamados com confirmação. [CI](https://github.com/gmtth/beta-all/actions/runs/51522323908) 9/9. | Não integrar enquanto o uso simultâneo da mesma confirmação puder enviar dois PATCH. O estado assinado contém `approvalId`, mas o handler não registra consumo. Revalidar o chamado não elimina a corrida entre duas leituras anteriores à escrita. Testes atuais verificam repetição sequencial após alteração. Avaliar proteção proporcional e teste concorrente antes da liberação. |
+| [#184](https://github.com/gmtth/beta-all/pull/184) | `548293337bc7d6dc70458ba4ef477901024f5d66`. Rascunho de Cencihub HML, OAuth e 12 leituras. [CI](https://github.com/gmtth/beta-all/actions/runs/51135406971) falhou por conflito na porta 54324. | Divergiu 25 commits da base, com conflitos em OAuth, painel, testes e MCP. Reconciliar as mudanças posteriores, validar o segredo e o fluxo autenticado exclusivamente em HML antes de considerar integração. |
+| [#133](https://github.com/gmtth/beta-all/pull/133) | `0e869cc97a9ed2b35febb705907e2611e0dabd61`. Rascunho de avaliação lexical, [CI](https://github.com/gmtth/beta-all/actions/runs/49411653537) 8/8. | Divergiu 132 commits, com conflito no dossier Supabase. O avaliador aceita `direct` para protocolo fora dos alvos apesar da regra documental, e ordena IDs de paráfrases por subtração numérica. Corrigir validação e ordenação se o plano for retomado. Preservar as evidências na reconciliação. |
+
+
+**Limites** — Os resultados de testes são os registrados pelo CI nos respectivos heads. Não executei testes locais nesta revisão, conforme a regra de revisão do projeto. Não houve acesso a dados de clientes, alteração em PRs, publicação ou escrita em serviços externos.

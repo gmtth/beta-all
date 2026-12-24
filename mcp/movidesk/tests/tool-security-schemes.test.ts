@@ -9,7 +9,6 @@ import { exposeToolSecuritySchemes } from "../worker/tool-security-schemes";
 import { registerKnowledgeTools, type KnowledgeStore } from "../worker/knowledge-tools";
 import type { ToolSecurityScheme } from "../worker/tool-security-schemes";
 import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools";
-import { registerCenciTools } from "../worker/cenci-tools";
 import { registerFeedbackTools } from "../worker/feedback-tools";
 import { registerWorkProcessTools } from "../worker/work-process-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
@@ -175,7 +174,6 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     importMovideskTicket: async () => ({ recordId: "synthetic", chunkCount: 0, outcome: "created" }),
   };
   registerMovideskTools(instrumented, movidesk, "synthetic-token");
-  registerCenciTools(instrumented as unknown as Parameters<typeof registerCenciTools>[0], { resource, authorize: async () => denied });
   registerKnowledgeTools(instrumented, knowledge, {
     resource, authorizeRead: async () => denied, authorizeImport: async () => denied, getMovideskTicket: async () => null,
   });
@@ -226,19 +224,6 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.ok(metricTool.description?.includes(field), field + " documented for clients");
     }
     const expectedScopes: Record<string, string[]> = {
-      cenci_health_check: ["cencihub:read"],
-      cenci_consultar_estoque: ["cencihub:read"],
-      cenci_consultar_maquina: ["cencihub:read"],
-      cenci_consultar_estoque_maquina: ["cencihub:read"],
-      cenci_consultar_avarias: ["cencihub:read"],
-      cenci_consultar_ultimo_ressuprimento: ["cencihub:read"],
-      cenci_consultar_dashboard_maquina: ["cencihub:read"],
-      cenci_listar_cadastros: ["cencihub:read"],
-      cenci_consultar_cadastro: ["cencihub:read"],
-      cenci_listar_operacao: ["cencihub:read"],
-      cenci_listar_maquinas: ["cencihub:read"],
-      cenci_consultar_produtos_maquina: ["cencihub:read"],
-      cenci_listar_produtos: ["cencihub:read"],
       movidesk_get_ticket: ["movidesk:read"],
       movidesk_get_ticket_timeline: ["movidesk:read"],
       movidesk_list_ticket_attachments: ["movidesk:read"],
@@ -254,6 +239,12 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       movidesk_detect_recurrent_issues: ["movidesk:read"],
       movidesk_search_people: ["movidesk:read"],
       movidesk_list_services: ["movidesk:read"],
+      movidesk_list_statuses: ["movidesk:read"],
+      movidesk_list_urgencies: ["movidesk:read"],
+      movidesk_list_categories: ["movidesk:read"],
+      movidesk_get_agent_teams: ["movidesk:read"],
+      movidesk_get_person_assets: ["movidesk:read"],
+      movidesk_get_ticket_custom_fields: ["movidesk:read"],
       movidesk_list_metadata: ["movidesk:read"],
       knowledge_list_sources: ["knowledge:read"],
       knowledge_search: ["knowledge:read"],
@@ -275,18 +266,30 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
         ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
         : name === "iris_health_check"
           ? { ...readOnlyAnnotations, openWorldHint: true }
-        : name.startsWith("movidesk_") || name.startsWith("cenci_")
+        : name.startsWith("movidesk_")
           ? { ...readOnlyAnnotations, openWorldHint: true }
         : name === "work_process_submit_proposal" || name === "record_feedback"
           ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
         : readOnlyAnnotations,
     ]));
-    assert.equal(catalog.tools.length, 41);
+    assert.equal(catalog.tools.length, 34);
     assert.deepEqual(catalog.tools.map(({ name }) => name).sort(), Object.keys(expectedScopes).sort());
     assert.equal(catalog.tools.some(({ name }) => name === "beta_record_feedback"), false);
     const normalizedCatalog = [...wireCatalog].sort((left, right) => String(left.name) < String(right.name) ? -1 : String(left.name) > String(right.name) ? 1 : 0);
-    const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(normalizedCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "7968cf1b100fbee9a8a5402b4ba788d6fb6d5c89dcc21f9decfa568d183a7e7d", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    const catalogTools = new Set(["movidesk_list_statuses", "movidesk_list_urgencies", "movidesk_list_categories"]);
+    const existingCatalog = normalizedCatalog.filter(tool => !catalogTools.has(String(tool.name)));
+    const newTools = new Set(["movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields"]);
+    const getTicket = existingCatalog.find(tool => tool.name === "movidesk_get_ticket")!;
+    const output = getTicket.outputSchema as { properties: { ticket: { properties: Record<string, unknown>; required?: string[] } } };
+    for (const field of ["type", "justification", "serviceFirstLevelId"]) {
+      assert.ok(output.properties.ticket.properties[field], field + " is declared");
+      assert.ok(!output.properties.ticket.required?.includes(field), field + " remains optional");
+    }
+    const previousCatalog = existingCatalog.filter((tool) => !newTools.has(String(tool.name)));
+    const previousFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(previousCatalog))).digest("hex");
+    assert.equal(previousFingerprint, "2a78a264cd745fb4678550955b2ad83aa8d8f299c6720b6ff777b97335969faa", "Existing tool contracts must match the reviewed baseline.");
+    const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(existingCatalog))).digest("hex");
+    assert.equal(catalogFingerprint, "42304d82c59349be84e932a09fa7a766fe4bd70d4ace2666af725a57d05f28a5", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);
@@ -315,7 +318,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
       assert.deepEqual(wireTool.inputSchema, tool.inputSchema, `${tool.name} input schema matches the serialized wire contract`);
       assert.ok(wireTool.outputSchema && typeof wireTool.outputSchema === "object", `${tool.name} publishes its output schema`);
       assert.equal((wireTool.outputSchema as { type?: unknown }).type, "object", `${tool.name} output schema is an object`);
-      if (["iris_health_check", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_list_metadata", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_get_ticket", "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_search_people", "movidesk_list_services"].includes(tool.name)) assertDescribed(wireTool.outputSchema, "output.");
+      if (["iris_health_check", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_list_metadata", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_get_ticket", "movidesk_search_tickets", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_search_people", "movidesk_list_services", "movidesk_list_statuses", "movidesk_list_urgencies", "movidesk_list_categories", "movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields"].includes(tool.name)) assertDescribed(wireTool.outputSchema, "output.");
       assert.ok(wireTool.annotations && typeof wireTool.annotations === "object", `${tool.name} publishes annotations`);
       for (const key of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"]) {
         assert.equal(typeof (wireTool.annotations as Record<string, unknown>)[key], "boolean", `${tool.name} declares ${key}`);

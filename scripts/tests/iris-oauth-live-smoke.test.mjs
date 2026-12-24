@@ -7,7 +7,7 @@ const script = fileURLToPath(new URL("../smoke-iris-oauth-discovery.mjs", import
 
 // Replace fetch in a child process so the real smoke cannot contact any service.
 const fakeFetch = `
-const scopes = ["movidesk:read", "knowledge:read", "knowledge:write", "feedback:write"];
+const scopes = ["movidesk:read", "movidesk:write", "knowledge:read", "knowledge:write", "feedback:write"];
 globalThis.fetch = async (input, options) => {
   const url = new URL(input);
   if (options?.redirect !== "manual") throw Error("redirect must remain manual");

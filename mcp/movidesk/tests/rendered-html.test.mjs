@@ -241,9 +241,10 @@ test("scope account controls omit repeated explanatory copy and preserve master 
   assert.match(panel, /Escopos habilitados para a conta/);
   assert.doesNotMatch(panel, /Cada token recebe apenas os escopos que o ChatGPT solicitou nesta conexão/);
   assert.doesNotMatch(panel, /Todos os escopos são habilitados automaticamente/);
-  assert.match(panel, /item\.role === "master" \? "Escopo permanente"/);
+  assert.match(panel, /const permanent = item\.role === "master" && scope !== "movidesk:write"/);
+  assert.match(panel, /permanent \? "Escopo permanente"/);
   assert.match(panel, /disabled=\{locked\}/);
-  assert.match(usersApi, /target\.role === "master" && !body\.enabled/);
+  assert.match(usersApi, /target\.role === "master" && scope !== MOVIDESK_WRITE_SCOPE && !body\.enabled/);
   assert.match(scopeDefaults, /account\?\.role === "master"/);
 });
 
@@ -305,8 +306,9 @@ test("individual ticket lookups use Movidesk direct identifiers", async () => {
 
 test("ticket proxy sanitizes Movidesk authentication and rate-limit errors", async () => {
   const route = await read("app/api/tickets/route.ts");
-  assert.match(route, /upstream\.status === 401\) return json\(\{ error: "movidesk_unauthenticated" \}/);
-  assert.match(route, /upstream\.status === 429\) return json\(\{ error: "movidesk_rate_limited" \}/);
+  assert.match(route, /upstream\.status === 401 \? "movidesk_unauthenticated"/);
+  assert.match(route, /upstream\.status === 429 \? "movidesk_rate_limited"/);
+  assert.match(route, /movideskProxyFailure\("upstream_http", upstream\.status, upstream\.status, headers, code\)/);
   assert.match(route, /safeRetryAfter\(upstream\.headers\.get\("retry-after"\)\)/);
 });
 

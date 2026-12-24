@@ -1,5 +1,6 @@
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { db, ensureSchema, getUserRole, isMaster, json, SUPPORTED_OAUTH_SCOPES } from "../../../oauth/_lib";
+import { MOVIDESK_WRITE_SCOPE } from "../../../oauth/clients";
 import { ensureUserScopeDefaults, getUserScopeGrants } from "../../../oauth/user-scopes";
 
 export async function GET() {
@@ -45,7 +46,7 @@ export async function PUT(request: Request) {
   }
   const target = await db().prepare("SELECT email, role FROM oauth_users WHERE lower(trim(email)) = ? AND active = 1").bind(email).first<{ email: string; role: string }>();
   if (!target) return json({ error: "Usuário não encontrado ou sem acesso ativo." }, { status: 404 });
-  if (target.role === "master" && !body.enabled) return json({ error: "Todos os escopos da conta master permanecem habilitados." }, { status: 409 });
+  if (target.role === "master" && scope !== MOVIDESK_WRITE_SCOPE && !body.enabled) return json({ error: "Os escopos permanentes da conta master permanecem habilitados." }, { status: 409 });
   await ensureUserScopeDefaults(db(), target.email);
   await db().prepare("UPDATE oauth_user_scopes SET enabled = ?, updated_at = ? WHERE user_email = ? AND scope = ?")
     .bind(body.enabled ? 1 : 0, Date.now(), target.email.trim().toLowerCase(), scope).run();

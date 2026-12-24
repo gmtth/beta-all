@@ -1,5 +1,106 @@
 # Dossiê do projeto MCP Movidesk
 
+### Sondagem pública de rotas de configuração — 2026-12-23
+
+Uma sondagem HTTP GET sem credencial, sem corpo e sem leitura de chamados comparou nomes candidatos com uma rota inexistente em https://api.movidesk.com/public/v1/. A resposta de autenticação não comprova contrato nem acesso aos dados.
+
+| Caminho | Resposta observada |
+|---|---|
+| /services | 401, controle com rota documentada |
+| /statuses, /urgencies, /categories | 401, exigência de autenticação observada. Existência e conteúdo ainda não confirmados |
+| /justifications | 404 com tipo JSON |
+| /teams, /tags, /assets, /customFields | 404 com tipo HTML |
+| /__nonexistent_probe__ | 404 com tipo HTML, controle negativo |
+
+Foram feitas dez requisições GET sem token. A pesquisa por URLs exatas não encontrou contrato público para os três caminhos que responderam 401. É possível que a autenticação ocorra antes da resolução final da operação. Não interpretar 401 como prova de catálogo acessível, nem 404 sem autenticação como prova definitiva de ausência. Não houve teste autenticado ou escrita.
+
+**Próxima verificação:** confirmar a autorização de publicação em Homologação antes de preparar uma sondagem autenticada restrita no servidor, com lista fixa de operações GET, credencial mantida no servidor, limites de requisição e respostas sanitizadas. Conferir os retornos e seus relacionamentos antes de expor ferramentas. A credencial de serviço pode apontar para Movidesk de Produção mesmo quando o MCP está em Homologação. Não usar tentativas de escrita.
+
+### Fluxo de edição aprovado pelo usuário — 2026-12-23
+
+O usuário aprovou a sequência funcional da ferramenta única de edição de chamados.
+
+1. O usuário pede a alteração.
+2. A Íris consulta o chamado.
+3. Consulta os cadastros necessários.
+4. Confere se a alteração é válida.
+5. Mostra o valor atual e o novo.
+6. Solicita a confirmação do usuário.
+7. Confere novamente a autorização e os dados.
+8. Envia a alteração ao Movidesk.
+9. Consulta o resultado e informa o que foi gravado.
+
+A confirmação deve corresponder à proposta exata. Se houver mudança relevante nos dados entre a proposta e a gravação, apresentar a nova proposta para confirmação. Recusa, cancelamento, falha ou ausência de suporte à confirmação impedem a gravação. A aprovação do fluxo não autoriza alterações em chamados reais. Criação de chamados e criação ou edição de ações permanecem fora desta ferramenta.
+
+### Consultas para edição — implementação local de 2026-12-23
+
+A pedido do usuário, foram adicionadas as consultas de equipes vinculadas a uma pessoa (`movidesk_get_agent_teams`), ativos vinculados à pessoa (`movidesk_get_person_assets`) e valores de campos adicionais do chamado (`movidesk_get_ticket_custom_fields`). Todas exigem `movidesk:read`, usam as rotas existentes de pessoas e chamados e declaram os limites de cobertura. Dados não informados são distintos de listas vazias. Não são catálogos globais de equipes, ativos ou opções de campos.
+
+A pesquisa no índice oficial de APIs e nos documentos de [Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api), [Tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), [Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) e [campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/354161/manipulacao-campos-adicionais) não confirmou endpoints públicos de leitura dos catálogos completos de urgências, status personalizados, justificativas, tags, ativos ou definições e opções de campos adicionais. A API de opções de campos adicionais documenta operações de alteração do cadastro, que não foram usadas. A urgência padrão continua disponível por serviço em `movidesk_list_metadata`. Não foram criadas ferramentas que afirmem fornecer catálogos indisponíveis.
+
+A regra geral de consistência de ferramentas novas foi acrescentada ao AGENTS raiz. Os rótulos administrativos e as instruções MCP foram atualizados. O usuário autorizou ajustar as expectativas dos testes de catálogo para os novos nomes, ordem e escopos, preservando as verificações existentes. Testes locais usam fontes sintéticas. A disponibilidade dos campos relacionados na conta real e o consumo em clientes autenticados seguem sem validação. Nenhum chamado real foi consultado ou alterado nesta etapa.
+
+
+
+**Verificação desta implementação:** suíte TypeScript completa aprovada, incluindo descoberta e contratos OAuth MCP. Os testes de catálogo conferem os 31 nomes, ordem, escopos, anotações e esquemas. A impressão digital dos 28 contratos anteriores permaneceu igual. Typecheck, build, 25 testes de renderização, validador semântico e lint dos arquivos novos passaram. O lint amplo dos arquivos tocados ainda aponta seis erros preexistentes em linhas não alteradas de mcp-tools.ts e user-admin-panel.tsx. Não houve publicação ou teste contra dados reais.
+
+### Inventário da edição de chamados — pesquisa de 2026-12-23
+
+**Escopo e evidência.** Pesquisa da documentação pública do Movidesk, leitura do código do MCP e consultas somente leitura ao conector Íris de Homologação. Nenhum chamado foi consultado ou alterado nesta pesquisa. Não houve teste de escrita. A documentação descreve campos e formatos, sem garantir que cada alteração seja aceita na conta. As consultas de Homologação não provam que a fonte Movidesk seja uma base separada da Produção.
+
+**Decisões vigentes.** O MVP terá uma única ferramenta de escrita para editar dados de chamados existentes, incluindo título, categoria e os demais campos suportados que sejam validados. Criação de chamados e criação/edição de ações ou interações ficam fora dela. Consultas internas podem ser reutilizadas sem expor uma ferramenta pública por campo. A proposta deve mostrar valores atuais e novos, receber confirmação explícita pelo mecanismo MCP escolhido e revalidar identidade, permissão e estado antes de escrever. Recusa, cancelamento, falha ou cliente sem suporte impedem a escrita. A permissão movidesk:write é separada e desativada por padrão. O nome movidesk_update_ticket é uma sugestão de projeto.
+
+**Matriz da API de Tickets.** A possibilidade abaixo é documental e não representa teste de edição.
+
+| Campo | Situação e cuidado |
+|---|---|
+| subject | Título, até 350 caracteres. |
+| category, urgency | Categoria e urgência cadastradas; conferir compatibilidade com tipo, serviço e categoria. |
+| status, justification | Status e motivo relacionado. A documentação portuguesa orienta informar ambos na alteração de status; a justificativa é obrigatória quando a configuração exigir. |
+| type | 1 interno, 2 público. Destacar mudança de visibilidade. |
+| owner, ownerTeam | Responsável por ID e equipe associada. Validar ambos em conjunto. Trocar vínculo não altera cadastro da pessoa. |
+| serviceFirstLevelId | ID do serviço selecionado, inclusive na hierarquia. Nomes e níveis retornados são derivados. Verificar atividade e elegibilidade. |
+| tags | Lista de etiquetas; nomes novos podem criar registros no cadastro. Não criar etiquetas implicitamente. |
+| clients | Lista de solicitantes. Atualizar arrays pode substituir a lista inteira; mostrar inclusões e remoções. |
+| customFieldValues | Valores dos campos adicionais, com IDs do campo e da regra, linha e valor ou itens conforme tipo. Não confundir com edição de opções do cadastro. |
+| assets, parentTickets, childrenTickets | Vínculos documentados no objeto do chamado; confirmar comportamento de atualização e efeitos antes de habilitar. |
+| sequence | Campo descrito sem indicação explícita de somente leitura; edição não comprovada. |
+| slaSolutionDate | Prazo de solução com efeito manual no SLA; destacar o impacto. |
+| resolvedIn, closedIn | Datas documentadas em UTC; efeito de edição e relação com status/histórico não comprovados. |
+| cc | Documentação portuguesa marca somente leitura; referência inglesa não explicita a restrição. Manter indisponível até esclarecer. |
+| id, protocol, baseStatus, origin, createdDate, createdBy, serviceFull e nomes dos níveis, históricos e indicadores | Somente leitura ou derivados. Datas de criação e criador são imutáveis após criação. Não enviar no pedido de edição. |
+| actions | Fora do MVP desta ferramenta. Ações, apontamentos, despesas e anexos de ações pertencem ao fluxo separado. |
+
+A API documenta PATCH /tickets com os campos a alterar. Listas como clients são substituídas pelos valores enviados; actions, timeAppointments, expenses e attachments de ações são exceções documentadas ao apagamento de itens. Não enviar listas parciais como se fossem alterações individuais. Após gravação, considerar atraso de replicação e conferir o resultado sem repetir a escrita automaticamente.
+
+**Campos adicionais.** A API de Tickets documenta valores simples e itens selecionados, inclusive buscas de pessoa, cliente ou agente. A API ticketCustomFieldValue com InsertValues, UpdateValues e DeleteValues altera opções de listas no cadastro do campo, com suporte documentado para listas de valores. Não é uma consulta de definições nem uma alteração de valor de um chamado. Não usar essas operações na ferramenta de edição de chamado. A pesquisa não comprovou uma API pública de leitura completa de definições, regras e opções; confirmar com o fornecedor ou obter configuração autorizada antes de oferecer opções não verificadas.
+
+**Sequência proposta pelo usuário — 2026-12-23.** Primeiro ampliar a cobertura de leitura sob movidesk:read para descobrir opções cadastradas e reutilizá-las na validação; depois iniciar movidesk:write. A intenção é cobrir cada grupo de campos necessários, mantendo consultas existentes e avaliando se uma consulta por domínio resolve vários campos. A quantidade e os nomes de ferramentas novas ainda dependem da cobertura comprovada da API. Não criar consultas fictícias para catálogos que a API não expõe. A busca de pessoas permanece seletiva, sem listagem ampla. Opções observadas em tickets não constituem catálogo completo. O escopo de escrita e a confirmação já descritos continuam preservados. A implementação de novas ferramentas de leitura e de escrita ainda não ocorreu.
+
+**Consultas e cobertura atual.**
+
+| Necessidade | API e MCP disponíveis | Lacuna |
+|---|---|---|
+| Serviços e categorias por serviço | GET /services; movidesk_list_services e movidesk_list_metadata. Retornam serviço, atividade, categorias configuradas, indicação de todas as categorias e padrões quando informados. | Lista vazia com allowAllCategories=true não é ausência de categorias. Conferir também tipo e elegibilidade do serviço. |
+| Urgências | /services expõe defaultUrgency; list_metadata retorna o padrão. | Catálogo completo e relação categoria/urgência não comprovados na consulta atual. |
+| Status e justificativas | list_metadata retorna seis valores fixos de baseStatus. | Status personalizados, justificativas permitidas e obrigatoriedade não são fornecidos por essa ferramenta. Não foi localizada consulta pública completa na pesquisa. |
+| Responsáveis, equipes e clientes | GET /persons via movidesk_search_people com critério seletivo. A documentação de pessoas descreve teams e perfil. | Validar quais campos a API efetivamente retorna e a associação de equipe ao agente. Não há ferramenta dedicada de catálogo de equipes. Busca ampla de pessoas é bloqueada. |
+| Campos adicionais | GET /tickets pode retornar customFieldValues preenchidos; documentação descreve estrutura. | Campos vazios podem não aparecer. Definições, regras de exibição e catálogo completo de opções não estão disponíveis na ferramenta atual. |
+| Tags e ativos | /tickets descreve tags e ativos vinculados; /persons descreve ativos ligados à pessoa. | Não foi comprovado catálogo público completo de tags ou ativos pela pesquisa. Não há consulta dedicada no MCP. |
+| Validação da edição | Nenhuma ferramenta de escrita de chamados implementada nesta etapa. | Projetar validação, confirmação, tratamento de erro, auditoria e verificação posterior. Não usar escrita exploratória como validação. |
+
+**Evidência de Homologação.** Em 2026-12-23, movidesk_list_metadata com top=5 e skip=0 retornou cinco serviços, todos inativos, com allowAllCategories=true, sem categoria ou urgência padrão, e truncated=true. Os seis grupos base foram retornados. Uma consulta movidesk_list_services com filtro isActive eq true e top=5 retornou zero registros. Isso não comprova ausência de serviços ativos na conta inteira nem a cobertura de todos os serviços; não foi feito inventário integral. A consulta anterior de 25 serviços também era uma página parcial. O limite publicado é de 10 requisições por minuto; evitar paginação automática em massa. Nenhuma pessoa, ativo ou chamado foi consultado nesta etapa.
+
+**Fontes.** [Tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), [Tickets em inglês](https://support.movidesk.com/kb/pt-br/article/161485/tickets-api), [Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos), [Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api), [manutenção de opções de campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/354161/manipulacao-campos-adicionais), [configuração de campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/63674/campos-adicionais-para-tickets). Implementação de consulta em worker/mcp-tools.ts e worker/mcp.ts.
+
+**Fundação de `movidesk:write` — 2026-12-23:** a PR #186 foi integrada no SHA `7bb1fadf9437603435b4cafceb3106f2e9d7138b` e publicada em Produção v140, conforme [evidência do Revisor](../../revisor/DOSSIER.md). O OAuth reconhece o escopo separado de escrita e o painel master permite concedê-lo ou revogá-lo por conta. O padrão é desativado para analistas e masters, sem herdar concessão de tokens antigos. A ferramenta de edição ainda não existe e nenhuma alteração no Movidesk foi executada.
+
+**Correção do verificador OAuth — 2026-12-23, local:** o contrato de descoberta e a resposta simulada do smoke agora incluem `movidesk:write`. A comparação continua exigindo a lista exata. Os 8 testes de contrato e smoke sintético passaram. A correção é do verificador no repositório e não altera o Site. O usuário orientou que as próximas entregas funcionais sejam tratadas em Homologação.
+
+**Validação da fundação OAuth:** 81 testes focados passaram, incluindo descoberta no Worker, autorização, concessão e revogação. Typecheck, build e 25 testes de renderização passaram. O ESLint dos arquivos alterados apontou um erro preexistente em `user-admin-panel.tsx`, na chamada `loadTokenLifetime` dentro de um efeito React. A linha está fora da alteração. Nenhum chamado foi consultado ou alterado.
+
+**Registro anterior ao merge — 2026-12-23:** a PR #186 estava aberta. O checkout de Homologação retornou fonte Sites `7f091d62af681835ede3c0ce2be468f2ad56c0`. O dry-run previa remover três arquivos Cencihub que correspondiam à PR #184. A sincronização não foi executada para preservar o trabalho concorrente. A publicação posterior em Produção está registrada acima e no dossier do Revisor.
+
 **Estado atual — 2026-12-16:** PR #177 aberta, sem merge ou publicação. As sete migrations do Supabase compartilhado foram aplicadas e registradas com autorização expressa, com ledger 30/30 e sondagens SQL somente leitura. O conector HML respondeu a buscas e consultas sintéticas; listagens com parâmetros específicos apresentaram divergências ainda não esclarecidas. UAT em Codex Windows e ChatGPT Web permanece pendente. Evidências e sequência no [plano de restauração](../../docs/plans/iris-mcp-restoration-plan.md) e no [dossier Supabase](../../infra/supabase/DOSSIER.md).
 
 **Fase 1/Onda operacional — correção local de 2026-12-16:** o adaptador de fontes exigia uma linha extra apesar de a RPC retornar até o limite com `has_more`. Corrigido com regressão. O mapeador de propostas agora omite propriedades opcionais indefinidas; a causa do erro observado no conector ainda requer validação no cliente. Suíte 379 aprovados e 1 opcional ignorado, typecheck, catálogo, build e 25 renderizações aprovados. Sem publicação desta correção. Detalhes no [plano](../../docs/plans/iris-mcp-restoration-plan.md).
@@ -273,7 +374,45 @@ As etapas 1 a 5 foram mescladas pela PR #2 e publicadas no Sites v81. Em 2026-10
 
 **Second brain — concessão OAuth mínima para cliente MCP (2026-12-13):** ao tentar configurar uma conexão separada para Homologação em ChatGPT, a descoberta automática OAuth falhou. A configuração manual mostrou endpoints preenchidos, mas foi cancelada antes de criar o plugin ou autorizar qualquer acesso; nenhuma ferramenta foi chamada. A revisão do código identificou que o OAuth emitia todos os scopes habilitados na conta mesmo quando o cliente solicitava apenas o scope de uma ferramenta. A implementação local agora limita os scopes MCP à interseção entre solicitação do cliente e permissões ativas da conta; o GPT Action mantém o comportamento existente. A regra foi atualizada em `AGENTS.md`. Testes focados OAuth/Worker/renderização passaram em 43/43; suíte MCP padrão + OAuth passou em 136/136; typecheck, build Vinext e validador do catálogo passaram. `npm ci` observou 31 avisos de vulnerabilidade no grafo de dependências, não investigados neste ajuste. A mudança ainda não foi integrada/publicada, e o comportamento do conector personalizado no ChatGPT segue não verificado.
 
+### Diagnóstico autenticado de catálogos — PR #189, 2026-12-23
+
+Implementada a ferramenta temporária `movidesk_probe_catalog`, registrada somente na origem exata de Homologação e protegida por `movidesk:read`. Consulta GET individual em statuses, urgencies, categories e services (controle documentado), com limite de 128 KiB e até cinco itens sanitizados. Distingue falha HTTP, formato inválido, indisponibilidade e limite. A amostra não comprova catálogo completo. Não consulta chamados nem altera dados.
+
+A [documentação oficial de Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) confirma /services e informa limite de 10 requisições por minuto. As demais rotas permanecem hipóteses. O MCP de Homologação pode consultar a mesma origem Movidesk de Produção.
+
+**Entrega em Homologação:** versão 26, fonte Sites c93cc8973c98a8b2174adeadf7adb50fa5ee8ba5, deployment appgdep_6b2c0c3128ac81919e8163bbf0de1d29 (succeeded), URL https://beta-mcp-homolog.thngrns.chatgpt.site, revisão de ambiente 20 e audiência pública preservada. O checkout de Homologação já continha a implementação Cencihub da #184. Seus arquivos foram conciliados com o runtime atual para preservar essa implementação, sem integrar a PR #184 em main. Essa combinação específica existe na fonte Sites indicada e não corresponde somente à árvore da #189.
+
+**Verificação:** typecheck e build passaram na combinação de Homologação. Em cópia isolada, 30 testes focados passaram após adequar apenas a expectativa do teste de escopos ao cencihub:read presente nessa combinação. A suíte completa dessa combinação não foi executada. Na branch da #189 passaram typecheck, suíte TypeScript, build e 25 testes de renderização. Raiz e metadados OAuth responderam 200. A listagem MCP sem cache confirmou 32 ferramentas, incluindo o diagnóstico read-only com movidesk:read. Chamada sem autenticação foi rejeitada sem resultado de diagnóstico. A ferramenta existente movidesk_list_metadata no conector IRIS HML retornou uma página com um serviço, controle autenticado parcial. O conector disponível não expôs a ferramenta nova para chamada autenticada. As três rotas candidatas continuam sem comprovação autenticada. Nenhum chamado foi consultado ou alterado.
+
+### Resultado informado pelo usuário — sondagem autenticada em Homologação, 2026-12-23
+
+O usuário trouxe o relatório de quatro chamadas de `movidesk_probe_catalog` no MCP Íris HML, em ordem services, statuses, urgencies e categories, com intervalo informado de pelo menos 65 segundos. Cada chamada retornou HTTP 200, outcome ok, shape array, cinco itens e coverage diagnostic_sample_only. Foram 4 sucessos e 20 itens de amostra. A evidência é o relatório fornecido pelo usuário, sem acesso independente aos retornos brutos ou aos logs dessa sessão. Nenhum chamado, pessoa ou ação foi consultado, conforme o relato. Nenhuma escrita foi executada.
+
+| Rota | Amostra informada | Limite da conclusão |
+|---|---|---|
+| services | 1146358 — 2 Sistema, 1146359 — 3 Máquina, 1146360 — Usuário (Criar, editar, inativar), 1146363 — Cadastros, 1146365 — Funções do Sistema | Os cinco estavam inativos, com defaultCategory e defaultUrgency nulos e categories vazia. O estado dos demais serviços é desconhecido. |
+| statuses | 305449 — Aguardando, 305450 — Novo, 305451 — Em atendimento, 305452 — Cancelado, 305453 — Resolvido | Há nomes de status na resposta autenticada. A amostra não confirma todos os status nem a relação de cada um com baseStatus e justificativas. |
+| urgencies | 193757 — 1 - Prioridade, 184904 — 2 - Urgente, 184901 — 3 - Alta, 184902 — 4 - Média, 184903 — 5 - Baixa | Cinco níveis foram observados. A quantidade total e a validade por serviço permanecem desconhecidas. |
+| categories | 287142 — 1 - Implantação Sistema+Máquina, 287143 — 1.1 - Implantação Sistema, 287144 — 1.2 - Implantação Máquina, 287151 — 2 - Erro Máquina, 287152 — 2.1 - Máquina Inoperante | Os nomes sugerem hierarquia. O vínculo pai/filho e a relação com serviços não foram comprovados. |
+
+As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova a amostra relatada e não estabelece contrato público, estabilidade, paginação ou cobertura integral. A ferramenta atual envia `$top=5` e não oferece `$skip`. A [documentação geral de paginação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/122106/criaratualizar-artigo) descreve `$top`, `$skip` e limite de 1.000 registros por consulta. A [API de Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) também documenta esses parâmetros. O suporte deles nas outras três rotas ainda precisa ser testado. Não usar os exemplos como lista completa ou prova de que todos os valores são editáveis.
+
 ## Próximos passos
+
+- **Alta — validar paginação e vínculos em HML:** paginação de status validada no relatório de 2026-12-23. Validar páginas distintas, término, ordenação e duplicatas de urgências e categorias; verificar serviços e seus vínculos em teste separado. Investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados antes de declarar cobertura completa.
+
+- **Alta — padronização transversal dos contratos MCP:** continuar o P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). O P0 da PR #196 passou nos testes locais dos 34 handlers e no CI e foi publicado na HML v34. A verificação autenticada limitada confirmou saúde básica e uma página de status. Acompanhar os limites reais dos catálogos na origem e avançar no P1 conforme o plano.
+
+- **Alta — validar as rotas candidatas com leitura autenticada:** confirmar origem e permissões do token no servidor, obter autorização explícita para publicar diagnóstico em Homologação e testar somente GET das rotas candidatas, com limites e saída sanitizada. Concluir apenas após verificar formato, dados e contrato de cada rota. Ver sondagem pública registrada acima.
+
+- **Alta — concluir cobertura dos catálogos para escrita:** confirmar com o fornecedor ou fonte administrativa autorizada as consultas completas ainda não documentadas. Validar em Homologação o retorno de equipes, ativos e campos adicionais com dados autorizados. Não inferir opções disponíveis a partir de valores de um chamado.
+
+- **Alta — organizar a etapa movidesk:read proposta pelo usuário:** mapear os catálogos por campo, reutilizar as consultas de serviços e pessoas e definir consultas adicionais apenas para dados disponíveis e autorizados. Validar cobertura e limites em Homologação antes de iniciar a implementação de escrita.
+
+- **Alta — fechar a cobertura de configuração para edição:** confirmar com documentação ou fornecedor a disponibilidade de catálogos de status, justificativas, urgências, campos adicionais, tags e ativos; validar retorno seletivo de equipes. Registrar fonte e limites por campo. Ver [inventário de edição](#inventário-da-edição-de-chamados--pesquisa-de-2026-12-23). Não presumir que valores observados em chamados formam catálogo completo.
+- **Alta — concluir a ferramenta única de edição:** integrar o preparador interno com consultas confiáveis, validar dependências por campo e implementar confirmação vinculada à proposta, auditoria, execução única e verificação posterior. Campos sem contrato comprovado permanecem bloqueados. Preservar escopo separado de ações e criação. A política de auditoria/retenção e o suporte do cliente ainda exigem fechamento antes da escrita operacional.
+- **Alta — validar confirmação e escrita em Homologação:** verificar suporte do cliente MCP, autorização e estado atual; recusa/cancelamento/falha não podem gravar. Qualquer teste de alteração exige autorização específica e somente o chamado 20261127000000454. Confirmar impacto na fonte antes de testar, pois o ambiente MCP de Homologação pode usar Movidesk de Produção.
+
 
 **Reconciliação de status — 2026-12-16:** a lista abaixo contém snapshots escritos antes da aprovação, merge e publicação da PR #174. Revisão/CI/merge/publicação das entregas registradas ali foram concluídos; não trate referências a esses itens como PR aberta nem como tarefa de implementação pendente. Pendências reais atuais: verificar remotamente, somente leitura, o ledger e as RPCs das sete migrations; definir uma execução segura por a base ser compartilhada com Produção; depois repetir probes sintéticos e fazer UAT manual no Codex Windows/ChatGPT Web. Onda 1.4 permanece adiada; SLA exige configuração oficial antes de qualquer métrica de conformidade. O fechamento operacional e evidências estão no resumo canônico acima e no [dossier Supabase](../../infra/supabase/DOSSIER.md#próximos-passos).
 
@@ -2932,3 +3071,197 @@ O erro relatado no botão de reconexão ocorreu em `auth.openai.com/api/accounts
 A autorização MCP e o login do Site permanecem separados. O teste do handler verifica o retorno relativo e rejeita cliente ou escopos misturados. O smoke verifica o redirecionamento inicial do login gerenciado sem seguir a URL. Os manifestos continuam sem capability nativa `mcp`; a CI confere o contrato e a revisão via GitHub CLI.
 
 A PR #183 foi redirecionada para prevenir essa regressão. A tolerância à barra proposta inicialmente não explica o erro no endpoint da OpenAI e foi retirada. A configuração interna do botão do ChatGPT continua fora do repositório. A reconexão interativa e a leitura autenticada precisam ser confirmadas no cliente afetado.
+
+### 2026-12-23 — Consultas permanentes de catálogos
+
+Foram adicionadas `movidesk_list_statuses`, `movidesk_list_urgencies` e `movidesk_list_categories`, com `movidesk:read`, páginas limitadas e atributos reconhecidos retornados pela API. O retorno declara cobertura de página e solicita ordenação por ID apenas quando indicada. A rota aceita somente os três caminhos fixos, sanitiza dados e mantém a credencial no servidor. O diagnóstico temporário de HML ganhou top, skip, ordenação opcional e a hipótese de caminho `justifications`. A existência desse caminho ainda precisa de confirmação autenticada.
+
+A documentação oficial de [serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) descreve categorias e urgência padrão por serviço. A [API de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve compatibilidade de status com tipo e de justificativa com status. Esses vínculos não são garantidos apenas pela presença nos catálogos. A [documentação de justificativas](https://atendimento.movidesk.com/kb/en/article/134/criando-justificativas-para-os-status-dos-tickets) descreve a configuração administrativa. A [orientação de paginação](https://atendimento.movidesk.com/kb/pt-br/article/560756/resolucao-de-problemas-de-gerenciamento-configuracoes-e-acessos) recomenda ordenação estável por ID. A eficácia dos parâmetros em cada rota ainda depende de teste real.
+
+Testes sintéticos cobrem projeção, limites, páginas vazias, caminhos fixos e escopos. O catálogo de transporte preserva o fingerprint das ferramentas anteriores. Nenhuma escrita no Movidesk foi solicitada ou executada nesta implementação.
+
+### Homologação v27 — catálogo publicado em 2026-12-23
+
+Fonte Sites `fc2eee3c15fb975674cd55d9c611016d996bc053`, deployment `appgdep_6b2c186d4c208191bdfab63406edc503` concluído, revisão de ambiente 20 preservada. Código da PR #189 em `3023b9ebaf3a464a444486f59835c1303202c258`. A consulta HTTP pública de tools/list retornou 35 ferramentas e incluiu as três novas e o diagnóstico. Raiz e metadados OAuth responderam 200. Essa descoberta não comprova execução autenticada dos novos catálogos. Produção não foi publicada.
+
+Typecheck, suíte TypeScript, build e 25 testes de renderização passaram. O teste de transporte com fonte sintética verificou as três rotas, parâmetros de página, retorno vazio, erro 429 e remoção de dados não permitidos. A verificação de escopo sem permissão foi ampliada para as novas ferramentas. O Site preservou alterações de homologação já existentes. A paginação real e os vínculos continuam pendentes do teste autenticado indicado em Próximos passos.
+
+### 2026-12-23 — Falha relatada na consulta de status em HML
+
+O usuário forneceu dois relatórios de chamadas a `movidesk_list_statuses` com top=2, skip=0 e order_by_id=true. Ambos receberam UPSTREAM_UNAVAILABLE sem código HTTP da origem. As demais consultas foram interrompidas. O relatório é evidência fornecida pelo usuário, sem corpo bruto ou logs da origem. A descoberta pública da v27 e os testes sintéticos anteriores não comprovam o funcionamento autenticado.
+
+A rota agrupava falhas de conexão, resposta inválida e limite de tamanho em respostas 502 pouco distinguíveis. O diagnóstico das três ferramentas passa a indicar a etapa segura de falha e o HTTP da origem quando disponível, sem expor corpo, token ou URL. Timeout e tamanho recebem códigos próprios. A causa do incidente permanece não confirmada até a nova observação autenticada. A consulta de ordenação é uma diferença frente à sondagem anterior e ainda precisa ser verificada. Nenhuma escrita foi executada.
+
+### Homologação v28 — diagnóstico ampliado
+
+Fonte Sites 1d1cb844551e0ce99827043943a25885c9fb3020, deployment appgdep_6b2c1d696e008191b50aba949683cf95 concluído, revisão 20 preservada. Build e typecheck passaram. A causa raiz da falha autenticada permanece não confirmada. A próxima chamada deve informar HTTP ou etapa segura, sem corpo ou credenciais.
+
+### 2026-12-23 — Correção da paginação após retorno de HML
+
+O usuário informou que a sondagem de status com top=2 retornou HTTP 200, array e returnedCount=5, com e sem ordenação. A consulta permanente retornou invalid_catalog_response (proxy HTTP 502). O código rejeitava arrays maiores que top. A evidência é compatível com essa rejeição, reproduzida com cinco registros sintéticos. O relatório não fornece a resposta bruta da origem.
+
+A consulta permanente agora lê a coleção limitada a 128 KiB, valida IDs únicos e divide os registros na Íris. Quando solicitada, a ordenação por ID ocorre localmente. sourceCount informa a quantidade recebida nessa chamada, sem garantir que a API expôs todo o cadastro. A origem pode impor um limite próprio e os dados podem mudar entre páginas. A consulta falha de forma explícita se exceder o limite ou se os registros forem inválidos. Testes sintéticos cobrem cinco registros em três páginas, duplicatas, autorização, erros e transporte MCP. A validação autenticada em HML permanece pendente.
+
+### Homologação v29 — paginação local
+
+Deployment appgdep_6b2c217b9578819183e7a59b32837d72 concluído, fonte Sites f906a835ddcaa82bf2d38819b8862363ed36eb7a, revisão 20 preservada. Build e typecheck passaram. A API pode devolver mais itens que o top solicitado. A Íris agora ordena e divide localmente a coleção recebida e informa sourceCount. A completude da origem continua desconhecida. Falta validar as páginas com o conector autenticado HML.
+### 2026-12-23 — Diagnóstico compartilhado das ferramentas Movidesk
+
+A pedido do usuário, as consultas de tickets, pessoas, serviços e catálogos passam pelo mesmo mapeamento de falhas da Íris. O erro estruturado preserva categoria, origem, identificador de rastreamento, possibilidade de nova tentativa e, quando disponível, `details.stage`, `upstreamHttpStatus` e `proxyHttpStatus`. A mensagem curta também apresenta a etapa e o HTTP da origem quando disponíveis. Falhas de conexão, tempo limite, JSON inválido, formato inválido, configuração e tamanho excessivo são distinguíveis. O corpo bruto da resposta e credenciais não são retornados. Resultados vazios continuam sendo tratados conforme o contrato de cada ferramenta.
+
+A sondagem diagnóstica mantém seu contrato próprio. Ferramentas de conhecimento e processos mantêm seus contratos. Testes sintéticos cobrem classificação, sanitização, transporte e regressão de anexos. Typecheck, build e suíte TypeScript passaram localmente; o relatório de testes está no log da execução local. A primeira execução identificou uma regressão na mensagem de ticket ausente, corrigida antes da suíte aprovada. Nenhuma consulta autenticada ou escrita no Movidesk foi executada nesta alteração. A validação autenticada em HML permanece pendente.
+### Homologação v30 — diagnóstico compartilhado
+
+Publicação concluída no Site Íris Hml, fonte Sites `c5a089f9da192254e736b2a0d9e060bfbcc8f025`, deployment `appgdep_6b2c25f1dfd0819190445accc43a5587`, revisão de ambiente 20 preservada. Código do monorepositório `ad77e5cefd1896d7720d1e65fc71e88d82b85794`. Typecheck do checkout HML passou. Raiz, metadados OAuth e descoberta pública MCP responderam 200; `tools/list` apresentou 35 ferramentas. O smoke público não executou consultas autenticadas. Produção não foi publicada. A validação funcional autenticada e a paginação real continuam pendentes.
+A CI da primeira tentativa encontrou uma verificação textual da rota de tickets ainda vinculada à implementação antiga. A verificação foi atualizada para conferir o mapeamento e a chamada ao diagnóstico compartilhado. A suíte JavaScript local passou com 28/28; os testes de execução continuam cobrindo 401 e 429.
+
+### 2026-12-23 — Paginação de status validada pelo usuário em HML
+
+O relatório fornecido registra duas sequências de três chamadas de `movidesk_list_statuses` com top=2, skip=0/2/4 e order_by_id=true. A primeira identifica a v29; a segunda não informa explicitamente a versão. Em ambas, as páginas retornaram 2, 2 e 1 registros, com IDs 305449 a 305453 em ordem crescente, sem repetição. sourceCount permaneceu 5; nextSkip foi 2, 4 e null; mayHaveMore foi true, true e false. coverage=page_only. O relatório informa respeito ao intervalo mínimo de 65 segundos e ausência de erros.
+
+A evidência confirma o percurso da coleção recebida nessas chamadas. A completude do cadastro na origem permanece desconhecida. O usuário informou uso exclusivo da Íris HML, somente leitura de status, sem consulta de chamados ou alteração no Movidesk. A evidência é o relatório fornecido pelo usuário, sem acesso independente aos retornos brutos. Não houve teste de urgências, categorias ou vínculos nesta rodada.
+
+### 2026-12-23 — Preparação interna da edição de chamados
+
+Iniciado o núcleo interno de preparação em [movidesk-ticket-edit-plan.ts](worker/movidesk-ticket-edit-plan.ts). Aceita título, categoria, urgência, status, justificativa, tipo e ID do serviço em formato limitado. Gera apenas diferenças e uma prévia dos valores anteriores e novos. Para campos configuráveis, exige validação confiável fornecida pelo servidor; o adaptador de catálogos ainda não existe. A mudança de status exige justificativa e o envio do status acompanha a alteração da justificativa. A checagem de estado compara os campos relevantes com uma nova leitura e detecta divergência. Não oferece bloqueio atômico na API externa.
+
+A [documentação oficial de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve PATCH parcial e substituição de listas. A tabela principal marca owner e ownerTeam como somente leitura. Listas, vínculos adicionais e outros campos de semântica incerta continuam fora deste preparador até validação específica. Nenhum endpoint de escrita, ferramenta pública, permissão ou confirmação foi ativado. Nenhum chamado real foi consultado ou alterado. Typecheck e três testes unitários sintéticos passaram. Próxima etapa é conectar a validação dos campos aos dados confiáveis e concluir o mecanismo de confirmação e auditoria antes de habilitar escrita.
+
+### Homologação v31 — fonte da preparação interna
+
+Site Íris Hml publicado com fonte `93868a4e5a3b1854f4808bc044be28f258b5d41d`, deployment `appgdep_6b2c2b42a4d48191a9d02d2724c0fff9`, revisão de ambiente 20 preservada. Commit do código `e50223ef325bf5028e00252b1e4b8bf790e459fa`. Build e typecheck passaram; raiz, metadados OAuth e descoberta pública retornaram 200, com 35 ferramentas. O preparador permanece interno e sem chamada pública. O teste público não executou edição ou consulta autenticada. Produção não foi publicada.
+### 2026-12-23 — Campos de edição na consulta individual
+
+O relatório HML fornecido pelo usuário para o chamado autorizado mostrou que a busca por protocolo retornou categoria, justificativa, tipo e ID de serviço nulo, enquanto a consulta individual omitiu esses quatro campos. O código de `movidesk_get_ticket` descartava esses campos na projeção de saída, independentemente da resposta da origem. Essa causa explica a diferença observada quando os campos chegam à Íris; a resposta bruta da API não foi fornecida.
+
+A consulta individual agora preserva categoria, justificativa, tipo e ID do serviço quando retornados, incluindo null nos campos de edição. Campos ausentes continuam ausentes. O contrato de saída declara os novos campos opcionais. Os demais campos mantêm o tratamento anterior de null. Teste sintético reproduz a diferença e verifica que dados não selecionados não são expostos. A preparação de edição continua bloqueando propostas sem valor atual conhecido. Nenhuma escrita ou nova consulta autenticada foi executada.
+### Homologação v32 — campos da consulta individual
+
+Fonte Sites `45234f4bd7f26040a767f0b7bfb13c7d5757915f`, deployment `appgdep_6b2c50d6ad34819188dba6e4201acafa` concluído, revisão de ambiente 20 preservada. Código `3dfc77ae8446108df90622f58b1a790db7bb73a9`. Typecheck, testes focados (69/69), build e descoberta pública passaram. A descoberta continua com 35 ferramentas e os escopos existentes. A validação autenticada da projeção corrigida permanece pendente; não houve alteração no Movidesk nem publicação em Produção.
+### 2026-12-23 — Projeção de campos da v32 confirmada pelo usuário
+
+O usuário confirmou em chamada somente leitura a `movidesk_get_ticket` da Íris HML, para o mesmo ticket de teste autorizado. A resposta trouxe `subject`, `category`, `urgency`, `status`, `justification` e `type`; `serviceFirstLevelId` veio explicitamente nulo. Nenhum dos sete campos estava ausente e não houve erro. O usuário informou que nenhum outro ticket foi consultado e nenhuma alteração foi feita. A correção de projeção do `movidesk_get_ticket` está confirmada para essa leitura autenticada. A ferramenta de escrita ainda não foi implementada ou ativada.
+### 2026-12-23 — Base para confirmação MCP da edição
+
+Foi adicionada a base de confirmação multi-round-trip para a futura edição. A solicitação exibe os valores atuais e propostos, assina o estado com o codec HMAC do SDK, liga a assinatura ao método e ao token OAuth da chamada, expira em dez minutos e valida que ticket e resumo da proposta continuam iguais no retorno. Só `accept` combinado à escolha `confirm` resulta em estado aceito. Recusa, cancelamento, estado inválido, mudança da proposta ou segredo ausente não liberam confirmação. O runtime moderno conecta o verificador assinado; nenhuma ferramenta pública de edição invoca o helper ainda.
+
+Essa base protege a integridade e vincula a proposta à confirmação, mas ainda não torna a confirmação de uso único. A próxima integração precisa consumir `approvalId` numa gravação de auditoria durável e transacional e revalidar OAuth e ticket antes de qualquer PATCH. Reutilização concorrente e política de retenção continuam abertas no backlog. O scope `movidesk:write` permanece desativado; nenhuma escrita foi realizada. Typecheck passou. Não foram adicionados ou executados testes nesta alteração.
+
+### 2026-12-23 — Auditoria de contratos e plano de padronização
+
+Relatório HML fornecido pelo usuário descreve 35 ferramentas e valida paginação de status 2/2/1, com cinco registros recebidos. A interface relatou 2/35 saídas tipadas, sem captura de `tools/list` bruto. Na base `76a559dc5e9ed3307e926fd0eee270dfb3da94ad`, uma inspeção local do handler moderno, com Cloudflare simulado e paginação do catálogo, observou 31/31 schemas de saída objeto e 31/31 conjuntos de anotações booleanas. Não foi verificada conformidade de cada resposta nem o consumo pelo cliente HML. No momento desta auditoria, a PR #189 estava aberta e não mesclada, com quatro ferramentas de catálogo adicionais; a comparação foi feita contra a base 76a559d, anterior às alterações atuais de main. A reconciliação desta branch registra ambos os conjuntos sem substituir o snapshot da auditoria.
+
+O [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md) organiza 12 frentes em P0, P1 e P2, com critérios por ferramenta, segurança, compatibilidade e evidências por camada. Esta rodada altera apenas documentação. Não houve chamadas autenticadas ao Movidesk, publicação, alteração de testes ou escrita em dados.
+
+### 2026-12-23 — Padrão obrigatório de criação e revisão de ferramentas
+
+O usuário pediu regras explícitas no AGENTS do MCP antes de alterações nas ferramentas. A revisão do relatório fornecido, dos contratos e registros em worker/mcp-tools.ts, knowledge-tools.ts, work-process-tools.ts, feedback-tools.ts e health-tools.ts, do transporte em worker/mcp.ts e do histórico deste dossier fundamentou a seção [Padrão obrigatório para criar e revisar ferramentas](./AGENTS.md#padrão-obrigatório-para-criar-e-revisar-ferramentas). Ela reúne critérios de necessidade, semântica, orientação ao modelo, schemas, autorização, efeitos, erros, paginação e testes no transporte. Os contratos existentes continuam preservados.
+
+Esta entrega é normativa e documental. Não altera ferramentas, testes, publicação ou dados. A conformidade de cada ferramenta existente com todos os critérios ainda precisa ser avaliada no plano de padronização. A evidência do relatório de cliente e a inspeção do catálogo local permanecem distintas, conforme o registro anterior.>>>>>>> origin/main
+
+### 2026-12-24 — Reconciliação da PR #189 com a main
+
+A branch da PR #189, originalmente no SHA `23c72c0e40efcca65862dc38b164284eddbfefdf`, foi comparada e reconciliada com a main `0d363182898ef31ec706cfc20d49f9ae8cf86e19`; a base comum era `76a559dc5e9ed3307e926fd0eee270dfb3da94ad`. O único conflito foi no fim deste dossier. Foram preservados os registros de catálogos, diagnósticos, paginação, preparação de edição e projeção da v32 da PR #189, junto com o plano e a auditoria documental que chegaram pela main. O registro da auditoria de 31 ferramentas fica identificado como snapshot da base examinada, separado das 35 ferramentas vistas no catálogo da HML v27-v32 da PR #189.
+
+A reconciliação não remove nem substitui ferramentas, scopes, handlers, testes, instruções ou arquivos da PR #189; a alteração funcional original continua aditiva: três consultas de catálogo sob `movidesk:read`, diagnóstico temporário, diagnóstico compartilhado e campos adicionais de leitura de ticket. A PR #193 permanece separada e não foi mesclada; as duas PRs ainda compartilham o helper interno de confirmação e exigem revisão de compatibilidade antes de qualquer merge em sequência. Nesta worktree local não havia `node_modules`; por isso testes/build locais não foram executados. A CI posterior do head reconciliado consta abaixo. Nenhuma chamada ou escrita real no Movidesk, publicação ou merge foi feita.
+
+A CI Quality #51488912033 (run 587) passou em 9/9 jobs no head reconciliado dba991161de5cabb7929f55c7c108ceb97faae2f: lint do workflow, integração MCP/Supabase, scripts multiplataforma, Node/build/typecheck, MCP v2, plugin/catálogo, fronteira OAuth/GitHub CLI, browser admin e migrations/pgTAP isolado. Isso valida o código e os testes executados pela CI neste SHA; não substitui o teste autenticado de paginação de urgências/categorias nem prova disponibilidade ao cliente. Produção permaneceu inalterada.
+
+### 2026-12-24 — Linha de base do P0 de schemas de saída
+
+No snapshot da main após a PR #192 e antes da integração da PR #189, examinei o catálogo moderno construído pelos registradores e retornado pelo handler MCP tools/list. A amostra usa stores sintéticos e não acessa Movidesk nem Supabase. O catálogo contém 31 ferramentas. Todas expõem título, descrição, esquemas de entrada e saída do tipo objeto, as quatro anotações booleanas e os escopos configurados. O inventário de nomes e escopos da regressão de catálogo confirma as 31 entradas esperadas nesta base.
+
+A inspeção recursiva dos schemas serializados contou 1.172 propriedades em entradas e saídas, inclusive itens de listas, objetos aninhados e alternativas. As 187 propriedades de entrada têm descrição. 285 propriedades de saída, distribuídas em 14 ferramentas, não têm descrição própria. Isso é uma lacuna de explicação no schema, não prova isolada de erro no comportamento: parte do significado pode estar explicada na descrição geral da ferramenta. A distribuição foi movidesk_get_ticket_timeline (1), movidesk_classify_ticket_issue (5), movidesk_find_similar_tickets (3), movidesk_detect_recurrent_issues (50), knowledge_list_sources (20), knowledge_get_record (31), knowledge_search (13), knowledge_import_movidesk_ticket (9), work_process_get (36), work_process_list (21), work_process_get_proposal (37), work_process_list_proposals (40), work_process_search (11) e record_feedback (8). As outras 17 ferramentas não apresentaram propriedades sem descrição na árvore inspecionada.
+
+Os testes existentes de contrato, caracterização e smoke local passaram: 92/92. Eles verificam a descrição recursiva de todas as entradas e saídas de um subconjunto de ferramentas; a árvore de saídas das demais ferramentas não é totalmente coberta por essa asserção. O teste de fingerprint protege o catálogo inteiro contra mudanças não revisadas. Esta auditoria não alterou testes, código de ferramenta ou dados. Nenhum catálogo da HML foi capturado nesta etapa. Esse snapshot não incluía os quatro nomes adicionados pela branch #189 (três consultas permanentes e a sondagem restrita à HML). A branch candidata passa a 35 ferramentas, mas os schemas dessas quatro ainda precisam entrar na triagem P0. A CI Quality #51483034055 passou nos nove jobs no commit dced73ebeaad29bcbd106c97676d488a9ad7c1b2.
+
+**Próximo passo do P0:** avaliar as 285 propriedades no contexto das descrições gerais e dos handlers, marcar somente as que precisam de explicação própria e preparar uma alteração documental de schema com comparação do wire. Qualquer atualização do fingerprint ou das asserções existentes precisa de autorização explícita; a evidência da HML e do cliente permanece uma etapa distinta.
+
+### 2026-12-24 — Reconciliação após a integração da PR #194
+
+A PR #194 foi integrada por squash na main em `bac9fd0d6da867415f3e182dbbf8eb7bc59c4704`. A branch #189, então no head `634433610726b0f8668c725afa5d33a83569b500`, foi atualizada contra esse SHA. O único conflito voltou a ocorrer no dossier MCP. A resolução conserva os registros operacionais e de validação da #189 e a auditoria P0 da #194, rotulando 31 ferramentas como fotografia da main antes da #189 e anotando separadamente os 35 nomes na branch candidata. O item de backlog P0 foi combinado com os smokes de paginação/vínculos ainda pendentes, sem descartar nenhum critério.
+
+Essa atualização de base não alterou runtime ou testes da #189. A worktree não dispõe de `node_modules`; aguardo a CI no novo head para verificar o conjunto integrado. Não houve chamada ou escrita no Movidesk, merge da #189 ou publicação.
+
+### 2026-12-24 — P0, inventário e descrições da base integrada
+
+O comando `npm run inventory:mcp-contracts` consulta os catálogos locais dos transportes moderno e legado, sem executar ferramentas ou acessar fontes externas. Aceita `--schemas` para incluir os esquemas e `--output caminho` para gravar o inventário. `npm run check:mcp-contracts` verifica paridade de metadados, esquemas de objeto, autorização declarada, anotações e descrições de propriedades percorridas.
+
+Na base integrada em `03b98686cf9f2f3794bfe0443ed56e51d03cd21d`, a descoberta local retornou 34 ferramentas em ambos os transportes. A primeira medição encontrou 285 propriedades de saída sem descrição própria em 14 ferramentas. Foram acrescentadas descrições nos esquemas compartilhados e nas saídas específicas. O inventário posterior não encontrou propriedades sem descrição nos caminhos percorridos e não encontrou diferenças de metadados entre os transportes.
+
+A comparação do catálogo serializado antes e depois, removendo apenas chaves `description`, encontrou estrutura idêntica nas 34 ferramentas. Essa comparação não executa handlers nem comprova resultados reais, consumo pelo cliente ou publicação. Nenhuma consulta ao Movidesk ou ao Supabase foi executada. O comando de inventário passou e `git diff --check` não apontou erros.
+
+As descrições alteram os dois hashes fixados em `tests/tool-security-schemes.test.ts`. Os hashes originais foram reproduzidos na base anterior. Os novos valores calculados são `f043d7a98fda1c754e169e173d617b465003a6aa20f25cb17fb081680c8ea1a3` e `f7709b7b19ead6ca7f7dc10c0cf65a26f4120ff5648d8a752ae6b8fb64603bec`. O teste existente permanece intacto até autorização explícita para atualizar os valores, conforme o AGENTS e o plano. A suíte de testes não foi executada nesta rodada.
+
+O restante do P0 segue aberto. A próxima rodada deve comparar erros por domínio, revisar os indicadores de continuidade e conferir as restrições condicionais nos esquemas e nos handlers. A validação autenticada em Homologação e o consumo pelo cliente permanecem etapas independentes.
+
+### 2026-12-24 — P0, erros, continuidade e condições de entrada
+
+Com autorização do usuário, os dois valores de referência em `tests/tool-security-schemes.test.ts` foram atualizados. As asserções foram preservadas. Os valores finais, calculados sobre o catálogo legado serializado com a ordenação do teste, são `df9a9a3fa9a5320e2c56b6a301e00b1c5af1f243fd382f4cffcd958c0ff48de4` e `55dc82eeb861cd972e81328128446af4f0f05c90deec0a36f1556f2587c294eb`.
+
+O envelope compartilhado de erro reúne código, mensagem, origem, status opcional, repetição, espera, identificador, detalhes e indicadores de efeito. Movidesk, conhecimento, processos e feedback preservam seus códigos e mapeamentos específicos. A falha ao registrar proposta de processo sinaliza efeito possível quando a resposta da base é incerta e orienta conferir o painel antes de repetir com a mesma chave. Desafios OAuth continuam no protocolo. Um identificador retornado permite correlação quando a chamada é registrada na telemetria, mas sua presença isolada não comprova um evento persistido. Saúde continua expressando indisponibilidade por estado de dependência.
+
+Backlog e métricas agora retornam `page_coverage` por fonte com quantidade desta página, total global desconhecido, estado e próximo offset. O backlog aceita os indicadores de fonte concluída e devolve `next` para continuar sem reler a fonte. Os campos anteriores foram preservados. O fim observado depende da página e das indicações fornecidas pelo cliente, sem garantia de snapshot entre chamadas.
+
+Os esquemas publicados passaram a expressar exclusividade de identificadores, critérios seletivos, condições de datas das métricas e condições de proposta de processo nos casos cobertos. Os validadores dos handlers continuam ativos. Ordenação de datas, validade do calendário e regras que dependem de valores ou do estado da fonte permanecem no servidor. A busca textual também rejeita identificadores simultâneos antes de consultar a origem.
+
+O inventário local encontrou 34 ferramentas com metadados equivalentes nos transportes moderno e legado. `npm run check:mcp-contracts`, `npm run typecheck` e `git diff --check` passaram. A suíte de testes não foi executada nesta rodada. Ainda falta a matriz sintética de erros e respostas, a revisão de cobertura das demais coleções e a validação de entradas nos dois transportes. Nenhum serviço externo foi consultado ou publicado.
+
+### 2026-12-24 — P0, validação sintética e correção de descrições
+
+Na PR #196, a execução inicial de 198 testes encontrou uma falha no catálogo publicado: campos repetidos em condições JSON Schema não tinham descrição própria. A geração das condições passou a reutilizar as descrições do campo raiz, sem mudar a condição. Com autorização anterior para os dois valores de referência do teste de segurança, os hashes foram recalculados sobre o catálogo serializado e atualizados sem alterar as asserções.
+
+O novo teste `tests/mcp-p0-contracts.test.ts` verifica a classificação de erros Movidesk, erros de leitura Knowledge e Processos, efeito incerto de gravação de processo, páginas vazias, falhas, duplicatas e limite do backlog, além de condições de entrada e uma resposta de backlog contra o schema publicado. Os testes de métricas, feedback, processos, conhecimento, catálogo e runtime OAuth local também foram executados com dados sintéticos. O inventário local confirmou 34 ferramentas com metadados equivalentes nos dois transportes. Typecheck e verificação do inventário passaram.
+
+A validação usa leitores e respostas locais simulados. Ainda não cobre todas as respostas de todos os handlers contra os schemas nem comprova consumo pelo cliente ou publicação. Nenhum chamado foi consultado e nenhum serviço externo foi alterado.
+
+### 2026-12-24 — Inventário de continuidade do P0
+
+A leitura dos esquemas locais e dos handlers identificou as seguintes formas de cobertura. Os nomes abaixo são ferramentas publicadas no catálogo local da PR #196.
+
+| Ferramentas | Continuidade e limite |
+| --- | --- |
+| `movidesk_get_backlog`, `movidesk_get_ticket_metrics` | Duas fontes independentes, offsets e indicadores de fonte concluída. Cobertura por página, sem total global ou garantia de retrato estável. |
+| `movidesk_list_ticket_attachments` | Cursor sobre anexos reconhecidos no chamado. `hasMore` indica continuação e `complete` também considera metadados ausentes. |
+| `movidesk_list_statuses`, `movidesk_list_urgencies`, `movidesk_list_categories` | Offset e `nextSkip`; `mayHaveMore` sinaliza possibilidade. Uma página cheia não comprova a quantidade global. |
+| `movidesk_search_tickets`, `movidesk_list_open_tickets`, `movidesk_search_people`, `movidesk_list_services`, `movidesk_list_metadata` | Offset com indicador de truncamento. Pessoas e serviços exigem critério seletivo. A cobertura depende dos filtros e do limite da origem. |
+| `movidesk_search_ticket_content`, `movidesk_find_similar_tickets`, `movidesk_detect_recurrent_issues` | A análise usa páginas de candidatos. Resultados e grupos de uma página não demonstram cobertura global. Recorrência também pode ter falhas de enriquecimento. |
+| `knowledge_list_sources`, `knowledge_get_record`, `knowledge_search`, `work_process_get`, `work_process_list`, `work_process_list_proposals`, `work_process_search` | Cursor e indicadores de continuidade. Cursor vinculado à consulta quando aplicável. A conclusão se refere ao conjunto consultado e às permissões vigentes. |
+| `movidesk_get_ticket_timeline` | Contador esperado quando fornecido pela origem; `complete` pode ser nulo. Não oferece continuação de páginas de ações. |
+
+As ferramentas de leitura pontual, saúde e gravação restantes não oferecem paginação de coleção ao cliente. A classificação foi feita por inspeção local. Ainda é necessário comparar saídas sintéticas de cada handler com os esquemas publicados e verificar casos de limite, alteração da origem e respostas parciais onde ainda não houver teste dedicado. A existência dos indicadores não comprova estabilidade dos dados entre chamadas.
+### 2026-12-24 — P0, validação de resultados publicados
+
+Na PR #196, `tests/mcp-wire-results.test.ts` registra uma entrada e uma resposta sintética por ferramenta, comparando os resultados com os esquemas JSON obtidos do catálogo publicado localmente. O inventário compara os metadados dos transportes moderno e legado, incluindo esquemas. Foram usados dados fictícios, inclusive registros preenchidos para conhecimento e processos. Falhas simuladas das fontes também foram verificadas nas ferramentas que as consultam. Erros sem conteúdo estruturado continuam identificados por `isError`. Saúde representa dependências indisponíveis em seu próprio estado.
+
+Foi encontrada uma incompatibilidade entre erros estruturados e esquemas que exigiam campos exclusivos de sucesso. A publicação passou a aceitar os campos obrigatórios de sucesso ou o objeto de erro validado. As definições dos campos permanecem no objeto raiz. O catálogo de consulta de chamado também exige o registro em caso de sucesso. Os dois hashes de referência autorizados foram recalculados sem alterar as asserções do teste existente.
+
+`tests/mcp-pagination-boundaries.test.ts` verifica a rejeição de cursor de anexo após mudança dos dados ou do limite e mostra que a inserção de registros entre páginas de catálogo pode repetir um ID. A cobertura continua restrita à página observada. O recorte de 246 testes passou, incluindo runtime OAuth local, testes de saúde e domínios. Typecheck e inventário passaram. A validação foi local com fontes simuladas, sem chamadas a chamados reais, alteração de serviços externos ou publicação. A validação autenticada no cliente e a observação dos limites reais da origem permanecem pendentes.
+
+### 2026-12-24 — Correção após a verificação completa da PR #196
+
+O [CI #51520935177](https://github.com/gmtth/beta-all/actions/runs/51520935177), no SHA `41cabeb4afddfeb7e105ba6e1b2d381547c3d38d`, registrou falha no smoke de erro de envio de proposta. O teste existente esperava a mensagem iniciada por “Não foi possível registrar a proposta”, enquanto o novo texto usava outra formulação. A mensagem foi ajustada para preservar essa indicação e esclarecer que o resultado não foi confirmado, orientando conferir o painel antes de repetir com a mesma chave. O teste existente permaneceu intacto.
+
+A suíte TypeScript completa executada localmente passou com 462 aprovados, zero falhas e um teste opcional ignorado de integração PostgREST local. A integração com banco isolado é verificada separadamente no CI. A verificação do novo SHA e a revisão independente permanecem pendentes. Não houve merge ou publicação.
+
+### 2026-12-24 — Validação autenticada limitada na Íris HML
+
+Após a integração da PR #196 (`d37a7905`) e a publicação de Produção v143, o conector IRIS HML respondeu a uma verificação básica de saúde. A identidade foi validada, o ambiente informado foi `homologation` e Movidesk e Supabase estavam online. O modo básico verificou conexão, sem validar as operações profundas de conhecimento e processos.
+
+Uma consulta de linha do tempo com o único chamado de teste autorizado e identificadores simultâneos retornou `INVALID_ARGUMENT`, sem efeito colateral informado. A listagem de status com tamanho 2 e ordenação por ID retornou páginas nos offsets 0, 2 e 4, com 2, 2 e 1 registros distintos. A última página informou `nextSkip=null` e `mayHaveMore=false`. Houve intervalo mínimo de 65 segundos entre consultas ao catálogo. A cobertura informada permaneceu `page_only`; a quantidade observada não comprova o total cadastrado na origem.
+
+O Sites da HML registrou publicação bem-sucedida da v33, fonte `869cfe01e4535e65e010db0bb2f6689c11d178c6`, deployment `appgdep_6b2cb41061688191a056ffe80db406a7`. A versão de aplicação informada pelo conector foi `1.1.0`, sem SHA de runtime. Não há evidência de que a HML esteja executando o código integrado na PR #196. Não houve publicação ou escrita nesta validação.
+
+### 2026-12-24 — Publicação da PR #196 em Homologação v34
+
+Com autorização do usuário, o código integrado em `d37a7905a86e1372ca31a2b5d3585b4a4934159d` foi sincronizado exclusivamente para o Site de Homologação. A simulação indicou 124 arquivos, quatro arquivos rastreados obsoletos e quatro substituições de origem. O build Vinext e o empacotamento passaram. Fonte Sites `96f8644fccbea7f23dc6319b44149c259eb0791c`, versão 34, deployment `appgdep_6b2cb9119910819190f148c9a5fe1024` com estado `succeeded`, revisão de ambiente 20 e audiência pública preservada. Produção não foi publicada nesta etapa.
+
+O conector autenticado IRIS HML informou ambiente `homologation`, identidade autenticada e dependências D1, Movidesk e Supabase disponíveis. A saúde geral retornou `degraded` com verificação básica e módulos com `dependency_available`, sem verificações profundas. Uma consulta de status com `top=2` retornou dois registros, `nextSkip=2`, `mayHaveMore=true` e cobertura `page_only`, após intervalo de 65 segundos. A consulta não comprova a completude do catálogo. Não houve escrita em chamados. As requisições HTTP diretas aos metadados receberam 403 e ao MCP 406 neste cliente, portanto não validaram a descoberta pública.
+
+### 2026-12-24 — P1, proteção da retomada de tarefas
+
+Na execução de recorrências como Task, uma execução antiga podia renovar a concessão ou gravar o resultado depois que outra execução retomava uma concessão expirada. A renovação e a conclusão agora exigem o prazo de concessão atual, ainda válido, além de tarefa, usuário, recurso e estado `working`. A perda da concessão interrompe a execução local. A limpeza do controlador preserva uma eventual execução mais recente.
+
+O novo teste `tests/mcp-task-lease.test.ts` usa D1 local isolado e verifica renovação, prazo expirado, concessão substituída, usuário diferente e conclusão pelo responsável atual. Os três testes de tarefas, typecheck e inventário de 34 contratos passaram. A suíte TypeScript completa passou com 463 aprovados, zero falhas e um teste ignorado. Não houve alteração do protocolo, testes existentes, banco remoto ou publicação. A prova cobre as operações de armazenamento e não comprova retomada em um cliente MCP real.
+
+A revisão das anotações identificou um ponto para decisão posterior. A importação de conhecimento pode substituir trechos existentes na base quando o conteúdo muda, enquanto anuncia `destructiveHint=false`. Corrigir essa indicação altera o contrato publicado e as expectativas existentes do teste de catálogo. A alteração desses testes requer autorização explícita conforme o AGENTS. A revisão de capacidades de Tasks no cliente, elicitação e saúde por ferramenta continua pendente.

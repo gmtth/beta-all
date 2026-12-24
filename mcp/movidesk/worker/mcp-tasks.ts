@@ -1,5 +1,5 @@
 import { authorizeOAuthPrincipal, OAUTH_SCOPE } from "../app/oauth/_lib";
-import { cleanupExpiredMcpTasks, insertMcpTaskIfBelowLimit } from "./mcp-task-store";
+import { cleanupExpiredMcpTasks, finishMcpTaskWithLease, insertMcpTaskIfBelowLimit, renewMcpTaskLease } from "./mcp-task-store";
 
 const EXTENSION = "io.modelcontextprotocol/tasks";
 const TTL_MS = 15 * 60 * 1000;
@@ -21,7 +21,7 @@ function hasTaskCapability(request: RpcRequest): boolean {
 
 function startTaskExecution(options: {
   db: D1Database; context: TaskContext; taskId: string; userId: string; resource: string;
-  baseRequest: Request; requestJson: string; execute(request: Request): Promise<Response>;
+  baseRequest: Request; requestJson: string; leaseUntil: number; execute(request: Request): Promise<Response>;
 }) {
   const { db, context, taskId, userId, resource, baseRequest, requestJson, execute } = options;
   const controller = new AbortController();
@@ -30,16 +30,24 @@ function startTaskExecution(options: {
   executionHeaders.set("mcp-method", "tools/call");
   executionHeaders.set("mcp-name", "movidesk_detect_recurrent_issues");
   const executionRequest = new Request(baseRequest, { headers: executionHeaders, body: requestJson, signal: controller.signal });
+  let leaseUntil = options.leaseUntil;
+  let stopped = false;
+  let renewal = Promise.resolve();
   const cancellationMonitor = setInterval(() => {
-    const now = Date.now();
-    void db.prepare("SELECT status, expires_at FROM mcp_tasks WHERE task_id = ? AND user_id = ? AND resource = ?")
-      .bind(taskId, userId, resource).first<{ status: string; expires_at: number }>()
-      .then((state) => {
-        if (!state || state.status !== "working" || state.expires_at <= now) controller.abort(new DOMException("Task cancelled or expired.", "AbortError"));
-        else return db.prepare("UPDATE mcp_tasks SET lease_until = ? WHERE task_id = ? AND status = 'working'").bind(now + LEASE_MS, taskId).run();
-      })
-      .catch(() => controller.abort(new DOMException("Task state is unavailable.", "AbortError")));
+    if (stopped) return;
+    renewal = renewal.then(async () => {
+      if (stopped || controller.signal.aborted) return;
+      const now = Date.now();
+      const nextLeaseUntil = now + LEASE_MS;
+      if (await renewMcpTaskLease(db, { taskId, userId, resource, leaseUntil, now, nextLeaseUntil })) leaseUntil = nextLeaseUntil;
+      else controller.abort(new DOMException("Task lease lost.", "AbortError"));
+    }).catch(() => controller.abort(new DOMException("Task state is unavailable.", "AbortError")));
   }, 500);
+  const stopMonitor = async () => {
+    stopped = true;
+    clearInterval(cancellationMonitor);
+    await renewal;
+  };
   context.waitUntil((async () => {
     try {
       const resultResponse = await execute(executionRequest);
@@ -47,14 +55,20 @@ function startTaskExecution(options: {
       const serialized = JSON.stringify(payload.error ? { error: payload.error } : { result: payload.result });
       const oversized = new TextEncoder().encode(serialized).byteLength > MAX_RESULT_BYTES;
       const state = payload.error || oversized ? "failed" : "completed";
-      await db.prepare("UPDATE mcp_tasks SET status = ?, result_json = ?, request_json = NULL, lease_until = ?, updated_at = ? WHERE task_id = ? AND status = 'working' AND expires_at > ?")
-        .bind(state, oversized ? JSON.stringify({ error: { code: -32603, message: "The task result exceeded the storage limit." } }) : serialized, Date.now(), Date.now(), taskId, Date.now()).run();
+      await stopMonitor();
+      if (!controller.signal.aborted) await finishMcpTaskWithLease(db, {
+        taskId, userId, resource, leaseUntil, now: Date.now(), status: state,
+        resultJson: oversized ? JSON.stringify({ error: { code: -32603, message: "The task result exceeded the storage limit." } }) : serialized,
+      });
     } catch {
-      if (!controller.signal.aborted) await db.prepare("UPDATE mcp_tasks SET status = 'failed', result_json = ?, request_json = NULL, lease_until = ?, updated_at = ? WHERE task_id = ? AND status = 'working' AND expires_at > ?")
-        .bind(JSON.stringify({ error: { code: -32603, message: "The task could not be completed." } }), Date.now(), Date.now(), taskId, Date.now()).run();
+      await stopMonitor();
+      if (!controller.signal.aborted) await finishMcpTaskWithLease(db, {
+        taskId, userId, resource, leaseUntil, now: Date.now(), status: "failed",
+        resultJson: JSON.stringify({ error: { code: -32603, message: "The task could not be completed." } }),
+      });
     } finally {
-      clearInterval(cancellationMonitor);
-      runningTasks.delete(taskId);
+      await stopMonitor();
+      if (runningTasks.get(taskId) === controller) runningTasks.delete(taskId);
     }
   })());
 }
@@ -94,7 +108,7 @@ export async function handleTaskRequest(options: {
     if (new TextEncoder().encode(requestJson).byteLength > 100_000) return errorResponse(rpc.id, -32602, "A solicitação excede o limite de tamanho para execução como task.");
     const inserted = await insertMcpTaskIfBelowLimit(db, { id, userId, resource, now, expiresAt: now + TTL_MS, leaseUntil: now + LEASE_MS, requestJson });
     if (!inserted) return errorResponse(rpc.id, -32000, "Limite de tasks simultâneas atingido; aguarde uma terminar.");
-    startTaskExecution({ db, context, taskId: id, userId, resource, baseRequest: request, requestJson, execute: options.execute });
+    startTaskExecution({ db, context, taskId: id, userId, resource, baseRequest: request, requestJson, leaseUntil: now + LEASE_MS, execute: options.execute });
     return response(rpc.id, { resultType: "task", taskId: id, status: "working", statusMessage: "Consultando recorrências de chamados.", createdAt: new Date(now).toISOString(), lastUpdatedAt: new Date(now).toISOString(), ttlMs: TTL_MS, pollIntervalMs: POLL_MS });
   }
 
@@ -105,7 +119,7 @@ export async function handleTaskRequest(options: {
   if (method === "tasks/get" && task.status === "working" && task.lease_until <= now && task.request_json && context) {
     const claim = await db.prepare("UPDATE mcp_tasks SET lease_until = ?, updated_at = ? WHERE task_id = ? AND user_id = ? AND resource = ? AND status = 'working' AND lease_until <= ? AND expires_at > ?")
       .bind(now + LEASE_MS, now, taskId, userId, resource, now, now).run();
-    if ((claim.meta as { changes?: number } | undefined)?.changes === 1) startTaskExecution({ db, context, taskId, userId, resource, baseRequest: request, requestJson: task.request_json, execute: options.execute });
+    if ((claim.meta as { changes?: number } | undefined)?.changes === 1) startTaskExecution({ db, context, taskId, userId, resource, baseRequest: request, requestJson: task.request_json, leaseUntil: now + LEASE_MS, execute: options.execute });
   }
   if (method === "tasks/cancel") {
     runningTasks.get(taskId)?.abort(new DOMException("Task cancelled by the client.", "AbortError"));

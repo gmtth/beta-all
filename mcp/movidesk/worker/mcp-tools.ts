@@ -1,4 +1,7 @@
+import { catalogPage, catalogPageInput, catalogPageOutput } from "./movidesk-catalogs";
+import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
+import { ticketPageCoverage, ticketPageCoverageSchema } from "./mcp-page-coverage";
 import { z } from "zod";
 import { MovideskAnalysisSession } from "./movidesk-analysis";
 import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
@@ -17,6 +20,7 @@ export interface MovideskReader {
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal): Promise<unknown>;
   searchMetricTickets?(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead>;
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
+  listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
 }
 
@@ -101,9 +105,13 @@ function mcpTicketToolFailure(error: unknown) {
   const originalMessage = error instanceof Error ? error.message : "";
   const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
   const message = /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
-  return { isError: true, content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+  const stage = normalized.details && "stage" in normalized.details ? String(normalized.details.stage) : "";
+  const upstream = normalized.details && "upstreamHttpStatus" in normalized.details ? normalized.details.upstreamHttpStatus : null;
+  const detail = stage ? " [" + stage + (typeof upstream === "number" ? "; Movidesk HTTP " + upstream : "") + "]" : "";
+  return { isError: true, content: [{ type: "text" as const, text: message + " (diagnóstico: " + diagnostic + ")" + detail }], structuredContent: { error: normalized } };
 }
 function normalizeAnalysisError(error: unknown) {
+  if (error instanceof MovideskProxyError) return mcpTicketError(error);
   if (error && typeof error === "object" && (error as { code?: unknown }).code === "invalid_upstream_response") return mcpTicketError(new InvalidMovideskResponseError());
   if (error && typeof error === "object") {
     const value = error as { status?: unknown; retryAfterSeconds?: unknown };
@@ -150,6 +158,8 @@ const backlogSchema = z.object({
   top: z.coerce.number().int().min(1).max(100).default(25).describe("Máximo por página para cada conjunto (1–100; padrão 25). A resposta pode conter até 2 × top tickets, pois consulta atuais e históricos separadamente."),
   current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset da rota /tickets (atuais). Avance current_next_skip somente quando current_truncated=true."),
   historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset da rota /tickets/past (históricos). Avance historical_next_skip somente quando historical_truncated=true."),
+  current_done: z.boolean().default(false).describe("Copie next.current_done para evitar reler /tickets quando a fonte já terminou."),
+  historical_done: z.boolean().default(false).describe("Copie next.historical_done para evitar reler /tickets/past quando a fonte já terminou."),
 });
 const metricSourceObservationSchema = z.object({
   state: z.enum(["queried", "skipped_done", "not_requested", "failed_before_upstream", "unknown"]).describe("Estado observado da fonte nesta chamada."),
@@ -224,45 +234,48 @@ const metadataSchema = z.object({
 });
 const baseStatuses = ["New", "InAttendance", "Stopped", "Resolved", "Closed", "Canceled"] as const;
 const recurrenceTrendSchema = z.object({
-  direction: z.enum(["rising", "falling", "stable", "insufficient_data"]),
-  firstMonth: z.string().nullable(), lastMonth: z.string().nullable(),
-  firstCount: z.number(), lastCount: z.number(), deltaPercentage: z.number().nullable(),
+  direction: z.enum(["rising", "falling", "stable", "insufficient_data"]).describe("Tendência entre o primeiro e o último mês com dados, ou insufficient_data."),
+  firstMonth: z.string().nullable().describe("Primeiro mês observado na amostra, quando disponível."), lastMonth: z.string().nullable().describe("Último mês observado na amostra, quando disponível."),
+  firstCount: z.number().describe("Contagem no primeiro mês observado."), lastCount: z.number().describe("Contagem no último mês observado."), deltaPercentage: z.number().nullable().describe("Variação percentual entre as contagens, ou null sem base suficiente."),
 });
 const recurrenceGroupSchema = z.object({
   key: z.string().describe("Chave textual do grupo; não representa causa raiz confirmada."),
   issue: z.string().describe("Termos recorrentes usados para agrupar evidências."),
   occurrences: z.number().int().describe("Tickets enriquecidos que compõem este grupo nesta página de candidatos."),
-  uniqueClients: z.number().int(), clientRepeatRatio: z.number().nullable(),
-  clientDistribution: z.record(z.string(), z.number()), sameClientDominant: z.boolean(),
-  trendByMonth: z.record(z.string(), z.number()), trendDirection: recurrenceTrendSchema.shape.direction,
-  trend: recurrenceTrendSchema,
-  statusCounts: z.record(z.string(), z.number()), urgencyCounts: z.record(z.string(), z.number()),
-  categoryCounts: z.record(z.string(), z.number()), serviceCounts: z.record(z.string(), z.number()),
-  ownerTeamCounts: z.record(z.string(), z.number()), evidenceCoverage: z.number(),
-  signalDetails: z.array(z.object({ term: z.string(), occurrences: z.number().int(), fields: z.record(z.string(), z.number()), examples: z.array(z.string()) })),
-  examples: z.array(z.object({ id: z.union([z.string(), z.number()]).optional(), protocol: z.string().optional(), subject: z.string().optional(), category: z.string().optional(), service: z.string().optional() })),
-  confidence: z.enum(["high", "medium", "low"]),
+  uniqueClients: z.number().int().describe("Quantidade de clientes distintos identificados no grupo."), clientRepeatRatio: z.number().nullable().describe("Razão entre tickets e clientes distintos identificados, ou null sem clientes."),
+  clientDistribution: z.record(z.string(), z.number()).describe("Contagem de tickets por cliente identificado."), sameClientDominant: z.boolean().describe("Indica se um cliente concentra ao menos 60% dos tickets do grupo."),
+  trendByMonth: z.record(z.string(), z.number()).describe("Contagem de tickets do grupo por mês."), trendDirection: recurrenceTrendSchema.shape.direction.describe("Direção da tendência calculada entre os meses observados."),
+  trend: recurrenceTrendSchema.describe("Detalhes das contagens e da variação entre meses."),
+  statusCounts: z.record(z.string(), z.number()).describe("Contagem de tickets do grupo por status."), urgencyCounts: z.record(z.string(), z.number()).describe("Contagem de tickets do grupo por urgência."),
+  categoryCounts: z.record(z.string(), z.number()).describe("Contagem de tickets do grupo por categoria."), serviceCounts: z.record(z.string(), z.number()).describe("Contagem de tickets do grupo por serviço."),
+  ownerTeamCounts: z.record(z.string(), z.number()).describe("Contagem de tickets do grupo por equipe responsável."), evidenceCoverage: z.number().describe("Proporção de sinais recorrentes sustentados por campos da origem."),
+  signalDetails: z.array(z.object({ term: z.string().describe("Termo textual usado como sinal de correspondência."), occurrences: z.number().int().describe("Quantidade de ocorrências do sinal no grupo."), fields: z.record(z.string(), z.number()).describe("Contagem de ocorrências por campo de origem."), examples: z.array(z.string()).describe("Exemplos disponíveis que sustentam o grupo ou o sinal.") })).describe("Termos recorrentes e campos que sustentam o agrupamento."),
+  examples: z.array(z.object({ id: z.union([z.string(), z.number()]).optional().describe("ID interno do ticket de exemplo, quando disponível."), protocol: z.string().optional().describe("Protocolo do ticket de exemplo, quando disponível."), subject: z.string().optional().describe("Assunto do ticket de exemplo, quando disponível."), category: z.string().optional().describe("Categoria do ticket de exemplo, quando disponível."), service: z.string().optional().describe("Serviço do ticket de exemplo, quando disponível.") })).describe("Exemplos disponíveis que sustentam o grupo ou o sinal."),
+  confidence: z.enum(["high", "medium", "low"]).describe("Faixa heurística de confiança na extração dos sinais; não comprova causa."),
 });
 const recurrenceMetaSchema = z.object({
-  fromDate: z.string(), toDate: z.string(), dateField: z.string(), candidateSource: z.enum(["current", "historical"]),
-  candidateSkip: z.number().int(), candidatePageSize: z.number().int(), candidateCount: z.number().int(),
-  candidateTruncated: z.boolean(), candidateNextSkip: z.number().int().nullable(), candidateLimitReached: z.boolean(),
-  candidatePageIsolated: z.boolean(), candidateCoverageNote: z.string().optional(), enrichedCount: z.number().int(),
-  eligibleTicketCount: z.number().int(), excludedNoProblemTerms: z.number().int(), enrichmentFailures: z.number().int(),
-  partial: z.boolean(), partialReason: z.string().optional(), maxCandidates: z.number().int(),
+  fromDate: z.string().describe("Início do intervalo analisado."), toDate: z.string().describe("Fim do intervalo analisado."), dateField: z.string().describe("Campo de data usado para selecionar candidatos."), candidateSource: z.enum(["current", "historical"]).describe("Conjunto atual ou histórico usado para buscar candidatos."),
+  candidateSkip: z.number().int().describe("Offset aplicado aos candidatos na origem."), candidatePageSize: z.number().int().describe("Limite solicitado para a página de candidatos."), candidateCount: z.number().int().describe("Quantidade de resumos de candidatos recebidos nesta página."),
+  candidateTruncated: z.boolean().describe("Indica que pode haver candidatos após esta página."), candidateNextSkip: z.number().int().nullable().describe("Offset para continuar a busca de candidatos, ou null se indisponível."), candidateLimitReached: z.boolean().describe("Indica que o limite de offset da origem impede continuar."),
+  candidatePageIsolated: z.boolean().describe("Indica que os grupos consideram somente esta página de candidatos."), candidateCoverageNote: z.string().optional().describe("Orientação sobre limites de cobertura da amostra."), enrichedCount: z.number().int().describe("Quantidade de tickets carregados em detalhe."),
+  eligibleTicketCount: z.number().int().describe("Quantidade de tickets elegíveis para análise."), excludedNoProblemTerms: z.number().int().describe("Quantidade de tickets excluídos por falta de termos de problema."), enrichmentFailures: z.number().int().describe("Quantidade de falhas ao carregar detalhes dos candidatos."),
+  partial: z.boolean().describe("Indica que falhas de enriquecimento limitaram a análise."), partialReason: z.string().optional().describe("Motivo da cobertura parcial, quando disponível."), maxCandidates: z.number().int().describe("Limite solicitado para candidatos nesta página."),
 });
 const similarTicketSchema = z.object({
-  id: ticketIdentifierSchema, protocol: ticketIdentifierSchema,
+  id: ticketIdentifierSchema.describe("ID interno do ticket de exemplo, quando disponível."), protocol: ticketIdentifierSchema.describe("Protocolo do ticket de exemplo, quando disponível."),
   subject: z.string().optional().describe("Assunto do ticket candidato, quando disponível."),
   similarityScore: z.number().describe("Score relativo usado para ordenar candidatos desta página; não é probabilidade."),
   matchedSignals: z.array(z.string()).describe("Sinais textuais/categóricos compartilhados com a referência."),
-  signalDetails: z.array(z.object({ term: z.string(), field: z.string(), weight: z.number() })).describe("Termos, campos e peso que explicam a pontuação."),
+  signalDetails: z.array(z.object({ term: z.string().describe("Termo textual usado como sinal de correspondência."), field: z.string().describe("Campo em que o sinal foi encontrado."), weight: z.number().describe("Peso do sinal no cálculo da semelhança.") })).describe("Termos, campos e peso que explicam a pontuação."),
   confidence: z.enum(["high", "medium", "low"]).describe("Faixa heurística do score, não valida causa comum."),
 });
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
-const pick = (value: unknown, keys: string[]) => { const object = (value && typeof value === "object" ? value : {}) as Record<string, unknown>; return Object.fromEntries(keys.map((key) => [key, object[key]]).filter(([, item]) => item !== undefined && item !== null)); };
+const nullableEditFields = new Set(["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId"]);
+const pickPresent = (value: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys
+  .filter(key => Object.hasOwn(value, key) && value[key] !== undefined && (value[key] !== null || nullableEditFields.has(key)))
+  .map(key => [key, value[key]]));
 const apiParams = (args: z.infer<typeof searchSchema>) => {
   // Legacy single-date aliases represent one calendar day. Without this, last_update
   // selected lastUpdate but its actual date was discarded before reaching the API.
@@ -319,6 +332,7 @@ const findMatches = (value: unknown, keyword: string, caseSensitive: boolean, pa
   return matches;
 };
 const contentSearch = async (client: MovideskReader, args: z.infer<typeof contentSearchSchema>, accessToken: string) => {
+  if (args.id && args.protocol) throw new Error("Informe exatamente um entre ticket_id e protocol; não envie ambos.");
   if (!(args.id || args.protocol || args.filter || args.from_date || args.to_date || args.created_date || args.last_update || args.responsible_id || args.responsible_email || args.owner_team || args.status || args.base_status || args.urgency || args.category || args.service || args.client_id)) throw new Error("Informe ao menos um critério de escopo além de keyword.");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), 60_000);
@@ -361,6 +375,7 @@ function sanitizeToolErrors(server: any) {
           return await handler(...args);
         } catch (error) {
           if (error instanceof McpAuthorizationFailure) throw error;
+          if (error instanceof MovideskProxyError || error instanceof InvalidMovideskResponseError) return mcpTicketToolFailure(error);
           const message = error instanceof Error ? error.message : "";
           const safeUserMessages = new Set([
             "Informe ao menos um critério de escopo além de keyword.",
@@ -404,21 +419,26 @@ const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infe
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
   server = sanitizeToolErrors(server);
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: {
-    ticket: ticketRecordSchema.optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
+    ticket: ticketRecordSchema.extend({
+      type: z.json().optional().describe("Tipo do chamado informado pela API, normalmente 1 interno ou 2 público."),
+      justification: z.json().optional().describe("Justificativa informada pela API; null é distinto de campo ausente."),
+      serviceFirstLevelId: z.json().optional().describe("ID do serviço selecionado, quando informado; null é distinto de campo ausente."),
+    }).optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
     try {
       const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
-      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
+      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pickPresent(ticket, ["id", "protocol", "subject", "assunto", "category", "status", "justification", "type", "serviceFirstLevelId", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
     } catch (error) {
       if (error instanceof McpAuthorizationFailure) throw error;
       const normalized = mcpTicketError(error);
       const legacyCode = safeMovideskError(error).code;
       const diagnostic = normalized.code === "NOT_FOUND" ? normalized.code : legacyCode;
-      return { isError: true, content: [{ type: "text" as const, text: `${normalized.message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+      const detail = "stage" in normalized.details ? " [" + String(normalized.details.stage) + ("upstreamHttpStatus" in normalized.details && typeof normalized.details.upstreamHttpStatus === "number" ? "; Movidesk HTTP " + normalized.details.upstreamHttpStatus : "") + "]" : "";
+      return { isError: true, content: [{ type: "text" as const, text: normalized.message + " (diagnóstico: " + diagnostic + ")" + detail }], structuredContent: { error: normalized } };
     }
   });
-  server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se ainda não souber onde está o ticket. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. returnedActionCount conta ações retornadas; expectedActionCount usa o contador da API quando disponível; complete é null se a API não fornece esse contador e false quando a quantidade diverge. Se a chamada retornar error estruturado, ela falhou e não equivale a uma timeline vazia. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(timelineEventSchema).describe("Ações/interações ordenadas cronologicamente."), firstClientManifestation: timelineEventSchema.nullable().describe("Primeira manifestação atribuída ao cliente, se identificada."), lastTeamResponse: timelineEventSchema.nullable().describe("Última resposta atribuída à equipe, se identificada."), terminalStatus: z.string().nullable(), returnedActionCount: z.number().describe("Quantidade de ações retornadas na resposta."), expectedActionCount: z.number().nullable().describe("Quantidade declarada pela API quando disponível."), complete: z.boolean().nullable().describe("null quando a API não fornece o contador; false quando a quantidade retornada diverge do esperado."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+  server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se ainda não souber onde está o ticket. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. returnedActionCount conta ações retornadas; expectedActionCount usa o contador da API quando disponível; complete é null se a API não fornece esse contador e false quando a quantidade diverge. Se a chamada retornar error estruturado, ela falhou e não equivale a uma timeline vazia. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(timelineEventSchema).describe("Ações/interações ordenadas cronologicamente."), firstClientManifestation: timelineEventSchema.nullable().describe("Primeira manifestação atribuída ao cliente, se identificada."), lastTeamResponse: timelineEventSchema.nullable().describe("Última resposta atribuída à equipe, se identificada."), terminalStatus: z.string().nullable().describe("Status atual informado pelo ticket ou último status disponível nas ações."), returnedActionCount: z.number().describe("Quantidade de ações retornadas na resposta."), expectedActionCount: z.number().nullable().describe("Quantidade declarada pela API quando disponível."), complete: z.boolean().nullable().describe("null quando a API não fornece o contador; false quando a quantidade retornada diverge do esperado."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
     try {
       const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
       const ticket = await loadAnalysisTicket(session, args);
@@ -640,11 +660,14 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
         : diagnostic === "attachment_too_large" ? `O arquivo excede o limite de ${Math.floor(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MiB desta ferramenta.`
         : diagnostic === "timeout" ? "A recuperação do arquivo excedeu o tempo limite."
         : "Não foi possível recuperar o arquivo do Movidesk.";
-      return { ...mcpTicketToolFailure(error), content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }] };
+      const normalizedFailure = mcpTicketToolFailure(error);
+      const details = normalizedFailure.structuredContent.error.details;
+      const stage = "stage" in details ? " [" + String(details.stage) + ("upstreamHttpStatus" in details && typeof details.upstreamHttpStatus === "number" ? "; Movidesk HTTP " + details.upstreamHttpStatus : "") + "]" : "";
+      return { ...normalizedFailure, content: [{ type: "text" as const, text: message + " (diagnóstico: " + diagnostic + ")" + stage }] };
     }
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_summarize_ticket", { title: "Resumir ticket", description: "Use para obter uma síntese factual de um ticket identificado por ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se necessário. Separa manifestação, ações registradas, pendências explícitas, evidências e hipóteses já escritas no ticket; não infere causa raiz. evidenceReferences relaciona cada trecho a uma interação e seu ID/índice quando disponível. Leia evidence e, se necessário, consulte movidesk_get_ticket_timeline para interpretar a sequência. incomplete informa limitação na cobertura da fonte; truncated informa que trechos/quantidade foram limitados pelo extrator. confidence qualifica a cobertura da evidência, não a certeza de uma causa. Se a chamada retornar error estruturado, ela falhou e não equivale a um resumo vazio.", inputSchema: timelineSchema, outputSchema: { id: ticketIdentifierSchema, protocol: ticketIdentifierSchema, summary: z.string().describe("Síntese factual do ticket."), reportedProblem: z.string().nullable().describe("Problema explicitamente relatado, se identificado."), actionsTaken: z.array(z.string()).describe("Ações registradas."), pendingItems: z.array(z.string()).describe("Pendências explicitamente registradas."), evidence: z.array(z.string()).describe("Evidências observáveis do ticket."), evidenceReferences: z.array(evidenceReferenceSchema).describe("Referências dos trechos para interações e campos de origem."), hypotheses: z.array(z.string()).describe("Hipóteses já registradas, sem confirmação de causa."), confidence: z.enum(["high", "medium", "low"]).describe("Confiança da extração, não certeza causal."), incomplete: z.boolean().describe("Indica limitação de cobertura/histórico da fonte."), truncated: z.boolean().describe("Indica que o extrator limitou trechos a 500 caracteres ou coleções a 20 itens."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+  server.registerTool("movidesk_summarize_ticket", { title: "Resumir ticket", description: "Use para obter uma síntese factual de um ticket identificado por ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se necessário. Separa manifestação, ações registradas, pendências explícitas, evidências e hipóteses já escritas no ticket; não infere causa raiz. evidenceReferences relaciona cada trecho a uma interação e seu ID/índice quando disponível. Leia evidence e, se necessário, consulte movidesk_get_ticket_timeline para interpretar a sequência. incomplete informa limitação na cobertura da fonte; truncated informa que trechos/quantidade foram limitados pelo extrator. confidence qualifica a cobertura da evidência, não a certeza de uma causa. Se a chamada retornar error estruturado, ela falhou e não equivale a um resumo vazio.", inputSchema: timelineSchema, outputSchema: { id: ticketIdentifierSchema.describe("ID interno do ticket de exemplo, quando disponível."), protocol: ticketIdentifierSchema.describe("Protocolo do ticket de exemplo, quando disponível."), summary: z.string().describe("Síntese factual do ticket."), reportedProblem: z.string().nullable().describe("Problema explicitamente relatado, se identificado."), actionsTaken: z.array(z.string()).describe("Ações registradas."), pendingItems: z.array(z.string()).describe("Pendências explicitamente registradas."), evidence: z.array(z.string()).describe("Evidências observáveis do ticket."), evidenceReferences: z.array(evidenceReferenceSchema).describe("Referências dos trechos para interações e campos de origem."), hypotheses: z.array(z.string()).describe("Hipóteses já registradas, sem confirmação de causa."), confidence: z.enum(["high", "medium", "low"]).describe("Confiança da extração, não certeza causal."), incomplete: z.boolean().describe("Indica limitação de cobertura/histórico da fonte."), truncated: z.boolean().describe("Indica que o extrator limitou trechos a 500 caracteres ou coleções a 20 itens."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
     try {
       const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
       const result = summarizeTicket(await loadAnalysisTicket(session, args));
@@ -652,7 +675,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       return { content: [{ type: "text" as const, text: "Resumo estruturado gerado." }], structuredContent: result };
     } catch (error) { return mcpTicketToolFailure(error); }
   });
-  server.registerTool("movidesk_classify_ticket_issue", { title: "Classificar problema do ticket", description: "Use para classificar sinais explícitos de um ticket identificado por ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se necessário. officialCategory preserva a categoria original do Movidesk; category/categories são rótulos analíticos e não confirmam causa raiz. evidenceReferences rastreia os trechos de suporte até as interações e seus IDs/índices quando disponíveis. Considere evidence, evidenceReferences e confidence antes de usar a classificação como hipótese de diagnóstico. Se a chamada retornar error estruturado, ela falhou e não equivale a ausência de categoria.", inputSchema: timelineSchema, outputSchema: { id: ticketIdentifierSchema, protocol: ticketIdentifierSchema, category: z.string(), categories: z.array(z.string()), officialCategory: z.string().nullable(), evidence: z.array(z.string()), evidenceReferences: z.array(evidenceReferenceSchema).describe("Referências dos trechos para interações e campos de origem."), confidence: z.enum(["high", "medium", "low"]), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
+  server.registerTool("movidesk_classify_ticket_issue", { title: "Classificar problema do ticket", description: "Use para classificar sinais explícitos de um ticket identificado por ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se necessário. officialCategory preserva a categoria original do Movidesk; category/categories são rótulos analíticos e não confirmam causa raiz. evidenceReferences rastreia os trechos de suporte até as interações e seus IDs/índices quando disponíveis. Considere evidence, evidenceReferences e confidence antes de usar a classificação como hipótese de diagnóstico. Se a chamada retornar error estruturado, ela falhou e não equivale a ausência de categoria.", inputSchema: timelineSchema, outputSchema: { id: ticketIdentifierSchema.describe("ID interno do ticket de exemplo, quando disponível."), protocol: ticketIdentifierSchema.describe("Protocolo do ticket de exemplo, quando disponível."), category: z.string().describe("Categoria do ticket de exemplo, quando disponível."), categories: z.array(z.string()).describe("Rótulos analíticos identificados no ticket."), officialCategory: z.string().nullable().describe("Categoria original do Movidesk, quando disponível."), evidence: z.array(z.string()).describe("Trechos que sustentam a classificação."), evidenceReferences: z.array(evidenceReferenceSchema).describe("Referências dos trechos para interações e campos de origem."), confidence: z.enum(["high", "medium", "low"]).describe("Faixa heurística de confiança na extração dos sinais; não comprova causa."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
     try {
       const session = new MovideskAnalysisSession(client, accessToken, { maxTickets: 1 });
       const result = classifyTicketIssue(await loadAnalysisTicket(session, args));
@@ -664,7 +687,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     if (args.id && args.protocol) return mcpTicketToolFailure(new Error("Informe exatamente um entre ticket_id e protocol; não envie ambos."));
     return safeCollectionResult("Tickets", () => client.searchTickets(apiParams(args), accessToken), args.top ?? 25, Boolean(args.id || args.protocol));
   });
-  server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; continue somente a fonte truncada. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, retorna erro estruturado sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {
+  server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; copie os quatro campos de next para continuar sem reler fontes concluídas. page_coverage descreve cada fonte e o total global desconhecido. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, retorna erro estruturado sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {
     current: z.array(ticketRecordSchema).describe("Página de tickets abertos da rota atual /tickets."),
     historical: z.array(ticketRecordSchema).describe("Página de tickets abertos da rota histórica /tickets/past."),
     current_truncated: z.boolean().describe("True quando a página atual atingiu o limite; pode haver mais registros."),
@@ -675,6 +698,13 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past; null quando a página não foi truncada."),
     cross_source_duplicate_count: z.number().describe("Quantidade de IDs únicos que aparecem nas duas páginas retornadas. As listas não são deduplicadas; offsets separados e alterações concorrentes impedem inferir um snapshot global."),
     complete: z.boolean().describe("True somente quando ambas as fontes retornaram menos registros que o limite da página."),
+    page_coverage: ticketPageCoverageSchema,
+    next: z.object({
+      current_skip: z.number().describe("Offset para /tickets na próxima chamada."),
+      historical_skip: z.number().describe("Offset para /tickets/past na próxima chamada."),
+      current_done: z.boolean().describe("Indica que /tickets já terminou."),
+      historical_done: z.boolean().describe("Indica que /tickets/past já terminou."),
+    }).nullable().describe("Copie os quatro campos para continuar sem reler fontes concluídas. Null indica fim ou limite da origem."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof backlogSchema>) => {
     try {
@@ -683,8 +713,8 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     const currentTop = metricPageSize(top, args.current_skip);
     const historicalTop = metricPageSize(top, args.historical_skip);
     const [currentRead, historicalRead] = await Promise.allSettled([
-      client.searchTickets({ filter, orderby: "createdDate desc", top: currentTop, skip: args.current_skip, include_past: false }, accessToken),
-      client.searchTickets({ filter, orderby: "createdDate desc", top: historicalTop, skip: args.historical_skip, include_past: true }, accessToken),
+      args.current_done ? Promise.resolve([]) : client.searchTickets({ filter, orderby: "createdDate desc", top: currentTop, skip: args.current_skip, include_past: false }, accessToken),
+      args.historical_done ? Promise.resolve([]) : client.searchTickets({ filter, orderby: "createdDate desc", top: historicalTop, skip: args.historical_skip, include_past: true }, accessToken),
     ]);
     if (currentRead.status === "rejected") throw currentRead.reason;
     if (historicalRead.status === "rejected") throw historicalRead.reason;
@@ -699,8 +729,8 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       if (!(error instanceof InvalidMovideskResponseError)) throw error;
       return mcpTicketToolFailure(error);
     }
-    const currentTruncated = current.length >= currentTop;
-    const historicalTruncated = historical.length >= historicalTop;
+    const currentTruncated = !args.current_done && current.length >= currentTop;
+    const historicalTruncated = !args.historical_done && historical.length >= historicalTop;
     const currentNextSkip = args.current_skip + current.length;
     const historicalNextSkip = args.historical_skip + historical.length;
     const currentLimitReached = currentTruncated && currentNextSkip > MAX_METRIC_SKIP;
@@ -730,6 +760,14 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
         historical_next_skip: historicalTruncated && !historicalLimitReached ? historicalNextSkip : null,
         cross_source_duplicate_count: crossSourceDuplicateCount,
         complete,
+        page_coverage: {
+          current: ticketPageCoverage({ returned: current.length, truncated: currentTruncated, limitReached: currentLimitReached, nextSkip: currentTruncated ? currentNextSkip : null, skipped: args.current_done }),
+          historical: ticketPageCoverage({ returned: historical.length, truncated: historicalTruncated, limitReached: historicalLimitReached, nextSkip: historicalTruncated ? historicalNextSkip : null, skipped: args.historical_done }),
+        },
+        next: complete || currentLimitReached || historicalLimitReached ? null : {
+          current_skip: currentNextSkip, historical_skip: historicalNextSkip,
+          current_done: !currentTruncated, historical_done: !historicalTruncated,
+        },
       },
     };
     } catch (error) { return mcpTicketToolFailure(error); }
@@ -754,6 +792,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past ou null quando completo."),
     next: z.object({ current_skip: z.number().describe("Offset da próxima leitura de /tickets."), historical_skip: z.number().describe("Offset da próxima leitura de /tickets/past."), current_done: z.boolean().describe("A fonte /tickets terminou."), historical_done: z.boolean().describe("A fonte /tickets/past terminou.") }).nullable().describe("Continuação completa; null quando terminou ou o limite de offset impede continuar."),
     complete: z.boolean().describe("True quando não há páginas restantes nas fontes consultadas; a página contém apenas parte dos grupos acumulados se houve continuação."),
+    page_coverage: ticketPageCoverageSchema,
     aggregation_scope: z.string().describe("Explica se os valores são totais do universo ou apenas da página retornada."),
     client_dimension_note: z.string().nullable().describe("Registra a semântica de tickets associados a mais de um cliente."),
     traceId: z.string().uuid().describe("Identificador desta execução para correlação com os logs do servidor."),
@@ -793,7 +832,10 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     const result = mergeTicketMetricPages(params, current, historical, { current: args.current_done, historical: args.historical_done });
     return {
       content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; fim da paginação nas duas fontes." : "; resultado parcial, consulte next e os indicadores de limite antes de apresentar totais."}` }],
-      structuredContent: { ...result, traceId, diagnostics },
+      structuredContent: { ...result, traceId, diagnostics, page_coverage: {
+        current: ticketPageCoverage({ returned: result.current_count, truncated: result.current_truncated, limitReached: result.current_limit_reached, nextSkip: result.current_next_skip, skipped: args.current_done }),
+        historical: ticketPageCoverage({ returned: result.historical_count, truncated: result.historical_truncated, limitReached: result.historical_limit_reached, nextSkip: result.historical_next_skip, skipped: args.historical_done }),
+      } },
     };
     } catch (error) {
       const failure = mcpTicketToolFailure(error);
@@ -841,6 +883,44 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");
     return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
+  const catalogTool = (route: "statuses" | "urgencies" | "categories", title: string, guidance: string) => [{
+      title, description: guidance + " Consulta somente leitura, paginada por top e skip. A Íris divide a coleção recebida da API em páginas e aplica order_by_id localmente. A origem pode limitar a coleção recebida. Requer movidesk:read.",
+      inputSchema: catalogPageInput, outputSchema: { ...catalogPageOutput.shape, error: mcpTicketErrorSchema.optional() },
+      securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+    }, async (args: z.infer<typeof catalogPageInput>) => {
+      try {
+        const structuredContent = catalogPage(await client.listCatalog({ catalog: route, ...args }, accessToken), args);
+        return { content: [{ type: "text" as const, text: title + ": " + structuredContent.results.length + " registro(s) nesta página." }], structuredContent };
+      } catch (error) { return mcpTicketToolFailure(error); }
+    }] as const;
+  server.registerTool("movidesk_list_statuses", ...catalogTool("statuses", "Listar status", "Status configurados. A compatibilidade com o tipo do chamado e as justificativas precisam ser verificadas."));
+  server.registerTool("movidesk_list_urgencies", ...catalogTool("urgencies", "Listar urgências", "Urgências cadastradas. A urgência padrão de um serviço não define todas as urgências permitidas."));
+  server.registerTool("movidesk_list_categories", ...catalogTool("categories", "Listar categorias", "Categorias cadastradas. Confira as categorias permitidas na configuração do serviço antes de alterar um chamado."));
+  const readContext = async (label: string, load: () => Promise<unknown>, project: (raw: unknown) => unknown) => {
+    try {
+      const structuredContent = project(await load());
+      return { content: [{ type: "text" as const, text: label }], structuredContent };
+    } catch (error) { return mcpTicketToolFailure(error); }
+  };
+  server.registerTool("movidesk_get_agent_teams", {
+    title: "Consultar equipes de um agente",
+    description: "Consulta as equipes vinculadas a uma pessoa pelo ID exato no cadastro de pessoas. Retorna associações da pessoa, não o catálogo completo de equipes. teams=null significa que a API não informou as associações. Confira perfil e atividade antes de usar para atribuição. Requer movidesk:read; somente leitura.",
+    inputSchema: agentTeamsSchema, outputSchema: { ...agentTeamsOutput.shape, error: mcpTicketErrorSchema.optional() },
+    securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+  }, async ({ person_id }: z.infer<typeof agentTeamsSchema>) => readContext("Equipes vinculadas à pessoa consultada.", () => client.searchPeople({ id: person_id, select: "id,isActive,profileType,teams", top: 2 }, accessToken), (raw) => personTeams(raw, person_id)));
+  server.registerTool("movidesk_get_person_assets", {
+    title: "Consultar ativos vinculados a uma pessoa",
+    description: "Consulta os ativos vinculados à pessoa de ID exato no Movidesk. Não lista todos os ativos nem comprova que um ativo pode ser vinculado a qualquer chamado. assets=null significa que a API não informou os vínculos. Requer movidesk:read; somente leitura.",
+    inputSchema: personAssetsSchema, outputSchema: { ...personAssetsOutput.shape, error: mcpTicketErrorSchema.optional() },
+    securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+  }, async ({ person_id }: z.infer<typeof personAssetsSchema>) => readContext("Ativos vinculados à pessoa consultada.", () => client.searchPeople({ id: person_id, select: "id,isActive,atAssets", top: 2 }, accessToken), (raw) => personAssets(raw, person_id)));
+  server.registerTool("movidesk_get_ticket_custom_fields", {
+    title: "Consultar campos adicionais de um chamado",
+    description: "Consulta os valores de campos adicionais retornados para um chamado pelo ID interno. Preserva IDs de campo e regra, linha e itens selecionados. Não retorna definições, campos vazios nem catálogo de opções possíveis. values=null indica que a API não informou o campo. Requer movidesk:read; somente leitura.",
+    inputSchema: ticketCustomFieldsSchema, outputSchema: { ...ticketCustomFieldsOutput.shape, error: mcpTicketErrorSchema.optional() },
+    securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+  }, async ({ ticket_id }: z.infer<typeof ticketCustomFieldsSchema>) => readContext("Campos adicionais retornados para o chamado.", () => client.getTicket(ticket_id, accessToken), (raw) => ticketCustomFields(raw, ticket_id)));
+
   server.registerTool("movidesk_list_metadata", { title: "Consultar metadados do Movidesk", description: "Use para descobrir o catálogo de serviços e as categorias/urgências padrão configuradas em cada serviço. Retorna também os valores fixos de baseStatus. A API de serviços não fornece o catálogo completo de status customizados nem todas as urgências possíveis; não infira esses valores a partir desta resposta. A listagem é paginada; quando truncated=true, consulte a próxima página com skip + top. O limite publicado do Movidesk é 10 requisições por minuto; evite paginar em loop automático. Somente leitura.", inputSchema: metadataSchema, outputSchema: {
     services: z.array(z.object({
       id: z.string().describe("ID do serviço no Movidesk."),

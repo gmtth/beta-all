@@ -4,9 +4,10 @@ export const MOVIDESK_WRITE_SCOPE = "movidesk:write";
 export const KNOWLEDGE_READ_SCOPE = "knowledge:read";
 export const KNOWLEDGE_WRITE_SCOPE = "knowledge:write";
 export const FEEDBACK_WRITE_SCOPE = "feedback:write";
+export const CENCIHUB_READ_SCOPE = "cencihub:read";
 export const IRIS_TERMS_VERSION = "2026-12-15-v7";
 export const OFFLINE_ACCESS_SCOPE = "offline_access";
-export const SUPPORTED_RESOURCE_SCOPES = [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE] as const;
+export const SUPPORTED_RESOURCE_SCOPES = [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE, CENCIHUB_READ_SCOPE] as const;
 export const SUPPORTED_OAUTH_SCOPES = [...SUPPORTED_RESOURCE_SCOPES, OFFLINE_ACCESS_SCOPE] as const;
 export const ACCESS_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 60 * 60;
@@ -97,6 +98,17 @@ export function grantedOAuthScopes(requestedScope: string, enabledScopes: readon
   return enabledScopes.filter((scope) => requested.has(scope));
 }
 
+/** Explain the consent intersection without changing the scopes issued to the client. */
+export function summarizeOAuthScopes(requestedScope: string, enabledScopes: readonly string[]) {
+  const requested = new Set(requestedScope.split(/\s+/).filter(Boolean));
+  const enabled = new Set(enabledScopes);
+  return {
+    granted: grantedOAuthScopes(requestedScope, enabledScopes),
+    enabledNotRequested: SUPPORTED_OAUTH_SCOPES.filter((scope) => enabled.has(scope) && !requested.has(scope)),
+    requestedNotEnabled: SUPPORTED_OAUTH_SCOPES.filter((scope) => requested.has(scope) && !enabled.has(scope)),
+  };
+}
+
 export function validRedirectForClient(clientId: string, uri: string, env: Record<string, string | undefined>) {
   const client = oauthClient(clientId);
   if (!client) return false;
@@ -113,6 +125,7 @@ export function permissionLabelForScopes(scope: string) {
   if (requested.has(MOVIDESK_WRITE_SCOPE)) labels.push("Movidesk · edição de chamados");
   if (requested.has(KNOWLEDGE_READ_SCOPE)) labels.push("Base de conhecimento · leitura");
   if (requested.has(KNOWLEDGE_WRITE_SCOPE)) labels.push("Base de conhecimento · importação solicitada e propostas de processos");
+  if (requested.has(CENCIHUB_READ_SCOPE)) labels.push("Cencihub · leitura");
   if (requested.has(FEEDBACK_WRITE_SCOPE)) labels.push("Feedback da Íris · registro de avaliações e lacunas observadas");
   if (requested.has(OFFLINE_ACCESS_SCOPE)) labels.push("Sessão contínua · renovação automática");
   return labels.join(" + ");

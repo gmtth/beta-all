@@ -9,14 +9,14 @@ export function assertWorkerOwnedMcp(manifest) {
   }
 }
 
-export function assertIrisResourceMetadata(metadata, origin) {
+export function assertIrisResourceMetadata(metadata, origin, scopes = irisResourceScopes) {
   assert.equal(metadata.resource, origin + "/mcp/", "recurso canônico");
   assert.deepEqual(metadata.authorization_servers, [origin], "emissor do recurso");
-  assert.deepEqual([...metadata.scopes_supported].sort(), [...irisResourceScopes].sort(), "escopos do recurso");
+  assert.deepEqual([...metadata.scopes_supported].sort(), [...scopes].sort(), "escopos do recurso");
   assert.deepEqual(metadata.bearer_methods_supported, ["header"], "transporte do token");
 }
 
-export function assertIrisAuthorizationMetadata(metadata, origin) {
+export function assertIrisAuthorizationMetadata(metadata, origin, scopes = irisResourceScopes) {
   assert.equal(metadata.issuer, origin, "issuer");
   assert.equal(metadata.authorization_endpoint, origin + "/oauth/authorize", "autorização da Íris");
   assert.equal(metadata.token_endpoint, origin + "/oauth/token", "token da Íris");
@@ -25,7 +25,7 @@ export function assertIrisAuthorizationMetadata(metadata, origin) {
   assert.deepEqual(metadata.code_challenge_methods_supported, ["S256"], "PKCE");
   assert.deepEqual(metadata.token_endpoint_auth_methods_supported, ["none"], "cliente público");
   assert.deepEqual([...metadata.grant_types_supported].sort(), ["authorization_code", "refresh_token"]);
-  assert.deepEqual([...metadata.scopes_supported].sort(), [...irisResourceScopes, "offline_access"].sort());
+  assert.deepEqual([...metadata.scopes_supported].sort(), [...scopes, "offline_access"].sort());
 }
 
 // Inspect the first redirect only. Never follow it or log its session parameters.

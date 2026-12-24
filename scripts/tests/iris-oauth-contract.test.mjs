@@ -89,3 +89,13 @@ test("managed sign-in rejects missing, duplicated or substituted security parame
   foreign.hostname = "auth.openai.com.example";
   assert.throws(() => assertManagedSignInRedirect(foreign, origin));
 });
+
+test("HML accepts its Cencihub scope without allowing it in the default contract", () => {
+  const scopes = [...irisResourceScopes, "cencihub:read"];
+  const hmlResource = { ...resource, scopes_supported: scopes };
+  const hmlIssuer = { ...issuer, scopes_supported: [...scopes, "offline_access"] };
+  assertIrisResourceMetadata(hmlResource, origin, scopes);
+  assertIrisAuthorizationMetadata(hmlIssuer, origin, scopes);
+  assert.throws(() => assertIrisResourceMetadata(hmlResource, origin));
+  assert.throws(() => assertIrisAuthorizationMetadata(hmlIssuer, origin));
+});

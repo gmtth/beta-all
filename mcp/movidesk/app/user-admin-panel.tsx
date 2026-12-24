@@ -106,6 +106,7 @@ const errorTitles: Record<string, string> = {
   handler_exception: "Falha durante a execução",
 };
 const scopeDescriptions: Record<string, string> = {
+  "cencihub:read": "Permite consultar estoque, máquinas e produtos da Cencihub.",
   "movidesk:read": "Permite consultar chamados, pessoas, serviços e históricos no Movidesk.",
   "movidesk:write": "Permite editar campos de chamados existentes no Movidesk quando uma ferramenta de edição estiver disponível.",
   "knowledge:read": "Permite consultar as fontes e informações da base de conhecimento compartilhada.",
@@ -113,7 +114,7 @@ const scopeDescriptions: Record<string, string> = {
   "feedback:write": "Permite registrar feedback explícito e limitações observadas da Íris, conforme os Termos de Uso e o Aviso de Privacidade.",
   offline_access: "Permite renovar a sessão sem pedir autorização novamente, enquanto a autorização continuar válida.",
 };
-const editableScopes = ["movidesk:read", "movidesk:write", "knowledge:read", "knowledge:write", "feedback:write", "offline_access"];
+const editableScopes = ["movidesk:read", "movidesk:write", "knowledge:read", "knowledge:write", "feedback:write", "cencihub:read", "offline_access"];
 const toolTitle = (name: string) => toolTitles[name] ?? name;
 const shortDate = (value: string) => new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit" }).format(new Date(`${value}T12:00:00Z`));
 const comparisonLabel = (current: number, previous: number) => previous === 0 ? current === 0 ? "sem registros nos dois períodos" : "novo neste período" : `${current > previous ? "+" : ""}${((current - previous) / previous * 100).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% vs período anterior`;

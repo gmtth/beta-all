@@ -1,3 +1,4 @@
+import { openCenciSession, sealCenciSession } from "../cenci-session";
 import { env } from "cloudflare:workers";
 import {
   OFFLINE_ACCESS_SCOPE,
@@ -30,16 +31,21 @@ export async function POST(request: Request) {
     const refreshToken = String(form.get("refresh_token") ?? "");
     if (!refreshToken) return json({ error: "invalid_grant" }, { status: 400 });
     await ensureSchema();
-    const refreshRow = await env.DB.prepare("SELECT user_email, scope FROM oauth_refresh_tokens WHERE token_hash = ? AND revoked_at IS NULL AND consumed_at IS NULL AND expires_at > ?")
-      .bind(await hash(refreshToken), now).first<{ user_email: string; scope: string }>();
+    const refreshRow = await env.DB.prepare("SELECT user_email, user_id, client_id, resource, scope FROM oauth_refresh_tokens WHERE token_hash = ? AND revoked_at IS NULL AND consumed_at IS NULL AND expires_at > ?")
+      .bind(await hash(refreshToken), now).first<{ user_email: string; user_id: string; client_id: string; resource: string; scope: string }>();
     if (!refreshRow || !await areUserScopesEnabled(env.DB, refreshRow.user_email, [OFFLINE_ACCESS_SCOPE])) return json({ error: "invalid_grant" }, { status: 400 });
     const requestedScope = form.has("scope") ? String(form.get("scope") ?? "") : undefined;
     if (requestedScope !== undefined && !await areUserScopesEnabled(env.DB, refreshRow.user_email, requestedScope.split(/\s+/).filter(Boolean))) return json({ error: "invalid_grant" }, { status: 400 });
     const effectiveScope = requestedScope ?? await scopesEnabledInGrant(env.DB, refreshRow.user_email, refreshRow.scope);
     if (!effectiveScope) return json({ error: "invalid_grant" }, { status: 400 });
-    const replacementAccessToken = randomToken();
-    const replacementRefreshToken = randomToken();
-    const accessTokenLifetimeMs = await getAccessTokenLifetimeMs(env.DB);
+    const hasCenci = refreshRow.scope.split(/\s+/).includes("cencihub:read");
+    const session = hasCenci ? await openCenciSession(refreshToken, "refresh", process.env.CENCI_SESSION_KEY,
+      { userId: refreshRow.user_id, clientId: requestedClient, resource }, now) : null;
+    if (hasCenci && !session) return json({ error: "invalid_grant" }, { status: 400 });
+    const replacementAccessToken = session ? await sealCenciSession(session, "access", process.env.CENCI_SESSION_KEY) : randomToken();
+    const replacementRefreshToken = session ? await sealCenciSession(session, "refresh", process.env.CENCI_SESSION_KEY) : randomToken();
+    const configuredLifetime = await getAccessTokenLifetimeMs(env.DB);
+    const accessTokenLifetimeMs = session ? Math.min(configuredLifetime, session.expiresAt - now) : configuredLifetime;
     const accessExpiresAt = now + accessTokenLifetimeMs;
     const rotated = await rotateRefreshToken(env.DB, {
       tokenHash: await hash(refreshToken),
@@ -89,12 +95,17 @@ export async function POST(request: Request) {
   const activeUser = await env.DB.prepare("SELECT 1 AS active FROM oauth_users WHERE email = ? AND active = 1").bind(row.user_email.toLowerCase()).first<{ active: number }>();
   if (!activeUser) return json({ error: "invalid_grant" }, { status: 400 });
   if (!await areUserScopesEnabled(env.DB, row.user_email, row.scope.split(/\s+/).filter(Boolean))) return json({ error: "invalid_grant" }, { status: 400 });
-  const accessToken = randomToken();
+  const hasCenci = row.scope.split(/\s+/).includes("cencihub:read");
+  const session = hasCenci ? await openCenciSession(code, "code", process.env.CENCI_SESSION_KEY,
+    { userId: row.user_id, clientId: requestedClient, resource }, now) : null;
+  if (hasCenci && (!session || client.kind !== "mcp" || !client.requiresPkce)) return json({ error: "invalid_grant" }, { status: 400 });
+  const accessToken = session ? await sealCenciSession(session, "access", process.env.CENCI_SESSION_KEY) : randomToken();
   const familyId = client.kind === "mcp" && row.scope.split(/\s+/).includes(OFFLINE_ACCESS_SCOPE) ? randomToken() : undefined;
-  const refreshToken = familyId ? randomToken() : undefined;
-  const accessTokenLifetimeMs = await getAccessTokenLifetimeMs(env.DB);
+  const refreshToken = familyId ? (session ? await sealCenciSession(session, "refresh", process.env.CENCI_SESSION_KEY) : randomToken()) : undefined;
+  const configuredLifetime = await getAccessTokenLifetimeMs(env.DB);
+  const accessTokenLifetimeMs = session ? Math.min(configuredLifetime, session.expiresAt - now) : configuredLifetime;
   const accessExpiresAt = now + accessTokenLifetimeMs;
-  const refreshExpiresAt = familyId ? now + REFRESH_TOKEN_TTL_SECONDS * 1000 : undefined;
+  const refreshExpiresAt = familyId ? Math.min(now + REFRESH_TOKEN_TTL_SECONDS * 1000, session?.expiresAt ?? Infinity) : undefined;
   const issued = await createAuthorizationCodeGrant(env.DB, {
     codeHash: await hash(code),
     now,
@@ -117,7 +128,7 @@ export async function POST(request: Request) {
     expires_in: Math.ceil(accessTokenLifetimeMs / 1000),
     ...(refreshToken && refreshExpiresAt ? {
       refresh_token: refreshToken,
-      refresh_token_expires_in: REFRESH_TOKEN_TTL_SECONDS,
+      refresh_token_expires_in: Math.floor((refreshExpiresAt - now) / 1000),
     } : {}),
     scope: row.scope,
     resource: row.resource ?? resource,

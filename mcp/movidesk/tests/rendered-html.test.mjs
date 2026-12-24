@@ -116,7 +116,17 @@ test("legacy documentation URLs redirect to the matching docs sections without c
   for (const [path, target] of legacyRoutes) assert.match(await read(path), new RegExp(`redirect\\("${target.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")}"\\)`));
   await assert.rejects(read("app/action/page.tsx"), { code: "ENOENT" });
   const worker = await read("worker/mcp.ts");
-  assert.match(worker, /pathname !== "\/mcp" \|\| request\.method !== "POST"/);
+  assert.match(worker, /!cenciEndpoint && pathname !== "\/mcp"/);
+  assert.match(worker, /request\.method !== "POST"/);
+});
+
+test("MCP instructions use the current origin and separate Cencihub HML", async () => {
+  const panel = await read("app/mcp-instructions-panel.tsx");
+  assert.match(panel, /setOrigin\(window\.location\.origin\)/);
+  assert.match(panel, /makeMcpConfig\(origin\)/);
+  assert.match(panel, /connectionItems\.map/);
+  assert.match(panel, /\/cenci\/mcp\//);
+  assert.match(panel, /cenci_health_check/);
 });
 
 test("legal documents preserve the consent version and link within docs", async () => {
@@ -213,7 +223,10 @@ test("OAuth authorization grants MCP request scopes within the active account gr
   assert.match(route, /name="scope" value="\$\{escapeHtml\(grantedScope\)\}"/);
   assert.match(route, /user\.email\.toLowerCase\(\), grantedScope, resource/);
   assert.match(route, /if \(grantedScope !== scope\) callback\.searchParams\.set\("scope", grantedScope\)/);
-  assert.match(route, /A lista mostra apenas os escopos solicitados pelo ChatGPT e habilitados para esta conta/);
+  assert.match(route, /Habilitadas na conta/);
+  assert.match(route, /Solicitadas e não habilitadas/);
+  assert.match(route, /scopeSummary\.enabledNotRequested/);
+  assert.match(route, /scopeSummary\.requestedNotEnabled/);
   assert.doesNotMatch(route, /areUserScopesEnabled/);
 });
 
@@ -307,8 +320,8 @@ test("ticket date filters use the documented UTC literal", async () => {
 
 test("MCP instructions document the published tools and ticket id search", async () => {
   const panel = await read("app/mcp-instructions-panel.tsx");
-  assert.match(panel, /"serverUrl": "https:\/\/beta-mcp\.thngrns\.chatgpt\.site\/mcp\/"/);
-  assert.match(panel, /"authorizationServer": "https:\/\/beta-mcp\.thngrns\.chatgpt\.site"/);
+  assert.match(panel, /"serverUrl": "\$\{origin\}\/mcp\/"/);
+  assert.match(panel, /"authorizationServer": "\$\{origin\}"/);
   assert.doesNotMatch(panel, /movidesk-oauth-proxy-pkce\.thngrns\.chatgpt\.site/);
   const registrations = await Promise.all([
     read("worker/mcp-tools.ts"),

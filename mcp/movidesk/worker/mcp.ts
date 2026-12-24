@@ -1,3 +1,4 @@
+import { cenciResource, isCenciHmlOrigin } from "../app/oauth/cenci-session";
 import { applyMetricResponse, emptyMetricObservation, type MetricSourceObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { acceptedContent, createMcpHandler, fromJsonSchema, inputRequired, inputResponse, McpServer as McpServerV2, ProtocolError, ProtocolErrorCode, type CallToolResult, type ToolAnnotations as ToolAnnotationsV2 } from "@modelcontextprotocol/server";
@@ -21,6 +22,8 @@ import { paginateMcpCatalog } from "./mcp-catalog-pagination";
 import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
+import { registerCenciTools } from "./cenci-tools";
+import { CENCIHUB_READ_SCOPE } from "../app/oauth/clients";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
 import { catalogProbeMaxBytes, registerCatalogProbe } from "./movidesk-catalog-probe";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
@@ -116,7 +119,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
             }
             userEmail = authorization.principal.email;
           }
-          if (name === "iris_health_check") {
+          if (name === "iris_health_check" || name === "cenci_health_check") {
             traceId = crypto.randomUUID();
             const previousExtra = args.length && args[args.length - 1] && typeof args[args.length - 1] === "object"
               ? args[args.length - 1] as Record<string, unknown>
@@ -257,7 +260,7 @@ class MovideskAttachmentFailure extends MovideskProxyError {
 }
 
 export function protectedResourceMetadata(origin: string) {
-  return buildProtectedResourceMetadata(origin, [...SUPPORTED_RESOURCE_SCOPES]);
+  return buildProtectedResourceMetadata(origin, SUPPORTED_RESOURCE_SCOPES.filter(s => s !== "cencihub:read"));
 }
 
 export async function handleMcp(request: Request, context?: TelemetryContext): Promise<Response | null> {
@@ -274,7 +277,13 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   ]).has(pathname)) {
     return json(protectedResourceMetadata(url.origin), { headers: { "cache-control": "public, max-age=300" } });
   }
-  if (pathname !== "/mcp" || request.method !== "POST") return null;
+  if (isCenciHmlOrigin(url.origin) && request.method === "GET" &&
+      ["/.well-known/oauth-protected-resource/cenci/mcp", "/cenci/mcp/.well-known/oauth-protected-resource"].includes(pathname)) {
+    return json({ resource: cenciResource(url.origin), authorization_servers: [url.origin],
+      scopes_supported: ["cencihub:read"], bearer_methods_supported: ["header"] });
+  }
+  const cenciEndpoint = isCenciHmlOrigin(url.origin) && pathname === "/cenci/mcp";
+  if ((!cenciEndpoint && pathname !== "/mcp") || request.method !== "POST") return null;
   // MCP discovery must complete before a client can inspect tool-level OAuth
   // securitySchemes. Protected calls are rejected by each registered handler.
   const accessToken = bearerToken(request.headers.get("authorization")) ?? "";
@@ -284,9 +293,10 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     return json({ jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found: server/discover" } }, { status: 404 });
   }
   const server = new McpServer(MCP_SERVER_INFO);
-  const resource = canonicalResource(url.origin);
+  const resource = cenciEndpoint ? cenciResource(url.origin) : canonicalResource(url.origin);
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
+  if (!cenciEndpoint) {
   registerMovideskTools(instrumentedServer, movideskClient, accessToken);
   registerCatalogProbe(instrumentedServer, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
   registerKnowledgeTools(instrumentedServer, new SupabaseKnowledgeStore(), {
@@ -305,6 +315,9 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
     authorizeWrite: () => authorizeOAuthPrincipal(accessToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
   });
   registerHealthTools(instrumentedServer, { resource, authorize: (scope) => authorizeOAuthPrincipal(accessToken, [scope], resource, "mcp") });
+  } else {
+    registerCenciTools(instrumentedServer, { resource, accessToken, authorize: () => authorizeOAuthPrincipal(accessToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+  }
   instrumentedServer.exposeSecuritySchemes();
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
   await server.connect(transport);
@@ -315,10 +328,11 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
 export async function handleModernMcp(request: Request, context?: TelemetryContext, db?: D1Database, eventSecret = ""): Promise<Response | null> {
   const url = new URL(request.url);
   const pathname = url.pathname.replace(/%E2%81%A0$/i, "").replace(/\u2060$/, "").replace(/\/+$/, "") || "/";
-  if (pathname !== "/mcp" || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
+  const cenciEndpoint = isCenciHmlOrigin(url.origin) && pathname === "/cenci/mcp";
+  if ((!cenciEndpoint && pathname !== "/mcp") || request.method !== "POST" || request.headers.get("mcp-protocol-version") !== "2026-07-28") return null;
 
   const accessToken = bearerToken(request.headers.get("authorization")) ?? "";
-  const resource = canonicalResource(url.origin);
+  const resource = cenciEndpoint ? cenciResource(url.origin) : canonicalResource(url.origin);
   if (!db) return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: "MCP runtime storage is unavailable." } }, { status: 503 });
   const eventBus = modernMcpEventBus(db, eventSecret);
   const resourceChangeTracker = new D1ResourceChangeTracker(db, eventSecret);
@@ -333,6 +347,11 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const registry = new McpServer(MCP_SERVER_INFO);
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
+    const workProcessStore = new SupabaseWorkProcessStore();
+    const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret);
+    if (cenciEndpoint) {
+      registerCenciTools(instrumented, { resource, accessToken: requestToken, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
+    } else {
     registerMovideskTools(instrumented, movideskClient, requestToken);
     registerCatalogProbe(instrumented, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
@@ -341,8 +360,6 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       authorizeImport: () => authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, KNOWLEDGE_WRITE_SCOPE], resource, "mcp"),
       getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
     });
-    const workProcessStore = new SupabaseWorkProcessStore();
-    const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret);
     registerWorkProcessTools(instrumented, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -353,6 +370,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       authorizeWrite: () => authorizeOAuthPrincipal(requestToken, [FEEDBACK_WRITE_SCOPE], resource, "mcp"),
     });
     registerHealthTools(instrumented, { resource, authorize: (scope) => authorizeOAuthPrincipal(requestToken, [scope], resource, "mcp") });
+    }
     instrumented.exposeSecuritySchemes();
 
     const handlers = (registry.server as unknown as { _requestHandlers: Map<string, (request: unknown, extra: unknown) => Promise<unknown>> })._requestHandlers;
@@ -362,9 +380,10 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
     const modernServer = new McpServerV2(mcpServerInfo(url.origin), {
-      capabilities: { resources: { subscribe: true } },
+      capabilities: cenciEndpoint ? {} : { resources: { subscribe: true } },
       ...(ticketEditApprovalCodec ? { requestState: { verify: ticketEditApprovalCodec.verify } } : {}),
     });
+    if (!cenciEndpoint) {
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,
@@ -374,6 +393,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
         catch { /* Event persistence must not make an authorized resource read unavailable. */ }
       },
     });
+    }
     const schemesByTool = new Map<string, ToolSecurityScheme[]>();
     const schemasByTool = new Map<string, { inputSchema?: unknown; outputSchema?: unknown }>();
     for (const tool of manifest.tools ?? []) {

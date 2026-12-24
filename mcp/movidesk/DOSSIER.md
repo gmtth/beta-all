@@ -2978,6 +2978,92 @@ Na nova leitura seletiva de serviços, Produção e HML retornaram vazio válido
 
 O teste sintético do caminho MCP classificou 520 como UPSTREAM_UNAVAILABLE com status e trace, inclusive quando a resposta upstream era HTML. O rótulo INVALID_ARGUMENT relatado não foi reproduzido nesse caminho. Corrigida a perda de status quando uma resposta de erro do proxy chega sem JSON. Respostas de sucesso malformadas continuam sendo erros. Métricas com falha de uma fonte não retornam totais, conforme o contrato vigente. Testes cobrem 200 vazio, 400, 429, 520, fontes concluídas e paginação. Typecheck, catálogo semântico e suíte TypeScript passaram, com 396 aprovados e 1 opcional ignorado. Sem merge, publicação ou escrita no Movidesk.
 
+### Integração Cencihub em rascunho
+
+A proposta adiciona sete consultas MCP de leitura para estoque, máquina, estoque da máquina, avarias, último ressuprimento, dashboard e produtos. A autorização usa o novo escopo `cencihub:read`, com concessão administrativa para analistas e padrão existente de contas master. Para receber o novo escopo, o analista precisa ter a permissão habilitada e reconectar o cliente. A renovação preserva os escopos do token anterior.
+
+Configuração do servidor em ambiente autorizado de homologação
+
+- `CENCI_API_BASE_URL` deve conter a URL HTTPS do tenant até `/api/v1`.
+- `CENCI_API_EMAIL` e `CENCI_API_PASSWORD` devem ser segredos do servidor, fornecidos por uma conta de serviço somente leitura.
+
+O cliente autentica em `/auth/login`, mantém o token temporariamente em memória e tenta renovar uma vez após 401. Não segue redirecionamentos e limita tamanho, tempo e campos retornados. Identidade do operador, IP e porta da máquina são omitidos. A listagem de produtos e estoque informa truncamento quando a origem declara páginas adicionais. O OpenAPI não documenta parâmetros de página nesses endpoints.
+
+Os testes usam respostas sintéticas. O endpoint real e as credenciais do tenant ainda precisam ser confirmados em homologação. A PR permanece em rascunho, sem merge ou publicação.
+
+Validação local da proposta em rascunho — typecheck, catálogo semântico, build, testes de renderização e regressões MCP aprovados. Testes sintéticos cobrem as sete rotas, autorização, login/renovação, erros, projeção de campos e transporte MCP. Nenhuma chamada à API real ou publicação foi feita.
+
+
+### Consulta de bases Cencihub em rascunho
+
+A ferramenta `cenci_listar_bases` consulta exclusivamente `https://cencihubhomologacao.com.br/sistema/company`, com paginação de 50 registros e escopo `cencihub:read`. Retorna ID, nome e domínio validado, além da paginação. Domínios ausentes ou inválidos são retornados como nulos. Campos de conexão do banco e dados de sessão são descartados.
+
+A autenticação experimental usa a conta de serviço HML configurada em `CENCI_HML_API_EMAIL` e `CENCI_HML_API_PASSWORD`, obtendo bearer em `/api/v1/auth/login` no mesmo host. A aceitação desse bearer pela rota da interface web ainda precisa ser confirmada em homologação. Se a rota exigir cookie de sessão, a ferramenta falhará com autorização negada e será necessária uma integração suportada pela Cencihub. Não são reutilizados cookies ou tokens fornecidos em capturas.
+
+Testes locais sintéticos verificam isolamento do host, paginação, filtragem de campos e erro de autorização. Não houve acesso à API real, merge ou deploy.
+
+
+### Cencihub — publicação experimental em homologação, 2026-12-18
+
+A PR [#182](https://github.com/gmtth/beta-all/pull/182) permanece em rascunho, sem merge. O Site HML `appgprj_6b1d6e73142c8191b258adbbe464b01e` recebeu a versão 19, fonte Sites `8121c483e35ce101f933d2b5404ddb7bb0469167`, deployment `appgdep_6b247fdebc848191a3e4d315f005f94d` (`succeeded`). A audiência pública existente foi preservada. O código veio da árvore da PR `39378e0461152cb06dd1643df3dc7b025f0197e9`. Produção não foi publicada.
+
+A descoberta HTTP em HML retornou 36 ferramentas, incluindo `cenci_listar_bases`. O health básico autenticado informou `homologation`, versão de aplicação `1.1.0`, estado `degraded`, traceId `86403acf-e247-4391-abd8-30797eb57918`. Essa chamada não valida a Cencihub. Não foram configurados segredos nesta operação nem executadas consultas reais à Cencihub. Para o teste funcional, configurar os secrets próprios da conta de serviço HML e confirmar que a rota web aceita o bearer da API. A consulta de bases permanece fixa em `https://cencihubhomologacao.com.br`.
+
+
+### Cencihub HML — revisão de secrets 15, 2026-12-18
+
+A versão 19 foi republicada somente em HML com revisão de ambiente 15, deployment `appgdep_6b2481a745e881919b7b9e8fea157f24` (`succeeded`), fonte `8121c483e35ce101f933d2b5404ddb7bb0469167`. Os dois secrets Cencihub HML estão presentes no inventário, com valores redigidos.
+
+A descoberta HTTP confirmou `cenci_listar_bases`, parâmetro `page` e escopo `cencihub:read`. A chamada sem autenticação foi rejeitada. O health autenticado retornou ambiente homologation, status degraded, traceId `6c966175-c672-42ef-af68-0aa0db6ec3c3`; a sessão não possui `cencihub:read`. O teste funcional da Cencihub permanece pendente de reconexão com esse escopo. Produção e merge não foram alterados.
+
+
+### Consentimento OAuth — diagnóstico de escopos, 2026-12-18
+
+O discovery HML anuncia cinco escopos de recurso, incluindo `cencihub:read`, e `offline_access` no servidor de autorização. A sessão do conector HML observada tinha quatro escopos, traceId `d48e1add-8d5d-46d7-9569-617422020af3`. A captura de tela mostra os mesmos quatro, com a query OAuth truncada. A causa exata da ausência na solicitação ou na concessão por conta ainda exige os parâmetros `scope` da tentativa e a configuração da conta.
+
+A proposta da PR separa no consentimento os escopos concedidos nesta conexão, os habilitados ainda não solicitados e os solicitados não habilitados. A emissão do token continua limitada à interseção original. Typecheck, 404 testes MCP com um opcional ignorado, build e 25 testes de apresentação passaram. A alteração de apresentação ainda não foi publicada em HML. Não houve mudança de permissões, merge ou publicação em Produção.
+
+
+### Evidência complementar do pedido OAuth HML
+
+O parâmetro `scope` fornecido na tentativa contém `knowledge:read feedback:write knowledge:write cencihub:read movidesk:read`. A conta da captura é master ativa e a leitura do D1 HML confirmou os seis escopos habilitados, incluindo Cencihub e offline. O teste local da função de concessão com esse pedido retorna os cinco escopos solicitados. `offline_access` não foi solicitado nessa tentativa. A tela anterior omitiu Cencihub, mas a origem da diferença entre as tentativas permanece sem evidência conclusiva. Não foram acessados tokens nem alteradas permissões.
+
+
+### 2026-12-22 — Retomada da PR #182
+
+A consulta de bases foi removida do catálogo e do adaptador. A rota de interface web não consta no contrato da API e rejeitou o bearer em teste anterior. Permanecem sete consultas de leitura documentadas.
+
+O adaptador original usa credenciais de serviço e permanece experimental. A decisão de usar contas individuais exige substituir esse mecanismo antes de qualquer publicação. O encapsulamento do bearer em sessão OAuth criptografada ainda não foi validado.
+
+O OAuth atual emite tokens opacos, armazena hashes no D1 e valida renovação e revogação por registros no banco. A sessão Cencihub precisaria sobreviver à renovação sem persistir o bearer no D1. Avaliar vínculo com identidade, expiração, revogação, tamanho dos tokens e suporte efetivo de ChatGPT Web e Codex.
+
+## Próximos passos
+
+- Prototipar e revisar o fluxo de login individual e a sessão criptografada em homologação, sem credenciais em argumentos MCP ou logs.
+- Validar renovação, desconexão, expiração e isolamento entre analistas nos clientes reais.
+- Manter a PR em rascunho, sem merge ou publicação até a validação.
+
+
+### 2026-12-22 — Ampliação das consultas Cencihub
+
+A PR em rascunho acrescenta cenci_listar_cadastros, cenci_consultar_cadastro e cenci_listar_operacao. Os seletores usam exclusivamente caminhos do inventário de API previamente verificado. Cobrem cadastros operacionais, detalhes por ID, máquinas, estoques e entradas. Rotas de escrita, inclusive GET de vínculo de produto, e a rota web de bases permanecem fora do escopo.
+
+O adaptador reconhece o envelope de paginação em array unitário observado em depósitos e medidas. Os resultados mantêm a projeção de campos permitidos e indicam truncamento. As listagens ainda não oferecem navegação por página; os parâmetros de paginação precisam ser confirmados no OpenAPI antes de expor novos argumentos.
+
+O login individual e o encapsulamento de sessão continuam pendentes. O adaptador experimental ainda usa configuração de serviço e não está aprovado para publicação. Nenhuma credencial foi adicionada. Testes locais cobrem os caminhos fixos, projeção, autorização e catálogo MCP.
+
+
+O OpenAPI 3.1 fornecido em 22/12/2026 foi comparado nas versões JSON e YAML, com conteúdo equivalente. Foram acrescentadas a pesquisa paginada de máquinas com os parâmetros documentados, a consulta de produtos da máquina e a listagem/detalhe de fornecedores com projeção limitada a campos comerciais. A consulta de estoque aceita filtros opcionais conforme o contrato. A paginação de outras listagens permanece limitada aos parâmetros explicitamente documentados. O relatório de consumo via POST e operações de vínculo seguem fora do escopo de leitura implementado.
+
+
+### 2026-12-22 — Login individual Cencihub em rascunho
+
+A PR #184 substitui a conta de serviço pelo login individual no consentimento OAuth da Íris. O formulário exige e-mail e senha Cencihub quando o escopo é concedido. O ambiente é fixo em homologação. O backend autentica na API, descarta a senha e encapsula o bearer com AES-256-GCM em credenciais OAuth de uso único ou rotativas. D1 recebe somente hashes dos códigos e tokens OAuth e metadados já previstos no fluxo.
+
+O envelope vincula usuário Íris, cliente e recurso, separa os usos de código, acesso e renovação e expira no menor prazo entre a validade informada pela Cencihub e 15 minutos. O cliente precisa reconectar após expiração. A autorização D1 existente continua verificando a concessão e a revogação. A chave de 32 bytes em base64 deve ser configurada como secret exclusivo de HML em CENCI_SESSION_KEY. A rotação invalida as sessões existentes. Nenhum valor foi configurado ou publicado nesta etapa.
+
+Testes sintéticos cobrem autenticação, origem, isolamento, adulteração, expiração, emissão, renovação, reutilização e ausência de bearer nos registros D1 simulados. A compatibilidade com os limites de tamanho de token e os fluxos reais do ChatGPT Web e Codex permanece pendente de homologação. A PR continua em rascunho.
+
 ### 2026-12-22 — Fronteira de reconexão OAuth
 
 O erro relatado no botão de reconexão ocorreu em `auth.openai.com/api/accounts/authorize`. O cliente da captura coincide com o cliente de login gerenciado cadastrado no Site. Em testes sintéticos sem sessão, o mesmo endpoint respondeu `400 invalid_authorize_request` quando recebeu `resource` não vazio, tanto com /mcp quanto com /mcp/. Sem esse parâmetro, a resposta mudou para redirecionamento; isso não comprova autorização concluída. A descoberta pública de Produção anunciou o emissor da Íris.

@@ -77,7 +77,8 @@ function missingDescriptions(schema, path = "$", found = []) {
   if (!schema || typeof schema !== "object") return found;
   for (const [key, child] of Object.entries(schema.properties ?? {})) {
     const childPath = path + "." + key;
-    if (!child || typeof child.description !== "string" || !child.description.trim()) found.push(childPath);
+    // Constraint-only subschemas may refer to properties described at the root.
+    if (schema.type === "object" && (!child || typeof child.description !== "string" || !child.description.trim())) found.push(childPath);
     missingDescriptions(child, childPath, found);
   }
   if (schema.items && !Array.isArray(schema.items)) missingDescriptions(schema.items, path + "[]", found);

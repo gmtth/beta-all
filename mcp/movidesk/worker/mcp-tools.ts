@@ -1,6 +1,7 @@
 import { catalogPage, catalogPageInput, catalogPageOutput } from "./movidesk-catalogs";
 import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
+import { ticketPageCoverage, ticketPageCoverageSchema } from "./mcp-page-coverage";
 import { z } from "zod";
 import { MovideskAnalysisSession } from "./movidesk-analysis";
 import { classifyTicketIssue, summarizeTicket } from "./movidesk-insights";
@@ -157,6 +158,8 @@ const backlogSchema = z.object({
   top: z.coerce.number().int().min(1).max(100).default(25).describe("Máximo por página para cada conjunto (1–100; padrão 25). A resposta pode conter até 2 × top tickets, pois consulta atuais e históricos separadamente."),
   current_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset da rota /tickets (atuais). Avance current_next_skip somente quando current_truncated=true."),
   historical_skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset da rota /tickets/past (históricos). Avance historical_next_skip somente quando historical_truncated=true."),
+  current_done: z.boolean().default(false).describe("Copie next.current_done para evitar reler /tickets quando a fonte já terminou."),
+  historical_done: z.boolean().default(false).describe("Copie next.historical_done para evitar reler /tickets/past quando a fonte já terminou."),
 });
 const metricSourceObservationSchema = z.object({
   state: z.enum(["queried", "skipped_done", "not_requested", "failed_before_upstream", "unknown"]).describe("Estado observado da fonte nesta chamada."),
@@ -329,6 +332,7 @@ const findMatches = (value: unknown, keyword: string, caseSensitive: boolean, pa
   return matches;
 };
 const contentSearch = async (client: MovideskReader, args: z.infer<typeof contentSearchSchema>, accessToken: string) => {
+  if (args.id && args.protocol) throw new Error("Informe exatamente um entre ticket_id e protocol; não envie ambos.");
   if (!(args.id || args.protocol || args.filter || args.from_date || args.to_date || args.created_date || args.last_update || args.responsible_id || args.responsible_email || args.owner_team || args.status || args.base_status || args.urgency || args.category || args.service || args.client_id)) throw new Error("Informe ao menos um critério de escopo além de keyword.");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), 60_000);
@@ -683,7 +687,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     if (args.id && args.protocol) return mcpTicketToolFailure(new Error("Informe exatamente um entre ticket_id e protocol; não envie ambos."));
     return safeCollectionResult("Tickets", () => client.searchTickets(apiParams(args), accessToken), args.top ?? 25, Boolean(args.id || args.protocol));
   });
-  server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; continue somente a fonte truncada. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, retorna erro estruturado sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {
+  server.registerTool("movidesk_get_backlog", { title: "Consultar backlog aberto", description: "Use para consultar tickets não terminais sem limitar por data de criação. Faz duas consultas independentes, /tickets e /tickets/past, e devolve uma página de cada fonte; não combina offsets entre elas. baseStatus exclui Resolved, Closed e Canceled. Cada página informa truncamento e próximo offset próprio; copie os quatro campos de next para continuar sem reler fontes concluídas. page_coverage descreve cada fonte e o total global desconhecido. O offset máximo é 10000; current_limit_reached/historical_limit_reached avisam que a API pode impedir continuar. Uma chamada consome uma requisição de cada endpoint. Se qualquer fonte falhar, retorna erro estruturado sem apresentar resultado parcial como completo. Somente leitura.", inputSchema: backlogSchema, outputSchema: {
     current: z.array(ticketRecordSchema).describe("Página de tickets abertos da rota atual /tickets."),
     historical: z.array(ticketRecordSchema).describe("Página de tickets abertos da rota histórica /tickets/past."),
     current_truncated: z.boolean().describe("True quando a página atual atingiu o limite; pode haver mais registros."),
@@ -694,6 +698,13 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past; null quando a página não foi truncada."),
     cross_source_duplicate_count: z.number().describe("Quantidade de IDs únicos que aparecem nas duas páginas retornadas. As listas não são deduplicadas; offsets separados e alterações concorrentes impedem inferir um snapshot global."),
     complete: z.boolean().describe("True somente quando ambas as fontes retornaram menos registros que o limite da página."),
+    page_coverage: ticketPageCoverageSchema,
+    next: z.object({
+      current_skip: z.number().describe("Offset para /tickets na próxima chamada."),
+      historical_skip: z.number().describe("Offset para /tickets/past na próxima chamada."),
+      current_done: z.boolean().describe("Indica que /tickets já terminou."),
+      historical_done: z.boolean().describe("Indica que /tickets/past já terminou."),
+    }).nullable().describe("Copie os quatro campos para continuar sem reler fontes concluídas. Null indica fim ou limite da origem."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof backlogSchema>) => {
     try {
@@ -702,8 +713,8 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     const currentTop = metricPageSize(top, args.current_skip);
     const historicalTop = metricPageSize(top, args.historical_skip);
     const [currentRead, historicalRead] = await Promise.allSettled([
-      client.searchTickets({ filter, orderby: "createdDate desc", top: currentTop, skip: args.current_skip, include_past: false }, accessToken),
-      client.searchTickets({ filter, orderby: "createdDate desc", top: historicalTop, skip: args.historical_skip, include_past: true }, accessToken),
+      args.current_done ? Promise.resolve([]) : client.searchTickets({ filter, orderby: "createdDate desc", top: currentTop, skip: args.current_skip, include_past: false }, accessToken),
+      args.historical_done ? Promise.resolve([]) : client.searchTickets({ filter, orderby: "createdDate desc", top: historicalTop, skip: args.historical_skip, include_past: true }, accessToken),
     ]);
     if (currentRead.status === "rejected") throw currentRead.reason;
     if (historicalRead.status === "rejected") throw historicalRead.reason;
@@ -718,8 +729,8 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       if (!(error instanceof InvalidMovideskResponseError)) throw error;
       return mcpTicketToolFailure(error);
     }
-    const currentTruncated = current.length >= currentTop;
-    const historicalTruncated = historical.length >= historicalTop;
+    const currentTruncated = !args.current_done && current.length >= currentTop;
+    const historicalTruncated = !args.historical_done && historical.length >= historicalTop;
     const currentNextSkip = args.current_skip + current.length;
     const historicalNextSkip = args.historical_skip + historical.length;
     const currentLimitReached = currentTruncated && currentNextSkip > MAX_METRIC_SKIP;
@@ -749,6 +760,14 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
         historical_next_skip: historicalTruncated && !historicalLimitReached ? historicalNextSkip : null,
         cross_source_duplicate_count: crossSourceDuplicateCount,
         complete,
+        page_coverage: {
+          current: ticketPageCoverage({ returned: current.length, truncated: currentTruncated, limitReached: currentLimitReached, nextSkip: currentTruncated ? currentNextSkip : null, skipped: args.current_done }),
+          historical: ticketPageCoverage({ returned: historical.length, truncated: historicalTruncated, limitReached: historicalLimitReached, nextSkip: historicalTruncated ? historicalNextSkip : null, skipped: args.historical_done }),
+        },
+        next: complete || currentLimitReached || historicalLimitReached ? null : {
+          current_skip: currentNextSkip, historical_skip: historicalNextSkip,
+          current_done: !currentTruncated, historical_done: !historicalTruncated,
+        },
       },
     };
     } catch (error) { return mcpTicketToolFailure(error); }
@@ -773,6 +792,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     historical_next_skip: z.number().nullable().describe("Próximo offset para /tickets/past ou null quando completo."),
     next: z.object({ current_skip: z.number().describe("Offset da próxima leitura de /tickets."), historical_skip: z.number().describe("Offset da próxima leitura de /tickets/past."), current_done: z.boolean().describe("A fonte /tickets terminou."), historical_done: z.boolean().describe("A fonte /tickets/past terminou.") }).nullable().describe("Continuação completa; null quando terminou ou o limite de offset impede continuar."),
     complete: z.boolean().describe("True quando não há páginas restantes nas fontes consultadas; a página contém apenas parte dos grupos acumulados se houve continuação."),
+    page_coverage: ticketPageCoverageSchema,
     aggregation_scope: z.string().describe("Explica se os valores são totais do universo ou apenas da página retornada."),
     client_dimension_note: z.string().nullable().describe("Registra a semântica de tickets associados a mais de um cliente."),
     traceId: z.string().uuid().describe("Identificador desta execução para correlação com os logs do servidor."),
@@ -812,7 +832,10 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     const result = mergeTicketMetricPages(params, current, historical, { current: args.current_done, historical: args.historical_done });
     return {
       content: [{ type: "text" as const, text: `${result.metric}: ${result.current_count} ticket(s) atuais e ${result.historical_count} históricos agregados${result.complete ? "; fim da paginação nas duas fontes." : "; resultado parcial, consulte next e os indicadores de limite antes de apresentar totais."}` }],
-      structuredContent: { ...result, traceId, diagnostics },
+      structuredContent: { ...result, traceId, diagnostics, page_coverage: {
+        current: ticketPageCoverage({ returned: result.current_count, truncated: result.current_truncated, limitReached: result.current_limit_reached, nextSkip: result.current_next_skip, skipped: args.current_done }),
+        historical: ticketPageCoverage({ returned: result.historical_count, truncated: result.historical_truncated, limitReached: result.historical_limit_reached, nextSkip: result.historical_next_skip, skipped: args.historical_done }),
+      } },
     };
     } catch (error) {
       const failure = mcpTicketToolFailure(error);

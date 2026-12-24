@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createMcpToolError } from "./mcp-tool-error";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { FEEDBACK_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
@@ -80,7 +81,7 @@ const feedbackErrorSchema = z.object({
 const feedbackToolFailure = (code: z.infer<typeof feedbackErrorSchema>["code"], message: string, diagnostic?: string, sideEffectsOccurred = false) => ({
   isError: true,
   content: [{ type: "text" as const, text: `${message}${diagnostic ? ` (diagnóstico: ${diagnostic})` : ""}` }],
-  structuredContent: { error: { code, message, origin: code === "INVALID_ARGUMENT" ? "mcp_tool" as const : "knowledge_store" as const, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE", retryAfterSeconds: null, traceId: crypto.randomUUID(), details: diagnostic ? { diagnostic } : {}, partial: false, sideEffectsOccurred } },
+  structuredContent: { error: createMcpToolError({ code, message, origin: code === "INVALID_ARGUMENT" ? "mcp_tool" as const : "knowledge_store" as const, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE", details: diagnostic ? { diagnostic } : {}, sideEffectsOccurred }) },
 });
 
 export function registerFeedbackTools(

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createMcpToolError } from "./mcp-tool-error";
 import { resolveClientScopeKey } from "../app/client-scope-key";
 import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
@@ -53,12 +54,35 @@ function processReadFailure(error: unknown, fallback: string) {
       : diagnostic === "timeout" ? "A consulta de processos excedeu o tempo limite; tente novamente."
         : diagnostic === "rate_limited" ? "A base de processos limitou temporariamente a consulta; aguarde antes de tentar novamente."
           : fallback;
-  return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: {
-    code, message, origin: "knowledge_store" as const, ...(error instanceof WorkProcessStoreError && error.status !== undefined ? { status: error.status } : {}),
+  return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: createMcpToolError({
+    code, message, origin: "knowledge_store" as const, status: error instanceof WorkProcessStoreError ? error.status : undefined,
     retryable: ["rate_limited", "timeout", "network_error", "service_error", "rpc_unavailable"].includes(diagnostic),
     retryAfterSeconds: error instanceof WorkProcessStoreError ? error.retryAfterSeconds : null,
-    traceId: crypto.randomUUID(), details: { diagnostic }, partial: false, sideEffectsOccurred: false,
-  } } };
+    details: { diagnostic },
+  }) } };
+}
+
+function processSubmitFailure(error: unknown) {
+  const diagnostic = error instanceof WorkProcessStoreError ? error.diagnostic : "unexpected";
+  const uncertain = ["timeout", "network_error", "service_error", "rpc_unavailable", "invalid_response", "unexpected"].includes(diagnostic);
+  const code = diagnostic === "timeout" ? "TIMEOUT"
+    : diagnostic === "rate_limited" ? "RATE_LIMITED"
+    : diagnostic === "permission_denied" ? "PERMISSION_DENIED"
+    : diagnostic === "invalid_credentials" ? "UNAUTHENTICATED"
+    : diagnostic === "payload_too_large" ? "INTERNAL_ERROR"
+    : "UPSTREAM_UNAVAILABLE";
+  const message = uncertain
+    ? "Não foi possível confirmar o registro da proposta. Confira o painel antes de repetir e mantenha a mesma idempotency_key."
+    : "Não foi possível registrar a proposta na base compartilhada.";
+  return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: {
+    error: createMcpToolError({
+      code, message, origin: "knowledge_store" as const,
+      status: error instanceof WorkProcessStoreError ? error.status : undefined,
+      retryable: false,
+      retryAfterSeconds: error instanceof WorkProcessStoreError ? error.retryAfterSeconds : null,
+      details: { diagnostic }, sideEffectsOccurred: uncertain,
+    }),
+  } };
 }
 
 const addItemSchema = z.object({
@@ -407,7 +431,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         idempotency_key: proposalSchema.shape.idempotency_key,
         changes: proposalSchema.shape.changes,
       },
-      outputSchema: { submitted: z.boolean().describe("Indica que a proposta foi registrada."), proposal_id: z.string().describe("UUID para acompanhar a proposta no painel."), status: z.literal("pending").describe("Proposta aguarda revisão humana; ainda não está ativa na busca.") },
+      outputSchema: { submitted: z.boolean().describe("Indica que a proposta foi registrada."), proposal_id: z.string().describe("UUID para acompanhar a proposta no painel."), status: z.literal("pending").describe("Proposta aguarda revisão humana; ainda não está ativa na busca."), error: processErrorSchema.optional().describe("Falha estruturada, incluindo possível efeito quando o registro não pôde ser confirmado.") },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_WRITE_SCOPE] }]),
       annotations: proposalAnnotations,
     },
@@ -446,7 +470,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         if (error instanceof Error && "diagnostic" in error && error.diagnostic === "payload_too_large") {
           return { isError: true, content: [{ type: "text" as const, text: "A proposta excede o limite seguro de tamanho e não foi enviada. Reduza o texto ou o número de alterações, mantendo apenas mudanças coerentes que possam ser revisadas juntas." }] };
         }
-        return { isError: true, content: [{ type: "text" as const, text: "Não foi possível registrar a proposta na base compartilhada." }] };
+        return processSubmitFailure(error);
       }
     },
   );

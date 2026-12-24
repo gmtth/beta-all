@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createMcpToolError } from "./mcp-tool-error";
 import { buildMovideskKnowledgeRecord, type MovideskKnowledgeRecord } from "./knowledge-ingest";
 import { KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE } from "../app/oauth/clients";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
@@ -18,10 +19,8 @@ const knowledgeReadFailure = (error: unknown) => error instanceof InvalidKnowled
   ? `A base de conhecimento devolveu uma resposta inválida; tente novamente. (diagnóstico: invalid_backend_response; motivo: ${error.reason})`
   : "A base de conhecimento está indisponível ou não configurada.";
 
-const knowledgeError = (code: z.infer<typeof knowledgeToolErrorSchema>["code"], message: string, origin: z.infer<typeof knowledgeToolErrorSchema>["origin"], details: Record<string, unknown> = {}, sideEffectsOccurred = false) => ({
-  code, message, origin, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE",
-  retryAfterSeconds: null, traceId: crypto.randomUUID(), details, partial: false, sideEffectsOccurred,
-});
+const knowledgeError = (code: z.infer<typeof knowledgeToolErrorSchema>["code"], message: string, origin: z.infer<typeof knowledgeToolErrorSchema>["origin"], details: Record<string, unknown> = {}, sideEffectsOccurred = false) =>
+  createMcpToolError({ code, message, origin, retryable: code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE", details, sideEffectsOccurred });
 const knowledgeInputFailure = (message: string) => ({ isError: true, content: [{ type: "text" as const, text: message }], structuredContent: { error: knowledgeError("INVALID_ARGUMENT", message, "mcp_tool") } });
 
 const knowledgeReadToolFailure = (error: unknown, replacePrefix = false) => {

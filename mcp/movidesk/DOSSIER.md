@@ -401,7 +401,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 - **Alta — validar paginação e vínculos em HML:** paginação de status validada no relatório de 2026-12-23. Validar páginas distintas, término, ordenação e duplicatas de urgências e categorias; verificar serviços e seus vínculos em teste separado. Investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados antes de declarar cobertura completa.
 
-- **Alta — padronização transversal dos contratos MCP:** continuar os gates P0 e P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). O inventário local da base integrada encontrou 34 ferramentas nos dois transportes. O P0 recebeu descrições, envelope compartilhado de erro, cobertura por fonte para backlog e métricas e restrições de entrada publicadas. A comparação sintética de sucesso e falha de origem dos 34 handlers com os esquemas publicados foi acrescentada, assim como o inventário e testes de limites de paginação. Falta validar em cliente autenticado os contratos publicados no ambiente autorizado e acompanhar diferenças de cobertura observadas na origem. O inventário local não comprova consumo pelo cliente ou a versão de Homologação.
+- **Alta — padronização transversal dos contratos MCP:** continuar o P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). O P0 da PR #196 passou nos testes locais dos 34 handlers e no CI e foi publicado na HML v34. A verificação autenticada limitada confirmou saúde básica e uma página de status. Acompanhar os limites reais dos catálogos na origem e avançar no P1 conforme o plano.
 
 - **Alta — validar as rotas candidatas com leitura autenticada:** confirmar origem e permissões do token no servidor, obter autorização explícita para publicar diagnóstico em Homologação e testar somente GET das rotas candidatas, com limites e saída sanitizada. Concluir apenas após verificar formato, dados e contrato de cada rota. Ver sondagem pública registrada acima.
 
@@ -3157,6 +3157,21 @@ Foi encontrada uma incompatibilidade entre erros estruturados e esquemas que exi
 O [CI #51520935177](https://github.com/gmtth/beta-all/actions/runs/51520935177), no SHA `41cabeb4afddfeb7e105ba6e1b2d381547c3d38d`, registrou falha no smoke de erro de envio de proposta. O teste existente esperava a mensagem iniciada por “Não foi possível registrar a proposta”, enquanto o novo texto usava outra formulação. A mensagem foi ajustada para preservar essa indicação e esclarecer que o resultado não foi confirmado, orientando conferir o painel antes de repetir com a mesma chave. O teste existente permaneceu intacto.
 
 A suíte TypeScript completa executada localmente passou com 462 aprovados, zero falhas e um teste opcional ignorado de integração PostgREST local. A integração com banco isolado é verificada separadamente no CI. A verificação do novo SHA e a revisão independente permanecem pendentes. Não houve merge ou publicação.
+
+### 2026-12-24 — Validação autenticada limitada na Íris HML
+
+Após a integração da PR #196 (`d37a7905`) e a publicação de Produção v143, o conector IRIS HML respondeu a uma verificação básica de saúde. A identidade foi validada, o ambiente informado foi `homologation` e Movidesk e Supabase estavam online. O modo básico verificou conexão, sem validar as operações profundas de conhecimento e processos.
+
+Uma consulta de linha do tempo com o único chamado de teste autorizado e identificadores simultâneos retornou `INVALID_ARGUMENT`, sem efeito colateral informado. A listagem de status com tamanho 2 e ordenação por ID retornou páginas nos offsets 0, 2 e 4, com 2, 2 e 1 registros distintos. A última página informou `nextSkip=null` e `mayHaveMore=false`. Houve intervalo mínimo de 65 segundos entre consultas ao catálogo. A cobertura informada permaneceu `page_only`; a quantidade observada não comprova o total cadastrado na origem.
+
+O Sites da HML registrou publicação bem-sucedida da v33, fonte `869cfe01e4535e65e010db0bb2f6689c11d178c6`, deployment `appgdep_6b2cb41061688191a056ffe80db406a7`. A versão de aplicação informada pelo conector foi `1.1.0`, sem SHA de runtime. Não há evidência de que a HML esteja executando o código integrado na PR #196. Não houve publicação ou escrita nesta validação.
+
+### 2026-12-24 — Publicação da PR #196 em Homologação v34
+
+Com autorização do usuário, o código integrado em `d37a7905a86e1372ca31a2b5d3585b4a4934159d` foi sincronizado exclusivamente para o Site de Homologação. A simulação indicou 124 arquivos, quatro arquivos rastreados obsoletos e quatro substituições de origem. O build Vinext e o empacotamento passaram. Fonte Sites `96f8644fccbea7f23dc6319b44149c259eb0791c`, versão 34, deployment `appgdep_6b2cb9119910819190f148c9a5fe1024` com estado `succeeded`, revisão de ambiente 20 e audiência pública preservada. Produção não foi publicada nesta etapa.
+
+O conector autenticado IRIS HML informou ambiente `homologation`, identidade autenticada e dependências D1, Movidesk e Supabase disponíveis. A saúde geral retornou `degraded` com verificação básica e módulos com `dependency_available`, sem verificações profundas. Uma consulta de status com `top=2` retornou dois registros, `nextSkip=2`, `mayHaveMore=true` e cobertura `page_only`, após intervalo de 65 segundos. A consulta não comprova a completude do catálogo. Não houve escrita em chamados. As requisições HTTP diretas aos metadados receberam 403 e ao MCP 406 neste cliente, portanto não validaram a descoberta pública.
+
 ### 2026-12-24 — P1, proteção da retomada de tarefas
 
 Na execução de recorrências como Task, uma execução antiga podia renovar a concessão ou gravar o resultado depois que outra execução retomava uma concessão expirada. A renovação e a conclusão agora exigem o prazo de concessão atual, ainda válido, além de tarefa, usuário, recurso e estado `working`. A perda da concessão interrompe a execução local. A limpeza do controlador preserva uma eventual execução mais recente.

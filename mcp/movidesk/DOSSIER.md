@@ -3048,3 +3048,6 @@ A consulta individual agora preserva categoria, justificativa, tipo e ID do serv
 ### Homologação v32 — campos da consulta individual
 
 Fonte Sites `45234f4bd7f26040a767f0b7bfb13c7d5757915f`, deployment `appgdep_6b2c50d6ad34819188dba6e4201acafa` concluído, revisão de ambiente 20 preservada. Código `3dfc77ae8446108df90622f58b1a790db7bb73a9`. Typecheck, testes focados (69/69), build e descoberta pública passaram. A descoberta continua com 35 ferramentas e os escopos existentes. A validação autenticada da projeção corrigida permanece pendente; não houve alteração no Movidesk nem publicação em Produção.
+### 2026-12-23 — Projeção de campos da v32 confirmada pelo usuário
+
+O usuário confirmou em chamada somente leitura a `movidesk_get_ticket` da Íris HML, para o mesmo ticket de teste autorizado. A resposta trouxe `subject`, `category`, `urgency`, `status`, `justification` e `type`; `serviceFirstLevelId` veio explicitamente nulo. Nenhum dos sete campos estava ausente e não houve erro. O usuário informou que nenhum outro ticket foi consultado e nenhuma alteração foi feita. A correção de projeção do `movidesk_get_ticket` está confirmada para essa leitura autenticada. A ferramenta de escrita ainda não foi implementada ou ativada.

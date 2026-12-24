@@ -757,6 +757,24 @@ test("characterization: get_ticket preserves the ticket envelope", async () => {
   assert.deepEqual(result.structuredContent, { ticket: { id: 6280, protocol: "20260702000000016", subject: "Assunto", status: "Aguardando" } });
 });
 
+test("get_ticket preserves edit fields and distinguishes null from absent without exposing unrelated fields", async () => {
+  const tools = setup({ getTicket: async () => ({
+    id: "123", protocol: "synthetic", subject: "Teste", category: "Categoria",
+    urgency: "Baixa", status: "Aguardando", justification: "Motivo",
+    type: 2, serviceFirstLevelId: null, unrelated: "não retornar",
+  }) });
+  const result = await tools.get("movidesk_get_ticket")!.handler({ ticket_id: "123" }) as { structuredContent: { ticket: Record<string, unknown> } };
+  assert.deepEqual(result.structuredContent.ticket, {
+    id: "123", protocol: "synthetic", subject: "Teste", category: "Categoria",
+    urgency: "Baixa", status: "Aguardando", justification: "Motivo",
+    type: 2, serviceFirstLevelId: null,
+  });
+  const missing = setup({ getTicket: async () => ({ id: "123", subject: "Teste" }) });
+  const absent = await missing.get("movidesk_get_ticket")!.handler({ ticket_id: "123" }) as { structuredContent: { ticket: Record<string, unknown> } };
+  assert.equal(Object.hasOwn(absent.structuredContent.ticket, "serviceFirstLevelId"), false);
+  assert.equal(Object.hasOwn(absent.structuredContent.ticket, "category"), false);
+});
+
 test("ticket tools return a sanitized error for an empty provider response", async () => {
   const tools = setup({ getTicket: async () => null });
   for (const [name, args] of [

@@ -1,3 +1,4 @@
+import { catalogPage, catalogPageInput, catalogPageOutput } from "./movidesk-catalogs";
 import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { z } from "zod";
@@ -18,6 +19,7 @@ export interface MovideskReader {
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal): Promise<unknown>;
   searchMetricTickets?(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead>;
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
+  listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<unknown>;
 }
 
@@ -102,9 +104,13 @@ function mcpTicketToolFailure(error: unknown) {
   const originalMessage = error instanceof Error ? error.message : "";
   const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
   const message = /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
-  return { isError: true, content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+  const stage = normalized.details && "stage" in normalized.details ? String(normalized.details.stage) : "";
+  const upstream = normalized.details && "upstreamHttpStatus" in normalized.details ? normalized.details.upstreamHttpStatus : null;
+  const detail = stage ? " [" + stage + (typeof upstream === "number" ? "; Movidesk HTTP " + upstream : "") + "]" : "";
+  return { isError: true, content: [{ type: "text" as const, text: message + " (diagnóstico: " + diagnostic + ")" + detail }], structuredContent: { error: normalized } };
 }
 function normalizeAnalysisError(error: unknown) {
+  if (error instanceof MovideskProxyError) return mcpTicketError(error);
   if (error && typeof error === "object" && (error as { code?: unknown }).code === "invalid_upstream_response") return mcpTicketError(new InvalidMovideskResponseError());
   if (error && typeof error === "object") {
     const value = error as { status?: unknown; retryAfterSeconds?: unknown };
@@ -263,7 +269,10 @@ const similarTicketSchema = z.object({
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
-const pick = (value: unknown, keys: string[]) => { const object = (value && typeof value === "object" ? value : {}) as Record<string, unknown>; return Object.fromEntries(keys.map((key) => [key, object[key]]).filter(([, item]) => item !== undefined && item !== null)); };
+const nullableEditFields = new Set(["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId"]);
+const pickPresent = (value: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys
+  .filter(key => Object.hasOwn(value, key) && value[key] !== undefined && (value[key] !== null || nullableEditFields.has(key)))
+  .map(key => [key, value[key]]));
 const apiParams = (args: z.infer<typeof searchSchema>) => {
   // Legacy single-date aliases represent one calendar day. Without this, last_update
   // selected lastUpdate but its actual date was discarded before reaching the API.
@@ -362,6 +371,7 @@ function sanitizeToolErrors(server: any) {
           return await handler(...args);
         } catch (error) {
           if (error instanceof McpAuthorizationFailure) throw error;
+          if (error instanceof MovideskProxyError || error instanceof InvalidMovideskResponseError) return mcpTicketToolFailure(error);
           const message = error instanceof Error ? error.message : "";
           const safeUserMessages = new Set([
             "Informe ao menos um critério de escopo além de keyword.",
@@ -405,18 +415,23 @@ const loadAnalysisTicket = async (session: MovideskAnalysisSession, args: z.infe
 export function registerMovideskTools(server: any, client: MovideskReader, accessToken: string) {
   server = sanitizeToolErrors(server);
   server.registerTool("movidesk_get_ticket", { title: "Consultar ticket", description: "Use quando já tiver o ID interno numérico e precisar dos dados de um ticket específico. Retorna o registro autorizado sem alterar o Movidesk. Para consultar pelo protocolo, use movidesk_search_tickets; para histórico de ações, use movidesk_get_ticket_timeline. Ticket inexistente e falha de origem não devem ser tratados como resultado vazio.", inputSchema: ticketSchema, outputSchema: {
-    ticket: ticketRecordSchema.optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
+    ticket: ticketRecordSchema.extend({
+      type: z.json().optional().describe("Tipo do chamado informado pela API, normalmente 1 interno ou 2 público."),
+      justification: z.json().optional().describe("Justificativa informada pela API; null é distinto de campo ausente."),
+      serviceFirstLevelId: z.json().optional().describe("ID do serviço selecionado, quando informado; null é distinto de campo ausente."),
+    }).optional().describe("Registro do ticket quando a consulta foi bem-sucedida."),
     error: mcpTicketErrorSchema.optional(),
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
     try {
       const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
-      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pick(ticket, ["id", "protocol", "subject", "assunto", "status", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
+      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pickPresent(ticket, ["id", "protocol", "subject", "assunto", "category", "status", "justification", "type", "serviceFirstLevelId", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "actions", "acoes", "interactions", "interacoes"]) } };
     } catch (error) {
       if (error instanceof McpAuthorizationFailure) throw error;
       const normalized = mcpTicketError(error);
       const legacyCode = safeMovideskError(error).code;
       const diagnostic = normalized.code === "NOT_FOUND" ? normalized.code : legacyCode;
-      return { isError: true, content: [{ type: "text" as const, text: `${normalized.message} (diagnóstico: ${diagnostic})` }], structuredContent: { error: normalized } };
+      const detail = "stage" in normalized.details ? " [" + String(normalized.details.stage) + ("upstreamHttpStatus" in normalized.details && typeof normalized.details.upstreamHttpStatus === "number" ? "; Movidesk HTTP " + normalized.details.upstreamHttpStatus : "") + "]" : "";
+      return { isError: true, content: [{ type: "text" as const, text: normalized.message + " (diagnóstico: " + diagnostic + ")" + detail }], structuredContent: { error: normalized } };
     }
   });
   server.registerTool("movidesk_get_ticket_timeline", { title: "Obter linha do tempo do ticket", description: "Use após identificar um ticket quando precisar reconstruir a sequência de ações e interações. Informe exatamente um identificador: ticket_id ou protocol. include_past=false consulta o conjunto atual e true consulta somente /tickets/past; repita nos dois modos se ainda não souber onde está o ticket. events mantém a ordem cronológica e summary contém o texto integral da ação; firstClientManifestation e lastTeamResponse só são preenchidos quando a autoria/fonte atende aos critérios de atribuição, e terminalStatus resume o status final. returnedActionCount conta ações retornadas; expectedActionCount usa o contador da API quando disponível; complete é null se a API não fornece esse contador e false quando a quantidade diverge. Se a chamada retornar error estruturado, ela falhou e não equivale a uma timeline vazia. A ferramenta é somente leitura.", inputSchema: timelineSchema, outputSchema: { events: z.array(timelineEventSchema).describe("Ações/interações ordenadas cronologicamente."), firstClientManifestation: timelineEventSchema.nullable().describe("Primeira manifestação atribuída ao cliente, se identificada."), lastTeamResponse: timelineEventSchema.nullable().describe("Última resposta atribuída à equipe, se identificada."), terminalStatus: z.string().nullable(), returnedActionCount: z.number().describe("Quantidade de ações retornadas na resposta."), expectedActionCount: z.number().nullable().describe("Quantidade declarada pela API quando disponível."), complete: z.boolean().nullable().describe("null quando a API não fornece o contador; false quando a quantidade retornada diverge do esperado."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof timelineSchema>) => {
@@ -641,7 +656,10 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
         : diagnostic === "attachment_too_large" ? `O arquivo excede o limite de ${Math.floor(MAX_ATTACHMENT_BYTES / (1024 * 1024))} MiB desta ferramenta.`
         : diagnostic === "timeout" ? "A recuperação do arquivo excedeu o tempo limite."
         : "Não foi possível recuperar o arquivo do Movidesk.";
-      return { ...mcpTicketToolFailure(error), content: [{ type: "text" as const, text: `${message} (diagnóstico: ${diagnostic})` }] };
+      const normalizedFailure = mcpTicketToolFailure(error);
+      const details = normalizedFailure.structuredContent.error.details;
+      const stage = "stage" in details ? " [" + String(details.stage) + ("upstreamHttpStatus" in details && typeof details.upstreamHttpStatus === "number" ? "; Movidesk HTTP " + details.upstreamHttpStatus : "") + "]" : "";
+      return { ...normalizedFailure, content: [{ type: "text" as const, text: message + " (diagnóstico: " + diagnostic + ")" + stage }] };
     }
     } catch (error) { return mcpTicketToolFailure(error); }
   });
@@ -842,6 +860,19 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");
     return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
+  const catalogTool = (route: "statuses" | "urgencies" | "categories", title: string, guidance: string) => [{
+      title, description: guidance + " Consulta somente leitura, paginada por top e skip. A Íris divide a coleção recebida da API em páginas e aplica order_by_id localmente. A origem pode limitar a coleção recebida. Requer movidesk:read.",
+      inputSchema: catalogPageInput, outputSchema: { ...catalogPageOutput.shape, error: mcpTicketErrorSchema.optional() },
+      securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
+    }, async (args: z.infer<typeof catalogPageInput>) => {
+      try {
+        const structuredContent = catalogPage(await client.listCatalog({ catalog: route, ...args }, accessToken), args);
+        return { content: [{ type: "text" as const, text: title + ": " + structuredContent.results.length + " registro(s) nesta página." }], structuredContent };
+      } catch (error) { return mcpTicketToolFailure(error); }
+    }] as const;
+  server.registerTool("movidesk_list_statuses", ...catalogTool("statuses", "Listar status", "Status configurados. A compatibilidade com o tipo do chamado e as justificativas precisam ser verificadas."));
+  server.registerTool("movidesk_list_urgencies", ...catalogTool("urgencies", "Listar urgências", "Urgências cadastradas. A urgência padrão de um serviço não define todas as urgências permitidas."));
+  server.registerTool("movidesk_list_categories", ...catalogTool("categories", "Listar categorias", "Categorias cadastradas. Confira as categorias permitidas na configuração do serviço antes de alterar um chamado."));
   const readContext = async (label: string, load: () => Promise<unknown>, project: (raw: unknown) => unknown) => {
     try {
       const structuredContent = project(await load());

@@ -174,6 +174,7 @@ A referência é a especificação MCP `2026-07-28`. Por pedido explícito do us
 - **Contrato de resultado:** defina a forma de `content`, `structuredContent` e `isError`; diferencie resultado vazio, entrada inválida, ausência do registro, fonte indisponível e falha. Limite coleções e sinalize truncamento/continuação quando aplicável. Não converter falha em resultado vazio nem revelar segredo, stack, corpo bruto do provedor, PII desnecessária ou informação fora do escopo autorizado.
 - **Matriz de regressão da ferramenta:** através do transporte MCP real, cubra sucesso típico; vazio para leituras; entrada inválida sem consultar fonte; limite/truncamento para coleções; fonte indisponível e falha sanitizada; scope autorizado e scope ausente/insuficiente antes de qualquer efeito. Para escrita, cubra submissão válida, rejeição sem escrita, falha segura e idempotência quando aplicável. Marque explicitamente cenários inaplicáveis, em vez de omiti-los sem justificativa.
 - **Matriz de regressão do servidor:** ao adicionar a ferramenta, atualize os inventários explícitos de nomes/scopes e verifique o catálogo wire completo, campos públicos definidos (`name`, `title`, `description`, `inputSchema`, `outputSchema`, `annotations`, `_meta`, `securitySchemes`), ordem estável e paridade entre transportes moderno e legado suportados. Preserve descoberta/versão, OAuth, respostas privadas `no-store` e isolamento por identidade. A chamada real do ChatGPT em Homologação é aceite separado; testes locais não comprovam publicação nem consumo pelo cliente.
+- **Padrão das ferramentas novas:** antes de implementar, compare ferramentas adjacentes e preserve seus padrões de qualidade, semântica e funcionamento, incluindo autorização, paginação, erros, descrições no catálogo e testes de transporte. Documente diferenças necessárias ao contrato da origem.
 - **Escopo de novas ferramentas:** ondas 8–15 são capacidades do servidor, não checklist automático de cada ferramenta. Continuam valendo os contratos obrigatórios 1–7 para qualquer ferramenta nova; recursos, prompts e demais capacidades MCP devem respeitar autorização própria, declarações no wire e critérios da matriz acima.
 - `movidesk_detect_recurrent_issues` deve manter `total`, `returned`, `top`, `skip`, `meta`, `key`/`issue`, `occurrences`, `trend`, `confidence` e `examples`; tendência deve ser coerente com `firstCount`, `lastCount` e `deltaPercentage`.
 - O catálogo semântico em `config/movidesk_semantic_models.yaml` e seu snapshot JSON são regras de runtime. Separe política semântica, aliases, sinais e validação estrutural; não misture esses papéis no código.
@@ -226,6 +227,7 @@ Estas regras valem para ferramentas novas e para mudanças de contrato em ferram
 | `movidesk_search_ticket_content` | Pesquisar assunto, descrição e ações; `matchedIn` deve indicar origem real; `$select` fica interno. |
 | `movidesk_search_people` | Manter filtros OData/`active` e escopo autorizado; não confundir pessoa com ator de timeline. |
 | `movidesk_list_services` | Manter filtros e paginação; serviço não é evidência automática de causa/similaridade. |
+| `movidesk_probe_catalog` | Diagnóstico temporário exclusivo de Homologação. Somente GET em rotas fixas, com `movidesk:read`; distinguir falha, amostra e catálogo completo. Nunca consultar chamados nesta ferramenta. |
 | `movidesk_get_agent_teams` | Consultar somente vínculos de uma pessoa identificada; não inferir o catálogo global de equipes. |
 | `movidesk_get_person_assets` | Retornar apenas ativos vinculados à pessoa identificada; diferenciar vínculos vazios de informação não fornecida. |
 | `movidesk_get_ticket_custom_fields` | Preservar IDs de campo e regra, linha e valores retornados; não apresentar valores usados como opções disponíveis. |
@@ -436,6 +438,8 @@ Estas regras operacionais estão vigentes até que o usuário as substitua expli
 - Mudanças em arquivos gerados, pacotes, submódulos e arquivos de estágio devem ser justificadas individualmente.
 
 ### Regras de contratos e dados
+
+- Ferramentas Movidesk devem usar o diagnóstico compartilhado de falhas, preservando categoria, origem, etapa e HTTP da origem quando disponível. Diferencie o HTTP do proxy, mantenha mensagens e detalhes sanitizados e teste falhas e resultados vazios. Não exponha corpos brutos ou credenciais.
 
 - IDs internos e protocolos devem permanecer distinguíveis quando o contrato oferece ambos.
 - Datas `from_date` e `to_date` devem ser aplicadas ao mesmo `date_field`; o limite superior deve ser consistente e documentado.

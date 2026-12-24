@@ -1,91 +1,79 @@
-import { acceptedContent, createRequestStateCodec, inputRequired, type ServerContext } from "@modelcontextprotocol/server";
+import {
+  acceptedContent,
+  createRequestStateCodec,
+  inputRequired,
+  type RequestStateCodec,
+  type ServerContext,
+} from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { prepareTicketEdit } from "./movidesk-ticket-edit-plan";
 
-const TICKET_EDIT_APPROVAL_KEY = "movidesk_ticket_edit_approval";
-const TICKET_EDIT_APPROVAL_TTL_SECONDS = 10 * 60;
+export const TICKET_EDIT_APPROVAL_KEY = "movidesk_ticket_edit_approval";
+export const ticketEditApprovalSchema = z.object({
+  decision: z.enum(["confirm", "cancel"]).describe("Confirma ou cancela exatamente a proposta exibida."),
+}).strict();
 
-export type TicketEditProposal = {
-  ticketId: string;
-  before: Record<string, unknown>;
-  patch: Record<string, unknown>;
-};
+const stateSchema = z.object({
+  version: z.literal(1),
+  approvalId: z.string().uuid(),
+  ticketId: z.string().regex(/^\d{1,30}$/),
+  proposalDigest: z.string().regex(/^[0-9a-f]{64}$/),
+}).strict();
+export type TicketEditApprovalState = z.infer<typeof stateSchema>;
 
-type TicketEditApprovalState = {
-  version: 1;
-  ticketId: string;
-  proposalDigest: string;
-};
-
-const approvalResponseSchema = z.object({ decision: z.enum(["accept", "decline"]) }).strict();
-
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, entry]) => entry !== undefined)
-      .sort(([left], [right]) => left.localeCompare(right));
-    return `{${entries.map(([key, entry]) => `${JSON.stringify(key)}:${canonicalJson(entry)}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-function displayValue(value: unknown): string {
-  if (value === undefined || value === null) return "nulo";
-  if (typeof value === "string") return JSON.stringify(value);
-  return canonicalJson(value);
-}
-
-async function proposalDigest(proposal: TicketEditProposal): Promise<string> {
-  const bytes = new TextEncoder().encode(canonicalJson(proposal));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * Builds signed, short-lived confirmation state bound to this authenticated
- * bearer token. The state contains only the ticket ID and proposal digest.
- */
-export function createTicketEditApprovalCodec(secret: string, accessToken: string) {
-  if (new TextEncoder().encode(secret).byteLength < 32 || !accessToken) return null;
+// Bind the SDK's signed round-trip state to this HTTP request's OAuth token.
+// The raw bearer value is used only as input to a keyed binding tag and is
+// never embedded in the requestState sent back by the client.
+export function createTicketEditApprovalCodec(secret: string): RequestStateCodec<TicketEditApprovalState> | null {
+  if (new TextEncoder().encode(secret).byteLength < 32) return null;
   return createRequestStateCodec<TicketEditApprovalState>({
     key: secret,
-    ttlSeconds: TICKET_EDIT_APPROVAL_TTL_SECONDS,
-    bind: (context) => `${context.mcpReq.method}\0${accessToken}`,
+    ttlSeconds: 600,
+    bind: context => [
+      context.mcpReq.method,
+      context.http?.req?.headers.get("authorization") ?? "",
+    ].join("\0"),
   });
 }
 
-export async function ticketEditApprovalPrompt(
-  proposal: TicketEditProposal,
+export async function ticketEditProposalDigest(plan: ReturnType<typeof prepareTicketEdit>) {
+  const source = JSON.stringify({ ticketId: plan.ticketId, current: plan.current, patch: plan.patch });
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function displayValue(value: unknown) {
+  if (value === null) return "sem valor";
+  if (typeof value === "string") return JSON.stringify(value);
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return "[valor não representável]";
+}
+
+export async function requestTicketEditApproval(
+  plan: ReturnType<typeof prepareTicketEdit>,
+  codec: RequestStateCodec<TicketEditApprovalState>,
   context: ServerContext,
-  codec: ReturnType<typeof createTicketEditApprovalCodec>,
 ) {
-  if (!codec || !proposal.ticketId || Object.keys(proposal.patch).length === 0) return null;
+  if (!plan.changes.length) throw new Error("empty_ticket_edit");
   const state: TicketEditApprovalState = {
     version: 1,
-    ticketId: proposal.ticketId,
-    proposalDigest: await proposalDigest(proposal),
+    approvalId: crypto.randomUUID(),
+    ticketId: plan.ticketId,
+    proposalDigest: await ticketEditProposalDigest(plan),
   };
-  const requestState = await codec.mint(state, context);
-  const changes = Object.entries(proposal.patch).map(([field, next]) => ({
-    field,
-    current: proposal.before[field] ?? null,
-    proposed: next ?? null,
-  }));
-  const changeSummary = changes.map(({ field, current, proposed }) =>
-    `- ${field}: ${displayValue(current)} → ${displayValue(proposed)}`,
-  ).join("\n");
   return inputRequired({
-    requestState,
+    requestState: await codec.mint(state, context),
     inputRequests: {
       [TICKET_EDIT_APPROVAL_KEY]: inputRequired.elicit({
-        message: `Confirme a edição do chamado ${proposal.ticketId}. Revise os valores atuais e propostos.\n\n${changeSummary}\n\nA gravação só pode continuar após aceitação explícita.`,
+        message: "Confirme a alteração do chamado " + plan.ticketId + ". "
+          + plan.changes.map(change => change.field + ": " + displayValue(change.before) + " -> " + displayValue(change.after)).join("; "),
         requestedSchema: {
           type: "object",
           properties: {
             decision: {
               type: "string",
-              enum: ["accept", "decline"],
-              description: "Aceite a proposta exata ou recuse. Qualquer outra resposta encerra sem gravar.",
+              enum: ["confirm", "cancel"],
+              description: "Escolha confirmar ou cancelar a proposta exibida.",
             },
           },
           required: ["decision"],
@@ -95,18 +83,30 @@ export async function ticketEditApprovalPrompt(
   });
 }
 
-export function readTicketEditApproval(
-  inputResponses: Record<string, unknown> | undefined,
+export type TicketEditApprovalResult =
+  | { outcome: "accepted"; approvalId: string }
+  | { outcome: "declined" | "cancelled" | "invalid" };
+
+export async function readTicketEditApproval(
+  plan: ReturnType<typeof prepareTicketEdit>,
   context: ServerContext,
-  proposal: TicketEditProposal,
-  codec: ReturnType<typeof createTicketEditApprovalCodec>,
-): Promise<"accepted" | "declined" | "missing_or_invalid"> {
-  if (!codec) return Promise.resolve("missing_or_invalid");
-  const state = context.mcpReq.requestState<TicketEditApprovalState>();
-  if (!state || state.version !== 1 || state.ticketId !== proposal.ticketId) return Promise.resolve("missing_or_invalid");
-  return proposalDigest(proposal).then((digest) => {
-    if (digest !== state.proposalDigest) return "missing_or_invalid";
-    const response = acceptedContent(inputResponses, TICKET_EDIT_APPROVAL_KEY, approvalResponseSchema);
-    return response?.decision === "accept" ? "accepted" : response?.decision === "decline" ? "declined" : "missing_or_invalid";
-  });
+): Promise<TicketEditApprovalResult> {
+  const rawState = context.mcpReq.requestState<TicketEditApprovalState>();
+  const state = stateSchema.safeParse(rawState);
+  if (!state.success || state.data.ticketId !== plan.ticketId
+    || state.data.proposalDigest !== await ticketEditProposalDigest(plan)) {
+    return { outcome: "invalid" };
+  }
+  const responses = context.mcpReq.inputResponses;
+  const accepted = acceptedContent(responses, TICKET_EDIT_APPROVAL_KEY, ticketEditApprovalSchema);
+  if (accepted) return accepted.decision === "confirm"
+    ? { outcome: "accepted", approvalId: state.data.approvalId }
+    : { outcome: "declined" };
+  const entry = responses?.[TICKET_EDIT_APPROVAL_KEY];
+  if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+    const action = (entry as { action?: unknown }).action;
+    if (action === "decline") return { outcome: "declined" };
+    if (action === "cancel") return { outcome: "cancelled" };
+  }
+  return { outcome: "invalid" };
 }

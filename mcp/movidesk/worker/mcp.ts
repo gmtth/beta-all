@@ -33,6 +33,9 @@ import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
 import { MCP_SERVER_INFO, mcpServerInfo } from "./mcp-identity";
 import { hasFormElicitationCapability } from "./mcp-elicitation";
 import { createTicketEditApprovalCodec } from "./movidesk-ticket-edit-approval";
+import { registerTicketEditTool } from "./movidesk-ticket-edit-tool";
+import type { TicketEditFields } from "./movidesk-ticket-edit-plan";
+import { MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { z } from "zod";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
@@ -244,6 +247,26 @@ class LocalMovideskClient implements MovideskReader {
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
   listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("catalogs", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
+  async patchTicket(id: string, fields: TicketEditFields): Promise<{ outcome: "accepted" | "rejected" | "uncertain"; status?: number }> {
+    const token = process.env.MOVIDESK_TOKEN;
+    if (!token || !/^\d{1,30}$/.test(id)) return { outcome: "rejected" };
+    const target = new URL("https://api.movidesk.com/public/v1/tickets");
+    target.searchParams.set("token", token);
+    target.searchParams.set("id", id);
+    try {
+      const { response } = await fetchMovideskBinary(target, {
+        method: "PATCH", redirect: "error",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(fields),
+      }, 128 * 1024);
+      if (response.ok) return { outcome: "accepted" };
+      await response.body?.cancel().catch(() => undefined);
+      return { outcome: response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain", status: response.status };
+    } catch {
+      // A timeout or connection failure after sending PATCH can leave the result unknown.
+      return { outcome: "uncertain" };
+    }
+  }
 }
 
 class MovideskAttachmentFailure extends MovideskProxyError {
@@ -343,6 +366,14 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     });
     const workProcessStore = new SupabaseWorkProcessStore();
     const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret);
+    registerTicketEditTool(instrumented, movideskClient, {
+      token: requestToken,
+      codec: ticketEditApprovalCodec,
+      authorize: async () => {
+        const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");
+        if (!authorization.authorized) throw new McpAuthorizationFailure(authorization.error);
+      },
+    });
     registerWorkProcessTools(instrumented, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),

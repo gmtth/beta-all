@@ -72,7 +72,7 @@ function processSubmitFailure(error: unknown) {
     : diagnostic === "payload_too_large" ? "INTERNAL_ERROR"
     : "UPSTREAM_UNAVAILABLE";
   const message = uncertain
-    ? "Não foi possível confirmar o registro da proposta. Confira o painel antes de repetir e mantenha a mesma idempotency_key."
+    ? "Não foi possível registrar a proposta com resultado confirmado. Confira o painel antes de repetir e mantenha a mesma idempotency_key."
     : "Não foi possível registrar a proposta na base compartilhada.";
   return { isError: true, content: [{ type: "text" as const, text: message }], structuredContent: {
     error: createMcpToolError({

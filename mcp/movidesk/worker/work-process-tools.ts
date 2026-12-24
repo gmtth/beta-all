@@ -35,10 +35,10 @@ const classificationSchema = z.enum(["internal", "shareable"]).describe("interna
 const itemKindSchema = z.enum(["rule", "step", "condition", "exception", "decision", "definition", "other"]).describe("Tipo do item de conhecimento: regra, etapa, condição, exceção, decisão, definição ou outro.");
 const relationTypeSchema = z.enum(["related_to", "depends_on", "exception_to", "supersedes", "supports"]).describe("Relação entre processos: relacionado, depende, exceção, substitui ou sustenta.");
 const processErrorSchema = z.object({
-  code: z.enum(["UPSTREAM_UNAVAILABLE", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "TIMEOUT", "INTERNAL_ERROR"]),
-  message: z.string(), origin: z.literal("knowledge_store"), status: z.number().int().optional(), retryable: z.boolean(),
-  retryAfterSeconds: z.number().nullable(), traceId: z.string().uuid(), details: z.record(z.string(), z.json()),
-  partial: z.boolean(), sideEffectsOccurred: z.boolean(),
+  code: z.enum(["UPSTREAM_UNAVAILABLE", "UNAUTHENTICATED", "PERMISSION_DENIED", "NOT_FOUND", "RATE_LIMITED", "TIMEOUT", "INTERNAL_ERROR"]).describe("Categoria estável da falha estruturada."),
+  message: z.string().describe("Resumo seguro da falha para orientar a próxima ação."), origin: z.literal("knowledge_store").describe("Componente que originou a falha."), status: z.number().int().optional().describe("Status HTTP da origem, quando disponível."), retryable: z.boolean().describe("Indica se uma nova tentativa pode ser apropriada."),
+  retryAfterSeconds: z.number().nullable().describe("Espera recomendada em segundos, ou null quando desconhecida."), traceId: z.string().uuid().describe("UUID para correlacionar a falha com a telemetria operacional."), details: z.record(z.string(), z.json()).describe("Detalhes adicionais sanitizados, sem credenciais ou respostas brutas."),
+  partial: z.boolean().describe("Indica se somente parte do processamento foi concluída."), sideEffectsOccurred: z.boolean().describe("Indica se pode ter ocorrido algum efeito colateral."),
 });
 function processReadFailure(error: unknown, fallback: string) {
   const diagnostic = error instanceof WorkProcessStoreError ? error.diagnostic : "unexpected";
@@ -220,11 +220,11 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     description: "Recupere por UUID o título e resumo genéricos do processo, itens aprovados vigentes e relações ativas de entrada e saída. Inclui processos ativos ou aposentados; revisões antigas e itens aposentados não são retornados. Conteúdo de cliente exige informar o cliente exato e só é incluído dentro do escopo correspondente; sem cliente, aparecem apenas itens gerais. O conjunto de itens é paginado, e complete/nextCursor indicam quando a recuperação terminou. Mudanças durante a paginação podem alterar páginas; reinicie após alterações. Processo existente sem itens visíveis retorna sucesso com lista vazia. Requer knowledge:read.",
     inputSchema: { processId: processGetSchema.shape.processId, client: processGetSchema.shape.client, limit: processGetSchema.shape.limit, cursor: processGetSchema.shape.cursor },
     outputSchema: {
-      found: z.boolean(), process: z.object({ processId: z.string(), title: z.string(), summary: z.string(), status: z.enum(["active", "retired"]), updatedAt: z.string() }).nullable(),
-      items: z.array(z.object({ itemId: z.string(), itemKind: z.string(), revisionNumber: z.number(), content: z.string(), classification: classificationSchema, clientScopeKey: z.string().nullable(), approvedAt: z.string(), lastConfirmedAt: z.string().nullable() })),
-      relations: z.array(z.object({ relationId: z.string(), direction: z.enum(["incoming", "outgoing"]), relationType: relationTypeSchema, relatedProcessId: z.string(), relatedProcessTitle: z.string(), relatedProcessStatus: z.enum(["active", "retired"]) })),
-      returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(),
-      error: processErrorSchema.optional(),
+      found: z.boolean().describe("Indica se o registro solicitado foi encontrado."), process: z.object({ processId: z.string().describe("UUID do processo."), title: z.string().describe("Título genérico do processo."), summary: z.string().describe("Resumo genérico do processo."), status: z.enum(["active", "retired"]).describe("Estado atual do processo ou da proposta, conforme o registro."), updatedAt: z.string().describe("Data da última atualização do processo.") }).nullable().describe("Metadados do processo solicitado, ou null quando não encontrado."),
+      items: z.array(z.object({ itemId: z.string().describe("UUID do item de conhecimento."), itemKind: z.string().describe("Tipo funcional do item, como regra ou etapa."), revisionNumber: z.number().describe("Número da revisão aprovada do item."), content: z.string().describe("Conteúdo do item ou novo conteúdo proposto para ele."), classification: classificationSchema, clientScopeKey: z.string().nullable().describe("Chave do cliente do item, ou null para conteúdo geral."), approvedAt: z.string().describe("Data de aprovação da revisão."), lastConfirmedAt: z.string().nullable().describe("Data da última confirmação conhecida do item, ou null.") })).describe("Itens aprovados vigentes e visíveis no escopo solicitado."),
+      relations: z.array(z.object({ relationId: z.string().describe("Identificador da relação entre processos."), direction: z.enum(["incoming", "outgoing"]).describe("incoming indica relação recebida e outgoing indica relação de saída."), relationType: relationTypeSchema.describe("Tipo de relação entre os processos."), relatedProcessId: z.string().describe("UUID do outro processo da relação."), relatedProcessTitle: z.string().describe("Título do outro processo da relação."), relatedProcessStatus: z.enum(["active", "retired"]).describe("Estado do outro processo da relação.") })).describe("Relações ativas de entrada e saída do processo."),
+      returned: z.number().describe("Quantidade de itens nesta página."), hasMore: z.boolean().describe("Indica se existem resultados além desta página."), nextCursor: z.string().nullable().describe("Cursor opaco da próxima página, ou null quando não há continuação disponível."), complete: z.boolean().describe("Indica se a coleção solicitada foi percorrida até o fim."),
+      error: processErrorSchema.optional().describe("Falha estruturada, presente quando a operação não foi concluída com sucesso."),
     },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
@@ -253,7 +253,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     title: "Listar processos de trabalho",
     description: "Liste processos por status, ordenados pelo título genérico e UUID, com paginação por cursor. Títulos e resumos são visíveis à equipe; esta ferramenta não retorna itens nem conteúdo de clientes. Use work_process_get para ler um processo. Uma lista vazia indica que não há processos cadastrados nesse filtro. Requer knowledge:read.",
     inputSchema: { status: processListSchema.shape.status, limit: processListSchema.shape.limit, cursor: processListSchema.shape.cursor },
-    outputSchema: { processes: z.array(z.object({ processId: z.string(), title: z.string(), summary: z.string(), status: z.enum(["active", "retired"]), updatedAt: z.string() })), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(), error: processErrorSchema.optional() },
+    outputSchema: { processes: z.array(z.object({ processId: z.string().describe("UUID do processo."), title: z.string().describe("Título genérico do processo."), summary: z.string().describe("Resumo genérico do processo."), status: z.enum(["active", "retired"]).describe("Estado atual do processo ou da proposta, conforme o registro."), updatedAt: z.string().describe("Data da última atualização do processo.") })).describe("Processos visíveis nesta página."), returned: z.number().describe("Quantidade de itens nesta página."), hasMore: z.boolean().describe("Indica se existem resultados além desta página."), nextCursor: z.string().nullable().describe("Cursor opaco da próxima página, ou null quando não há continuação disponível."), complete: z.boolean().describe("Indica se a coleção solicitada foi percorrida até o fim."), error: processErrorSchema.optional().describe("Falha estruturada, presente quando a operação não foi concluída com sucesso.") },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
     const parsed = processListSchema.safeParse(rawArgs);
@@ -276,21 +276,21 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
   });
 
   const proposalOutput = z.object({
-    proposalId: z.string(), targetProcessId: z.string().nullable(), processTitle: z.string(), processSummary: z.string(),
-    changeSummary: z.string(), status: z.enum(["pending", "approved", "rejected"]), createdByEmail: z.string(),
-    createdAt: z.string(), decidedByEmail: z.string().nullable(), decidedAt: z.string().nullable(), decisionNote: z.string().nullable(),
-    changes: z.array(z.object({ id: z.string(), ordinal: z.number(), operation: z.string(), target_item_id: z.string().optional(),
-      base_revision_number: z.number().optional(), item_kind: z.string().optional(), content: z.string().optional(),
-      classification: classificationSchema.optional(), client_scope_key: z.string().nullable().optional(),
-      related_process_id: z.string().optional(), related_process_title: z.string().nullable(), relation_type: z.string().optional(),
-      base_revision_content: z.string().nullable() })),
+    proposalId: z.string().describe("UUID da proposta."), targetProcessId: z.string().nullable().describe("UUID do processo alvo, ou null para proposta de processo novo."), processTitle: z.string().describe("Título genérico do processo alvo ou proposto."), processSummary: z.string().describe("Resumo genérico do processo alvo ou proposto."),
+    changeSummary: z.string().describe("Resumo da justificativa e das mudanças propostas."), status: z.enum(["pending", "approved", "rejected"]).describe("Estado atual do processo ou da proposta, conforme o registro."), createdByEmail: z.string().describe("E-mail do autor da proposta."),
+    createdAt: z.string().describe("Data de criação da proposta."), decidedByEmail: z.string().nullable().describe("E-mail de quem decidiu a proposta, quando registrado."), decidedAt: z.string().nullable().describe("Data da decisão, quando registrada."), decisionNote: z.string().nullable().describe("Nota da decisão, quando registrada."),
+    changes: z.array(z.object({ id: z.string().describe("Identificador da alteração proposta."), ordinal: z.number().describe("Ordem da alteração dentro da proposta."), operation: z.string().describe("Operação proposta para o processo ou item."), target_item_id: z.string().optional().describe("UUID do item alvo, quando a operação se refere a um item existente."),
+      base_revision_number: z.number().optional().describe("Número da revisão do item usada como base da proposta."), item_kind: z.string().optional().describe("Tipo do item proposto, quando aplicável."), content: z.string().optional().describe("Conteúdo do item ou novo conteúdo proposto para ele."),
+      classification: classificationSchema.optional(), client_scope_key: z.string().nullable().optional().describe("Chave do cliente do item proposto, ou null para conteúdo geral."),
+      related_process_id: z.string().optional().describe("UUID do outro processo na relação proposta."), related_process_title: z.string().nullable().describe("Título do outro processo na relação proposta, quando disponível."), relation_type: z.string().optional().describe("Tipo da relação proposta entre processos."),
+      base_revision_content: z.string().nullable().describe("Conteúdo da revisão usada como base, quando disponível.") })).describe("Alterações individuais propostas para revisão."),
   });
 
   server.registerTool("work_process_get_proposal", {
     title: "Consultar proposta de processo",
     description: "Recupere uma proposta pelo UUID, incluindo estado pendente/aprovada/recusada, autoria, resumo, alterações, revisão-base e decisão/motivo quando registrados. A proposta inexistente retorna found=false. Qualquer analista autorizado com knowledge:read pode consultar propostas de qualquer autor; esta leitura não aprova nem altera nada.",
     inputSchema: { proposalId: proposalGetSchema.shape.proposalId },
-    outputSchema: { found: z.boolean(), proposal: proposalOutput.nullable(), error: processErrorSchema.optional() },
+    outputSchema: { found: z.boolean().describe("Indica se o registro solicitado foi encontrado."), proposal: proposalOutput.nullable().describe("Proposta solicitada, ou null quando não encontrada."), error: processErrorSchema.optional().describe("Falha estruturada, presente quando a operação não foi concluída com sucesso.") },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
     const parsed = proposalGetSchema.safeParse(rawArgs);
@@ -310,7 +310,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
     title: "Listar propostas de processos",
     description: "Liste propostas pendentes, aprovadas, recusadas ou todas, com cursor estável e ordenação determinística. Inclui alterações, revisão-base e decisão/motivo quando registrados. Todos os analistas autorizados com knowledge:read podem consultar qualquer autor. hasMore/nextCursor indicam continuação; complete indica que a listagem terminou. Esta ferramenta é somente leitura; aprove/rejeite no fluxo humano de revisão.",
     inputSchema: { status: proposalListSchema.shape.status, limit: proposalListSchema.shape.limit, cursor: proposalListSchema.shape.cursor },
-    outputSchema: { proposals: z.array(proposalOutput), returned: z.number(), hasMore: z.boolean(), nextCursor: z.string().nullable(), complete: z.boolean(), error: processErrorSchema.optional() },
+    outputSchema: { proposals: z.array(proposalOutput).describe("Propostas retornadas nesta página."), returned: z.number().describe("Quantidade de itens nesta página."), hasMore: z.boolean().describe("Indica se existem resultados além desta página."), nextCursor: z.string().nullable().describe("Cursor opaco da próxima página, ou null quando não há continuação disponível."), complete: z.boolean().describe("Indica se a coleção solicitada foi percorrida até o fim."), error: processErrorSchema.optional().describe("Falha estruturada, presente quando a operação não foi concluída com sucesso.") },
     ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]), annotations: readOnlyAnnotations,
   }, async (rawArgs: unknown) => {
     const parsed = proposalListSchema.safeParse(rawArgs);
@@ -353,7 +353,7 @@ export function registerWorkProcessTools(server: McpServer, store: SupabaseWorkP
         nextCursor: z.string().nullable().describe("Cursor para a próxima página ou null quando a página é final ou o limite máximo de paginação foi atingido."),
         complete: z.boolean().describe("Indica que não há mais resultados após esta página."),
         truncated: z.boolean().describe("Indica que há mais resultados, mas o limite máximo de paginação impede continuar."),
-        error: processErrorSchema.optional(),
+        error: processErrorSchema.optional().describe("Falha estruturada, presente quando a operação não foi concluída com sucesso."),
       },
       ...withToolSecuritySchemes([{ type: "oauth2", scopes: [KNOWLEDGE_READ_SCOPE] }]),
       annotations: readOnlyAnnotations,

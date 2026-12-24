@@ -144,7 +144,7 @@ test("proposal reads reject invalid arguments and missing knowledge:read before 
   assert.equal(invalid.isError, true);
   const denied = await invoke(tools.get("work_process_list_proposals")!, { status: "pending" });
   assert.equal(denied.isError, true);
-  assert.ok(denied._meta?.["mcp/www_authenticate"]?.[0].includes('scope="knowledge:read"'));
+  assert.ok(denied._meta?.["mcp/www_authenticate"]?.[0].match(/scope="([^"]+)"/)?.[1].split(" ").includes("knowledge:read"));
   assert.equal(touched, false);
 });
 
@@ -262,7 +262,7 @@ test("work_process_search fails closed without knowledge:read and does not query
   const tools = setup({ search: async () => { searched = true; return []; } }, async () => insufficientScope);
   const result = await invoke(tools.get("work_process_search")!, { query: "processo geral" });
   assert.equal(result.isError, true);
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:read"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].match(/scope="([^"]+)"/)?.[1].split(" ").includes("knowledge:read"));
   assert.equal(searched, false);
 });
 
@@ -379,7 +379,7 @@ test("work_process_submit_proposal does not write without knowledge:write", asyn
     changes: [{ operation: "add_item", item_kind: "rule", content: "Regra geral.", classification: "shareable" }],
   });
   assert.equal(result.isError, true);
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:write"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].match(/scope="([^"]+)"/)?.[1].split(" ").includes("knowledge:write"));
   assert.equal(submitted, false);
 });
 

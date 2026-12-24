@@ -104,7 +104,7 @@ test("knowledge_list_sources challenges for insufficient scope and names the req
   const result = await tools.get("knowledge_list_sources")!.handler({});
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:read"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].match(/scope="([^"]+)"/)?.[1].split(" ").includes("knowledge:read"));
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('resource_metadata="https://iris.example/.well-known/oauth-protected-resource"'));
 });
 
@@ -279,7 +279,7 @@ test("knowledge_search does not query the index without knowledge:read", async (
   const result = await tools.get("knowledge_search")!.handler({ query: "máquina offline" });
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:read"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].match(/scope="([^"]+)"/)?.[1].split(" ").includes("knowledge:read"));
   assert.equal(searched, false);
 });
 

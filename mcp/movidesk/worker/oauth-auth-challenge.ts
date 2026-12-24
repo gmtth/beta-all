@@ -1,4 +1,4 @@
-import type { OAuthTokenFailure } from "../app/oauth/clients";
+import { connectionScopesForResource, type OAuthTokenFailure } from "../app/oauth/clients";
 
 const RECONNECTION_DESCRIPTION = "A conexao expirou ou foi revogada. Reconecte sua conta para continuar.";
 const SCOPE_DESCRIPTION = "Esta autorizacao nao inclui as permissoes necessarias. Reconecte sua conta para continuar.";
@@ -14,10 +14,13 @@ export function protectedResourceMetadataUrl(resource: string) {
   return new URL(url.pathname === "/cenci/mcp/" ? "/.well-known/oauth-protected-resource/cenci/mcp" : "/.well-known/oauth-protected-resource", url).toString();
 }
 
-export function bearerAuthenticateChallenge(error: OAuthTokenFailure, resource: string, scopes: string[] = []) {
+export function bearerAuthenticateChallenge(error: OAuthTokenFailure, resource: string, _requiredScopes: string[] = []) {
   const wireError = error === "terms_not_accepted" ? "invalid_token" : error;
   const description = error === "terms_not_accepted" ? TERMS_DESCRIPTION : error === "insufficient_scope" ? SCOPE_DESCRIPTION : RECONNECTION_DESCRIPTION;
-  const scope = error === "insufficient_scope" && scopes.length ? `, scope="${scopes.join(" ")}"` : "";
+  // A reconnect should request the same complete resource scope set as a new
+  // connection. Tool authorization still checks only its required scopes.
+  const advertised = connectionScopesForResource(resource);
+  const scope = advertised.length ? `, scope="${advertised.join(" ")}"` : "";
   return `Bearer error="${wireError}", error_description="${description}", resource_metadata="${protectedResourceMetadataUrl(resource)}"${scope}`;
 }
 

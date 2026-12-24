@@ -9,6 +9,17 @@ export const IRIS_TERMS_VERSION = "2026-12-15-v7";
 export const OFFLINE_ACCESS_SCOPE = "offline_access";
 export const SUPPORTED_RESOURCE_SCOPES = [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE, CENCIHUB_READ_SCOPE] as const;
 export const SUPPORTED_OAUTH_SCOPES = [...SUPPORTED_RESOURCE_SCOPES, OFFLINE_ACCESS_SCOPE] as const;
+
+/** Scopes advertised for a new connection or reconnection to this resource.
+ * Account permissions are evaluated separately at consent time. */
+export function connectionScopesForResource(resource: string): readonly string[] {
+  try {
+    const path = new URL(resource).pathname.replace(/\/+$/, "");
+    if (path === "/cenci/mcp") return [CENCIHUB_READ_SCOPE, OFFLINE_ACCESS_SCOPE];
+    if (path === "/mcp") return SUPPORTED_OAUTH_SCOPES.filter(scope => scope !== CENCIHUB_READ_SCOPE);
+  } catch { /* Unknown resources must not advertise scopes. */ }
+  return [];
+}
 export const ACCESS_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 90 * 24 * 60 * 60;
 

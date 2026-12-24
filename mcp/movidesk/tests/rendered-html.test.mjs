@@ -222,7 +222,7 @@ test("OAuth authorization grants MCP request scopes within the active account gr
   assert.match(route, /const scopePermissions = renderScopePermissions\(grantedScope\)/);
   assert.match(route, /name="scope" value="\$\{escapeHtml\(grantedScope\)\}"/);
   assert.match(route, /user\.email\.toLowerCase\(\), grantedScope, resource/);
-  assert.match(route, /if \(grantedScope !== scope\) callback\.searchParams\.set\("scope", grantedScope\)/);
+  assert.match(route, /if \(grantedScope !== requestedScope\) callback\.searchParams\.set\("scope", grantedScope\)/);
   assert.match(route, /Habilitadas na conta/);
   assert.match(route, /Solicitadas e não habilitadas/);
   assert.match(route, /scopeSummary\.enabledNotRequested/);

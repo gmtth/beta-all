@@ -5,6 +5,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { GET as getTickets } from "../app/api/tickets/route";
 import { fetchMovideskBinary, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../app/api/_movidesk";
 import { GET as getPersons } from "../app/api/persons/route";
+import { GET as getCatalogs } from "../app/api/catalogs/route";
 import { GET as getServices } from "../app/api/services/route";
 import { authorizeOAuthPrincipal, canonicalResource, db, FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE, recordMcpToolEvent, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/_lib";
 import { registerKnowledgeTools } from "./knowledge-tools";
@@ -21,8 +22,9 @@ import { registerFeedbackTools } from "./feedback-tools";
 import { SupabaseFeedbackStore } from "./supabase-feedback";
 import { registerHealthTools } from "./health-tools";
 import { registerMovideskTools, type MovideskReader } from "./mcp-tools";
+import { catalogProbeMaxBytes, registerCatalogProbe } from "./movidesk-catalog-probe";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
-import { MovideskProxyError, parseMovideskProxyBody } from "./movidesk-response";
+import { MovideskProxyError, parseMovideskProxyBody, readMovideskDiagnostic, type MovideskDiagnostic } from "./movidesk-response";
 import { exposeToolSecuritySchemes, type ToolSecurityScheme } from "./tool-security-schemes";
 import { bearerAuthenticateChallenge, McpAuthorizationFailure, mcpAuthorizationError } from "./oauth-auth-challenge";
 import { protectedResourceMetadata as buildProtectedResourceMetadata } from "../app/oauth/metadata";
@@ -30,6 +32,7 @@ import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
 import { MCP_SERVER_INFO, mcpServerInfo } from "./mcp-identity";
 import { hasFormElicitationCapability } from "./mcp-elicitation";
+import { createTicketEditApprovalCodec } from "./movidesk-ticket-edit-approval";
 import { z } from "zod";
 
 const bearerToken = (authorization: string | null) => authorization?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
@@ -157,11 +160,11 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
 class LocalMovideskClient implements MovideskReader {
   constructor(private readonly resourceOrigin: string) {}
 
-  private async get(resource: "tickets" | "persons" | "services", params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal, observation?: MetricSourceObservation) {
+  private async get(resource: "tickets" | "persons" | "services" | "catalogs", params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal, observation?: MetricSourceObservation) {
     const url = new URL(`/api/${resource}`, this.resourceOrigin);
     for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, String(value));
     const request = new Request(url, { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" }, signal });
-    const response = resource === "tickets" ? await getTickets(request) : resource === "persons" ? await getPersons(request) : await getServices(request);
+    const response = resource === "tickets" ? await getTickets(request) : resource === "persons" ? await getPersons(request) : resource === "catalogs" ? await getCatalogs(request) : await getServices(request);
     if (!response) throw new Error("Movidesk route returned no response");
     if (observation) applyMetricResponse(observation, response);
     const text = await response.text();
@@ -174,14 +177,16 @@ class LocalMovideskClient implements MovideskReader {
       const retryHeader = response.headers.get("retry-after");
       const retryAfter = response.status === 429 && retryHeader !== null ? Number(retryHeader) : Number.NaN;
       const retryAfterSeconds = Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null;
-      throw new MovideskProxyError(isProxyNotFound ? "NOT_FOUND" : upstreamCode || "UPSTREAM_HTTP_ERROR", response.status, isProxyNotFound ? "movidesk_proxy" : "movidesk_api", retryAfterSeconds);
+      const diagnostic = readMovideskDiagnostic(data && typeof data === "object" ? (data as { diagnostic?: unknown }).diagnostic : undefined);
+      const origin = isProxyNotFound || diagnostic && diagnostic.stage !== "upstream_http" ? "movidesk_proxy" : "movidesk_api";
+      throw new MovideskProxyError(isProxyNotFound ? "NOT_FOUND" : upstreamCode || "UPSTREAM_HTTP_ERROR", response.status, origin, retryAfterSeconds, diagnostic);
     }
     return data;
   }
   getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false) { return this.get("tickets", { id, include_past: includePast || undefined }, accessToken, signal); }
   async getAttachment(id: string, accessToken: string, signal?: AbortSignal) {
     const token = process.env.MOVIDESK_TOKEN;
-    if (!token) throw new MovideskAttachmentFailure("upstream_unavailable", 503, null);
+    if (!token) throw new MovideskAttachmentFailure("upstream_unavailable", 503, null, { stage: "configuration", upstreamHttpStatus: null });
     const target = new URL("https://api.movidesk.com/public/v1/storage/download");
     target.searchParams.set("token", token);
     target.searchParams.set("id", id);
@@ -193,7 +198,7 @@ class LocalMovideskClient implements MovideskReader {
         const retryAfter = retryHeader === null ? Number.NaN : Number(retryHeader);
         throw new MovideskAttachmentFailure("rate_limited", 429, Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null);
       }
-      if (!response.ok) throw new MovideskAttachmentFailure("upstream_unavailable", response.status >= 500 ? response.status : 502, null);
+      if (!response.ok) throw new MovideskAttachmentFailure("upstream_unavailable", response.status >= 500 ? response.status : 502, null, { stage: "upstream_http", upstreamHttpStatus: response.status });
       if (!bytes) throw new MovideskAttachmentFailure("invalid_upstream_response", 502, null);
       const declaredMimeType = response.headers.get("content-type")?.split(";", 1)[0]?.trim() ?? "";
       const mimeType = /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+$/.test(declaredMimeType) ? declaredMimeType : "application/octet-stream";
@@ -202,7 +207,7 @@ class LocalMovideskClient implements MovideskReader {
       if (error instanceof MovideskAttachmentFailure) throw error;
       if (error instanceof MovideskPayloadTooLargeError) throw new MovideskAttachmentFailure("attachment_too_large", 413, null);
       if (error instanceof MovideskTimeoutError) throw new MovideskAttachmentFailure("timeout", 504, null);
-      throw new MovideskAttachmentFailure("upstream_unavailable", 502, null);
+      throw new MovideskAttachmentFailure("upstream_unavailable", 502, null, { stage: "connection_failed", upstreamHttpStatus: null });
     }
   }
   async getTicketForKnowledge(id: string, accessToken: string) {
@@ -237,12 +242,16 @@ class LocalMovideskClient implements MovideskReader {
     }
   }
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
+  listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("catalogs", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
 }
 
-class MovideskAttachmentFailure extends Error {
-  constructor(readonly code: string, readonly status: number, readonly retryAfterSeconds: number | null) {
-    super(`Movidesk attachment request failed with HTTP ${status}`);
+class MovideskAttachmentFailure extends MovideskProxyError {
+  constructor(code: string, status: number, retryAfterSeconds: number | null, diagnostic?: MovideskDiagnostic) {
+    const stage = code === "timeout" ? "timeout" : code === "attachment_too_large" ? "response_too_large"
+      : code === "invalid_upstream_response" ? "invalid_response" : "upstream_http";
+    super(code, status, diagnostic && diagnostic.stage !== "upstream_http" ? "movidesk_proxy" : "movidesk_api", retryAfterSeconds,
+      diagnostic ?? { stage, upstreamHttpStatus: stage === "upstream_http" ? status : null });
     this.name = "MovideskAttachmentFailure";
   }
 }
@@ -279,6 +288,7 @@ export async function handleMcp(request: Request, context?: TelemetryContext): P
   const instrumentedServer = instrumentToolUsage(server, accessToken, resource, context);
   const movideskClient = new LocalMovideskClient(url.origin);
   registerMovideskTools(instrumentedServer, movideskClient, accessToken);
+  registerCatalogProbe(instrumentedServer, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
   registerKnowledgeTools(instrumentedServer, new SupabaseKnowledgeStore(), {
     resource,
     authorizeRead: () => authorizeOAuthPrincipal(accessToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -324,6 +334,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     registerMovideskTools(instrumented, movideskClient, requestToken);
+    registerCatalogProbe(instrumented, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
     registerKnowledgeTools(instrumented, new SupabaseKnowledgeStore(), {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -331,6 +342,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       getMovideskTicket: (id) => movideskClient.getTicketForKnowledge(id, requestToken),
     });
     const workProcessStore = new SupabaseWorkProcessStore();
+    const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret);
     registerWorkProcessTools(instrumented, workProcessStore, {
       resource,
       authorizeRead: () => authorizeOAuthPrincipal(requestToken, [KNOWLEDGE_READ_SCOPE], resource, "mcp"),
@@ -349,7 +361,10 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const manifest = await listTools({ method: "tools/list", params: {} }, {}) as { tools?: Array<Record<string, unknown>> };
     const registeredTools = (registry as unknown as { _registeredTools: Record<string, { inputSchema?: { safeParseAsync(value: unknown): Promise<{ success: boolean; data?: unknown }> }; handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools;
 
-    const modernServer = new McpServerV2(mcpServerInfo(url.origin), { capabilities: { resources: { subscribe: true } } });
+    const modernServer = new McpServerV2(mcpServerInfo(url.origin), {
+      capabilities: { resources: { subscribe: true } },
+      ...(ticketEditApprovalCodec ? { requestState: { verify: ticketEditApprovalCodec.verify } } : {}),
+    });
     registerIrisPrompts(modernServer);
     registerWorkProcessResources(modernServer, workProcessStore, {
       resource,

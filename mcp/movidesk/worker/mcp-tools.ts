@@ -14,6 +14,9 @@ import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 import { MAX_ATTACHMENT_BYTES } from "./attachment-limits";
 import { MAX_METRIC_SKIP, metricPageSize, mergeTicketMetricPages, ticketMetricRequest, validateTicketMetricDates, type TicketMetric, type TicketMetricDimension } from "./movidesk-metrics";
 
+// Match the published JSON boolean contract. Coercion turns "false" into true.
+const movideskBooleanInput = z.boolean();
+
 export interface MovideskReader {
   getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean): Promise<unknown>;
   getAttachment(id: string, accessToken: string, signal?: AbortSignal): Promise<{ bytes: Uint8Array; mimeType: string }>;
@@ -98,7 +101,7 @@ const serviceRecordSchema = z.object({
 }).passthrough().describe("Registro de serviço; campos solicitados ou expandidos adicionais são preservados.");
 // Keep this as a plain Zod object: MCP schema generation exposes its optional fields.
 // The XOR rule is enforced at runtime by loadAnalysisTicket.
-const timelineSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").optional().describe("ID interno numérico do ticket. Informe ticket_id ou protocol, nunca ambos."), protocol: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/, "protocol inválido").optional().describe("Protocolo do ticket; informe protocol ou ticket_id, nunca ambos."), include_past: z.coerce.boolean().default(false).describe("false consulta o ticket atual; true consulta o arquivo /tickets/past para recuperar o ticket histórico.") });
+const timelineSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").optional().describe("ID interno numérico do ticket. Informe ticket_id ou protocol, nunca ambos."), protocol: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/, "protocol inválido").optional().describe("Protocolo do ticket; informe protocol ou ticket_id, nunca ambos."), include_past: movideskBooleanInput.default(false).describe("false consulta o ticket atual; true consulta o arquivo /tickets/past para recuperar o ticket histórico.") });
 function mcpTicketToolFailure(error: unknown) {
   if (error instanceof McpAuthorizationFailure) throw error;
   const normalized = mcpTicketError(error);
@@ -123,12 +126,12 @@ function normalizeAnalysisError(error: unknown) {
   return mcpTicketError(new MovideskProxyError("UPSTREAM_UNAVAILABLE", 503, "movidesk_api"));
 }
 const attachmentsSchema = timelineSchema.extend({
-  include_past: z.coerce.boolean().default(false).describe("false consulta tickets atuais; true consulta somente o arquivo /tickets/past."),
+  include_past: movideskBooleanInput.default(false).describe("false consulta tickets atuais; true consulta somente o arquivo /tickets/past."),
   limit: z.coerce.number().int().min(1).max(100).default(50).describe("Máximo de anexos por página (1–100; padrão 50)."),
   cursor: z.string().trim().min(1).max(512).optional().describe("Cursor de continuação vinculado ao ticket, modo atual/arquivo e limite. Reinicie sem cursor se a lista de anexos mudar."),
 });
 const attachmentDownloadSchema = timelineSchema.extend({
-  include_past: z.coerce.boolean().default(false).describe("false consulta tickets atuais; true consulta somente tickets arquivados."),
+  include_past: movideskBooleanInput.default(false).describe("false consulta tickets atuais; true consulta somente tickets arquivados."),
   attachment_id: z.string().trim().min(1).max(255).regex(/^[A-Za-z0-9_-]+$/).describe("Hash `path` do anexo retornado por movidesk_list_ticket_attachments."),
 });
 
@@ -148,7 +151,7 @@ const searchSchema = z.object({
   owner_team: z.string().trim().max(200).optional().describe("Nome da equipe responsável."), status: z.string().trim().max(128).optional().describe("Nome exato de um status configurado no Movidesk. Não é alias nem categoria agregada como 'Aberto'; valor omitido ou vazio não filtra status."),
   base_status: z.string().trim().max(128).optional().describe("Valor de baseStatus da API Movidesk (por exemplo New, InAttendance, Stopped, Resolved, Closed ou Canceled); é diferente do nome customizado enviado em status."), urgency: z.string().trim().max(128).optional().describe("Nome da urgência configurada no Movidesk."),
   category: z.string().trim().max(128).optional().describe("Nome da categoria do ticket."), service: z.string().trim().max(200).optional().describe("Nome do serviço de primeiro nível."),
-  client_id: z.string().trim().max(100).optional().describe("ID do cliente relacionado ao ticket."), include_past: z.coerce.boolean().default(false).describe("false (padrão) consulta /tickets; true consulta somente /tickets/past. Para atravessar os dois conjuntos, repita a consulta em cada modo e deduplique por ID."),
+  client_id: z.string().trim().max(100).optional().describe("ID do cliente relacionado ao ticket."), include_past: movideskBooleanInput.default(false).describe("false (padrão) consulta /tickets; true consulta somente /tickets/past. Para atravessar os dois conjuntos, repita a consulta em cada modo e deduplique por ID."),
   select: z.string().trim().max(500).optional().describe("Lista de campos OData a retornar; use somente se os campos padrão forem insuficientes."), expand: z.string().trim().max(500).optional().describe("Expansão OData de relações, quando necessária."),
   orderby: z.string().trim().max(200).optional().describe("Ordenação OData, por exemplo createdDate desc."), top: z.coerce.number().int().min(1).max(100).default(25).describe("Máximo de tickets por página (1–100; padrão 25). Se a página vier cheia, use skip para continuar."),
   skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Quantidade de tickets a ignorar para paginar (padrão 0)."),
@@ -186,7 +189,7 @@ const ticketMetricsSchema = z.object({
 });
 const contentSearchSchema = searchSchema.extend({
   keyword: z.string().trim().min(1).max(200).describe("Texto obrigatório a localizar no assunto, descrição inicial e interações."),
-  case_sensitive: z.coerce.boolean().default(false).describe("Se true, diferencia maiúsculas/minúsculas; padrão false."),
+  case_sensitive: movideskBooleanInput.default(false).describe("Se true, diferencia maiúsculas/minúsculas; padrão false."),
   top: z.coerce.number().int().min(1).max(100).default(25).describe("Máximo de tickets candidatos recuperados para examinar nesta página (1–100; padrão 25). A quantidade de correspondências pode ser menor."),
   skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Offset na busca de candidatos do Movidesk, não nas correspondências textuais finais."),
 });
@@ -214,7 +217,7 @@ const peopleSchema = z.object({
   name: z.string().trim().min(1).max(200).optional().describe("Nome exato, comparado aos campos businessName e corporateName do Movidesk; a API não documenta busca parcial."),
   email: z.string().trim().email().max(200).optional().describe("E-mail exato da pessoa."),
   profileType: z.string().trim().max(100).optional().describe("Tipo de perfil exato definido no Movidesk."),
-  active: z.coerce.boolean().optional().describe("Filtra pessoas ativas (true) ou inativas (false); omitido não restringe atividade. É enviado ao Movidesk como isActive, mas não basta sozinho como critério de busca."),
+  active: movideskBooleanInput.optional().describe("Filtra pessoas ativas (true) ou inativas (false); omitido não restringe atividade. É enviado ao Movidesk como isActive, mas não basta sozinho como critério de busca."),
   filter: z.string().trim().max(1000).optional().describe("Expressão OData para critérios que não têm parâmetro próprio; pode ser usado como único critério."),
   select: z.string().trim().max(500).optional().describe("Campos da pessoa a retornar."), expand: z.string().trim().max(500).optional().describe("Relações a expandir, quando suportadas pela API."),
   orderby: z.string().trim().max(200).optional().describe("Ordenação OData."), top: z.coerce.number().int().min(1).max(100).default(25).describe("Máximo por página (1–100; padrão 25)."), skip: z.coerce.number().int().min(0).max(10000).default(0).describe("Registros a ignorar para paginação (padrão 0)."),
@@ -222,7 +225,7 @@ const peopleSchema = z.object({
 const servicesSchema = z.object({
   id: z.coerce.string().trim().max(100).optional().describe("ID exato do serviço; use ao menos um entre id, name ou filter."),
   name: z.string().trim().max(200).optional().describe("Nome do serviço; comparação exata."),
-  active: z.coerce.boolean().optional().describe("Filtra serviços ativos (true) ou inativos (false); omitido não restringe atividade. É enviado ao Movidesk como isActive, mas não basta sozinho como critério de busca."),
+  active: movideskBooleanInput.optional().describe("Filtra serviços ativos (true) ou inativos (false); omitido não restringe atividade. É enviado ao Movidesk como isActive, mas não basta sozinho como critério de busca."),
   filter: z.string().trim().max(1000).optional().describe("Expressão OData para critérios que não têm parâmetro próprio; pode ser usado como único critério."),
   select: z.string().trim().max(500).optional().describe("Campos do serviço a retornar."), expand: z.string().trim().max(500).optional().describe("Relações a expandir, quando suportadas pela API."),
   orderby: z.string().trim().max(200).optional().describe("Ordenação OData."), top: z.coerce.number().int().min(1).max(100).optional().describe("Máximo por página (1–100; padrão 25)."), skip: z.coerce.number().int().min(0).max(10000).optional().describe("Registros a ignorar para paginação (padrão 0)."),

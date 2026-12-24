@@ -1,6 +1,7 @@
 import type { MovideskFailureStage } from "../../worker/movidesk-response";
 import { formatMovideskFilter } from "./movidesk-odata";
-import { canonicalResource, getAuthorizedOAuthPrincipal, json, OAUTH_SCOPE } from "../oauth/_lib";
+import { authorizeOAuthPrincipal, canonicalResource, json, OAUTH_SCOPE } from "../oauth/_lib";
+import { bearerAuthenticateChallenge } from "../../worker/oauth-auth-challenge";
 
 const UPSTREAM_TIMEOUT_MS = 15_000;
 
@@ -96,8 +97,15 @@ export async function authorizeMovidesk(request: Request) {
   const access = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!access) return { response: json({ error: "unauthorized" }, { status: 401 }) } as const;
   const requestUrl = new URL(request.url);
-  const principal = await getAuthorizedOAuthPrincipal(access, [OAUTH_SCOPE], canonicalResource(requestUrl.origin));
-  if (!principal) return { response: json({ error: "invalid_token" }, { status: 401 }) } as const;
+  const resource = canonicalResource(requestUrl.origin);
+  const authorization = await authorizeOAuthPrincipal(access, [OAUTH_SCOPE], resource);
+  if (!authorization.authorized) {
+    const error = authorization.error === "terms_not_accepted" ? "invalid_token" : authorization.error;
+    return { response: json({ error }, {
+      status: error === "insufficient_scope" ? 403 : 401,
+      headers: { "WWW-Authenticate": bearerAuthenticateChallenge(authorization.error, resource, [OAUTH_SCOPE]) },
+    }) } as const;
+  }
   const token = process.env.MOVIDESK_TOKEN;
   if (!token) return { response: movideskProxyFailure("configuration", 503) } as const;
   return { access, token } as const;

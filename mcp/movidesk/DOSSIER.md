@@ -3373,3 +3373,13 @@ O desafio de token inválido aponta para a descoberta completa do recurso, sem i
 ### 2026-12-24 — Publicação OAuth da PR #200
 
 A PR #200 foi integrada em `76a21e9e` e publicada em Produção v144. CI, build e smoke público OAuth passaram. A descoberta aponta para os metadados do recurso e o desafio de permissão insuficiente informa os escopos da operação. O consentimento preserva os três grupos de permissões. A reconexão interativa no ChatGPT/Codex permanece pendente. Evidência de deployment em [Sites](../../docs/components/sites.md).
+
+### 2026-12-24 — Cobertura de escrita no diagnóstico OAuth
+
+O health check omitia `movidesk:write` da lista de scopes verificados. Assim, `permissionCheck=complete` podia induzir à conclusão incorreta de que a escrita não estava autorizada. O diagnóstico agora verifica todos os scopes funcionais do recurso principal, preservando Cencihub em recurso separado. A ferramenta de edição continua exigindo leitura e escrita no token e na conta. Testes sintéticos cobrem concessão, ausência, revogação e falha de verificação. A permissão efetiva de uma conexão publicada precisa ser confirmada após publicação. Nenhuma escrita no Movidesk foi executada.
+
+### 2026-12-24 — Revisão dos contratos de leitura Movidesk
+
+Os 22 instrumentos de leitura anunciam somente `movidesk:read`. A edição mantém a exigência de leitura e escrita e a confirmação nativa com proteção contra repetição. O proxy de tickets, pessoas, serviços e catálogos passa a distinguir escopo insuficiente de token inválido. O MCP preserva essa distinção na resposta. Os filtros booleanos agora aceitam os booleanos JSON publicados e rejeitam strings, que antes podiam converter `"false"` em `true`. Os schemas publicados permanecem iguais aos contratos revisados.
+
+Validação local sintética com 485 testes TypeScript aprovados, um ignorado, 29 testes JavaScript aprovados, typecheck, build e inventário de 35 contratos compatíveis entre transportes. Não houve escrita no Movidesk. A confirmação da conexão publicada e das permissões efetivas permanece dependente de publicação e autorização no cliente.

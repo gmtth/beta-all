@@ -1,15 +1,12 @@
-import { canonicalResource, getAuthorizedOAuthPrincipal, json, OAUTH_SCOPE } from "../../oauth/_lib";
-import { fetchMovideskText, movideskProxyFailure, MovideskTimeoutError } from "../_movidesk";
+import { json } from "../../oauth/_lib";
+import { authorizeMovidesk, fetchMovideskText, movideskProxyFailure, MovideskTimeoutError } from "../_movidesk";
 import { metricUpstreamHeaders } from "../../../worker/movidesk-metric-observation";
 
 export async function GET(request: Request) {
-  const access = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-  if (!access) return json({ error: "unauthorized" }, { status: 401 });
-  const requestUrl = new URL(request.url);
-  const principal = await getAuthorizedOAuthPrincipal(access, [OAUTH_SCOPE], canonicalResource(requestUrl.origin));
-  if (!principal) return json({ error: "invalid_token" }, { status: 401 });
-  const token = process.env.MOVIDESK_TOKEN;
-  if (!token) return movideskProxyFailure("configuration", 503);
+  if (!request.headers.get("authorization")) return json({ error: "unauthorized" }, { status: 401 });
+  const authorization = await authorizeMovidesk(request);
+  if ("response" in authorization) return authorization.response;
+  const { token } = authorization;
   const incoming = new URL(request.url);
   const id = incoming.searchParams.get("id")?.trim() ?? "";
   const protocol = incoming.searchParams.get("protocol")?.trim() ?? "";

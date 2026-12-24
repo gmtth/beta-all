@@ -1,13 +1,14 @@
 import { z } from "zod";
 import { checkMovideskConnection, checkSupabaseConnection, checkSupabaseRpc, type SupabaseRpcHealth } from "../app/integration-status";
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
-import { FEEDBACK_WRITE_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, OAUTH_SCOPE } from "../app/oauth/clients";
+import { CENCIHUB_READ_SCOPE, OAUTH_SCOPE, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/clients";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
 import { MCP_SERVER_INFO } from "./mcp-identity";
 import { withToolSecuritySchemes } from "./tool-security-schemes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-const functionalScopes = [OAUTH_SCOPE, KNOWLEDGE_READ_SCOPE, KNOWLEDGE_WRITE_SCOPE, FEEDBACK_WRITE_SCOPE] as const;
+// The main MCP reports every functional resource scope. Cencihub uses its own resource.
+const functionalScopes = SUPPORTED_RESOURCE_SCOPES.filter(scope => scope !== CENCIHUB_READ_SCOPE);
 const healthCheckAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 
 type HealthToolOptions = {

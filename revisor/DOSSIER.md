@@ -1337,4 +1337,3 @@ Base remota `main` `91a0265ab52c4561acd6c8ab3c3a3e1e83e18d07`. Foram consultadas
 
 
 **Limites** — Os resultados de testes são os registrados pelo CI nos respectivos heads. Não executei testes locais nesta revisão, conforme a regra de revisão do projeto. Não houve acesso a dados de clientes, alteração em PRs, publicação ou escrita em serviços externos.
-

@@ -3369,3 +3369,7 @@ Novos testes sintéticos cobrem desafios iguais, consentimento parcial e mudanç
 ### 2026-12-24 — Escopos nos desafios OAuth
 
 O desafio de token inválido aponta para a descoberta completa do recurso, sem incluir escopo restritivo. O desafio de permissão insuficiente informa os escopos da operação, preservando a separação Cencihub. O consentimento continua mostrando permissões concedíveis, solicitadas não habilitadas e habilitadas não solicitadas. A escolha enviada pelo cliente e a interface de reconexão requerem validação interativa em cada cliente.
+
+### 2026-12-24 — Publicação OAuth da PR #200
+
+A PR #200 foi integrada em `76a21e9e` e publicada em Produção v144. CI, build e smoke público OAuth passaram. A descoberta aponta para os metadados do recurso e o desafio de permissão insuficiente informa os escopos da operação. O consentimento preserva os três grupos de permissões. A reconexão interativa no ChatGPT/Codex permanece pendente. Evidência de deployment em [Sites](../../docs/components/sites.md).

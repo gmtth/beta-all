@@ -1321,3 +1321,20 @@ O head `145e2c9782bf6c9f5f65161d3653768b3bbb232d` incorporou a main `3926e67c3bc
 **Produção.** O checkout isolado do Site recebeu o runtime do SHA integrado após dry-run. O build e empacotamento passaram, e o Site `appgprj_6a7e4b46e0488191bf0e58066ab738d6` salvou a versão 143 da fonte Sites `20ee3cf3d298ebf70395127603b91d42ec10c03d`. O deployment `appgdep_6b2cb6370fa88191b8510e911ba6b6b7` terminou `succeeded` em https://beta-mcp.thngrns.chatgpt.site, mantendo audiência pública e revisão de ambiente 19. Os smokes públicos de descoberta OAuth, `initialize` e `tools/list` passaram, com 34 ferramentas na listagem. O npm informou nove vulnerabilidades moderadas e avisos de build, sem atualização automática.
 
 **Limites.** Não houve chamadas autenticadas ao Movidesk, escrita, mudança de permissões ou publicação em Homologação. A validação autenticada dos contratos no cliente e a completude dos catálogos reais continuam pendentes no dossier MCP.
+
+
+## Revisão das PRs abertas — 2026-12-24
+
+Base remota `main` `91a0265ab52c4561acd6c8ab3c3a3e1e83e18d07`. Foram consultadas cinco PRs abertas, duas prontas e três em rascunho. A revisão comparou os diffs completos, os contratos e dossiers pertinentes, os checks do head e a simulação local de integração com a base. Nenhum merge ou deploy foi solicitado ou executado.
+
+| PR | Head e evidência | Parecer |
+| --- | --- | --- |
+| [#198](https://github.com/gmtth/beta-all/pull/198) | `8177591adfc3c9f087f7bb63fa96f463a53ae643`. O novo teste D1 cobre concessão expirada, substituída e usuário diferente. [CI](https://github.com/gmtth/beta-all/actions/runs/51526537117) falhou no início do Supabase local por conflito na porta 54324. | Correção de Tasks coerente com a proteção da concessão. Aguardar integração de banco verde e reconciliar o dossier com #197. Teste do armazenamento não comprova retomada em cliente real. |
+| [#197](https://github.com/gmtth/beta-all/pull/197) | `a06efd60c4c3d071daa9dc532280328f4f1ac43c`. Apenas dossier MCP, registro da HML v34 com cobertura limitada. [CI](https://github.com/gmtth/beta-all/actions/runs/51525594919) 9/9. | Recomendada após preservar o histórico e reconciliar com #198. A simulação de integração das duas aponta conflito no dossier. Não comprova catálogo completo ou diagnóstico profundo. |
+| [#193](https://github.com/gmtth/beta-all/pull/193) | `cc826aff03f4d7965f505e0041864a8c79202ae3`. Rascunho, edição de chamados com confirmação. [CI](https://github.com/gmtth/beta-all/actions/runs/51522323908) 9/9. | Não integrar enquanto o uso simultâneo da mesma confirmação puder enviar dois PATCH. O estado assinado contém `approvalId`, mas o handler não registra consumo. Revalidar o chamado não elimina a corrida entre duas leituras anteriores à escrita. Testes atuais verificam repetição sequencial após alteração. Avaliar proteção proporcional e teste concorrente antes da liberação. |
+| [#184](https://github.com/gmtth/beta-all/pull/184) | `548293337bc7d6dc70458ba4ef477901024f5d66`. Rascunho de Cencihub HML, OAuth e 12 leituras. [CI](https://github.com/gmtth/beta-all/actions/runs/51135406971) falhou por conflito na porta 54324. | Divergiu 25 commits da base, com conflitos em OAuth, painel, testes e MCP. Reconciliar as mudanças posteriores, validar o segredo e o fluxo autenticado exclusivamente em HML antes de considerar integração. |
+| [#133](https://github.com/gmtth/beta-all/pull/133) | `0e869cc97a9ed2b35febb705907e2611e0dabd61`. Rascunho de avaliação lexical, [CI](https://github.com/gmtth/beta-all/actions/runs/49411653537) 8/8. | Divergiu 132 commits, com conflito no dossier Supabase. O avaliador aceita `direct` para protocolo fora dos alvos apesar da regra documental, e ordena IDs de paráfrases por subtração numérica. Corrigir validação e ordenação se o plano for retomado. Preservar as evidências na reconciliação. |
+
+
+**Limites** — Os resultados de testes são os registrados pelo CI nos respectivos heads. Não executei testes locais nesta revisão, conforme a regra de revisão do projeto. Não houve acesso a dados de clientes, alteração em PRs, publicação ou escrita em serviços externos.
+

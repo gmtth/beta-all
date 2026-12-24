@@ -15,7 +15,9 @@
     "typecheck": "tsc --project tsconfig.typecheck.json",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "db:generate": "drizzle-kit generate",
-    "validate:semantic-catalog": "node scripts/validate-semantic-catalog.mjs"
+    "validate:semantic-catalog": "node scripts/validate-semantic-catalog.mjs",
+    "inventory:mcp-contracts": "node scripts/inventory-mcp-contracts.mjs",
+    "check:mcp-contracts": "node scripts/inventory-mcp-contracts.mjs --check"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

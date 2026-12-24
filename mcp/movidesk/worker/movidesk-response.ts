@@ -1,3 +1,5 @@
+import { createMcpToolError } from "./mcp-tool-error";
+
 export class InvalidMovideskResponseError extends Error {
   constructor(kind: "collection" | "ticket" = "collection") {
     super(kind === "ticket" ? "Movidesk returned an empty or invalid ticket response." : "Movidesk returned an invalid collection response.");
@@ -68,18 +70,15 @@ export function mcpTicketError(error: unknown) {
   };
   const retryable = stage === "configuration" || stage === "invalid_json" || stage === "invalid_response" || stage === "proxy_validation" || requestedCode === "attachment_not_found_or_invalid_upstream_credentials" ? false
     : code === "RATE_LIMITED" || code === "TIMEOUT" || code === "UPSTREAM_UNAVAILABLE";
-  return {
+  return createMcpToolError({
     code,
     message: messages[code],
     origin: requestedCode === "attachment_too_large" ? "mcp_tool" : error instanceof MovideskProxyError ? error.origin : message === "ticket_not_found" ? "mcp_tool" : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
-    ...(status ? { status } : {}),
+    status: status ?? undefined,
     retryable,
     retryAfterSeconds: typeof retryAfter === "number" && Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null,
-    traceId: crypto.randomUUID(),
     details: error instanceof MovideskProxyError && error.diagnostic ? { ...error.diagnostic, proxyHttpStatus: error.status } : error instanceof InvalidMovideskResponseError ? { stage: "invalid_response" } : {},
-    partial: false,
-    sideEffectsOccurred: false,
-  };
+  });
 }
 
 export function readMovideskCollection(value: unknown, allowSingleRecord = true): unknown[] {

@@ -401,7 +401,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 - **Alta — validar paginação e vínculos em HML:** paginação de status validada no relatório de 2026-12-23. Validar páginas distintas, término, ordenação e duplicatas de urgências e categorias; verificar serviços e seus vínculos em teste separado. Investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados antes de declarar cobertura completa.
 
-- **Alta — padronização transversal dos contratos MCP:** continuar os gates P0 e P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). A inspeção local atual do transporte moderno encontrou 31 ferramentas com título, descrição, inputSchema, outputSchema e quatro anotações. Em 1.172 propriedades de entrada/saída (incluindo níveis aninhados e alternativas), 285 não publicam descrição própria em 14 ferramentas; todas as 285 são propriedades de saída. Os contratos e respostas em wire exigem triagem semântica antes de corrigir. Incluir os schemas dos quatro nomes adicionais da PR #189 na triagem P0 antes de alterar contratos. O smoke local confirmou catálogo e erros de autorização, mas não é sessão autenticada na HML nem comprova consumo pelo ChatGPT.
+- **Alta — padronização transversal dos contratos MCP:** continuar os gates P0 e P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). O inventário local da base integrada encontrou 34 ferramentas nos dois transportes. O P0 recebeu descrições, envelope compartilhado de erro, cobertura por fonte para backlog e métricas e restrições de entrada publicadas. A comparação sintética de sucesso e falha de origem dos 34 handlers com os esquemas publicados foi acrescentada, assim como o inventário e testes de limites de paginação. Falta validar em cliente autenticado os contratos publicados no ambiente autorizado e acompanhar diferenças de cobertura observadas na origem. O inventário local não comprova consumo pelo cliente ou a versão de Homologação.
 
 - **Alta — validar as rotas candidatas com leitura autenticada:** confirmar origem e permissões do token no servidor, obter autorização explícita para publicar diagnóstico em Homologação e testar somente GET das rotas candidatas, com limites e saída sanitizada. Concluir apenas após verificar formato, dados e contrato de cada rota. Ver sondagem pública registrada acima.
 
@@ -3096,3 +3096,64 @@ Os testes existentes de contrato, caracterização e smoke local passaram: 92/92
 A PR #194 foi integrada por squash na main em `bac9fd0d6da867415f3e182dbbf8eb7bc59c4704`. A branch #189, então no head `634433610726b0f8668c725afa5d33a83569b500`, foi atualizada contra esse SHA. O único conflito voltou a ocorrer no dossier MCP. A resolução conserva os registros operacionais e de validação da #189 e a auditoria P0 da #194, rotulando 31 ferramentas como fotografia da main antes da #189 e anotando separadamente os 35 nomes na branch candidata. O item de backlog P0 foi combinado com os smokes de paginação/vínculos ainda pendentes, sem descartar nenhum critério.
 
 Essa atualização de base não alterou runtime ou testes da #189. A worktree não dispõe de `node_modules`; aguardo a CI no novo head para verificar o conjunto integrado. Não houve chamada ou escrita no Movidesk, merge da #189 ou publicação.
+
+### 2026-12-24 — P0, inventário e descrições da base integrada
+
+O comando `npm run inventory:mcp-contracts` consulta os catálogos locais dos transportes moderno e legado, sem executar ferramentas ou acessar fontes externas. Aceita `--schemas` para incluir os esquemas e `--output caminho` para gravar o inventário. `npm run check:mcp-contracts` verifica paridade de metadados, esquemas de objeto, autorização declarada, anotações e descrições de propriedades percorridas.
+
+Na base integrada em `03b98686cf9f2f3794bfe0443ed56e51d03cd21d`, a descoberta local retornou 34 ferramentas em ambos os transportes. A primeira medição encontrou 285 propriedades de saída sem descrição própria em 14 ferramentas. Foram acrescentadas descrições nos esquemas compartilhados e nas saídas específicas. O inventário posterior não encontrou propriedades sem descrição nos caminhos percorridos e não encontrou diferenças de metadados entre os transportes.
+
+A comparação do catálogo serializado antes e depois, removendo apenas chaves `description`, encontrou estrutura idêntica nas 34 ferramentas. Essa comparação não executa handlers nem comprova resultados reais, consumo pelo cliente ou publicação. Nenhuma consulta ao Movidesk ou ao Supabase foi executada. O comando de inventário passou e `git diff --check` não apontou erros.
+
+As descrições alteram os dois hashes fixados em `tests/tool-security-schemes.test.ts`. Os hashes originais foram reproduzidos na base anterior. Os novos valores calculados são `f043d7a98fda1c754e169e173d617b465003a6aa20f25cb17fb081680c8ea1a3` e `f7709b7b19ead6ca7f7dc10c0cf65a26f4120ff5648d8a752ae6b8fb64603bec`. O teste existente permanece intacto até autorização explícita para atualizar os valores, conforme o AGENTS e o plano. A suíte de testes não foi executada nesta rodada.
+
+O restante do P0 segue aberto. A próxima rodada deve comparar erros por domínio, revisar os indicadores de continuidade e conferir as restrições condicionais nos esquemas e nos handlers. A validação autenticada em Homologação e o consumo pelo cliente permanecem etapas independentes.
+
+### 2026-12-24 — P0, erros, continuidade e condições de entrada
+
+Com autorização do usuário, os dois valores de referência em `tests/tool-security-schemes.test.ts` foram atualizados. As asserções foram preservadas. Os valores finais, calculados sobre o catálogo legado serializado com a ordenação do teste, são `df9a9a3fa9a5320e2c56b6a301e00b1c5af1f243fd382f4cffcd958c0ff48de4` e `55dc82eeb861cd972e81328128446af4f0f05c90deec0a36f1556f2587c294eb`.
+
+O envelope compartilhado de erro reúne código, mensagem, origem, status opcional, repetição, espera, identificador, detalhes e indicadores de efeito. Movidesk, conhecimento, processos e feedback preservam seus códigos e mapeamentos específicos. A falha ao registrar proposta de processo sinaliza efeito possível quando a resposta da base é incerta e orienta conferir o painel antes de repetir com a mesma chave. Desafios OAuth continuam no protocolo. Um identificador retornado permite correlação quando a chamada é registrada na telemetria, mas sua presença isolada não comprova um evento persistido. Saúde continua expressando indisponibilidade por estado de dependência.
+
+Backlog e métricas agora retornam `page_coverage` por fonte com quantidade desta página, total global desconhecido, estado e próximo offset. O backlog aceita os indicadores de fonte concluída e devolve `next` para continuar sem reler a fonte. Os campos anteriores foram preservados. O fim observado depende da página e das indicações fornecidas pelo cliente, sem garantia de snapshot entre chamadas.
+
+Os esquemas publicados passaram a expressar exclusividade de identificadores, critérios seletivos, condições de datas das métricas e condições de proposta de processo nos casos cobertos. Os validadores dos handlers continuam ativos. Ordenação de datas, validade do calendário e regras que dependem de valores ou do estado da fonte permanecem no servidor. A busca textual também rejeita identificadores simultâneos antes de consultar a origem.
+
+O inventário local encontrou 34 ferramentas com metadados equivalentes nos transportes moderno e legado. `npm run check:mcp-contracts`, `npm run typecheck` e `git diff --check` passaram. A suíte de testes não foi executada nesta rodada. Ainda falta a matriz sintética de erros e respostas, a revisão de cobertura das demais coleções e a validação de entradas nos dois transportes. Nenhum serviço externo foi consultado ou publicado.
+
+### 2026-12-24 — P0, validação sintética e correção de descrições
+
+Na PR #196, a execução inicial de 198 testes encontrou uma falha no catálogo publicado: campos repetidos em condições JSON Schema não tinham descrição própria. A geração das condições passou a reutilizar as descrições do campo raiz, sem mudar a condição. Com autorização anterior para os dois valores de referência do teste de segurança, os hashes foram recalculados sobre o catálogo serializado e atualizados sem alterar as asserções.
+
+O novo teste `tests/mcp-p0-contracts.test.ts` verifica a classificação de erros Movidesk, erros de leitura Knowledge e Processos, efeito incerto de gravação de processo, páginas vazias, falhas, duplicatas e limite do backlog, além de condições de entrada e uma resposta de backlog contra o schema publicado. Os testes de métricas, feedback, processos, conhecimento, catálogo e runtime OAuth local também foram executados com dados sintéticos. O inventário local confirmou 34 ferramentas com metadados equivalentes nos dois transportes. Typecheck e verificação do inventário passaram.
+
+A validação usa leitores e respostas locais simulados. Ainda não cobre todas as respostas de todos os handlers contra os schemas nem comprova consumo pelo cliente ou publicação. Nenhum chamado foi consultado e nenhum serviço externo foi alterado.
+
+### 2026-12-24 — Inventário de continuidade do P0
+
+A leitura dos esquemas locais e dos handlers identificou as seguintes formas de cobertura. Os nomes abaixo são ferramentas publicadas no catálogo local da PR #196.
+
+| Ferramentas | Continuidade e limite |
+| --- | --- |
+| `movidesk_get_backlog`, `movidesk_get_ticket_metrics` | Duas fontes independentes, offsets e indicadores de fonte concluída. Cobertura por página, sem total global ou garantia de retrato estável. |
+| `movidesk_list_ticket_attachments` | Cursor sobre anexos reconhecidos no chamado. `hasMore` indica continuação e `complete` também considera metadados ausentes. |
+| `movidesk_list_statuses`, `movidesk_list_urgencies`, `movidesk_list_categories` | Offset e `nextSkip`; `mayHaveMore` sinaliza possibilidade. Uma página cheia não comprova a quantidade global. |
+| `movidesk_search_tickets`, `movidesk_list_open_tickets`, `movidesk_search_people`, `movidesk_list_services`, `movidesk_list_metadata` | Offset com indicador de truncamento. Pessoas e serviços exigem critério seletivo. A cobertura depende dos filtros e do limite da origem. |
+| `movidesk_search_ticket_content`, `movidesk_find_similar_tickets`, `movidesk_detect_recurrent_issues` | A análise usa páginas de candidatos. Resultados e grupos de uma página não demonstram cobertura global. Recorrência também pode ter falhas de enriquecimento. |
+| `knowledge_list_sources`, `knowledge_get_record`, `knowledge_search`, `work_process_get`, `work_process_list`, `work_process_list_proposals`, `work_process_search` | Cursor e indicadores de continuidade. Cursor vinculado à consulta quando aplicável. A conclusão se refere ao conjunto consultado e às permissões vigentes. |
+| `movidesk_get_ticket_timeline` | Contador esperado quando fornecido pela origem; `complete` pode ser nulo. Não oferece continuação de páginas de ações. |
+
+As ferramentas de leitura pontual, saúde e gravação restantes não oferecem paginação de coleção ao cliente. A classificação foi feita por inspeção local. Ainda é necessário comparar saídas sintéticas de cada handler com os esquemas publicados e verificar casos de limite, alteração da origem e respostas parciais onde ainda não houver teste dedicado. A existência dos indicadores não comprova estabilidade dos dados entre chamadas.
+### 2026-12-24 — P0, validação de resultados publicados
+
+Na PR #196, `tests/mcp-wire-results.test.ts` registra uma entrada e uma resposta sintética por ferramenta, comparando os resultados com os esquemas JSON obtidos do catálogo publicado localmente. O inventário compara os metadados dos transportes moderno e legado, incluindo esquemas. Foram usados dados fictícios, inclusive registros preenchidos para conhecimento e processos. Falhas simuladas das fontes também foram verificadas nas ferramentas que as consultam. Erros sem conteúdo estruturado continuam identificados por `isError`. Saúde representa dependências indisponíveis em seu próprio estado.
+
+Foi encontrada uma incompatibilidade entre erros estruturados e esquemas que exigiam campos exclusivos de sucesso. A publicação passou a aceitar os campos obrigatórios de sucesso ou o objeto de erro validado. As definições dos campos permanecem no objeto raiz. O catálogo de consulta de chamado também exige o registro em caso de sucesso. Os dois hashes de referência autorizados foram recalculados sem alterar as asserções do teste existente.
+
+`tests/mcp-pagination-boundaries.test.ts` verifica a rejeição de cursor de anexo após mudança dos dados ou do limite e mostra que a inserção de registros entre páginas de catálogo pode repetir um ID. A cobertura continua restrita à página observada. O recorte de 246 testes passou, incluindo runtime OAuth local, testes de saúde e domínios. Typecheck e inventário passaram. A validação foi local com fontes simuladas, sem chamadas a chamados reais, alteração de serviços externos ou publicação. A validação autenticada no cliente e a observação dos limites reais da origem permanecem pendentes.
+
+### 2026-12-24 — Correção após a verificação completa da PR #196
+
+O [CI #51520935177](https://github.com/gmtth/beta-all/actions/runs/51520935177), no SHA `41cabeb4afddfeb7e105ba6e1b2d381547c3d38d`, registrou falha no smoke de erro de envio de proposta. O teste existente esperava a mensagem iniciada por “Não foi possível registrar a proposta”, enquanto o novo texto usava outra formulação. A mensagem foi ajustada para preservar essa indicação e esclarecer que o resultado não foi confirmado, orientando conferir o painel antes de repetir com a mesma chave. O teste existente permaneceu intacto.
+
+A suíte TypeScript completa executada localmente passou com 462 aprovados, zero falhas e um teste opcional ignorado de integração PostgREST local. A integração com banco isolado é verificada separadamente no CI. A verificação do novo SHA e a revisão independente permanecem pendentes. Não houve merge ou publicação.

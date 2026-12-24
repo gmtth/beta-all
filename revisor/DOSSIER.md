@@ -1360,3 +1360,19 @@ A [#199](https://github.com/gmtth/beta-all/pull/199) foi revisada contra `813639
 Typecheck e 80 testes focados passaram localmente, assim como os 29 testes MJS. O [CI da PR](https://github.com/gmtth/beta-all/actions/runs/51609951250) passou nos nove jobs. Merge squash confirmado em `5b85bcb4a13bb96f403ba1bb4e50709eecfcc32e`. A árvore integrada é idêntica à do head revisado e o [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/51610996022) passou.
 
 O pedido desta rodada se limitou à integração na main. Não houve publicação em Produção ou Homologação. O smoke público anterior de HML registrou divergência de metadata de Cencihub e permanece uma verificação do ambiente publicado.
+
+## 2026-12-24 — Nova revisão geral da main e fila aberta
+
+Base `4c1818055e935da827422b3eb261e4427c649538`. GitHub informou 174 PRs merged, uma aberta em rascunho (#133) e 15 fechadas sem merge. Consultei as 170 referências remotas. 25 pontas são ancestrais da main, 136 correspondem exatamente a heads de PRs merged e nove ficaram para análise adicional. Entre as nove estão a #133, sete branches de PRs fechadas e a branch antiga de ondas MCP sem PR associada pelo head.
+
+A triagem dos merges sem referência textual direta no ledger examinou metadados e caminhos alterados, com revisão dirigida dos contratos atuais de autenticação, administração, CI, ferramentas e plugin. Parte do histórico antigo foi substituída pela estrutura atual da Íris. A triagem histórica não equivale a uma nova revisão integral de cada diff antigo, especialmente da migração #45.
+
+### Achados
+
+- P2 de contrato na #199. O desafio de escopo ignora os escopos exigidos pela operação e anuncia o catálogo inteiro, inclusive `offline_access`. Um teste sintético com uma operação que exige `knowledge:read` retornou todos os escopos. A [estratégia MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) trata os escopos do desafio como necessários à operação. Um cliente pode solicitar elevação desnecessária ou repetir a autorização quando a conta não puder conceder todos. O comportamento interativo não foi observado nesta rodada. Preservar o pedido do usuário de conexão ampla e validar a distinção entre escopos solicitados e efetivamente exigidos pelo cliente.
+- P2 na #133. A simulação de merge contra a main conflita em `infra/supabase/DOSSIER.md`. A branch contém o avaliador e os manifestos ainda ausentes na main. Reconciliar o histórico sem perda antes de qualquer integração. A PR segue em rascunho.
+- P3 na #133. A ordenação de casos usa subtração numérica para IDs alfanuméricos das paráfrases. Uma fixture invertida manteve a ordem de entrada. O avaliador também aceita `direct` para um protocolo ausente do manifesto, apesar da regra do protocolo de captura. Recall estrito permaneceu zero nesse teste. Validar rótulos e ordenar IDs conforme o manifesto.
+
+### Evidências e limites
+
+Typecheck, 479 testes TypeScript e 29 MJS passaram na main, com um teste TypeScript ignorado. Inventário MCP de 35 ferramentas passou. Os quatro testes do avaliador da #133 passaram. O smoke OAuth público passou em Produção e falhou em HML pela diferença de `cencihub:read` no metadata do emissor. Esses smokes não comprovam o botão de reconexão nem uma sessão autenticada. Não houve merge, alteração de produto ou publicação nesta rodada.

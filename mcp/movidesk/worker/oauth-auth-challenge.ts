@@ -14,12 +14,15 @@ export function protectedResourceMetadataUrl(resource: string) {
   return new URL(url.pathname === "/cenci/mcp/" ? "/.well-known/oauth-protected-resource/cenci/mcp" : "/.well-known/oauth-protected-resource", url).toString();
 }
 
-export function bearerAuthenticateChallenge(error: OAuthTokenFailure, resource: string, _requiredScopes: string[] = []) {
+export function bearerAuthenticateChallenge(error: OAuthTokenFailure, resource: string, requiredScopes: string[] = []) {
   const wireError = error === "terms_not_accepted" ? "invalid_token" : error;
   const description = error === "terms_not_accepted" ? TERMS_DESCRIPTION : error === "insufficient_scope" ? SCOPE_DESCRIPTION : RECONNECTION_DESCRIPTION;
-  // A reconnect should request the same complete resource scope set as a new
-  // connection. Tool authorization still checks only its required scopes.
-  const advertised = connectionScopesForResource(resource);
+  // Without a scope challenge, clients discover the resource catalog via metadata.
+  // A step-up challenge describes only the scopes required by this operation.
+  const supported = new Set(connectionScopesForResource(resource));
+  const advertised = error === "insufficient_scope"
+    ? [...new Set(requiredScopes)].filter(scope => supported.has(scope) && scope !== "offline_access")
+    : [];
   const scope = advertised.length ? `, scope="${advertised.join(" ")}"` : "";
   return `Bearer error="${wireError}", error_description="${description}", resource_metadata="${protectedResourceMetadataUrl(resource)}"${scope}`;
 }

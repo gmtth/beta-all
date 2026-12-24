@@ -51,6 +51,6 @@ Para verificar uma PR localmente com o GitHub CLI, autentique com `gh auth login
 
 ### Escopos de conexão e reconexão
 
-O desafio Bearer da Íris anuncia o mesmo conjunto de escopos do recurso na conexão e na reconexão, independentemente das permissões habilitadas na conta. O recurso Cencihub HML continua separado. Os contratos das ferramentas mantêm seus escopos mínimos e o backend os verifica individualmente.
+A descoberta do recurso anuncia o catálogo completo de escopos independentemente das permissões da conta. O desafio de token inválido aponta para os metadados sem restringir os escopos. O desafio de permissão insuficiente informa somente os escopos exigidos pela operação. O recurso Cencihub HML continua separado. O cliente escolhe os escopos enviados; o backend verifica cada operação individualmente.
 
 O cliente controla a requisição OAuth que envia. Caso solicite um subconjunto, a tela identifica os escopos habilitados e não solicitados, assim como os solicitados e não habilitados. A concessão fica limitada ao que foi solicitado, apresentado como concedível e permanece habilitado no momento do aceite. A resposta informa o escopo efetivamente concedido quando diferente do pedido original. A confirmação no botão de reconexão de cada cliente exige teste interativo.

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { connectionScopesForResource, MCP_CLIENT_ID } from "../app/oauth/clients";
+import { connectionScopesForResource, MCP_CLIENT_ID, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/clients";
+import { protectedResourceMetadata } from "../app/oauth/metadata";
 import { bearerAuthenticateChallenge } from "../worker/oauth-auth-challenge";
 
 const resource = "https://iris.example/mcp/";
@@ -12,12 +13,13 @@ function challengeScope(error: "invalid_token" | "insufficient_scope", target = 
   return /(?:^|, )scope="([^"]*)"/.exec(bearerAuthenticateChallenge(error, target, ["knowledge:read"]))?.[1].split(" ");
 }
 
-test("new and reconnect challenges advertise the same complete resource scopes", () => {
+test("connection and reconnection discover the full catalog while step-up identifies the operation", () => {
   assert.deepEqual(connectionScopesForResource(resource), full);
-  assert.deepEqual(challengeScope("invalid_token"), full);
-  assert.deepEqual(challengeScope("insufficient_scope"), full);
-  assert.deepEqual(challengeScope("invalid_token", "https://iris.example/cenci/mcp/"), ["cencihub:read", "offline_access"]);
-  assert.deepEqual(challengeScope("insufficient_scope", "https://iris.example/cenci/mcp/"), ["cencihub:read", "offline_access"]);
+  assert.equal(challengeScope("invalid_token"), undefined);
+  assert.deepEqual(challengeScope("insufficient_scope"), ["knowledge:read"]);
+  assert.equal(challengeScope("invalid_token", "https://iris.example/cenci/mcp/"), undefined);
+  assert.equal(challengeScope("insufficient_scope", "https://iris.example/cenci/mcp/"), undefined);
+  assert.deepEqual(connectionScopesForResource("https://iris.example/cenci/mcp/"), ["cencihub:read", "offline_access"]);
   assert.deepEqual(connectionScopesForResource("https://iris.example/unknown"), []);
 });
 
@@ -47,8 +49,9 @@ test("consent displays requested and unrequested scopes and issues only enabled 
     const route = await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].contents).toString("base64"));
     const fields = { response_type: "code", client_id: MCP_CLIENT_ID, redirect_uri: "https://chatgpt.com/connector_platform_oauth_redirect",
       resource, state: "synthetic-state", code_challenge: "synthetic-challenge", code_challenge_method: "S256" };
-    for (const error of ["invalid_token", "insufficient_scope"] as const) {
-      const requested = challengeScope(error)!.join(" ");
+    const metadata = protectedResourceMetadata("https://iris.example", SUPPORTED_RESOURCE_SCOPES.filter(s => s !== "cencihub:read"));
+    const discovered = [...metadata.scopes_supported, "offline_access"].join(" ");
+    for (const requested of [full.join(" "), discovered]) {
       const page = await route.GET(new Request("https://iris.example/oauth/authorize?" + new URLSearchParams({ ...fields, scope: requested })));
       const html = await page.text();
       assert.match(html, /Permiss(?:ões|oes) para esta conex/);

@@ -137,7 +137,7 @@ test("record_feedback challenges a caller without feedback:write and does not wr
   const result = await tool.handler(validEvent());
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="feedback:write"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].match(/scope="([^"]+)"/)?.[1].split(" ").includes("feedback:write"));
   assert.equal(writes, 0);
 });
 

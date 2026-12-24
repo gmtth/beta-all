@@ -3357,3 +3357,11 @@ A revisão das anotações identificou um ponto para decisão posterior. A impor
 A confirmação de edição passou a consumir o identificador assinado antes do PATCH. Uma inserção única no D1 impede que duas retomadas da mesma confirmação enviem duas escritas. A tabela guarda somente o identificador e a expiração por até dez minutos após o consumo, com limpeza na próxima tentativa. Falha no armazenamento bloqueia a escrita. O registro não substitui o histórico nativo do Movidesk e não elimina a janela de alteração externa entre a leitura e o PATCH.
 
 O teste sintético com D1 local verificou oito tentativas simultâneas e uma única aquisição. O transporte também verifica a repetição após resultado incerto, sem segundo PATCH. Typecheck e os testes focados passaram. Não houve escrita no Movidesk nem publicação.
+
+### 2026-12-24 — Escopos na conexão e reconexão
+
+O desafio OAuth passou a anunciar o conjunto completo do recurso em falhas de token e de escopo, sem depender das permissões habilitadas na conta. Cencihub HML mantém seu recurso separado. Os contratos de autorização das ferramentas continuam mínimos.
+
+O formulário preserva o pedido original separadamente do conjunto apresentado para concessão. O POST verifica novamente as permissões e informa o escopo concedido quando há diferença. A tela mantém as seções de permissões concedíveis, solicitadas não habilitadas e habilitadas não solicitadas.
+
+Novos testes sintéticos cobrem desafios iguais, consentimento parcial e mudança de permissão entre a página e o aceite. O smoke público de HML passou nas rotas de recurso e no retorno do login, mas o metadata do emissor publicado divergiu do esperado quanto a cencihub:read. A publicação e a reconexão interativa no cliente permanecem sem validação nesta alteração.

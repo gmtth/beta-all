@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bearerAuthenticateChallenge, mcpAuthorizationError, missingMcpAuthorizationResponse, protectedResourceMetadataUrl } from "../worker/oauth-auth-challenge";
-import { OFFLINE_ACCESS_SCOPE, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/clients";
+import { connectionScopesForResource, OFFLINE_ACCESS_SCOPE, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/clients";
 import { authorizationServerMetadata, protectedResourceMetadata } from "../app/oauth/metadata";
 
 test("invalid token challenge advertises safe reconnection metadata", () => {
@@ -9,7 +9,7 @@ test("invalid token challenge advertises safe reconnection metadata", () => {
   assert.equal(result.isError, true);
   assert.match(result.content[0].text, /Reconecte sua conta/);
   assert.deepEqual(result._meta["mcp/www_authenticate"], [
-    'Bearer error="invalid_token", error_description="A conexao expirou ou foi revogada. Reconecte sua conta para continuar.", resource_metadata="https://iris.example/.well-known/oauth-protected-resource"',
+    `Bearer error="invalid_token", error_description="A conexao expirou ou foi revogada. Reconecte sua conta para continuar.", resource_metadata="https://iris.example/.well-known/oauth-protected-resource", scope="${connectionScopesForResource("https://iris.example/mcp/").join(" ")}"`,
   ]);
 });
 
@@ -17,7 +17,7 @@ test("insufficient scope challenge identifies the missing scopes", () => {
   const result = mcpAuthorizationError("insufficient_scope", "https://iris.example/mcp/", ["knowledge:read"]);
   assert.equal(result.isError, true);
   assert.ok(result._meta["mcp/www_authenticate"][0].includes('error="insufficient_scope"'));
-  assert.ok(result._meta["mcp/www_authenticate"][0].includes('scope="knowledge:read"'));
+  assert.ok(result._meta["mcp/www_authenticate"][0].includes(`scope="${connectionScopesForResource("https://iris.example/mcp/").join(" ")}"`));
   assert.doesNotMatch(JSON.stringify(result), /token|secret|analyst@example/);
   assert.match(result.content[0].text, /autorização não inclui as permissões/);
 });

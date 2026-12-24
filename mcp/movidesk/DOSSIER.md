@@ -3365,3 +3365,7 @@ O desafio OAuth passou a anunciar o conjunto completo do recurso em falhas de to
 O formulário preserva o pedido original separadamente do conjunto apresentado para concessão. O POST verifica novamente as permissões e informa o escopo concedido quando há diferença. A tela mantém as seções de permissões concedíveis, solicitadas não habilitadas e habilitadas não solicitadas.
 
 Novos testes sintéticos cobrem desafios iguais, consentimento parcial e mudança de permissão entre a página e o aceite. O smoke público de HML passou nas rotas de recurso e no retorno do login, mas o metadata do emissor publicado divergiu do esperado quanto a cencihub:read. A publicação e a reconexão interativa no cliente permanecem sem validação nesta alteração.
+
+### 2026-12-24 — Escopos nos desafios OAuth
+
+O desafio de token inválido aponta para a descoberta completa do recurso, sem incluir escopo restritivo. O desafio de permissão insuficiente informa os escopos da operação, preservando a separação Cencihub. O consentimento continua mostrando permissões concedíveis, solicitadas não habilitadas e habilitadas não solicitadas. A escolha enviada pelo cliente e a interface de reconexão requerem validação interativa em cada cliente.

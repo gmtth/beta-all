@@ -49,6 +49,23 @@ export function exposeMcpInputConstraints(tool: Record<string, unknown>): Record
   }
   if (!constraints.length) return tool;
   const input = schema as Schema;
+  const properties = (input.properties ?? {}) as Record<string, Schema>;
+  // Conditions reference the same public fields as the root schema. Preserve
+  // their descriptions wherever they are repeated in a conditional branch.
+  function describeConditions(condition: Schema): Schema {
+    const result = { ...condition };
+    if (condition.properties && typeof condition.properties === "object") {
+      result.properties = Object.fromEntries(Object.entries(condition.properties as Record<string, Schema>)
+        .map(([key, value]) => [key, { ...value, ...(typeof properties[key]?.description === "string" ? { description: properties[key].description } : {}) }]));
+    }
+    for (const key of ["oneOf", "anyOf", "allOf"]) {
+      if (Array.isArray(condition[key])) result[key] = (condition[key] as Schema[]).map(describeConditions);
+    }
+    for (const key of ["if", "then", "else", "not"]) {
+      if (condition[key] && typeof condition[key] === "object") result[key] = describeConditions(condition[key] as Schema);
+    }
+    return result;
+  }
   const previous = Array.isArray(input.allOf) ? input.allOf : [];
-  return { ...tool, inputSchema: { ...input, allOf: [...previous, ...constraints] } };
+  return { ...tool, inputSchema: { ...input, allOf: [...previous, ...constraints.map(describeConditions)] } };
 }

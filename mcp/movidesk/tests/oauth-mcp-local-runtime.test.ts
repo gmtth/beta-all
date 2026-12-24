@@ -416,6 +416,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
         movidesk_search_ticket_content: [MOVIDESK_READ_SCOPE], movidesk_find_similar_tickets: [MOVIDESK_READ_SCOPE],
         movidesk_detect_recurrent_issues: [MOVIDESK_READ_SCOPE], movidesk_search_people: [MOVIDESK_READ_SCOPE],
         movidesk_list_statuses: [MOVIDESK_READ_SCOPE], movidesk_list_urgencies: [MOVIDESK_READ_SCOPE], movidesk_list_categories: [MOVIDESK_READ_SCOPE],
+        movidesk_update_ticket: [MOVIDESK_READ_SCOPE, "movidesk:write"],
         movidesk_list_services: [MOVIDESK_READ_SCOPE], movidesk_get_agent_teams: [MOVIDESK_READ_SCOPE],
         movidesk_get_person_assets: [MOVIDESK_READ_SCOPE], movidesk_get_ticket_custom_fields: [MOVIDESK_READ_SCOPE],
         movidesk_list_metadata: [MOVIDESK_READ_SCOPE], knowledge_list_sources: [KNOWLEDGE_READ_SCOPE],
@@ -444,7 +445,7 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       assert.deepEqual(catalogOrder, [
         "movidesk_get_ticket", "movidesk_get_ticket_timeline", "movidesk_list_ticket_attachments", "movidesk_get_attachment", "movidesk_summarize_ticket", "movidesk_classify_ticket_issue",
         "movidesk_search_tickets", "movidesk_get_backlog", "movidesk_get_ticket_metrics", "movidesk_list_open_tickets", "movidesk_search_ticket_content", "movidesk_find_similar_tickets",
-        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_statuses", "movidesk_list_urgencies", "movidesk_list_categories", "movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields", "movidesk_list_metadata", "knowledge_list_sources",
+        "movidesk_detect_recurrent_issues", "movidesk_search_people", "movidesk_list_services", "movidesk_list_statuses", "movidesk_list_urgencies", "movidesk_list_categories", "movidesk_get_agent_teams", "movidesk_get_person_assets", "movidesk_get_ticket_custom_fields", "movidesk_list_metadata", "movidesk_update_ticket", "knowledge_list_sources",
         "knowledge_get_record", "knowledge_search", "knowledge_import_movidesk_ticket", "work_process_get", "work_process_list", "work_process_get_proposal", "work_process_list_proposals", "work_process_search", "work_process_submit_proposal", "record_feedback", "iris_health_check",
       ], "catalog order is a stable public contract");
       const repeatedListing = await dispatch(new Request(`${RESOURCE_ORIGIN}/mcp/%E2%81%A0`, {
@@ -484,14 +485,19 @@ test("production Worker wrapper uses isolated D1, allows only the exact syntheti
       } finally {
         await legacyClient.close();
       }
-      assert.equal(legacyTools.length, listed.result?.tools?.length);
-      assert.deepEqual(legacyTools.map(({ name }) => name), catalogOrder, "legacy catalog preserves the deterministic order");
+      const legacyOrder = catalogOrder?.filter(name => name !== "movidesk_update_ticket");
+      assert.equal(legacyTools.length, legacyOrder?.length);
+      assert.deepEqual(legacyTools.map(({ name }) => name), legacyOrder, "legacy catalog preserves the deterministic order without tools requiring modern confirmation");
       const publicToolMetadata = (tool: Record<string, unknown>) => Object.fromEntries(
         ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"]
           .filter((key) => key in tool)
           .map((key) => [key, tool[key]]),
       );
       for (const modernTool of listed.result?.tools ?? []) {
+        if (modernTool.name === "movidesk_update_ticket") {
+          assert.deepEqual(modernTool.annotations, { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true });
+          continue;
+        }
         const legacyTool = legacyTools.find(({ name }) => name === modernTool.name);
         assert.ok(legacyTool, `${modernTool.name} is present in the legacy catalog`);
         assert.deepEqual(publicToolMetadata(modernTool), publicToolMetadata(legacyTool), `${modernTool.name} metadata matches across transports`);

@@ -37,7 +37,7 @@ export function createTicketEditApprovalCodec(secret: string): RequestStateCodec
 }
 
 export async function ticketEditProposalDigest(plan: ReturnType<typeof prepareTicketEdit>) {
-  const source = JSON.stringify({ ticketId: plan.ticketId, current: plan.current, patch: plan.patch });
+  const source = JSON.stringify({ ticketId: plan.ticketId, current: plan.current, patch: plan.patch, notes: plan.notes });
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -46,7 +46,7 @@ function displayValue(value: unknown) {
   if (value === null) return "sem valor";
   if (typeof value === "string") return JSON.stringify(value);
   if (typeof value === "number" || typeof value === "boolean") return String(value);
-  return "[valor não representável]";
+  return JSON.stringify(value);
 }
 
 export async function requestTicketEditApproval(
@@ -66,7 +66,8 @@ export async function requestTicketEditApproval(
     inputRequests: {
       [TICKET_EDIT_APPROVAL_KEY]: inputRequired.elicit({
         message: "Confirme a alteração do chamado " + plan.ticketId + ". "
-          + plan.changes.map(change => change.field + ": " + displayValue(change.before) + " -> " + displayValue(change.after)).join("; "),
+          + plan.changes.map(change => change.field + ": " + displayValue(change.before) + " → " + displayValue(change.after)).join(" | ")
+          + (plan.notes.length ? " Atenção: " + plan.notes.join(" | ") : ""),
         requestedSchema: {
           type: "object",
           properties: {

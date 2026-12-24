@@ -7,6 +7,7 @@ import { registerMovideskTools, type MovideskReader } from "../worker/mcp-tools"
 import { registerKnowledgeTools, type KnowledgeStore } from "../worker/knowledge-tools";
 import { registerWorkProcessTools } from "../worker/work-process-tools";
 import { registerFeedbackTools } from "../worker/feedback-tools";
+import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
 import { registerHealthTools } from "../worker/health-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
@@ -47,6 +48,10 @@ test("all registered tools return synthetic results matching the published MCP s
     listServices: async () => source([{ id: 1, name: "Serviço sintético", isActive: true }]),
   };
   registerMovideskTools(server, movidesk as MovideskReader, "synthetic");
+  // A client without the modern confirmation envelope must receive a blocked result.
+  registerTicketEditTool(server as never, movidesk as never, {
+    token: "synthetic", codec: null, authorize: async () => {}, claimApproval: async () => false,
+  });
   registerKnowledgeTools(server, {
     listSources: async () => source([{ id: "1", name: "Fonte sintética" }]),
     searchRecords: async () => source([{ recordId: "1", externalId: ticketId, protocol: ticketId, recordType: "ticket",
@@ -69,6 +74,7 @@ test("all registered tools return synthetic results matching the published MCP s
     { resource: "https://iris.example/mcp/", authorizeWrite: authorized });
   registerHealthTools(server as never, { resource: "https://iris.example/mcp/", authorize: authorized });
   const cases: Record<string, Record<string, unknown>> = {
+    movidesk_update_ticket: { ticket_id: ticketId, changes: { subject: "Depois" } },
     movidesk_get_ticket: { ticket_id: ticketId }, movidesk_get_ticket_timeline: { ticket_id: ticketId },
     movidesk_list_ticket_attachments: { ticket_id: ticketId }, movidesk_get_attachment: { ticket_id: ticketId, attachment_id: hash },
     movidesk_summarize_ticket: { ticket_id: ticketId }, movidesk_classify_ticket_issue: { ticket_id: ticketId },
@@ -107,6 +113,13 @@ test("all registered tools return synthetic results matching the published MCP s
       const schema = tool.config.inputSchema;
       const parsed = (schema instanceof z.ZodType ? schema : z.object(schema)).parse(raw);
       const result = await tool.handler(parsed, { traceId: uuid });
+      if (wire.name === "movidesk_update_ticket") {
+        assert.equal(result.isError, true);
+        assert.equal((result.structuredContent as { outcome: string }).outcome, "blocked");
+        const output = validator.getValidator(wire.outputSchema)(JSON.parse(JSON.stringify(result.structuredContent)));
+        assert.equal(output.valid, true, output.errorMessage);
+        return;
+      }
       assert.notEqual(result.isError, true, JSON.stringify(result.content));
       assert.ok(result.structuredContent, "successful result must include structuredContent");
       const output = validator.getValidator(wire.outputSchema)(JSON.parse(JSON.stringify(result.structuredContent)));

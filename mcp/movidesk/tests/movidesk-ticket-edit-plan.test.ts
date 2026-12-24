@@ -32,9 +32,10 @@ test("requires trusted validation for configured values and status justification
 });
 
 test("rejects actions, unknown fields, invalid values, missing state and mismatched tickets", () => {
-  for (const value of [{}, { actions: [] }, { id: 2 }, { owner: { id: "1" } }, { subject: " " }, { subject: "x".repeat(351) }, { type: 3 }, { serviceFirstLevelId: -1 }]) {
+  for (const value of [{}, { actions: [] }, { id: 2 }, { owner: { id: "" } }, { subject: " " }, { subject: "x".repeat(351) }, { type: 3 }, { serviceFirstLevelId: -1 }]) {
     assert.throws(() => prepareTicketEdit("123", ticket, value, () => true), fails("invalid_fields"));
   }
+  assert.throws(() => prepareTicketEdit("123", ticket, { owner: { id: "1" } }, () => true), fails("unverified_change"));
   assert.throws(() => prepareTicketEdit("124", ticket, { subject: "Novo" }, () => true), fails("invalid_ticket"));
   assert.throws(() => prepareTicketEdit("123", { id: 123 }, { subject: "Novo" }, () => true), fails("missing_current_value"));
 });

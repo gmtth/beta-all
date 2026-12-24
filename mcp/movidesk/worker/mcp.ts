@@ -177,6 +177,7 @@ class LocalMovideskClient implements MovideskReader {
     const text = await response.text();
     const data = parseMovideskProxyBody(text, response.ok);
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "invalid_token") throw new McpAuthorizationFailure("invalid_token");
+    if (data && typeof data === "object" && (data as { error?: unknown }).error === "insufficient_scope") throw new McpAuthorizationFailure("insufficient_scope");
     if (data && typeof data === "object" && (data as { error?: unknown }).error === "forbidden") throw new McpAuthorizationFailure("invalid_token");
     if (!response.ok) {
       const upstreamCode = data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string" ? String((data as { error: string }).error) : "";

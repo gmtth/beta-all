@@ -40,21 +40,27 @@ O usuário informou que a consulta de `movidesk_get_ticket`, usando o ID interno
 
 Foi criada uma base interna para a etapa de confirmação MCP. O servidor moderno pode validar `requestState` assinado por HMAC com validade de dez minutos e vinculado ao bearer token e ao método MCP. A proposta é identificada pelo ID do ticket e pelo hash determinístico dos valores atuais e propostos; a elicitação apresenta esses valores e reconhece somente a decisão explícita `accept`. O estado contém apenas o ID do chamado e o hash, sem o token ou cópia integral do payload.
 
-Esta fundação não registra ferramenta pública, não habilita o escopo `movidesk:write` em runtime e não envia requisições de escrita ao Movidesk. Ainda não há consumo de aprovação uma única vez nem trilha durável de auditoria. O handler futuro deve conferir capacidade de formulário antes da solicitação, interromper diante de recusa/cancelamento/estado inválido, revalidar autorização, reler o ticket e comparar a proposta antes de escrever. A autorização por ticket/autoria e a política de auditoria permanecem bloqueadores para habilitar a ferramenta.
+Esta fundação não registra ferramenta pública, não habilita o escopo `movidesk:write` em runtime e não envia requisições de escrita ao Movidesk. Ainda não há consumo de aprovação uma única vez. O handler futuro deve conferir capacidade de formulário antes da solicitação, interromper diante de recusa/cancelamento/estado inválido, revalidar autorização, reler o ticket e comparar a proposta antes de escrever. As dúvidas de elegibilidade e auditoria que estavam abertas na data deste registro foram decididas em 2026-12-24, conforme a seção seguinte; autoria permanece uma observação prática posterior e não bloqueia o desenvolvimento.
 
 **Verificação:** `npm run typecheck` passou após a implementação. Testes automatizados não foram adicionados nem executados nesta etapa. Não houve chamada a cliente MCP, consulta a ticket, escrita, publicação ou alteração de permissões.
 
 ### Decisões sobre acesso, auditoria e valores manuais — 2026-12-24
 
-Em resposta às questões do PRD da edição, o usuário decidiu:
+Em decisões funcionais da edição, o usuário decidiu:
 
 - `movidesk:write` poderá atuar em qualquer chamado que o analista consiga consultar; não haverá regra adicional de propriedade/ID do ticket neste MVP. O grant da conta e as regras de leitura continuam obrigatórios.
 - Não criar registros próprios de auditoria de edição no D1 nem no Supabase. A listagem/histórico nativo do Movidesk será a referência para consultar as alterações.
 - Permitir que o analista informe manualmente um valor se não houver catálogo completo disponível. A entrada manual continua sujeita a formato, elegibilidade do campo e dependências conhecidas; não autoriza escrita exploratória.
 
-A questão técnica de autoria não será investigada antes da ferramenta ficar pronta. Por decisão do usuário em 2026-12-24, a Íris observará na prática o histórico nativo do Movidesk depois que o fluxo estiver implementado; isso não bloqueia aprovação do PRD nem desenvolvimento. A documentação oficial consultada descreve `changedBy` no histórico de status e no histórico de responsável, mas não esclarece quem aparece como autor de alterações gerais de campos feitas por API nem documenta um parâmetro para escolher arbitrariamente uma pessoa. Não se deve simular a autoria da edição.
+A questão técnica de autoria não será investigada antes da ferramenta ficar pronta. Por decisão do usuário em 2026-12-24, a Íris observará na prática o histórico nativo do Movidesk depois que o fluxo estiver implementado; isso não bloqueia o desenvolvimento. A documentação oficial consultada descreve `changedBy` no histórico de status e no histórico de responsável, mas não esclarece quem aparece como autor de alterações gerais de campos feitas por API nem documenta um parâmetro para escolher arbitrariamente uma pessoa. Não se deve simular a autoria da edição.
 
-Fontes: [API de Tickets do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), campos `createdBy`, `lastUpdate`, `ownerHistories.changedBy` e `statusHistories.changedBy`; PRD em [`tasks/prd-movidesk-ticket-edit/prd.md`](../../tasks/prd-movidesk-ticket-edit/prd.md). Nenhuma chamada autenticada nem escrita foi feita para responder à questão de autoria.
+Fontes: [API de Tickets do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), campos `createdBy`, `lastUpdate`, `ownerHistories.changedBy` e `statusHistories.changedBy`; decisões deste dossier em “Decisões sobre acesso, auditoria e valores manuais”. Nenhuma chamada autenticada nem escrita foi feita para responder à questão de autoria.
+
+### Registro da PR #193 — fundação e planejamento em fases (2026-12-24)
+
+A branch desta conversa adiciona `worker/movidesk-ticket-edit-approval.ts`, que assina e valida estado temporário da proposta de edição, e conecta o verificador ao servidor MCP moderno em `worker/mcp.ts`. Esse código é somente fundação: ainda não existe ferramenta pública de atualização, consumo único da aprovação, chamada PATCH ao Movidesk ou escrita real. O dossier registra o plano em ondas na seção `## Próximos passos`; a Onda 1, matriz final dos campos editáveis, continua em andamento.
+
+O usuário pediu que o fluxo fosse organizado em ondas e fases, sem PRD como etapa obrigatória. Por isso, os arquivos de PRD e índice criados nesta branch foram removidos. O commit `5cf5b50e45bdde3febe86b20c47f428c7ff6aa2f` registrou a remoção e o plano; esta atualização corrige referências antigas e alinha o AGENTS à decisão sobre auditoria. `git diff --check` passou; nenhum teste novo ou teste de escrita foi executado nesta atualização documental. A PR permanece em rascunho, sem merge e sem publicação. A validação da fundação técnica anterior consistiu em `npm run typecheck`, conforme o registro acima; não foi executada novamente nesta atualização documental.
 
 ### Consultas para edição — implementação local de 2026-12-23
 

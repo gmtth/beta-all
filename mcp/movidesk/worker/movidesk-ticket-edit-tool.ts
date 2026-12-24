@@ -52,6 +52,25 @@ function listed(values: unknown, expected: string | number): boolean | null {
   return Array.isArray(values) ? values.some(value => matches(value, expected)) : null;
 }
 
+function listChangeNote(field: "clients" | "tags", current: unknown, proposed: Array<string | { id: string }>) {
+  if (!Array.isArray(current) || current.length > 100) throw new TicketEditPlanError("missing_current_value", field);
+  const names = new Map<string, string>();
+  const ids = current.map(value => {
+    if (field === "tags" && typeof value === "string") return value;
+    const person = record(value);
+    if (field !== "clients" || !person || typeof person.id !== "string" || !person.id) throw new TicketEditPlanError("missing_current_value", field);
+    const name = person.businessName ?? person.corporateName ?? person.personName;
+    if (typeof name === "string" && name.trim()) names.set(person.id, name.slice(0, 160));
+    return person.id;
+  });
+  if (new Set(ids).size !== ids.length) throw new TicketEditPlanError("missing_current_value", field);
+  const final = proposed.map(value => typeof value === "string" ? value : value.id);
+  const label = (id: string) => field === "clients" ? { id, name: names.get(id) ?? null } : id;
+  return "Lista " + field + " atual: " + JSON.stringify(ids.map(label)) + "; final: " + JSON.stringify(final.map(label))
+    + "; inclusões: " + JSON.stringify(final.filter(id => !ids.includes(id)).map(label))
+    + "; remoções: " + JSON.stringify(ids.filter(id => !final.includes(id)).map(label)) + ".";
+}
+
 async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields) {
   const resulting = { ...ticket, ...fields };
   const notes: string[] = [];
@@ -123,8 +142,14 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
       throw new TicketEditPlanError("unverified_change", "ownerTeam");
     }
   }
-  if (fields.tags) notes.push("A lista de tags substitui a atual. Tags novas podem ser criadas no cadastro do Movidesk.");
-  if (fields.clients) notes.push("A lista de clientes substitui a atual. Clientes omitidos serão removidos do chamado. O Movidesk validará os códigos informados.");
+  if (fields.tags) {
+    notes.push(listChangeNote("tags", ticket.tags, fields.tags));
+    notes.push("A lista de tags substitui a atual. Tags novas podem ser criadas no cadastro do Movidesk.");
+  }
+  if (fields.clients) {
+    notes.push(listChangeNote("clients", ticket.clients, fields.clients));
+    notes.push("A lista de clientes substitui a atual. Nomes indisponíveis aparecem como null. O Movidesk validará os códigos informados.");
+  }
   if (fields.slaSolutionDate) notes.push("A data informada altera manualmente o SLA de solução.");
   return { valid, notes: [...new Set(notes)] };
 }
@@ -177,7 +202,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       const responses = context.mcpReq.inputResponses;
       const dropped = context.mcpReq.droppedInputResponseKeys?.length;
       if (!state && !responses && !dropped) {
-        if (JSON.stringify(plan.changes).length > 12000) return result(id, "blocked", "A proposta é grande demais para ser confirmada integralmente. Divida a alteração.", plan);
+        if (JSON.stringify({ changes: plan.changes, notes: plan.notes }).length > 12000) return result(id, "blocked", "A proposta é grande demais para ser confirmada integralmente. Divida a alteração.");
         return await requestTicketEditApproval(plan, options.codec, context) as never;
       }
       const approval = await readTicketEditApproval(plan, context);

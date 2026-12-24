@@ -7,7 +7,8 @@ import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
 
 test("ticket edits require a bound confirmation and never retry an uncertain write", async () => {
   const codec = createTicketEditApprovalCodec("synthetic-test-secret-at-least-32-bytes")!;
-  let ticket = { id: 123, subject: "Antes", lastUpdate: "2026-12-24T10:00:00Z" };
+  let ticket = { id: 123, subject: "Antes", lastUpdate: "2026-12-24T10:00:00Z",
+    clients: [{ id: "1", businessName: "Cliente A" }, { id: "2", businessName: "Cliente B" }], tags: ["antiga"] };
   let writes = 0;
   let authorized = true;
   let uncertain = false;
@@ -37,13 +38,13 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
     return server;
   }, { legacy: "reject" });
   let sequence = 0;
-  const call = async (options: { state?: string; decision?: string; action?: "decline" | "cancel"; subject?: string; capability?: boolean; bearer?: string } = {}) => {
+  const call = async (options: { state?: string; decision?: string; action?: "decline" | "cancel"; subject?: string; changes?: Record<string, unknown>; capability?: boolean; bearer?: string } = {}) => {
     const response = await handler.fetch(new Request("https://example.invalid/mcp", {
       method: "POST",
       headers: { Authorization: `Bearer ${options.bearer ?? "synthetic"}`, "Content-Type": "application/json",
         "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "movidesk_update_ticket" },
       body: JSON.stringify({ jsonrpc: "2.0", id: ++sequence, method: "tools/call", params: {
-        name: "movidesk_update_ticket", arguments: { ticket_id: "123", changes: { subject: options.subject ?? "Depois" } },
+        name: "movidesk_update_ticket", arguments: { ticket_id: "123", changes: options.changes ?? { subject: options.subject ?? "Depois" } },
         ...(options.state ? { requestState: options.state } : {}),
         ...(options.action ? { inputResponses: { movidesk_ticket_edit_approval: { action: options.action } } }
           : options.decision ? { inputResponses: { movidesk_ticket_edit_approval: { action: "accept", content: { decision: options.decision } } } } : {}),
@@ -52,8 +53,17 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
           "io.modelcontextprotocol/clientCapabilities": options.capability === false ? {} : { elicitation: { form: {} } } },
       } }),
     }));
-    return await response.json() as { result?: { resultType?: string; requestState?: string; structuredContent?: { outcome?: string } }; error?: unknown };
+    return await response.json() as { result?: { resultType?: string; requestState?: string; inputRequests?: Record<string, { params?: { message?: string } }>; structuredContent?: { outcome?: string } }; error?: unknown };
   };
+  const lists = await call({ changes: { clients: [{ id: "2" }, { id: "3" }], tags: ["nova"] } });
+  assert.equal(lists.result?.resultType, "input_required", JSON.stringify(lists));
+  const listMessage = lists.result?.inputRequests?.movidesk_ticket_edit_approval?.params?.message ?? "";
+  assert.match(listMessage, /Cliente A/);
+  assert.match(listMessage, /Cliente B/);
+  assert.match(listMessage, /inclusões:.*3/);
+  assert.match(listMessage, /remoções:.*1/);
+  assert.match(listMessage, /inclusões:.*nova/);
+  assert.equal(writes, 0);
   const pending = await call();
   assert.equal(pending.result?.resultType, "input_required", JSON.stringify(pending));
   const state = pending.result?.requestState;

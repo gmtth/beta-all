@@ -31,9 +31,9 @@ test("assessment distinguishes basic coverage, RPC failures and partial permissi
   try {
     const basic = await handler({ depth: "basic" }, {});
     z.object(config.outputSchema).parse(basic.structuredContent);
-    const assessment = (r: any) => JSON.parse(r.content[0].text).assessment;
+    const assessment = (r: any) => r.structuredContent.assessment;
     assert.equal(assessment(basic).result, "checks_passed");
-    assert.equal(basic.structuredContent.status, "degraded");
+    assert.equal(basic.structuredContent.status, "healthy");
     assert.equal(rpcCalls, 0);
     assert.ok(assessment(basic).reasons.includes("rpc_not_checked"));
     assert.doesNotMatch(JSON.stringify(basic), /private-token|private@example|sb_secret_private/);

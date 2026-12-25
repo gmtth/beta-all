@@ -1,3 +1,4 @@
+import { TOOL_UPSTREAM_TIMEOUT_MS } from "./tool-timeout";
 import type { KnowledgeStore, KnowledgeRecordPage, KnowledgeSearchFilters, KnowledgeSearchResult, KnowledgeSourcePage, KnowledgeSourceSummary } from "./knowledge-tools";
 import type { MovideskKnowledgeRecord } from "./knowledge-ingest";
 import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
@@ -185,7 +186,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
         Accept: "application/json",
         "Accept-Profile": "beta",
       },
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
     });
     if (!response.ok) { const error = knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after")); await response.body?.cancel(); throw error; }
     let payload: unknown;
@@ -218,7 +219,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           "Content-Profile": "beta",
         },
         body: JSON.stringify({ p_limit: limit, p_after_id: afterId }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
@@ -288,7 +289,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           p_limit: limit,
           p_offset: offset,
         }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
@@ -342,7 +343,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           "Content-Profile": "beta",
         },
         body: JSON.stringify({ p_record_id: recordId, p_after_ordinal: afterOrdinal, p_limit: limit }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
@@ -428,7 +429,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           "Content-Profile": "beta",
         },
         body: "{}",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       const diagnostic = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error";
@@ -500,7 +501,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           "Content-Profile": "beta",
         },
         body: "{}",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       const diagnostic = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error";
@@ -546,7 +547,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           "Content-Profile": "beta",
         },
         body: JSON.stringify({ p_table_key: tableValue, p_page_size: pageSize, p_after_id: cursor }),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       const diagnostic = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error";
@@ -594,7 +595,7 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
           p_chunks: record.chunks,
           p_actor_email: actorEmail,
         }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new KnowledgeImportError("supabase_timeout");

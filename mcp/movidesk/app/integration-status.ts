@@ -1,3 +1,4 @@
+import { TOOL_UPSTREAM_TIMEOUT_MS } from "../worker/tool-timeout";
 import { supabaseRestApiKeyHeaders } from "../worker/supabase-rest-headers";
 
 type ServiceStatus = "online" | "offline";
@@ -62,7 +63,7 @@ export async function checkSupabaseRpc(name: string, args: Record<string, unknow
         ...supabaseRestApiKeyHeaders(apiKey),
       },
       body: JSON.stringify(args),
-      signal: AbortSignal.timeout(4_000),
+      signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       cache: "no-store",
     });
     const providerCode = response.ok ? "" : await readProviderErrorCode(response);
@@ -93,7 +94,7 @@ export async function checkMovideskConnection(): Promise<MovideskConnectionHealt
   try {
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(4_000),
+      signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       cache: "no-store",
     });
     await response.body?.cancel();
@@ -124,7 +125,7 @@ export async function checkSupabaseConnection(): Promise<SupabaseConnectionHealt
     url.searchParams.set("select", "id");
     url.searchParams.set("limit", "0");
     const response = await fetch(url, {
-      signal: AbortSignal.timeout(4_000),
+      signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       cache: "no-store",
       headers: {
         Accept: "application/json",

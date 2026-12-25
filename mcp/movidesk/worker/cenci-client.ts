@@ -1,3 +1,4 @@
+import { TOOL_UPSTREAM_TIMEOUT_MS } from "./tool-timeout";
 type CenciJson = null | string | number | boolean | CenciJson[] | { [key: string]: CenciJson };
 
 type CenciFailureCode = "NOT_CONFIGURED" | "CENCI_SESSION_EXPIRED" | "INVALID_ARGUMENT" | "NOT_FOUND" | "PERMISSION_DENIED" | "RATE_LIMITED" | "UPSTREAM_UNAVAILABLE" | "TIMEOUT" | "INTERNAL_ERROR";
@@ -69,7 +70,7 @@ export class CenciClient {
   constructor(private fetcher: typeof fetch = fetch) {}
 
   private async request(url: string, init: RequestInit): Promise<Response> {
-    try { return await this.fetcher(url, { ...init, redirect: "error", signal: AbortSignal.timeout(15000) }); }
+    try { return await this.fetcher(url, { ...init, redirect: "error", signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS) }); }
     catch (error) {
       if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) throw new CenciError("TIMEOUT");
       throw new CenciError("UPSTREAM_UNAVAILABLE");

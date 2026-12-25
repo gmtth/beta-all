@@ -3404,3 +3404,7 @@ No chamado autorizado, o par isolado de status e justificativa recebeu HTTP 400 
 ### 2026-12-25 — cobertura do health check
 
 O status legado degraded em basic indicava ausência de probes RPC, inclusive quando a conectividade passava. O campo estruturado assessment distingue checks_passed, failed e inconclusive, informa depth e motivos estáveis. O status resume os probes executados; consumidores devem consultar assessment para cobertura para distinguir cobertura de falha. Basic não executa RPCs; deep verifica as RPCs declaradas. Feedback e escritas continuam sem prova funcional. Nenhuma escrita externa foi executada.
+
+### Prazo das integrações de ferramentas — 2026-12-26
+
+O limite por requisição externa das ferramentas foi padronizado em 60 segundos em `worker/tool-timeout.ts` para Movidesk, Cencihub e Supabase, incluindo as sondagens de integração do health. A busca de conteúdo mantém seu prazo total de 60 segundos e o cancelamento propagado. Login OAuth, validade de tokens e confirmações, limites de corpo e leitura sanitizada de erros mantêm seus contratos próprios. Prazos externos do cliente e da plataforma permanecem independentes.

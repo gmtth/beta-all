@@ -1390,3 +1390,10 @@ O checkout Sites de Produção foi sincronizado com o SHA integrado e conferido 
 A main `17154278a0ea4f8456da9ff860e17d33276cd9df` acrescentou somente este registro documental ao merge da #202. Produção já servia o mesmo runtime na v145, deployment `appgdep_6b2d8111590c8191b589bbd28a5a3e03` com estado succeeded. Não foi necessária uma segunda publicação de Produção.
 
 A Homologação foi sincronizada com a main, preservando o projeto e as origens próprios do ambiente. Build e pacote oficiais passaram. A v35, fonte Sites `ba1a808130167862c394e72fd42bcd6c65df5cb7`, deployment `appgdep_6b2d832f883481919ea32c8db3ae0ba8`, concluiu succeeded. Em ambos os ambientes, discovery OAuth, protected resource e initialize MCP responderam 200. Os smokes públicos não comprovam concessão efetiva de scopes em uma conexão autenticada.
+
+
+### PR #203 — publicação em Produção (2026-12-24 BRT)
+
+A única PR pronta era a #203; a #133 estava em draft e ficou intocada. Após revisão e CI integralmente aprovado, a #203 foi integrada em `main` no SHA `996de6ef824089e94b7c808fa985e1c80174f98e`. O runtime sincronizado corresponde aos arquivos aprovados. O Site de Produção recebeu a v146, fonte Sites `6ba76b2bc2f55753a1f298ba4b561c0af3b5ba87`, deployment `appgdep_6b2dba3507988191bd91b84f67c54782` com status `succeeded`, audiência pública e revisão de ambiente 19 preservadas. URL: https://beta-mcp.thngrns.chatgpt.site.
+
+Os smokes públicos de descoberta OAuth e login gerenciado passaram; o MCP respondeu ao initialize anônimo. A suíte local passou 492 testes TypeScript (1 ignorado) e 29 JavaScript, build, typecheck e inventário MCP; o CI #645 passou integralmente. Não houve escrita no Movidesk nesta publicação. A reconciliação após 4xx, o bloqueio de clientes vazios e a validação de vínculos disponíveis estão publicados. A comprovação autenticada de uma edição e da restauração integral permanece pendente, especialmente para campos omitidos pela API. Rollback disponível pela versão de Produção anterior no Sites.

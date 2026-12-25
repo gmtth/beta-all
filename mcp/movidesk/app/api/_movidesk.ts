@@ -1,9 +1,8 @@
+import { TOOL_UPSTREAM_TIMEOUT_MS } from "../../worker/tool-timeout";
 import type { MovideskFailureStage } from "../../worker/movidesk-response";
 import { formatMovideskFilter } from "./movidesk-odata";
 import { authorizeOAuthPrincipal, canonicalResource, json, OAUTH_SCOPE } from "../oauth/_lib";
 import { bearerAuthenticateChallenge } from "../../worker/oauth-auth-challenge";
-
-const UPSTREAM_TIMEOUT_MS = 15_000;
 
 export function movideskProxyFailure(stage: MovideskFailureStage, status: number, upstreamHttpStatus: number | null = null, headers?: HeadersInit, code = "movidesk_proxy_failure") {
   return json({ error: code, diagnostic: { stage, upstreamHttpStatus } }, { status, headers });
@@ -32,7 +31,7 @@ export async function fetchMovideskText(input: RequestInfo | URL, init: RequestI
   const timeout = setTimeout(() => {
     upstreamTimedOut = true;
     controller.abort(new DOMException("Movidesk request timed out.", "TimeoutError"));
-  }, UPSTREAM_TIMEOUT_MS);
+  }, TOOL_UPSTREAM_TIMEOUT_MS);
 
   try {
     const response = await fetch(input, { ...init, signal: controller.signal });
@@ -56,7 +55,7 @@ export async function fetchMovideskBinary(input: RequestInfo | URL, init: Reques
   const timeout = setTimeout(() => {
     upstreamTimedOut = true;
     controller.abort(new DOMException("Movidesk request timed out.", "TimeoutError"));
-  }, UPSTREAM_TIMEOUT_MS);
+  }, TOOL_UPSTREAM_TIMEOUT_MS);
 
   try {
     const response = await fetch(input, { ...init, signal: controller.signal });

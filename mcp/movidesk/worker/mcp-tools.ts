@@ -1,3 +1,4 @@
+import { TOOL_UPSTREAM_TIMEOUT_MS } from "./tool-timeout";
 import { catalogPage, catalogPageInput, catalogPageOutput } from "./movidesk-catalogs";
 import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
@@ -338,7 +339,7 @@ const contentSearch = async (client: MovideskReader, args: z.infer<typeof conten
   if (args.id && args.protocol) throw new Error("Informe exatamente um entre ticket_id e protocol; não envie ambos.");
   if (!(args.id || args.protocol || args.filter || args.from_date || args.to_date || args.created_date || args.last_update || args.responsible_id || args.responsible_email || args.owner_team || args.status || args.base_status || args.urgency || args.category || args.service || args.client_id)) throw new Error("Informe ao menos um critério de escopo além de keyword.");
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), 60_000);
+  const timeout = setTimeout(() => controller.abort(new DOMException("Content search timed out.", "TimeoutError")), TOOL_UPSTREAM_TIMEOUT_MS);
   try {
     const pageLimit = args.top ?? 25;
     const candidates = readMovideskCollection(await client.searchTickets({ ...apiParams(args), keyword: undefined, top: pageLimit, skip: args.skip ?? 0, expand: undefined }, accessToken, controller.signal));

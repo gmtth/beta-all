@@ -1,3 +1,4 @@
+import { TOOL_UPSTREAM_TIMEOUT_MS } from "./tool-timeout";
 import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
 
 export type WorkProcessSearchResult = {
@@ -160,7 +161,7 @@ export class SupabaseWorkProcessStore {
           "Content-Profile": "beta",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(TOOL_UPSTREAM_TIMEOUT_MS),
       });
     } catch (error) {
       throw new WorkProcessStoreError(error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network_error");

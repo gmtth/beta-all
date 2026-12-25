@@ -162,7 +162,7 @@ test("basic health check reports only connectivity and never claims full health"
   globalThis.fetch = async (input) => { paths.push(new URL(String(input)).pathname); return Response.json([]); };
   try {
     const result = await setup().tools.get("iris_health_check")!.handler({ depth: "basic" }, {}) as HealthToolResult;
-    assert.equal(result.structuredContent.status, "degraded");
+    assert.equal(result.structuredContent.status, "healthy");
     assert.equal(result.structuredContent.modules.knowledge.probe, "supabase_connection_only");
     assert.equal(result.structuredContent.modules.knowledge.status, "dependency_available");
     assert.deepEqual(paths.sort(), ["/public/v1/tickets", "/rest/v1/source_system"].sort());

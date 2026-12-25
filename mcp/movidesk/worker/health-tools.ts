@@ -26,7 +26,12 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
     description: "Diagnostica runtime, autenticação e integrações sem retornar tickets, pessoas, arquivos ou conteúdo de clientes. Além da conectividade, valida as RPCs essenciais com argumentos deliberadamente inválidos, que as funções rejeitam antes de consultar dados. Compartilhe traceId com o administrador para localizar o evento desta chamada.",
     inputSchema: { depth: z.enum(["basic", "deep"]).optional().describe("basic verifica conectividade; deep (padrão) também valida RPCs essenciais sem retornar dados.") },
     outputSchema: {
-      status: z.enum(["healthy", "degraded"]).describe("Resumo geral; degraded indica dependência offline ou verificação parcial."),
+      status: z.enum(["healthy", "degraded"]).describe("Resumo das verificações executadas; consulte assessment para cobertura e limites."),
+      assessment: z.object({
+        depth: z.enum(["basic", "deep"]).describe("Profundidade executada."),
+        result: z.enum(["checks_passed", "failed", "inconclusive"]).describe("Resultado dos probes executados."),
+        reasons: z.array(z.string().describe("Código sanitizado de motivo ou limite.")).describe("Motivos e limites de cobertura."),
+      }).describe("Cobertura e resultado das verificações executadas."),
       traceId: z.string().uuid().describe("UUID para correlacionar esta chamada com o evento operacional no D1."),
       runtime: z.object({
         environment: z.enum(["production", "homologation", "development", "unknown"]).describe("Ambiente explicitamente declarado pelo servidor; unknown significa que IRIS_DEPLOYMENT_ENV não está configurado com um valor reconhecido."),
@@ -140,10 +145,20 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
     const moduleStatus = (checks: SupabaseRpcHealth[], unavailable: boolean) => depth === "basic"
       ? (supabase.status === "online" ? "dependency_available" : "unavailable")
       : unavailable ? checks.some((check) => check.status === "online") ? "degraded" : "unavailable" : "online";
-    const status = depth === "deep" && movidesk.status === "online" && supabase.status === "online" && permissionCheck === "complete"
+    const status = movidesk.status === "online" && supabase.status === "online" && permissionCheck === "complete"
       && !knowledgeUnavailable && !processUnavailable ? "healthy" : "degraded";
+    const reasons: string[] = [];
+    if (movidesk.status !== "online") reasons.push("movidesk_offline");
+    if (supabase.status !== "online") reasons.push("supabase_offline");
+    if (knowledgeUnavailable) reasons.push("knowledge_rpc_failed");
+    if (processUnavailable) reasons.push("work_process_rpc_failed");
+    const failed = reasons.length > 0;
+    if (permissionCheck !== "complete") reasons.push("permission_check_partial");
+    if (depth === "basic") reasons.push("rpc_not_checked");
+    reasons.push("feedback_write_not_checked");
+    const assessment = { depth, result: failed ? "failed" as const : permissionCheck !== "complete" ? "inconclusive" as const : "checks_passed" as const, reasons };
     const structuredContent = {
-      status,
+      status, assessment,
       traceId,
       runtime: { environment, version: MCP_SERVER_INFO.version },
       protocol: {
@@ -164,7 +179,7 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
       },
     };
     return {
-      content: [{ type: "text", text: status === "healthy" ? `Runtime e conexões principais disponíveis. traceId: ${traceId}` : `Diagnóstico parcial: consulte os estados por dependência. traceId: ${traceId}` }],
+      content: [{ type: "text", text: JSON.stringify({ assessment, traceId, status }) }],
       structuredContent,
     };
   });

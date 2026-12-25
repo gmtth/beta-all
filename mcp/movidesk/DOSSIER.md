@@ -3400,3 +3400,7 @@ No chamado de teste autorizado, o envio isolado de `clients: []` reproduziu HTTP
 ### Status, justificativa e motivo do provedor
 
 No chamado autorizado, o par isolado de status e justificativa recebeu HTTP 400 e a releitura não mostrou alteração dos campos expostos ou de lastUpdate. A amostra não demonstra qual vínculo é válido nem qual falha ocorreu primeiro no lote. O preflight verifica a relação quando o catálogo a informa e registra a limitação quando ausente. O motivo retornado ao cliente é limitado a uma área reconhecida em uma resposta JSON pequena, sem texto livre do provedor. Essa indicação identifica uma menção, sem afirmar causalidade. A releitura após 4xx continua necessária.
+
+### 2026-12-25 — cobertura do health check
+
+O status legado degraded em basic indicava ausência de probes RPC, inclusive quando a conectividade passava. O bloco JSON assessment no conteúdo textual distingue checks_passed, failed e inconclusive, informa depth e motivos estáveis. Consumidores legados preservam status e podem ler assessment no conteúdo textual para distinguir cobertura de falha. Basic não executa RPCs; deep verifica as RPCs declaradas. Feedback e escritas continuam sem prova funcional. Nenhuma escrita externa foi executada.

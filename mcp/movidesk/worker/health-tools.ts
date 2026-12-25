@@ -142,6 +142,16 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
       : unavailable ? checks.some((check) => check.status === "online") ? "degraded" : "unavailable" : "online";
     const status = depth === "deep" && movidesk.status === "online" && supabase.status === "online" && permissionCheck === "complete"
       && !knowledgeUnavailable && !processUnavailable ? "healthy" : "degraded";
+    const reasons: string[] = [];
+    if (movidesk.status !== "online") reasons.push("movidesk_offline");
+    if (supabase.status !== "online") reasons.push("supabase_offline");
+    if (knowledgeUnavailable) reasons.push("knowledge_rpc_failed");
+    if (processUnavailable) reasons.push("work_process_rpc_failed");
+    const failed = reasons.length > 0;
+    if (permissionCheck !== "complete") reasons.push("permission_check_partial");
+    if (depth === "basic") reasons.push("rpc_not_checked");
+    reasons.push("feedback_write_not_checked");
+    const assessment = { depth, result: failed ? "failed" as const : permissionCheck !== "complete" ? "inconclusive" as const : "checks_passed" as const, reasons };
     const structuredContent = {
       status,
       traceId,
@@ -164,7 +174,7 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
       },
     };
     return {
-      content: [{ type: "text", text: status === "healthy" ? `Runtime e conexões principais disponíveis. traceId: ${traceId}` : `Diagnóstico parcial: consulte os estados por dependência. traceId: ${traceId}` }],
+      content: [{ type: "text", text: JSON.stringify({ assessment, traceId, legacyStatus: status }) }],
       structuredContent,
     };
   });

@@ -7,6 +7,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { prepareTicketEdit } from "./movidesk-ticket-edit-plan";
+import { formatTicketEditProposal } from "./movidesk-ticket-edit-presentation";
 
 export const TICKET_EDIT_APPROVAL_KEY = "movidesk_ticket_edit_approval";
 export const ticketEditApprovalSchema = z.object({
@@ -42,17 +43,12 @@ export async function ticketEditProposalDigest(plan: ReturnType<typeof prepareTi
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function displayValue(value: unknown) {
-  if (value === null) return "sem valor";
-  if (typeof value === "string") return JSON.stringify(value);
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
-  return JSON.stringify(value);
-}
-
 export async function requestTicketEditApproval(
   plan: ReturnType<typeof prepareTicketEdit>,
   codec: RequestStateCodec<TicketEditApprovalState>,
   context: ServerContext,
+  names?: ReadonlyMap<string, string>,
+  services?: ReadonlyMap<string, string>,
 ) {
   if (!plan.changes.length) throw new Error("empty_ticket_edit");
   const state: TicketEditApprovalState = {
@@ -65,19 +61,10 @@ export async function requestTicketEditApproval(
     requestState: await codec.mint(state, context),
     inputRequests: {
       [TICKET_EDIT_APPROVAL_KEY]: inputRequired.elicit({
-        message: "Confirme a alteração do chamado " + plan.ticketId + ". "
-          + plan.changes.map(change => change.field + ": " + displayValue(change.before) + " → " + displayValue(change.after)).join(" | ")
-          + (plan.notes.length ? " Atenção: " + plan.notes.join(" | ") : ""),
+        message: formatTicketEditProposal(plan, names, services),
         requestedSchema: {
           type: "object",
-          properties: {
-            decision: {
-              type: "string",
-              enum: ["confirm", "cancel"],
-              description: "Escolha confirmar ou cancelar a proposta exibida.",
-            },
-          },
-          required: ["decision"],
+          properties: {},
         },
       }),
     },
@@ -99,6 +86,17 @@ export async function readTicketEditApproval(
     return { outcome: "invalid" };
   }
   const responses = context.mcpReq.inputResponses;
+  // Native form acceptance is the decision. Keep accepting the previous
+  // explicit decision shape for clients with a request already in flight.
+  const response = responses?.[TICKET_EDIT_APPROVAL_KEY];
+  if (response && typeof response === "object" && !Array.isArray(response)) {
+    const entry = response as { action?: unknown; content?: unknown };
+    if (entry.action === "accept" && (entry.content === undefined
+      || (entry.content !== null && typeof entry.content === "object" && !Array.isArray(entry.content)
+        && Object.keys(entry.content).length === 0))) {
+      return { outcome: "accepted", approvalId: state.data.approvalId };
+    }
+  }
   const accepted = acceptedContent(responses, TICKET_EDIT_APPROVAL_KEY, ticketEditApprovalSchema);
   if (accepted) return accepted.decision === "confirm"
     ? { outcome: "accepted", approvalId: state.data.approvalId }

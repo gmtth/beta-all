@@ -10,6 +10,7 @@ import { readMovideskCollection, readMovideskTicket } from "./movidesk-response"
 import { readPersonRelations } from "./movidesk-edit-context";
 import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { readTicketEditApproval, requestTicketEditApproval, type TicketEditApprovalState } from "./movidesk-ticket-edit-approval";
+import { formatTicketEditProposal } from "./movidesk-ticket-edit-presentation";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
@@ -53,28 +54,43 @@ function listed(values: unknown, expected: string | number): boolean | null {
   return Array.isArray(values) ? values.some(value => matches(value, expected)) : null;
 }
 
+function rememberPerson(value: unknown, names: Map<string, string>) {
+  const person = record(value);
+  if (!person || (typeof person.id !== "string" && typeof person.id !== "number")) return;
+  const name = person.businessName ?? person.corporateName ?? person.personName ?? person.name;
+  if (typeof name === "string" && name.trim()) names.set(String(person.id), name.slice(0, 160).replace(/[\u0000-\u001f\u007f]/g, " "));
+}
+
 function listChangeNote(field: "clients" | "tags", current: unknown, proposed: Array<string | { id: string }>) {
   if (!Array.isArray(current) || current.length > 100) throw new TicketEditPlanError("missing_current_value", field);
-  const names = new Map<string, string>();
   const ids = current.map(value => {
     if (field === "tags" && typeof value === "string") return value;
     const person = record(value);
     if (field !== "clients" || !person || typeof person.id !== "string" || !person.id) throw new TicketEditPlanError("missing_current_value", field);
-    const name = person.businessName ?? person.corporateName ?? person.personName;
-    if (typeof name === "string" && name.trim()) names.set(person.id, name.slice(0, 160));
     return person.id;
   });
   if (new Set(ids).size !== ids.length) throw new TicketEditPlanError("missing_current_value", field);
   const final = proposed.map(value => typeof value === "string" ? value : value.id);
-  const label = (id: string) => field === "clients" ? { id, name: names.get(id) ?? null } : id;
-  return "Lista " + field + " atual: " + JSON.stringify(ids.map(label)) + "; final: " + JSON.stringify(final.map(label))
-    + "; inclusões: " + JSON.stringify(final.filter(id => !ids.includes(id)).map(label))
-    + "; remoções: " + JSON.stringify(ids.filter(id => !final.includes(id)).map(label)) + ".";
+  const label = (id: string) => field === "clients"
+    ? "Código " + id + " (nome não informado)"
+    : id.replace(/[\u0000-\u001f\u007f]/g, " ");
+  const list = (values: string[]) => values.map(label).join(", ") || "nenhuma";
+  return "Lista de " + (field === "clients" ? "clientes" : "tags") + " será substituída; inclusões: " + list(final.filter(id => !ids.includes(id)))
+    + "; remoções: " + list(ids.filter(id => !final.includes(id))) + ".";
 }
 
-async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields) {
+async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields, resolveClientNames: boolean) {
   const resulting = { ...ticket, ...fields };
   const notes: string[] = [];
+  const names = new Map<string, string>();
+  const services = new Map<string, string>();
+  rememberPerson(ticket.owner, names);
+  if (Array.isArray(ticket.clients)) ticket.clients.forEach(value => rememberPerson(value, names));
+  const currentService = record(ticket.serviceFirstLevel);
+  const currentServiceName = typeof ticket.serviceFirstLevel === "string" ? ticket.serviceFirstLevel : currentService?.name;
+  if (typeof currentServiceName === "string" && currentServiceName.trim() && ticket.serviceFirstLevelId != null) {
+    services.set(String(ticket.serviceFirstLevelId), currentServiceName);
+  }
   const valid = new Set<string>();
   const catalogs = new Map<CatalogName, RecordValue[]>();
   const catalog = async (name: CatalogName) => {
@@ -91,7 +107,7 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     const value = resulting[field];
     if (typeof value !== "string" || !value) {
       if (fields[field] !== undefined) throw new TicketEditPlanError("unverified_change", field);
-      notes.push("O valor atual de " + field + " não foi informado pelo Movidesk.");
+      notes.push("O valor atual de " + ({ category: "categoria", urgency: "urgência", status: "status" })[field] + " não foi informado pelo Movidesk.");
       continue;
     }
     const item = (await catalog(name)).find(row => matches(row.name, value));
@@ -99,7 +115,7 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
       const changing = fields[field] !== undefined && value !== ticket[field]
         || field === "status" && fields.justification !== undefined && fields.justification !== ticket.justification;
       if (changing) throw new TicketEditPlanError("unverified_change", field);
-      notes.push("O valor atual de " + field + " não apareceu na página consultada do catálogo. Seus vínculos não foram comprovados.");
+      notes.push("O valor atual de " + ({ category: "categoria", urgency: "urgência", status: "status" })[field] + " não apareceu na página consultada do catálogo. Seus vínculos não foram comprovados.");
     }
     if (item) {
       const attrs = record(item.attributes) ?? item;
@@ -129,6 +145,7 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     const rows = readMovideskCollection(await client.listServices({ id: String(id), top: 1 }, token));
     const service = rows.map(record).find(row => row && String(row.id) === String(id));
     if (!service || service.isActive === false) throw new TicketEditPlanError("unverified_change", "serviceFirstLevelId");
+    if (typeof service.name === "string") services.set(String(id), service.name);
     if (typeof resulting.category === "string" && service.allowAllCategories === false) {
       const allowed = listed(service.categories, resulting.category);
       if (allowed === false) throw new TicketEditPlanError("unverified_change", "category");
@@ -141,23 +158,35 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     throw new TicketEditPlanError("unverified_change", "serviceFirstLevelId");
   }
   if (fields.type !== undefined) valid.add("type");
-  if (fields.type !== undefined) notes.push("O tipo altera a visibilidade do chamado. Tipo 1 é interno e tipo 2 é público.");
+  if (fields.type !== undefined) notes.push("O tipo altera quem pode visualizar o chamado.");
   if (fields.owner) {
-    const person = readPersonRelations(await client.searchPeople({ id: fields.owner.id, top: 1 }, token), fields.owner.id);
+    const rawPerson = await client.searchPeople({ id: fields.owner.id, top: 1 }, token);
+    const person = readPersonRelations(rawPerson, fields.owner.id);
     if (!person || person.isActive === false || !person.teams?.includes(fields.ownerTeam ?? "")) {
       throw new TicketEditPlanError("unverified_change", "ownerTeam");
     }
+    rememberPerson(readMovideskCollection(rawPerson)[0], names);
   }
   if (fields.tags) {
     notes.push(listChangeNote("tags", ticket.tags, fields.tags));
     notes.push("A lista de tags substitui a atual. Tags novas podem ser criadas no cadastro do Movidesk.");
   }
   if (fields.clients) {
+    // Resolve a small number of newly added client names for the preview.
+    // The exact IDs remain visible when the source cannot supply a name.
+    for (const clientId of (resolveClientNames ? fields.clients.map(person => person.id).filter(id => !names.has(id)).slice(0, 3) : [])) {
+      try {
+        const raw = await client.searchPeople({ id: clientId, top: 1 }, token);
+        if (readPersonRelations(raw, clientId)) rememberPerson(readMovideskCollection(raw)[0], names);
+      } catch {
+        break;
+      }
+    }
     notes.push(listChangeNote("clients", ticket.clients, fields.clients));
-    notes.push("A lista de clientes substitui a atual. Nomes indisponíveis aparecem como null. O Movidesk validará os códigos informados.");
+    notes.push("O Movidesk validará os códigos dos clientes informados.");
   }
   if (fields.slaSolutionDate) notes.push("A data informada altera manualmente o SLA de solução.");
-  return { valid, notes: [...new Set(notes)] };
+  return { valid, notes: [...new Set(notes)], names, services };
 }
 
 async function readTicket(client: EditClient, id: string, token: string) {
@@ -209,16 +238,16 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
     }
     let writeStarted = false;
     try {
-      const ticket = await readTicket(client, id, options.token);
-      const checks = await validationContext(client, options.token, ticket, args.changes);
-      const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
-      if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
       const state = context.mcpReq.requestState<TicketEditApprovalState>();
       const responses = context.mcpReq.inputResponses;
       const dropped = context.mcpReq.droppedInputResponseKeys?.length;
+      const ticket = await readTicket(client, id, options.token);
+      const checks = await validationContext(client, options.token, ticket, args.changes, !state && !responses && !dropped);
+      const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
+      if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
       if (!state && !responses && !dropped) {
-        if (JSON.stringify({ changes: plan.changes, notes: plan.notes }).length > 12000) return result(id, "blocked", "A proposta é grande demais para ser confirmada integralmente. Divida a alteração.");
-        return await requestTicketEditApproval(plan, options.codec, context) as never;
+        if (formatTicketEditProposal(plan, checks.names, checks.services).length > 12000) return result(id, "blocked", "A proposta é grande demais para ser confirmada integralmente. Divida a alteração.");
+        return await requestTicketEditApproval(plan, options.codec, context, checks.names, checks.services) as never;
       }
       const approval = await readTicketEditApproval(plan, context);
       if (approval.outcome !== "accepted") {

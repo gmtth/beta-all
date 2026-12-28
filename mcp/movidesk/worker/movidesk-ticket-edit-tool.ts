@@ -162,7 +162,7 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     notes.push("O Movidesk validará os códigos dos clientes informados.");
   }
   if (fields.slaSolutionDate) notes.push("A data informada altera manualmente o SLA de solução.");
-  if (fields.customFieldValues) notes.push("A lista de campos adicionais substitui a existente. O Movidesk pode excluir valores ocultos por regras de exibição; confirme a lista completa antes de chamar a ferramenta.");
+  if (fields.customFieldValues) notes.push("A lista de campos adicionais substitui a existente. Preserve os valores que não estão sendo alterados. O Movidesk pode excluir valores omitidos, inclusive os ocultos por regras de exibição.");
   return { valid, notes: [...new Set(notes)] };
 }
 
@@ -201,7 +201,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
 }) {
   server.registerTool("movidesk_update_ticket", {
     title: "Editar campos de chamado",
-    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Use null na justificativa para removê-la se o status permitir. Clientes, tags e campos adicionais substituem suas listas completas. Para campos adicionais, confirme todos os valores, inclusive os ocultos por regras, antes da chamada. Relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
+    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Use null na justificativa para removê-la se o status permitir. Clientes, tags e campos adicionais substituem suas listas completas. Para campos adicionais, envie a lista final completa, preservando os demais valores. Relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

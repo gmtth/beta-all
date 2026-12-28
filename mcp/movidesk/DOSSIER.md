@@ -3690,3 +3690,7 @@ Próximo passo da investigação — solicitar ao fornecedor confirmação sobre
 ### 2026-12-28 — Orientação do usuário para a Onda 2
 
 O usuário orientou considerar completa a consulta dos campos personalizados quando ele garantir que todos foram retornados. A adaptação já preparada na #223 usa a lista final completa no fluxo existente de edição. Não foram adicionados parâmetros, ferramentas ou confirmações. A garantia relatada vale para a consulta confirmada; a API não demonstra cobertura geral e a revisão anterior permanece bloqueada para merge. Nenhuma escrita real foi executada nesta rodada.
+
+### 2026-12-28 — Padrão de edição dos campos personalizados
+
+O usuário orientou seguir o mesmo fluxo das ferramentas de escrita existentes, considerando a consulta completa quando confirmada por ele. A #223 reutiliza movidesk_update_ticket, com proposta dos valores atuais e novos, aprovação do cliente, revalidação, um PATCH e releitura. A descrição e o aviso seguem o padrão de substituição de listas já usado para clientes e tags. Não foram acrescentados parâmetros ou confirmações. A API ainda pode ocultar valores por regras de exibição; a confirmação do usuário vale para a consulta confirmada. A revisão anterior precisa ser reavaliada antes de merge.

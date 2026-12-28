@@ -1606,3 +1606,11 @@ Revisão do head 08938f8f13f7690e0cbbe7abfda14bf973a7b880 confirmou o formato nu
 O dry-run indicou 130 cópias e zero remoções. O hash do único arquivo de runtime alterado coincidiu com o SHA integrado. Build e pacote oficiais passaram. Fonte Sites f2dd80809d316fb216249168e79bc1d59473e693, versão 161. IRIS_SITES_VERSION foi configurada como 161 antes do deploy, preservando as demais variáveis, revisão 20. Deployment appgdep_6b32c393ce948191830865a1235f851f succeeded em https://beta-mcp.thngrns.chatgpt.site.
 
 Seis smokes OAuth passaram e server/discover respondeu 200. A chamada autenticada basic de iris_health_check retornou production, v161 e healthy, trace cdbbeac1-4ba6-4893-97fa-20c72d762fde. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta.
+
+### PR #226 — diagnóstico de escrita, Produção v162 (2026-12-28)
+
+Por pedido explícito, revisei o head 9071b1dec0e973db03c043af21246d4d76010260 contra main 6f20b7545af3df8fb4c85eb7dfa30857746b9899. A PR estava pronta e mergeável. Havia uma PR pronta (#226) e uma em draft (#133), excluída da contagem. A simulação foi limpa, o diff passou em --check e o CI 52379430460 passou. O diagnóstico retorna categorias fixas para menções a campos personalizados, sem expor texto bruto. A causa dos HTTP 400 anteriores permanece desconhecida.
+
+O squash b160090b4058044c9587a4d26c4aaee48cdc3b5d entrou em main com árvore 7abee749491fb5f50e395828e718cd1863be4cbe igual à simulação. CI pós-merge 52380156836 passou. O dry-run indicou 131 arquivos para copiar e zero remoções. Os quatro arquivos de runtime alterados coincidiram com main por hash. Build e pacote oficiais passaram.
+
+Fonte Sites 6fb11bdeacf7d3dc057eb903fa58ccf634ddff7a, versão 162, deployment appgdep_6b32c8bc9cf08191aedde931287ea21b succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada. IRIS_SITES_VERSION foi configurada como 162 antes do deployment, revisão de ambiente 21. Seis smokes OAuth e discovery MCP passaram. O primeiro health autenticado mostrou v161 durante a propagação. A repetição confirmou production, v162 e healthy, trace b2b6320f-0c9e-4bd4-9d3b-9a89860d2ad3. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta.

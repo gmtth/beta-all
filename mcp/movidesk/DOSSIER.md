@@ -3611,3 +3611,9 @@ Nenhuma nova escrita no Movidesk ou publicação foi realizada para este encerra
 O usuário forneceu uma captura da previsão de solução do chamado autorizado. A tela mostra 05/01/2027 às 18:18, coincidente até o minuto com o horário textual enviado com Z. A releitura anterior informou 21:18 sem fuso. A captura não informa o fuso configurado nem os segundos. A divergência entre a tela e a leitura está evidenciada; a origem da diferença permanece sem confirmação.
 
 Não houve nova escrita ou restauração nesta comparação. Próximo passo é conferir o fuso configurado e a resposta bruta da API por meio autorizado, antes de alterar a interpretação das datas.
+
+### 2026-12-28 — Confirmação conservadora do prazo de solução
+
+A ferramenta deixa o resultado em accepted_pending quando a releitura de SLA não informa fuso, mesmo que os números do horário coincidam com o UTC proposto. Exibe o texto recebido e orienta conferir a previsão no Movidesk. Quando a proposta parece igual ao prazo atual sem fuso, bloqueia toda a edição antes de enviar qualquer campo, pois a comparação não comprova o mesmo instante. Datas com fuso explícito continuam comparáveis pelo instante.
+
+A entrada UTC e o JSON enviado permanecem inalterados. Nenhuma compensação fixa foi aplicada. A captura não comprova a configuração de fuso ou a resposta bruta do provedor. Testes sintéticos cobrem os três cenários. Nenhuma escrita real foi executada nesta correção.

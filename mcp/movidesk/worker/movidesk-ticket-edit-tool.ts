@@ -176,7 +176,12 @@ async function readTicket(client: EditClient, id: string, token: string) {
 
 function matchesPatch(ticket: RecordValue, patch: TicketEditFields) {
   const observed = ticketEditSnapshot(ticket);
+  if (patch.slaSolutionDate !== undefined && !hasTimestampZone(ticket.slaSolutionDate)) return false;
   return Object.entries(patch).every(([key, value]) => sameTicketField(key, observed[key], value));
+}
+
+function hasTimestampZone(value: unknown) {
+  return typeof value === "string" && normalizeTicketTimestamp(value) !== null && /(?:Z|[+-]\d{2}:\d{2})$/.test(value);
 }
 
 // A 4xx response does not prove the provider made no changes.
@@ -210,6 +215,9 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       const ticket = await readTicket(client, id, options.token);
       const checks = await validationContext(client, options.token, ticket, args.changes);
       const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
+      if (args.changes.slaSolutionDate !== undefined && !Object.hasOwn(plan.patch, "slaSolutionDate") && !hasTimestampZone(ticket.slaSolutionDate)) {
+        return result(id, "blocked", "O prazo atual veio sem fuso. Os horários coincidem na comparação nominal, mas não é possível confirmar o mesmo instante. Nada foi enviado.", plan);
+      }
       if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
       // The MCP client manages the native tool approval before invoking this
       // write tool. MCP does not provide a server-verifiable click receipt.
@@ -238,6 +246,11 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       if (write.outcome === "uncertain") return result(id, "uncertain", "Não foi possível determinar se o Movidesk gravou. Consulte o chamado antes de tentar novamente. A escrita não será repetida automaticamente.", plan);
       try {
         const observed = await readTicket(client, id, options.token);
+        if (plan.patch.slaSolutionDate !== undefined && typeof observed.slaSolutionDate === "string"
+          && normalizeTicketTimestamp(observed.slaSolutionDate) !== null && !hasTimestampZone(observed.slaSolutionDate)) {
+          return result(id, "accepted_pending", "O Movidesk aceitou a edição, mas retornou o prazo sem fuso. O instante gravado não pôde ser confirmado. Não repita a escrita automaticamente.",
+            { ...plan, notes: [...plan.notes, "Prazo retornado sem fuso: " + observed.slaSolutionDate + ". Confira a previsão na tela do Movidesk."] });
+        }
         if (matchesPatch(observed, plan.patch)) {
           return result(id, "verified", "O Movidesk aceitou a alteração e a leitura confirmou os valores.", plan);
         }

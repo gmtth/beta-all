@@ -1521,3 +1521,12 @@ A revisão do head `fd5f8022ab3507d9a5cd332d8e2c0080ec75b374` confirmou a retira
 O checkout isolado do Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` partiu da fonte `6ff820179cfdcb15d0183a1a6553d18bdb1bee63`. O dry-run indicou 130 arquivos para copiar e três remoções correspondentes aos helpers de elicitação removidos. O diff sincronizado compreendeu os três arquivos modificados e os três removidos do runtime. Build e empacotamento oficiais passaram. Fonte Sites `e8abdc4ff6adba14e3b6e16f6355c9da265d631b`, versão 154, deployment `appgdep_6b3298a52a5081919d9cd766b5954d49` em estado `succeeded`, URL https://beta-mcp.thngrns.chatgpt.site e revisão de ambiente 19 preservadas.
 
 Os seis smokes OAuth passaram e `server/discover` respondeu HTTP 200. A confirmação visual no ChatGPT permanece pendente. Nenhum chamado foi consultado ou alterado durante a publicação. Homologação permaneceu intacta. npm ci reportou nove vulnerabilidades moderadas existentes.
+
+
+### PR #217 — justificativa nula e Produção v155 — 2026-12-28
+
+A revisão do head `da8794f8e216b52fcc22fceab847f33c15b47765` confirmou a distinção entre null e omissão, o envio do status junto da justificativa e a rejeição quando o catálogo informa obrigatoriedade. Os testes sintéticos cobrem schema, payload e releitura. CI #52352001463 passou. Merge squash em `77f2224186b49967b8a029e49c9ea6211fd1fe00` confirmado em main. CI pós-merge #52353998710 passou.
+
+O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` foi sincronizado em checkout isolado. Dry-run indicou 130 cópias e zero remoções. O diff de runtime alterou somente o plano e a ferramenta de edição. Build e pacote oficiais passaram. Fonte Sites `b66ca142e3e7114d92b4a98fe29b801918a2b63e`, versão 155, deployment `appgdep_6b32a54749ac8191becbbfe2ff598486` com estado `succeeded`, URL https://beta-mcp.thngrns.chatgpt.site e revisão de ambiente 19 preservadas.
+
+Seis smokes OAuth passaram e server/discover respondeu 200. A aceitação real de null depende do status configurado no Movidesk e permanece sem teste funcional nesta publicação. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta. npm ci reportou nove vulnerabilidades moderadas existentes.

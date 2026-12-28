@@ -1481,3 +1481,14 @@ A distribuição `webver/iris-web.zip` informa 1.0.80 e a fonte do plugin está 
 Após esclarecimento do usuário sobre o funcionamento da confirmação nativa após a #206, foi examinado o novo teste local `movidesk-confirmation-contract-regression.test.ts`. Ele percorre o transporte moderno com ferramenta real e Movidesk simulado, verifica ausência de capacidade, formulário vazio, estado adulterado, cancelamento, conteúdo inválido e aceite com uma escrita simulada. O teste não comprova comportamento do ChatGPT ou da API real. Não foi solicitada mudança no formato nativo.
 
 A comparação dos commits GitHub `4eef9c40031da2abd87f1f97f55e4eacafed1d37` e `be044054eef0f3841cf0eb31ac250e209168827c` mostra uma única alteração de runtime no componente MCP, em `worker/mcp-tools.ts`, que adiciona três campos de SLA à leitura. A lógica de edição e confirmação não mudou nesse intervalo. Sites informa fontes distintas para v149 e v150. A comparação dos commits GitHub não comprova identidade integral dos arquivos publicados nos Sites. Não houve publicação ou merge nesta revisão.
+
+
+### PRs #212 e #213 — integração e publicação — 2026-12-28
+
+O Revisor revisou a #212 no head `f23524864b5b34e971743fc1eb2908b0ffcdaf7c`, com CI #686 aprovado, merge-tree limpo, uma PR pronta e #133 em rascunho excluída da contagem. O merge autorizado foi confirmado em `fd7ec1ad071de7bbc6b8f72686a462b4bec1b41a`; a árvore integrada corresponde ao merge-tree revisado. CI pós-merge #687 passou.
+
+O checkout isolado de Produção partiu da fonte Sites `94a1c6c3d87d8ac2e33e1d204283b4ab0726f486`. O dry-run indicou 133 arquivos gerenciados e nenhuma remoção. O diff sincronizado mudou somente `worker/mcp.ts` e adicionou `worker/mcp-tool-trace.ts`, ambos comparados byte a byte com o SHA integrado. Build Vinext e empacotamento passaram. A fonte Sites `1a6dd058e367ea5598ae3f4277906ec5e30431be` gerou a v151 no projeto de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6`. Deployment `appgdep_6b327deb0fb08191903432c316f6fb6c` succeeded, URL https://beta-mcp.thngrns.chatgpt.site, audiência pública e revisão de ambiente 19 preservadas.
+
+Os seis smokes OAuth passaram. MCP `server/discover` respondeu 200 e `tools/list` moderno retornou 35 ferramentas, incluindo edição. A descoberta é pública. Não houve escrita em chamado nem validação interativa de confirmação nesta publicação.
+
+A #213 documentou Homologação v36, com deployment `appgdep_6b327df227888191b038b4a76fa2d5ec` confirmado succeeded. CI #688 passou, diff restrito ao dossier MCP e merge-tree limpo. A integração `38ffeccba68eae4e419fd640a3cc08e7551d173c` alterou somente documentação em relação a `fd7ec1ad`, com CI pós-merge #689 aprovado. O runtime permanece idêntico e não exigiu republicação. #133 permaneceu intocada.

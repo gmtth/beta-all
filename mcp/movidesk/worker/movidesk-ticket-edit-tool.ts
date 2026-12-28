@@ -233,8 +233,14 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
     const id = args.ticket_id;
     const context = extra as unknown as ServerContext;
     const envelope = context?.mcpReq?.envelope as Record<string, unknown> | undefined;
-    if (!options.codec || !context?.mcpReq || !hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
-      return result(id, "blocked", "Este cliente não disponibilizou a confirmação necessária. Nenhuma alteração foi enviada.");
+    if (!options.codec) {
+      return result(id, "blocked", "A assinatura da confirmação está indisponível no servidor. Nenhuma alteração foi enviada. (diagnóstico: confirmation_signer_unavailable)");
+    }
+    if (!context?.mcpReq) {
+      return result(id, "blocked", "O contexto da confirmação está indisponível. Nenhuma alteração foi enviada. (diagnóstico: confirmation_context_unavailable)");
+    }
+    if (!hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
+      return result(id, "blocked", "O cliente MCP não declarou suporte à confirmação nativa por formulário nesta chamada. Nenhuma alteração foi enviada. (diagnóstico: client_form_unavailable)");
     }
     let writeStarted = false;
     try {

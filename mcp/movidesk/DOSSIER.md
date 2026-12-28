@@ -468,7 +468,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **P1 — confirmação nativa no ChatGPT em Produção:** investigar a declaração de capacidade de formulário com a OpenAI usando o relato e o trace do teste da v152. Usar primeiro a busca de processos sem correspondência como verificação de leitura. Encerrar após o cliente apresentar a elicitação MCP e o usuário validar aceite, gravação verificada e restauração com nova aprovação no único chamado de teste autorizado.
+- **P1 — confirmação nativa no ChatGPT em Produção:** após publicação da implementação que aceita exclusivamente a resposta nativa, verificar se a Íris consegue abrir a aprovação no cliente. Encerrar após cancelamento sem alteração e validação manual de aceite, gravação e restauração com nova aprovação no único chamado de teste autorizado. O usuário optou por tratar a compatibilidade no código da Íris, sem encaminhar o caso à OpenAI.
 
 - **Plano de trabalho — MVP `movidesk:write` (2026-12-24):** organizar a entrega em ondas, sem criar PRD como etapa obrigatória. O escopo aprovado é uma ferramenta para editar campos do chamado; criação de chamados e edição de ações/interações ficam fora desta ferramenta.
   - **Onda 1 — mapa de edição concluído para iniciar a implementação:** a matriz classifica campos, dependências, efeitos de substituição e limites. Os relatórios de HML encerraram as páginas recebidas de status, urgências e categorias; não provaram completude da origem nem vínculos. `customFieldValues`, datas e relações entre tickets permanecem condicionais conforme a matriz. **Saída:** critérios documentados para implementar sem sondagens de escrita; as lacunas não viram validações presumidas.
@@ -3532,3 +3532,11 @@ Evidência para suporte da plataforma: conector customizado Íris PRD, MCP `2026
 A pedido do usuário, fica escolhido o formato da PR #206: a Íris apresenta a proposta por elicitação MCP, com os botões de aceitar e cancelar do ChatGPT e sem campo adicional de decisão. É o único formato que a ferramenta emite. O formulário antigo com campo `decision` está desativado na apresentação e é recuperável no histórico da #206. A leitura do formato anterior de resposta permanece por compatibilidade e continua exigindo o estado assinado da proposta.
 
 A aprovação da chamada oferecida pelo próprio ChatGPT pode aparecer antes da execução da ferramenta. A Íris exige o retorno de aceite do seu formulário, vinculado à alteração exata e de uso único. Os sete testes focados passaram. A escolha preserva o comportamento publicado e o diagnóstico `client_form_unavailable` continua em aberto para a plataforma.
+
+### 2026-12-28 — Edição com confirmação exclusivamente nativa
+
+A resposta legada com campo `decision` foi removida. O fluxo emite a proposta com os botões nativos e aceita `action: "accept"` com conteúdo vazio ou omitido. Recusa, cancelamento e resposta inválida não disparam escrita. A primeira chamada exige suporte declarado a formulário. A retomada com a resposta nativa pode chegar sem repetir essa declaração e continua sujeita à assinatura, identidade, proposta exata, revalidação e consumo único.
+
+Os testes existentes de transporte e reconciliação foram atualizados com autorização do usuário. A regressão nova cobre declaração explícita e legada de suporte, ausência de capacidade na primeira chamada, retomada sem repetir capacidade, rejeição do campo anterior, cancelamento, recusa, estado adulterado e repetição. A compatibilidade com a janela em uma sessão real permanece para validação após publicação.
+
+A suíte TypeScript local terminou com 535 aprovados, um ignorado e zero falhas. Typecheck e inventário dos 35 contratos passaram.

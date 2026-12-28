@@ -9,7 +9,7 @@ import { hasFormElicitationCapability } from "./mcp-elicitation";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
 import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
-import { readTicketEditApproval, requestTicketEditApproval, type TicketEditApprovalState } from "./movidesk-ticket-edit-approval";
+import { readTicketEditApproval, requestTicketEditApproval, TICKET_EDIT_APPROVAL_KEY, type TicketEditApprovalState } from "./movidesk-ticket-edit-approval";
 import { formatTicketEditProposal } from "./movidesk-ticket-edit-presentation";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
@@ -239,7 +239,12 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
     if (!context?.mcpReq) {
       return result(id, "blocked", "O contexto da confirmação está indisponível. Nenhuma alteração foi enviada. (diagnóstico: confirmation_context_unavailable)");
     }
-    if (!hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
+    // Capability is needed when asking for input. A resumed call must instead
+    // prove approval with the signed proposal state and the native response.
+    const resumingApproval = Boolean(context.mcpReq.inputResponses?.[TICKET_EDIT_APPROVAL_KEY]
+      && context.mcpReq.requestState<TicketEditApprovalState>());
+    if (!resumingApproval
+      && !hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
       return result(id, "blocked", "O cliente MCP não declarou suporte à confirmação nativa por formulário nesta chamada. Nenhuma alteração foi enviada. (diagnóstico: client_form_unavailable)");
     }
     let writeStarted = false;

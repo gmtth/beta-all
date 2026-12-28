@@ -22,6 +22,12 @@ const stateSchema = z.object({
 }).strict();
 export type TicketEditApprovalState = z.infer<typeof stateSchema>;
 
+// Sites may expose a configured secret through the Worker binding or nodejs_compat
+// process environment. Prefer the binding and never invent a signing key.
+export function resolveMcpSigningSecret(binding: string | undefined, environment: string | undefined): string {
+  return binding || environment || "";
+}
+
 // Bind the SDK's signed round-trip state to this HTTP request's OAuth token.
 // The raw bearer value is used only as input to a keyed binding tag and is
 // never embedded in the requestState sent back by the client.

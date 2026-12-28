@@ -3506,3 +3506,11 @@ A revisão também identificou cobertura limitada aos primeiros 50 registros na 
 A PR #212 foi integrada em `fd7ec1ad071de7bbc6b8f72686a462b4bec1b41a`. A sincronização de Homologação usou esse SHA, preservou o manifesto próprio do Site e ajustou as quatro referências à origem de Produção. O build passou. O Site de Homologação salvou a v36 da fonte `3f91d664b99d6ef8aa34fe51171a7f2b06b827a4` e confirmou deployment `appgdep_6b327df227888191b038b4a76fa2d5ec` com estado `succeeded`, audiência pública e revisão de ambiente 20 preservadas em https://beta-mcp-homolog.thngrns.chatgpt.site.
 
 Os seis smokes de descoberta OAuth passaram e `server/discover` respondeu HTTP 200. Essas verificações são públicas e não comprovam a confirmação interativa ou a execução autenticada de uma ferramenta. Nenhum chamado foi consultado ou alterado nesta publicação. A publicação de Produção é registrada separadamente pelo [Revisor](../../revisor/DOSSIER.md).
+
+### 2026-12-28 — Diagnóstico da confirmação nativa após bloqueio na v151
+
+O relatório fornecido pelo usuário registra leitura bem-sucedida do chamado autorizado e bloqueio da edição antes da confirmação, com trace `e0687ba8-ccea-4937-a9ce-23b0dc7a9b59`. A releitura informada preservou título e data de atualização. Não houve escrita ou restauração.
+
+A mensagem anterior agrupava três condições diferentes. A implementação agora distingue indisponibilidade da assinatura no servidor, ausência de contexto da requisição e ausência de suporte a formulário declarado pelo cliente. Os códigos seguros seguem para a telemetria operacional. O segredo de assinatura usa a ligação do Worker e, se ausente, a variável já configurada no ambiente do servidor. Nenhum segredo é registrado.
+
+Os testes locais cobrem os bloqueios e a seleção da configuração, além do contrato nativo existente. O código continua exigindo suporte declarado e confirmação assinada antes de qualquer escrita. O relatório recebido não contém as capacidades brutas do cliente nem a configuração efetiva do Worker nessa chamada. Portanto, a causa específica e a exibição da confirmação no ChatGPT permanecem sem comprovação. A validação interativa deve ocorrer depois da publicação autorizada, sem repetir escritas automaticamente.

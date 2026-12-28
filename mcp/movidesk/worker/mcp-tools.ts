@@ -100,9 +100,9 @@ const serviceRecordSchema = z.object({
   defaultCategory: z.json().optional().describe("Categoria padrão, se selecionada."),
   defaultUrgency: z.json().optional().describe("Urgência padrão, se selecionada."),
 }).passthrough().describe("Registro de serviço; campos solicitados ou expandidos adicionais são preservados.");
-// Keep this as a plain Zod object: MCP schema generation exposes its optional fields.
-// The XOR rule is enforced at runtime by loadAnalysisTicket.
-const timelineSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").optional().describe("ID interno numérico do ticket. Informe ticket_id ou protocol, nunca ambos."), protocol: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/, "protocol inválido").optional().describe("Protocolo do ticket; informe protocol ou ticket_id, nunca ambos."), include_past: movideskBooleanInput.default(false).describe("false consulta o ticket atual; true consulta o arquivo /tickets/past para recuperar o ticket histórico.") });
+// Publish the same exclusive identifier choice enforced by the handlers.
+const ticketIdentifierChoice = { oneOf: [{ required: ["ticket_id"] }, { required: ["protocol"] }] };
+const timelineSchema = z.object({ ticket_id: z.coerce.string().trim().regex(/^\d{1,30}$/, "ticket_id deve conter apenas números").optional().describe("ID interno numérico do ticket. Informe ticket_id ou protocol, nunca ambos."), protocol: z.string().trim().min(1).max(128).regex(/^[A-Za-z0-9_-]+$/, "protocol inválido").optional().describe("Protocolo do ticket; informe protocol ou ticket_id, nunca ambos."), include_past: movideskBooleanInput.default(false).describe("false consulta o ticket atual; true consulta o arquivo /tickets/past para recuperar o ticket histórico.") }).meta(ticketIdentifierChoice);
 function mcpTicketToolFailure(error: unknown) {
   if (error instanceof McpAuthorizationFailure) throw error;
   const normalized = mcpTicketError(error);
@@ -130,11 +130,11 @@ const attachmentsSchema = timelineSchema.extend({
   include_past: movideskBooleanInput.default(false).describe("false consulta tickets atuais; true consulta somente o arquivo /tickets/past."),
   limit: z.coerce.number().int().min(1).max(100).default(50).describe("Máximo de anexos por página (1–100; padrão 50)."),
   cursor: z.string().trim().min(1).max(512).optional().describe("Cursor de continuação vinculado ao ticket, modo atual/arquivo e limite. Reinicie sem cursor se a lista de anexos mudar."),
-});
+}).meta(ticketIdentifierChoice);
 const attachmentDownloadSchema = timelineSchema.extend({
   include_past: movideskBooleanInput.default(false).describe("false consulta tickets atuais; true consulta somente tickets arquivados."),
   attachment_id: z.string().trim().min(1).max(255).regex(/^[A-Za-z0-9_-]+$/).describe("Hash `path` do anexo retornado por movidesk_list_ticket_attachments."),
-});
+}).meta(ticketIdentifierChoice);
 
 function encodeBase64(bytes: Uint8Array) {
   let binary = "";

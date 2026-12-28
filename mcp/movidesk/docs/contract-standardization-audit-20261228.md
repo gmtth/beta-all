@@ -1,5 +1,9 @@
 # Auditoria de padronização das ferramentas MCP — 2026-12-28
 
+## Atualização de 2026-12-28
+
+A escolha exclusiva de ID ou protocolo foi publicada nos cinco esquemas locais após autorização para atualizar o teste existente. A comparação dos contratos serializados confirmou que somente `oneOf` mudou nesses cinco esquemas. O teste novo valida as combinações e o servidor continua recusando entradas inválidas. Os registros anteriores abaixo descrevem a etapa anterior à correção. A publicação e a validação no cliente ainda dependem do fluxo do projeto.
+
 ## Escopo e evidência
 
 Base `222ea2530cc3ac44394ffa078e33b91cbcce0da4` da main. O inventário local encontrou 35 ferramentas no transporte moderno e 34 no legado. O script verificou a correspondência dos metadados das 34 compartilhadas e a presença exclusiva da edição no moderno. A ferramenta `movidesk_update_ticket` fica fora desta frente. São 34 ferramentas no escopo. Importação de conhecimento, propostas e feedback podem gravar dados internos, mas não alteram chamados no Movidesk. O health check permanece inventariado sem mudança de comportamento.
@@ -63,7 +67,7 @@ A proposta é publicar a escolha com `oneOf`, preservando a validação existent
 
 ## Pendências da revisão
 
-- Revisar as condições restantes entre campos, incluindo critérios seletivos e datas. A escolha de identificador nas cinco consultas permanece pendente de autorização para atualizar a referência do catálogo no teste existente.
+- Revisar as condições restantes entre campos, incluindo critérios seletivos e datas. A escolha de identificador nas cinco consultas foi corrigida localmente com autorização para atualizar o teste existente.
 - Manter a revisão de erros equivalentes e cobertura por ferramenta nas próximas mudanças. Os casos de resposta malformada, limite excedido e continuação sem avanço têm regressões locais.
 - Validar consumo dos metadados em clientes reais quando houver acesso autorizado. Os testes locais não demonstram comportamento da interface de cada cliente.
 - Tratar infraestrutura em PRs independentes conforme as issues [#149](https://github.com/gmtth/beta-all/issues/149), [#150](https://github.com/gmtth/beta-all/issues/150) e [#151](https://github.com/gmtth/beta-all/issues/151), abertas na consulta desta data. Preservar seus critérios próprios e não misturar mudanças de infraestrutura às correções de ferramentas.
@@ -79,3 +83,5 @@ A exclusão da escrita Movidesk vale para a frente atual. Após concluir o MVP, 
 **Nova rodada de verificação em 2026-12-28:** após as correções locais, a suíte TypeScript concluiu com 553 testes, 552 aprovados, 1 ignorado e nenhuma falha. O typecheck, o inventário de 35 ferramentas e o build passaram. Os testes usam dados sintéticos e não comprovam o comportamento dos clientes conectados.
 
 A main avançou para `211b3065` durante a verificação. A diferença desde `222ea253` contém apenas o registro documental da PR #221 no dossier MCP.
+
+**Verificação da correção dos identificadores:** a suíte TypeScript concluiu com 554 testes, 553 aprovados, 1 ignorado e nenhuma falha. Typecheck, build e inventário MCP passaram. A comparação antes/depois dos contratos confirmou alteração exclusiva de `oneOf` nos cinco campos de entrada previstos. Os dois hashes do teste de catálogo foram atualizados sem remover as verificações existentes.

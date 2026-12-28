@@ -48,9 +48,9 @@ test("all registered tools return synthetic results matching the published MCP s
     listServices: async () => source([{ id: 1, name: "Serviço sintético", isActive: true }]),
   };
   registerMovideskTools(server, movidesk as MovideskReader, "synthetic");
-  // A client without the modern confirmation envelope must receive a blocked result.
+  // Denied authorization must block a write before reaching the provider.
   registerTicketEditTool(server as never, movidesk as never, {
-    token: "synthetic", codec: null, authorize: async () => {}, claimApproval: async () => false,
+    token: "synthetic", authorize: async () => { throw new Error("denied"); },
   });
   registerKnowledgeTools(server, {
     listSources: async () => source([{ id: "1", name: "Fonte sintética" }]),

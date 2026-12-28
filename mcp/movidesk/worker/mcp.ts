@@ -38,9 +38,7 @@ import { KnowledgeImportError } from "./knowledge-import-errors";
 import { resolveMovideskTicketIdentifier } from "./knowledge-ingest";
 import { MCP_SERVER_INFO, mcpServerInfo } from "./mcp-identity";
 import { hasFormElicitationCapability } from "./mcp-elicitation";
-import { createTicketEditApprovalCodec } from "./movidesk-ticket-edit-approval";
 import { registerTicketEditTool } from "./movidesk-ticket-edit-tool";
-import { claimTicketEditApproval } from "./movidesk-ticket-edit-claim";
 import type { TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { z } from "zod";
@@ -62,8 +60,7 @@ const knowledgeImportDiagnostics = new Set([
   "supabase_payload_rejected", "supabase_rate_limited", "supabase_unavailable", "supabase_timeout", "supabase_network_error",
   "supabase_invalid_response", "unexpected",
 ]);
-const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed", "NOT_FOUND", "UNAUTHENTICATED", "RATE_LIMITED",
-  "confirmation_signer_unavailable", "confirmation_context_unavailable", "client_form_unavailable"]);
+const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed", "NOT_FOUND", "UNAUTHENTICATED", "RATE_LIMITED"]);
 
 function toolErrorCode(value: unknown): string {
   const error = value && typeof value === "object" ? value as { name?: unknown; message?: unknown; content?: unknown } : {};
@@ -381,7 +378,6 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     const instrumented = instrumentToolUsage(registry, requestToken, resource, context, db);
     const movideskClient = new LocalMovideskClient(url.origin);
     const workProcessStore = new SupabaseWorkProcessStore();
-    const ticketEditApprovalCodec = createTicketEditApprovalCodec(eventSecret);
     if (cenciEndpoint) {
       registerCenciTools(instrumented, { resource, accessToken: requestToken, authorize: () => authorizeOAuthPrincipal(requestToken, [CENCIHUB_READ_SCOPE], resource, "mcp") });
     } else {
@@ -389,8 +385,6 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     registerCatalogProbe(instrumented, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
     registerTicketEditTool(instrumented, movideskClient, {
       token: requestToken,
-      claimApproval: (approvalId) => claimTicketEditApproval(db, approvalId),
-      codec: ticketEditApprovalCodec,
       authorize: async () => {
         const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");
         if (!authorization.authorized) throw new McpAuthorizationFailure(authorization.error);
@@ -423,7 +417,6 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
 
     const modernServer = new McpServerV2(mcpServerInfo(url.origin), {
       capabilities: cenciEndpoint ? {} : { resources: { subscribe: true } },
-      ...(ticketEditApprovalCodec ? { requestState: { verify: ticketEditApprovalCodec.verify } } : {}),
     });
     if (!cenciEndpoint) {
     registerIrisPrompts(modernServer);

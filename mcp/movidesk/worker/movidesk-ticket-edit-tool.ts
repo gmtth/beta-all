@@ -1,16 +1,12 @@
 import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { CLIENT_CAPABILITIES_META_KEY, type RequestStateCodec, type ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 import type { MovideskReader } from "./mcp-tools";
-import { hasFormElicitationCapability } from "./mcp-elicitation";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
 import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
-import { readTicketEditApproval, requestTicketEditApproval, TICKET_EDIT_APPROVAL_KEY, type TicketEditApprovalState } from "./movidesk-ticket-edit-approval";
-import { formatTicketEditProposal } from "./movidesk-ticket-edit-presentation";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
@@ -26,8 +22,8 @@ const output = {
   outcome: z.enum(["verified", "accepted_pending", "uncertain", "unchanged", "declined", "cancelled", "blocked", "rejected"]).describe("Resultado da proposta ou da gravação."),
   ticketId: z.string().describe("ID interno do chamado."),
   message: z.string().describe("Explicação do resultado e de eventuais limites."),
-  changes: z.array(z.object({ field: z.string().describe("Campo alterado."), before: z.json().describe("Valor anterior."), after: z.json().describe("Valor proposto.") })).describe("Valores apresentados na confirmação."),
-  notes: z.array(z.string()).describe("Limitações de validação e efeitos informados antes da confirmação."),
+  changes: z.array(z.object({ field: z.string().describe("Campo alterado."), before: z.json().describe("Valor anterior."), after: z.json().describe("Valor proposto.") })).describe("Valores anteriores e propostos para a edição."),
+  notes: z.array(z.string()).describe("Limitações de validação e efeitos da edição."),
 };
 
 function result(ticketId: string, outcome: z.infer<typeof output.outcome>, message: string,
@@ -54,13 +50,6 @@ function listed(values: unknown, expected: string | number): boolean | null {
   return Array.isArray(values) ? values.some(value => matches(value, expected)) : null;
 }
 
-function rememberPerson(value: unknown, names: Map<string, string>) {
-  const person = record(value);
-  if (!person || (typeof person.id !== "string" && typeof person.id !== "number")) return;
-  const name = person.businessName ?? person.corporateName ?? person.personName ?? person.name;
-  if (typeof name === "string" && name.trim()) names.set(String(person.id), name.slice(0, 160).replace(/[\u0000-\u001f\u007f]/g, " "));
-}
-
 function listChangeNote(field: "clients" | "tags", current: unknown, proposed: Array<string | { id: string }>) {
   if (!Array.isArray(current) || current.length > 100) throw new TicketEditPlanError("missing_current_value", field);
   const ids = current.map(value => {
@@ -79,18 +68,9 @@ function listChangeNote(field: "clients" | "tags", current: unknown, proposed: A
     + "; remoções: " + list(ids.filter(id => !final.includes(id))) + ".";
 }
 
-async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields, resolveClientNames: boolean) {
+async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields) {
   const resulting = { ...ticket, ...fields };
   const notes: string[] = [];
-  const names = new Map<string, string>();
-  const services = new Map<string, string>();
-  rememberPerson(ticket.owner, names);
-  if (Array.isArray(ticket.clients)) ticket.clients.forEach(value => rememberPerson(value, names));
-  const currentService = record(ticket.serviceFirstLevel);
-  const currentServiceName = typeof ticket.serviceFirstLevel === "string" ? ticket.serviceFirstLevel : currentService?.name;
-  if (typeof currentServiceName === "string" && currentServiceName.trim() && ticket.serviceFirstLevelId != null) {
-    services.set(String(ticket.serviceFirstLevelId), currentServiceName);
-  }
   const valid = new Set<string>();
   const catalogs = new Map<CatalogName, RecordValue[]>();
   const catalog = async (name: CatalogName) => {
@@ -145,7 +125,6 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     const rows = readMovideskCollection(await client.listServices({ id: String(id), top: 1 }, token));
     const service = rows.map(record).find(row => row && String(row.id) === String(id));
     if (!service || service.isActive === false) throw new TicketEditPlanError("unverified_change", "serviceFirstLevelId");
-    if (typeof service.name === "string") services.set(String(id), service.name);
     if (typeof resulting.category === "string" && service.allowAllCategories === false) {
       const allowed = listed(service.categories, resulting.category);
       if (allowed === false) throw new TicketEditPlanError("unverified_change", "category");
@@ -165,28 +144,17 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     if (!person || person.isActive === false || !person.teams?.includes(fields.ownerTeam ?? "")) {
       throw new TicketEditPlanError("unverified_change", "ownerTeam");
     }
-    rememberPerson(readMovideskCollection(rawPerson)[0], names);
   }
   if (fields.tags) {
     notes.push(listChangeNote("tags", ticket.tags, fields.tags));
     notes.push("A lista de tags substitui a atual. Tags novas podem ser criadas no cadastro do Movidesk.");
   }
   if (fields.clients) {
-    // Resolve a small number of newly added client names for the preview.
-    // The exact IDs remain visible when the source cannot supply a name.
-    for (const clientId of (resolveClientNames ? fields.clients.map(person => person.id).filter(id => !names.has(id)).slice(0, 3) : [])) {
-      try {
-        const raw = await client.searchPeople({ id: clientId, top: 1 }, token);
-        if (readPersonRelations(raw, clientId)) rememberPerson(readMovideskCollection(raw)[0], names);
-      } catch {
-        break;
-      }
-    }
     notes.push(listChangeNote("clients", ticket.clients, fields.clients));
     notes.push("O Movidesk validará os códigos dos clientes informados.");
   }
   if (fields.slaSolutionDate) notes.push("A data informada altera manualmente o SLA de solução.");
-  return { valid, notes: [...new Set(notes)], names, services };
+  return { valid, notes: [...new Set(notes)] };
 }
 
 async function readTicket(client: EditClient, id: string, token: string) {
@@ -219,59 +187,28 @@ function observableChanges(before: RecordValue, after: RecordValue) {
 
 export function registerTicketEditTool(server: McpServer, client: EditClient, options: {
   token: string;
-  codec: RequestStateCodec<TicketEditApprovalState> | null;
   authorize: () => Promise<void>;
-  claimApproval: (approvalId: string) => Promise<boolean>;
 }) {
   server.registerTool("movidesk_update_ticket", {
     title: "Editar campos de chamado",
-    description: "Prepara alterações de um chamado existente, mostra os valores atuais e novos e solicita confirmação explícita. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações não são alterados por esta ferramenta. Se o cliente não suportar confirmação, nada será gravado. Após resultado incerto, consulte o chamado antes de tentar novamente.",
+    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-  }, async (args, extra) => {
+  }, async (args) => {
     const id = args.ticket_id;
-    const context = extra as unknown as ServerContext;
-    const envelope = context?.mcpReq?.envelope as Record<string, unknown> | undefined;
-    if (!options.codec) {
-      return result(id, "blocked", "A assinatura da confirmação está indisponível no servidor. Nenhuma alteração foi enviada. (diagnóstico: confirmation_signer_unavailable)");
-    }
-    if (!context?.mcpReq) {
-      return result(id, "blocked", "O contexto da confirmação está indisponível. Nenhuma alteração foi enviada. (diagnóstico: confirmation_context_unavailable)");
-    }
-    // Capability is needed when asking for input. A resumed call must instead
-    // prove approval with the signed proposal state and the native response.
-    const resumingApproval = Boolean(context.mcpReq.inputResponses?.[TICKET_EDIT_APPROVAL_KEY]
-      && context.mcpReq.requestState<TicketEditApprovalState>());
-    if (!resumingApproval
-      && !hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
-      return result(id, "blocked", "O cliente MCP não declarou suporte à confirmação nativa por formulário nesta chamada. Nenhuma alteração foi enviada. (diagnóstico: client_form_unavailable)");
-    }
     let writeStarted = false;
     try {
-      const state = context.mcpReq.requestState<TicketEditApprovalState>();
-      const responses = context.mcpReq.inputResponses;
-      const dropped = context.mcpReq.droppedInputResponseKeys?.length;
       const ticket = await readTicket(client, id, options.token);
-      const checks = await validationContext(client, options.token, ticket, args.changes, !state && !responses && !dropped);
+      const checks = await validationContext(client, options.token, ticket, args.changes);
       const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
       if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
-      if (!state && !responses && !dropped) {
-        if (formatTicketEditProposal(plan, checks.names, checks.services).length > 12000) return result(id, "blocked", "A proposta é grande demais para ser confirmada integralmente. Divida a alteração.");
-        return await requestTicketEditApproval(plan, options.codec, context, checks.names, checks.services) as never;
-      }
-      const approval = await readTicketEditApproval(plan, context);
-      if (approval.outcome !== "accepted") {
-        const outcome = approval.outcome === "declined" ? "declined" : approval.outcome === "cancelled" ? "cancelled" : "blocked";
-        return result(id, outcome, "A confirmação foi recusada, cancelada ou deixou de corresponder à proposta. Nada foi enviado.", plan);
-      }
+      // The MCP client manages the native tool approval before invoking this
+      // write tool. MCP does not provide a server-verifiable click receipt.
       await options.authorize();
       const beforeWrite = await readTicket(client, id, options.token);
       assertTicketEditUnchanged(plan, beforeWrite);
       await options.authorize();
-      if (!await options.claimApproval(approval.approvalId)) {
-        return result(id, "blocked", "Esta confirmação já foi utilizada. Consulte o chamado antes de solicitar outra alteração.", plan);
-      }
       writeStarted = true;
       const write = await client.patchTicket(id, plan.patch);
       if (write.outcome === "rejected") {

@@ -2,12 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { McpServer as LegacyServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createMcpHandler, fromJsonSchema, McpServer } from "@modelcontextprotocol/server";
-import { createTicketEditApprovalCodec } from "../worker/movidesk-ticket-edit-approval";
 import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
 
 // Exercise the published tool through the MCP transport with synthetic sources.
 function fixture() {
-  const codec = createTicketEditApprovalCodec("synthetic-test-secret-at-least-32-bytes")!;
   let ticket: Record<string, unknown> = {
     id: 123, subject: "Antes", category: "Categoria A", urgency: "Normal", status: "Novo",
     justification: "Inicial", type: 2, serviceFirstLevelId: 10, owner: { id: "1" },
@@ -15,7 +13,6 @@ function fixture() {
     slaSolutionDate: "2026-12-28T10:00:00Z", lastUpdate: "2026-12-28T09:00:00Z",
   };
   let writes = 0;
-  const claimed = new Set<string>();
   const client = {
     getTicket: async () => ({ ...ticket }),
     listCatalog: async ({ catalog }: { catalog: string }) => ({
@@ -34,26 +31,24 @@ function fixture() {
   } as unknown as Parameters<typeof registerTicketEditTool>[1];
   const handler = createMcpHandler(async () => {
     const registry = new LegacyServer({ name: "fixture", version: "1" });
-    registerTicketEditTool(registry, client, { token: "fixture", codec, authorize: async () => {},
-      claimApproval: async id => { if (claimed.has(id)) return false; claimed.add(id); return true; } });
+    registerTicketEditTool(registry, client, { token: "fixture", authorize: async () => {} });
     const tool = (registry as unknown as { _registeredTools: Record<string, { handler: (args: unknown, extra: unknown) => Promise<unknown> }> })
       ._registeredTools.movidesk_update_ticket;
-    const server = new McpServer({ name: "fixture", version: "1" }, { requestState: { verify: codec.verify } });
+    const server = new McpServer({ name: "fixture", version: "1" });
     server.registerTool("movidesk_update_ticket", { inputSchema: fromJsonSchema({ type: "object" }) },
       async (args, extra) => await tool.handler(args, extra) as never);
     return server;
   }, { legacy: "reject" });
   let sequence = 0;
-  async function call(changes: Record<string, unknown>, state?: string, action?: "accept" | "decline") {
+  async function call(changes: Record<string, unknown>) {
     const response = await handler.fetch(new Request("https://fixture.invalid/mcp", {
       method: "POST", headers: { Authorization: "Bearer fixture", "Content-Type": "application/json",
         "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "movidesk_update_ticket" },
       body: JSON.stringify({ jsonrpc: "2.0", id: ++sequence, method: "tools/call", params: {
         name: "movidesk_update_ticket", arguments: { ticket_id: "123", changes },
-        ...(state ? { requestState: state, inputResponses: { movidesk_ticket_edit_approval: { action } } } : {}),
         _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28",
           "io.modelcontextprotocol/clientInfo": { name: "fixture", version: "1" },
-          "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } } },
+          "io.modelcontextprotocol/clientCapabilities": {} },
       } }),
     }));
     return await response.json() as { result?: { resultType?: string; requestState?: string;
@@ -71,14 +66,7 @@ for (const changes of [
 ]) {
   test(`synthetic edit confirms and verifies ${Object.keys(changes).join(" + ")}`, async () => {
     const f = fixture();
-    const proposal = await f.call(changes);
-    assert.equal(proposal.result?.resultType, "input_required", JSON.stringify(proposal));
-    const state = proposal.result?.requestState;
-    assert.ok(state);
-    assert.equal(f.writes(), 0);
-    assert.equal((await f.call(changes, state, "decline")).result?.structuredContent?.outcome, "declined");
-    assert.equal(f.writes(), 0);
-    const accepted = await f.call(changes, state, "accept");
+    const accepted = await f.call(changes);
     assert.equal(accepted.result?.structuredContent?.outcome, "verified", JSON.stringify(accepted));
     assert.equal(f.writes(), 1);
     for (const [key, value] of Object.entries(changes)) assert.deepEqual(f.ticket()[key], value);
@@ -106,11 +94,8 @@ test("missing current values block edits before confirmation or writing", async 
 test("clearing tags requires confirmation while unchanged values do not write", async () => {
   const f = fixture();
   assert.equal((await f.call({ subject: "Antes" })).result?.structuredContent?.outcome, "unchanged");
-  const proposal = await f.call({ tags: [] });
-  assert.equal(proposal.result?.resultType, "input_required");
-  assert.ok(proposal.result?.requestState);
   assert.equal(f.writes(), 0);
-  assert.equal((await f.call({ tags: [] }, proposal.result.requestState, "accept")).result?.structuredContent?.outcome, "verified");
+  assert.equal((await f.call({ tags: [] })).result?.structuredContent?.outcome, "verified");
   assert.deepEqual(f.ticket().tags, []);
   assert.equal(f.writes(), 1);
 });

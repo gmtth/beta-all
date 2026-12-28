@@ -3482,3 +3482,11 @@ Na revisão do [plano de padronização](../../docs/plans/iris-mcp-contract-stan
 As frentes condicionadas de catálogos completos, novos formatos públicos e busca semântica exigem evidência de fonte, consumidores ou avaliação de relevância antes de ampliar contratos. Não foram criados endpoints hipotéticos, migrações ou serviços nesta rodada. A gravação de feedback continua sem teste funcional em Produção.
 
 Typecheck, build, inventário dos 35 contratos e auditoria de anotações passaram. A suíte TypeScript terminou com 529 aprovados, um ignorado e zero falhas. Os 25 testes novos de campos e rastreamento passaram no recorte focado. Os testes usam fontes simuladas; a mudança de rastreamento ainda depende de integração e publicação para estar disponível no cliente.
+
+### 2026-12-28 — Correção após revisão do rastreamento
+
+O Revisor identificou que falhas OAuth sem conteúdo estruturado não recebiam o identificador de rastreamento. A correção cria o identificador antes da autorização e o inclui nas respostas de erro das duas operações rastreadas, preservando o desafio OAuth. Respostas de confirmação pendente permanecem intactas.
+
+Os novos testes de respostas verificam o desafio, erros estruturados e confirmação pendente. A suíte local passou com 531 aprovados, um ignorado e zero falhas. Verificação de tipos, inventário dos 35 contratos e auditoria de anotações passaram.
+
+Após reconexão informada pelo usuário, novas tentativas de diagnóstico, listagem de fontes e leitura do único chamado autorizado nos conectores HML e PRD retornaram `-32001 Unknown tool`. Nenhum dado foi retornado e nenhuma escrita foi tentada. A reconexão não comprovou funcionamento das ferramentas no cliente desta sessão.

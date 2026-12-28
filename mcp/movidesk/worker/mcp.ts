@@ -110,19 +110,21 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
         let errorCode: string | null = null;
         let httpStatus: number | null = null;
         let userEmail: string | null = null;
-        let traceId: string | null = null;
+        const traceWrite = name === "movidesk_update_ticket" || name === "knowledge_import_movidesk_ticket";
+        let traceId: string | null = traceWrite ? crypto.randomUUID() : null;
+        const finish = (result: any) => traceWrite && traceId ? withToolExecutionTrace(result, traceId) : result;
         try {
           if (!schemes?.length) {
             outcome = "error";
             errorCode = "authorization";
-            return mcpAuthorizationError("invalid_token", resource, []);
+            return finish(mcpAuthorizationError("invalid_token", resource, []));
           }
           if (!explicitlyPublic) {
             const authorization = await authorizeOAuthPrincipal(accessToken, requiredScopes, resource, "mcp");
             if (!authorization.authorized) {
               outcome = "error";
               errorCode = "authorization";
-              return mcpAuthorizationError(authorization.error, resource, requiredScopes);
+              return finish(mcpAuthorizationError(authorization.error, resource, requiredScopes));
             }
             userEmail = authorization.principal.email;
           }
@@ -133,7 +135,6 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
               : {};
             args = [...args.slice(0, -1), { ...previousExtra, traceId }];
           }
-          if (name === "movidesk_update_ticket" || name === "knowledge_import_movidesk_ticket") traceId = crypto.randomUUID();
           let result = await handler(...args);
           const resultTrace = result?.structuredContent && typeof result.structuredContent === "object"
             ? (result.structuredContent as { traceId?: unknown }).traceId : undefined;
@@ -147,13 +148,12 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
               : undefined;
             if (typeof errorDetails?.traceId === "string" && z.string().uuid().safeParse(errorDetails.traceId).success) traceId = errorDetails.traceId;
           }
-          if ((name === "movidesk_update_ticket" || name === "knowledge_import_movidesk_ticket") && traceId) result = withToolExecutionTrace(result, traceId);
-          return result;
+          return finish(result);
         } catch (error) {
           outcome = "error";
           errorCode = toolErrorCode(error);
           httpStatus = toolHttpStatus(error);
-          if (error instanceof McpAuthorizationFailure) return mcpAuthorizationError(error.reason, resource, requiredScopes);
+          if (error instanceof McpAuthorizationFailure) return finish(mcpAuthorizationError(error.reason, resource, requiredScopes));
           throw error;
         } finally {
           const cleanupDatabase = taskCleanupDatabase ?? db();

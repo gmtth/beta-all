@@ -494,7 +494,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 - **Alta — validar paginação e vínculos em HML:** paginação de status validada no relatório de 2026-12-23. Validar páginas distintas, término, ordenação e duplicatas de urgências e categorias; verificar serviços e seus vínculos em teste separado. Investigar justificativas por status. A sondagem de justificativas é candidata e não possui contrato confirmado. Registrar os resultados antes de declarar cobertura completa.
 
-- **Alta — padronização transversal dos contratos MCP:** continuar o P1 do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md). O P0 da PR #196 passou nos testes locais dos 34 handlers e no CI e foi publicado na HML v34. A verificação autenticada limitada confirmou saúde básica e uma página de status. Acompanhar os limites reais dos catálogos na origem e avançar no P1 conforme o plano.
+- **Padronização transversal dos contratos MCP:** o fluxo de confirmação e edição de título e a atualização de conhecimento tiveram aceite funcional informado em Produção em 2026-12-28, conforme registro ao fim deste dossier. Para outros campos de edição, validar somente quando houver necessidade funcional e autorização específica. Acompanhar os limites reais dos catálogos na origem e as pendências condicionadas do [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.md), sem repetir o aceite já informado.
 
 - **Alta — validar as rotas candidatas com leitura autenticada:** confirmar origem e permissões do token no servidor, obter autorização explícita para publicar diagnóstico em Homologação e testar somente GET das rotas candidatas, com limites e saída sanitizada. Concluir apenas após verificar formato, dados e contrato de cada rota. Ver sondagem pública registrada acima.
 
@@ -3445,3 +3445,11 @@ O usuário autorizou ajustar a expectativa específica de importação e limitar
 O teste novo `tests/query-timeout.test.ts` verifica os prazos de consultas, saúde e escritas com respostas sintéticas, além do cancelamento do proxy Movidesk. A suíte TypeScript passou com 497 aprovados, um ignorado e zero falhas. Os testes focados adicionais, a verificação de tipos, o inventário dos 35 contratos e a auditoria das indicações passaram. Nenhum serviço externo foi chamado nesses testes.
 
 A PR #205 pertence a outra conversa. A proposta corrigida é entregue na branch exclusiva desta conversa para preservar o isolamento. O estado de integração e publicação deverá ser confirmado separadamente. Os testes interativos com o usuário ficam para o aceite final.
+
+### 2026-12-28 — Aceite funcional informado na Íris Produção
+
+O relatório fornecido pelo usuário informa diagnóstico profundo `healthy` / `checks_passed` na aplicação 1.1.0, com autenticação e permissões completas. Movidesk, Supabase, conhecimento e processos responderam às verificações disponíveis. O trace do diagnóstico foi `7c3a273a-def4-4229-9410-7702170a0e40`. A gravação de feedback não foi testada. A publicação v149 e os smokes estão registrados no [dossier do Revisor](../../revisor/DOSSIER.md).
+
+O relatório informa consulta bem-sucedida do protocolo `20261127000000454` (ID interno `7539`), disponibilidade das ferramentas e seus escopos. Informa também recusa e aprovação da confirmação interativa, gravação e persistência de uma alteração de título, restauração confirmada por nova consulta e sincronização do conhecimento após a restauração. A importação retornou `updated` sem aumento observado na quantidade de trechos. Não houve consulta ou alteração de outro chamado, conforme o relato.
+
+A evidência funcional provém do relatório do cliente fornecido pelo usuário. As operações de edição e importação não retornaram identificadores de rastreamento e não houve inspeção direta dos trechos no banco. A data de atualização do chamado mudou em decorrência das gravações. A confirmação, edição de título e restauração ficam aceitas nesse escopo. Os demais campos de edição e a gravação de feedback não foram comprovados por esta rodada. Não foram executadas novas chamadas externas para registrar o aceite.

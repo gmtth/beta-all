@@ -468,7 +468,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **P2 — Onda 4, aceite funcional:** após publicação autorizada, apresentar ao usuário uma proposta específica somente para o chamado 7869, com valores atuais e novos. A escrita real exige autorização específica. Conferir a releitura e preservar os demais campos. Registrar o resultado e qualquer limitação no dossier; não repetir automaticamente uma gravação incerta.
+- **P2 — Encerramento do aceite de campos personalizados:** o relatório de 2026-12-28 confirmou gravações com valores aceitos e preservação dos demais campos observados. O valor original não foi restaurado. Somente mediante proposta e autorização específicas, avaliar a restauração e confirmar a releitura. A causa exata das rejeições anteriores continua pendente de evidência do fornecedor.
 
 - **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
 
@@ -3715,3 +3715,11 @@ Validação local desta correção em 2026-12-28 — typecheck, inventário dos 
 O relatório do usuário informou sete tentativas com HTTP 400 e preservação dos valores observados na releitura. A causa original permanece desconhecida. O classificador anterior descartava mensagens sem uma categoria reconhecida de campos personalizados; os registros operacionais consultados não continham os identificadores informados.
 
 O tratamento existente agora reconhece menções a campos personalizados, regras, pessoas, valores e itens em respostas JSON ou texto, retornando somente categorias fixas. A resposta bruta, o corpo enviado e credenciais não são registrados nem expostos. A categoria identifica a área mencionada, sem provar a causa da rejeição. Um teste com transporte simulado verifica o método, destino, corpo JSON e envio único; nenhuma escrita real foi feita.
+
+### 2026-12-28 — Auditoria funcional informada pelo usuário
+
+Fonte: auditoria de conversa fornecida pelo usuário, com parte do histórico recuperada de resumo. Nove cenários da primeira rodada foram relatados como HTTP 400, inclusive com a versão 162 confirmada. O reenvio de valores idênticos resultou em unchanged, sem PATCH. Uma tentativa com domínio convencional foi verificada por releitura, com o outro campo preservado.
+
+Na segunda rodada, três escritas foram confirmadas pelas releituras independentes. Duas retornaram accepted_pending inicialmente. Um cenário foi bloqueado por verificação de segurança do cliente e cinco permaneceram pendentes. O relatório informa que não houve nova restauração. Esses resultados fortalecem a hipótese de validação do conteúdo, sem comprovar a regra exata ou a causa de cada rejeição.
+
+A comparação posterior pode precisar de investigação sobre IDs numéricos/textuais e atributos opcionais nulos/ausentes. O teste de tipo de ID também alterou outros atributos, portanto não isolou essa variável. A proposta de catálogo de metadados e persistência permanece uma sugestão do relatório, sem decisão de implementação. Nenhum dado de chamado ou corpo bruto é armazenado neste dossier.

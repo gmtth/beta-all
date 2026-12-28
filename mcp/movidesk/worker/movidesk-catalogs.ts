@@ -47,6 +47,9 @@ export function catalogPage(raw: unknown, args: z.infer<typeof catalogPageInput>
   });
   const count = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as { sourceCount?: unknown }).sourceCount : null;
   const sourceCount = typeof count === "number" && Number.isSafeInteger(count) && count >= rows.length ? count : null;
+  if (sourceCount !== null && (rows.length > 0 ? args.skip + rows.length > sourceCount : args.skip < sourceCount)) {
+    throw new InvalidMovideskResponseError();
+  }
   const mayHaveMore = sourceCount === null ? rows.length === args.top : args.skip + rows.length < sourceCount;
   const nextSkip = mayHaveMore && args.skip + rows.length <= 10000 ? args.skip + rows.length : null;
   return catalogPageOutput.parse({ results, top: args.top, skip: args.skip, nextSkip, mayHaveMore, orderByIdRequested: args.order_by_id, sourceCount, coverage: "page_only" });

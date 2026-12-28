@@ -108,7 +108,7 @@ function mcpTicketToolFailure(error: unknown) {
   const normalized = mcpTicketError(error);
   const originalMessage = error instanceof Error ? error.message : "";
   const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
-  const message = /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
+  const message = originalMessage === "O deslocamento da página de serviços excede 10000." || /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
   const stage = normalized.details && "stage" in normalized.details ? String(normalized.details.stage) : "";
   const upstream = normalized.details && "upstreamHttpStatus" in normalized.details ? normalized.details.upstreamHttpStatus : null;
   const detail = stage ? " [" + stage + (typeof upstream === "number" ? "; Movidesk HTTP " + upstream : "") + "]" : "";
@@ -296,6 +296,8 @@ const collectionResult = (label: string, value: unknown, limit: number, allowSin
     return mcpTicketToolFailure(error);
   }
   const truncated = results.length >= limit;
+  results = results.slice(0, limit);
+  if (results.some((row) => !row || typeof row !== "object" || Array.isArray(row))) return mcpTicketToolFailure(new InvalidMovideskResponseError());
   return { content: [{ type: "text" as const, text: `${label}: ${results.length} registro(s) encontrado(s).${truncated ? " A página atingiu o limite; podem existir mais resultados." : ""}` }], structuredContent: { results, truncated } };
 };
 const safeCollectionResult = async (label: string, load: () => Promise<unknown>, limit: number, allowSingleRecord = false) => {
@@ -885,7 +887,9 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
   });
   server.registerTool("movidesk_list_services", { title: "Listar serviços", description: "Use para localizar serviços por id, nome ou filtro OData, por exemplo para identificar um serviço antes de pesquisar tickets. Informe ao menos um desses critérios seletivos; active sozinho não basta e só refina a busca. A chamada sem critério seletivo é recusada antes do Movidesk. active é convertido para isActive. page/page_size (page começa em 1) ou top/skip controlam a paginação. Serviço não é categoria nem evidência automática de causa. truncated sinaliza que pode haver mais resultados; erro estruturado indica falha, nunca ausência de correspondência. Consulta somente leitura.", inputSchema: servicesSchema, outputSchema: { results: z.array(serviceRecordSchema).describe("Serviços que correspondem aos filtros; campos selecionados e expandidos são preservados."), truncated: z.boolean().describe("A página atingiu o limite e pode haver mais resultados."), error: mcpTicketErrorSchema.optional() }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof servicesSchema>) => {
     if (!hasSearchCriterion(args.id, args.name, args.filter)) return missingSearchCriterion("serviços");
-    return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip: args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip }, accessToken), args.page_size ?? args.top ?? 25);
+    const skip = args.page ? (args.page - 1) * (args.page_size ?? args.top ?? 25) : args.skip;
+    if (skip !== undefined && skip > 10000) return mcpTicketToolFailure(Object.assign(new Error("O deslocamento da página de serviços excede 10000."), { code: "INVALID_ARGUMENT" }));
+    return safeCollectionResult("Serviços", () => client.listServices({ id: args.id, name: args.name, isActive: args.active, filter: args.filter, select: args.select, expand: args.expand, orderby: args.orderby, top: args.page_size ?? args.top, skip }, accessToken), args.page_size ?? args.top ?? 25);
   });
   const catalogTool = (route: "statuses" | "urgencies" | "categories", title: string, guidance: string) => [{
       title, description: guidance + " Consulta somente leitura, paginada por top e skip. A Íris divide a coleção recebida da API em páginas e aplica order_by_id localmente. A origem pode limitar a coleção recebida. Requer movidesk:read.",

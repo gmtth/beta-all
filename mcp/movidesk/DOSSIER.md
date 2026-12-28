@@ -508,8 +508,8 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 - **Etapa `movidesk:read`:** consultas de serviços, pessoas, status, urgências e categorias foram implementadas. Equipes, ativos e campos adicionais retornam vínculos ou valores observados. Para ampliar a cobertura, confirmar fonte e contrato de cada catálogo completo antes de criar consultas novas.
 
 - **Alta — fechar a cobertura de configuração para edição:** confirmar com documentação ou fornecedor a disponibilidade de catálogos de status, justificativas, urgências, campos adicionais, tags e ativos; validar retorno seletivo de equipes. Registrar fonte e limites por campo. Ver [inventário de edição](#inventário-da-edição-de-chamados--pesquisa-de-2026-12-23). Não presumir que valores observados em chamados formam catálogo completo.
-- **Edição de chamados:** ferramenta publicada com confirmação vinculada, proteção contra repetição e releitura. O aceite de título em Produção foi informado em 2026-12-28. Cobrir outros campos com testes sintéticos e solicitar autorização específica antes de qualquer teste de escrita real. Manter ações e criação fora do escopo e bloquear campos sem contrato comprovado.
-- **Aceite de escrita:** confirmação, recusa, edição de título e restauração foram informadas em Produção no registro de 2026-12-28. Não repetir esse aceite. Para outros campos, testar em fonte real somente mediante autorização específica, com plano de restauração e apenas no chamado 20261127000000454. Homologação do MCP pode usar Movidesk de Produção.
+- **Edição de chamados — MVP concluído no escopo aprovado:** a PR #216 usa a aprovação gerenciada pelo cliente MCP. A Íris revalida permissões e estado e confere a gravação. O cliente pode permitir a chamada conforme suas configurações; o servidor não recebe comprovante independente do clique. Campos sem contrato comprovado permanecem bloqueados. Ações e criação ficam fora desta ferramenta.
+- **SLA — pendência não bloqueante do MVP:** investigar a diferença aparente de três horas quando houver necessidade e autorização específica para o chamado 20261228000000305. A leitura histórica não comprova o valor enviado à API. Não aplicar compensação fixa de fuso sem evidência.
 
 
 **Reconciliação de status — 2026-12-16:** a lista abaixo contém snapshots escritos antes da aprovação, merge e publicação da PR #174. Revisão/CI/merge/publicação das entregas registradas ali foram concluídos; não trate referências a esses itens como PR aberta nem como tarefa de implementação pendente. Pendências reais atuais: verificar remotamente, somente leitura, o ledger e as RPCs das sete migrations; definir uma execução segura por a base ser compartilhada com Produção; depois repetir probes sintéticos e fazer UAT manual no Codex Windows/ChatGPT Web. Onda 1.4 permanece adiada; SLA exige configuração oficial antes de qualquer métrica de conformidade. O fechamento operacional e evidências estão no resumo canônico acima e no [dossier Supabase](../../infra/supabase/DOSSIER.md#próximos-passos).
@@ -3588,3 +3588,26 @@ O usuário trouxe o relatório do teste autorizado. Uma edição foi aceita com 
 A resposta de edição agora preserva o texto original de slaSolutionDate em changes.before. A comparação interna anterior acrescentava Z a datas sem fuso, embora a leitura original não o informasse. O valor enviado ao Movidesk permanece exatamente o proposto. Nenhuma compensação automática de três horas foi introduzida.
 
 Para concluir a investigação, comparar a leitura com o horário exibido no Movidesk e, se disponível por meio autorizado, a resposta bruta do provedor. Qualquer restauração exige avaliar também o indicador de alteração manual, que mudou durante o teste. A evidência veio do relatório fornecido pelo usuário e não de uma nova consulta nesta implementação.
+### 2026-12-28 — Chamado autorizado para os próximos testes
+
+O usuário substituiu o chamado de teste anterior pelo ID interno `7869`, protocolo `20261228000000305`. A consulta somente leitura pela Íris PRD confirmou a correspondência entre ID e protocolo. A autorização para usar este chamado em testes futuros continua sujeita à aprovação específica de cada alteração. O chamado anterior permanece apenas nos registros históricos. Nenhuma escrita no Movidesk foi realizada nesta troca.
+
+### 2026-12-28 — Aceite funcional do título após a PR #216
+
+O relatório fornecido pelo usuário informa 11/11 etapas concluídas na Íris PRD, no chamado 7869, protocolo `20261228000000305`. O título `teste` foi alterado para `Teste de aceite Íris PRD` e restaurado para `teste`, com autorização explícita para cada operação. Ambas retornaram `verified`; as leituras posteriores confirmaram os valores. Os identificadores informados são `90c7e796-68b2-4fa3-b6f5-71bb9426c8b7` e `4db9e270-fae8-4a47-a6e6-be771fb168a5`. O `lastUpdate` mudou de `2026-12-28T17:52:22.3512437` para `2026-12-28T17:55:48.2645093`.
+
+O relatório não comprova a renderização visual da janela do ChatGPT. A aprovação é gerenciada pelo cliente conforme a decisão da #216, sem comprovante independente no servidor. O aceite cobre título e restauração. O SLA continua sem comparação de escrita comprovada após a #216. Não repetir testes de título.
+
+### 2026-12-28 — Encerramento do MVP de escrita de chamados
+
+O usuário autorizou encerrar o MVP com a pendência do SLA registrada. A entrega consiste em `movidesk_update_ticket` para os campos do contrato atual, com aprovação gerenciada pelo cliente MCP, validações, releitura e tratamento de resultado incerto. O aceite funcional de título e restauração em Produção após a #216 foi informado pelo usuário no registro anterior. A janela visual de aprovação não foi verificada independentemente e o servidor não recebe comprovante do clique.
+
+A diferença aparente de horário do SLA permanece não explicada. O campo está disponível no contrato, com entrada UTC, e sua escrita não foi validada neste aceite. A investigação fica para uma operação especificamente autorizada, usando apenas o chamado 7869. Não foi aplicada correção fixa de fuso. Campos adicionais, relações entre chamados, criação de chamados e ações permanecem fora deste MVP pelos limites de contrato ou escopo. Os demais campos têm cobertura sintética e as evidências funcionais históricas registradas, sem presumir aceite real de cada campo na versão atual.
+
+Nenhuma nova escrita no Movidesk ou publicação foi realizada para este encerramento.
+
+### 2026-12-28 — Comparação do prazo na tela do Movidesk
+
+O usuário forneceu uma captura da previsão de solução do chamado autorizado. A tela mostra 05/01/2027 às 18:18, coincidente até o minuto com o horário textual enviado com Z. A releitura anterior informou 21:18 sem fuso. A captura não informa o fuso configurado nem os segundos. A divergência entre a tela e a leitura está evidenciada; a origem da diferença permanece sem confirmação.
+
+Não houve nova escrita ou restauração nesta comparação. Próximo passo é conferir o fuso configurado e a resposta bruta da API por meio autorizado, antes de alterar a interpretação das datas.

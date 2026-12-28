@@ -3686,3 +3686,7 @@ A [API de manutenção de campos adicionais](https://atendimento.movidesk.com/kb
 A [API de chamados](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) informa que a consulta retorna apenas campos cujas regras de exibição estejam sendo atendidas e que campos omitidos na atualização serão excluídos. A [expansão documentada](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) não estabelece cobertura de regras inativas. A pesquisa não encontrou garantia de leitura integral nem de atualização parcial segura.
 
 Próximo passo da investigação — solicitar ao fornecedor confirmação sobre preservação de campos ocultos quando apenas um valor é alterado, identificação por campo/regra/linha e proteção contra alterações concorrentes. Não executar testes de escrita para descobrir esse comportamento em dados reais. A #223 segue bloqueada. Nenhuma chamada de escrita ou alteração de chamado foi feita nesta investigação.
+
+### 2026-12-28 — Orientação do usuário para a Onda 2
+
+O usuário orientou considerar completa a consulta dos campos personalizados quando ele garantir que todos foram retornados. A adaptação já preparada na #223 usa a lista final completa no fluxo existente de edição. Não foram adicionados parâmetros, ferramentas ou confirmações. A garantia relatada vale para a consulta confirmada; a API não demonstra cobertura geral e a revisão anterior permanece bloqueada para merge. Nenhuma escrita real foi executada nesta rodada.

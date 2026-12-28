@@ -3410,3 +3410,5 @@ O status legado degraded em basic indicava ausência de probes RPC, inclusive qu
 O detector de elicitação aceitava a presença de `form` mesmo quando o valor era nulo, primitivo ou lista. A verificação agora exige um objeto para o formulário explícito e preserva a declaração legada vazia. Isso evita iniciar uma confirmação com uma declaração malformada. A verificação é local e não comprova suporte de um cliente real.
 
 O novo teste `tests/mcp-elicitation-malformed.test.ts` reproduziu a falha antes da correção e passou depois. Os testes existentes de capacidade e transporte também passaram, assim como typecheck e inventário dos 35 contratos. A suíte TypeScript teve 494 aprovados, um ignorado e zero falhas. Nenhum teste existente foi alterado. Não houve publicação ou escrita externa.
+
+A revisão da PR #207 identificou ainda `applyDefaults` com tipo inválido dentro de um formulário válido. O detector agora aceita somente booleano ou ausência desse campo, conforme o SDK instalado. Um novo teste cobre valores inválidos e booleanos. A revalidação da PR é necessária após esta correção.

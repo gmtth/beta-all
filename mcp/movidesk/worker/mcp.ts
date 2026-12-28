@@ -194,7 +194,10 @@ class LocalMovideskClient implements MovideskReader {
     }
     return data;
   }
-  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false) { return this.get("tickets", { id, include_past: includePast || undefined }, accessToken, signal); }
+  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false, expandCustomFields = false) {
+    return this.get("tickets", { id, include_past: includePast || undefined,
+      expand: expandCustomFields ? "customFieldValues($expand=items)" : undefined }, accessToken, signal);
+  }
   async getAttachment(id: string, accessToken: string, signal?: AbortSignal) {
     const token = process.env.MOVIDESK_TOKEN;
     if (!token) throw new MovideskAttachmentFailure("upstream_unavailable", 503, null, { stage: "configuration", upstreamHttpStatus: null });

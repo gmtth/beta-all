@@ -27,13 +27,15 @@ test("diagnostic counts incomplete and duplicate field-rule-line identities", ()
 
 test("read tool includes diagnostic without additional provider calls", async () => {
   let reads = 0;
+  let requested: unknown[] = [];
   let handler!: (args: unknown) => Promise<{ content: Array<{ text: string }>; structuredContent: { coverage: string } }>;
   const server = { registerTool(name: string, _config: unknown, fn: typeof handler) {
     if (name === "movidesk_get_ticket_custom_fields") handler = fn;
   } };
-  registerMovideskTools(server, { getTicket: async () => { reads++; return { id: 123, customFieldValues: [] }; } } as never, "synthetic");
+  registerMovideskTools(server, { getTicket: async (...args: unknown[]) => { reads++; requested = args; return { id: 123, customFieldValues: [] }; } } as never, "synthetic");
   const result = await handler({ ticket_id: "123" });
   assert.equal(result.structuredContent.coverage, "ticket_values_only");
   assert.ok(result.content[0].text.includes("somente leitura"));
   assert.equal(reads, 1);
+  assert.deepEqual(requested, ["123", "synthetic", undefined, false, true]);
 });

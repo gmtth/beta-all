@@ -3625,3 +3625,9 @@ Na revisão da PR #219, foi identificada perda de evidência de fuso entre a pro
 A consulta movidesk_get_ticket_custom_fields mantém o contrato estruturado existente e acrescenta à mensagem o estado da lista recebida, a quantidade de registros visíveis e a contagem de identidades incompletas ou repetidas por campo, regra e linha. O diagnóstico usa a mesma leitura, sem consultar outros chamados.
 
 A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) informa que regras de exibição inativas podem ocultar valores no GET e que valores omitidos no corpo da atualização são excluídos. A lista visível não comprova preservação integral. A edição segue fora do contrato até existir fonte autorizada que comprove a lista completa e as regras aplicáveis. Não foi executada escrita real. Testes locais cobrem ausência, null, lista vazia, identidades repetidas e chamada única.
+
+### 2026-12-28 — Expansão documentada dos campos adicionais
+
+O usuário autorizou investigar a cobertura. A consulta pela Íris PRD do único chamado autorizado retornou values=[] na versão publicada naquele momento. Esse resultado não comprova ausência de valores ocultos. Nenhuma escrita foi executada.
+
+O [guia oficial de expansão](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) documenta customFieldValues($expand=items). A consulta específica passa a solicitar essa expansão fixa para incluir os itens de seleção quando retornados. Outras consultas mantêm o comportamento anterior. A expansão não comprova acesso a valores com regras inativas. A validação funcional da nova versão publicada permanece pendente.

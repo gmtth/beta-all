@@ -19,7 +19,7 @@ import { MAX_METRIC_SKIP, metricPageSize, mergeTicketMetricPages, ticketMetricRe
 const movideskBooleanInput = z.boolean();
 
 export interface MovideskReader {
-  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean): Promise<unknown>;
+  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean, expandCustomFields?: boolean): Promise<unknown>;
   getAttachment(id: string, accessToken: string, signal?: AbortSignal): Promise<{ bytes: Uint8Array; mimeType: string }>;
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal): Promise<unknown>;
   searchMetricTickets?(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead>;
@@ -924,7 +924,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     description: "Consulta os valores de campos adicionais retornados para um chamado pelo ID interno. Preserva IDs de campo e regra, linha e itens selecionados. Não retorna definições, campos vazios nem catálogo de opções possíveis. values=null indica que a API não informou o campo. Requer movidesk:read; somente leitura.",
     inputSchema: ticketCustomFieldsSchema, outputSchema: { ...ticketCustomFieldsOutput.shape, error: mcpTicketErrorSchema.optional() },
     securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
-  }, async ({ ticket_id }: z.infer<typeof ticketCustomFieldsSchema>) => readContext("Campos adicionais retornados para o chamado.", () => client.getTicket(ticket_id, accessToken), (raw) => ticketCustomFields(raw, ticket_id), (raw) => ticketCustomFieldsDiagnostic(raw, ticket_id)));
+  }, async ({ ticket_id }: z.infer<typeof ticketCustomFieldsSchema>) => readContext("Campos adicionais retornados para o chamado.", () => client.getTicket(ticket_id, accessToken, undefined, false, true), (raw) => ticketCustomFields(raw, ticket_id), (raw) => ticketCustomFieldsDiagnostic(raw, ticket_id)));
 
   server.registerTool("movidesk_list_metadata", { title: "Consultar metadados do Movidesk", description: "Use para descobrir o catálogo de serviços e as categorias/urgências padrão configuradas em cada serviço. Retorna também os valores fixos de baseStatus. A API de serviços não fornece o catálogo completo de status customizados nem todas as urgências possíveis; não infira esses valores a partir desta resposta. A listagem é paginada; quando truncated=true, consulte a próxima página com skip + top. O limite publicado do Movidesk é 10 requisições por minuto; evite paginar em loop automático. Somente leitura.", inputSchema: metadataSchema, outputSchema: {
     services: z.array(z.object({

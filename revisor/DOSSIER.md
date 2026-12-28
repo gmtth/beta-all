@@ -1598,3 +1598,11 @@ O Site de Produção foi sincronizado desse SHA integrado. O dry-run indicou 130
 Os seis smokes OAuth passaram. Discovery MCP 2026-07-28 e tools/list responderam 200, com 35 ferramentas e o campo customFieldValues no contrato de movidesk_update_ticket. Não houve consulta ou escrita de chamado. O aceite funcional com escrita segue dependente de autorização específica e proposta para o chamado de teste permitido. Os riscos de campos ocultos, confirmação humana e concorrência continuam conforme o parecer anterior.
 
 **Correção de rastreabilidade do aceite funcional (2026-12-28):** conforme mudança explícita do usuário, o chamado de teste vigente é /Ticket/Edit/7869, protocolo 20261228000000305, segundo a leitura de Produção informada pela frente de implementação. O protocolo 20261127000000454 corresponde ao chamado anterior 7539 e fica preservado como referência histórica. A publicação da v160 não executou escrita em nenhum dos dois chamados. A proposta de aceite deve usar exclusivamente o chamado vigente e aguardar autorização específica para gravar.
+
+### PR #225 — versão Sites no health check, Produção v161 (2026-12-28)
+
+Revisão do head 08938f8f13f7690e0cbbe7abfda14bf973a7b880 confirmou o formato numérico validado e o retorno unknown para ausência ou valor inválido. A versão do protocolo MCP permanece independente. Novo teste cobre saída textual e estruturada. Havia apenas #225 pronta e #133 draft. CI 52375831100 passou. Merge squash 138b21181075e607092a0b9a06f29e5322f7d12e confirmado em main com árvore 514e856a7f3817abfb493940694a97c0e42bb063 igual à simulação. CI pós-merge 52376597069 passou.
+
+O dry-run indicou 130 cópias e zero remoções. O hash do único arquivo de runtime alterado coincidiu com o SHA integrado. Build e pacote oficiais passaram. Fonte Sites f2dd80809d316fb216249168e79bc1d59473e693, versão 161. IRIS_SITES_VERSION foi configurada como 161 antes do deploy, preservando as demais variáveis, revisão 20. Deployment appgdep_6b32c393ce948191830865a1235f851f succeeded em https://beta-mcp.thngrns.chatgpt.site.
+
+Seis smokes OAuth passaram e server/discover respondeu 200. A chamada autenticada basic de iris_health_check retornou production, v161 e healthy, trace cdbbeac1-4ba6-4893-97fa-20c72d762fde. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta.

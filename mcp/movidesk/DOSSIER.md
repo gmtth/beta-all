@@ -470,6 +470,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 - **SLA de solução** — validar em ambiente autorizado a interpretação de datas com e sem fuso na escrita e na releitura. A nova nota de releitura registra o valor recebido quando há divergência. Concluir com evidência do valor enviado, retorno e interpretação confirmada, usando somente o chamado autorizado.
 - **Campos adicionais e relações** — confirmar o contrato de alteração e os efeitos de substituição antes de liberar escrita. A leitura agora preserva vínculos pai e filho quando presentes. A API documenta que campos adicionais omitidos no PATCH podem ser removidos, enquanto a consulta pode omitir regras inativas. Concluir com estratégia comprovada de preservação dos valores e validação dos vínculos, sem alterar dados reais sem autorização.
+- **Validação dos campos adicionais** — a leitura informada após a v157 retornou os dois campos que o usuário confirmou existir no chamado de teste. Essa confirmação vale para esse chamado. Antes de implementar escrita geral, definir como obter e preservar todos os valores, inclusive os ocultos, e validar as regras e tipos. Qualquer teste de alteração exige proposta e autorização específicas.
 
 - **P1 — confirmação nativa no ChatGPT em Produção:** após publicação da implementação que aceita exclusivamente a resposta nativa, verificar se a Íris consegue abrir a aprovação no cliente. Encerrar após cancelamento sem alteração e validação manual de aceite, gravação e restauração com nova aprovação no único chamado de teste autorizado. O usuário optou por tratar a compatibilidade no código da Íris, sem encaminhar o caso à OpenAI.
 
@@ -3631,3 +3632,9 @@ A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/
 O usuário autorizou investigar a cobertura. A consulta pela Íris PRD do único chamado autorizado retornou values=[] na versão publicada naquele momento. Esse resultado não comprova ausência de valores ocultos. Nenhuma escrita foi executada.
 
 O [guia oficial de expansão](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) documenta customFieldValues($expand=items). A consulta específica passa a solicitar essa expansão fixa para incluir os itens de seleção quando retornados. Outras consultas mantêm o comportamento anterior. A expansão não comprova acesso a valores com regras inativas. A validação funcional da nova versão publicada permanece pendente.
+
+### 2026-12-28 — Aceite de leitura dos campos adicionais na v157
+
+O relatório fornecido pelo usuário informa uma consulta somente leitura ao chamado 7869. A ferramenta retornou dois registros, um com item selecionado e outro com valor textual, com IDs de campo e regra e linha preenchidos. O diagnóstico informou zero identidades incompletas ou repetidas. O usuário confirmou que estes são todos os campos adicionais desse chamado, estabelecendo cobertura de 2/2 neste cenário.
+
+O relatório não confirma independentemente a versão nem o protocolo pela ferramenta utilizada. A diferença frente à lista vazia anterior não pode ser atribuída exclusivamente à expansão. A confirmação do usuário vale para este chamado e não garante a cobertura de outros chamados ou regras inativas. Nenhuma escrita foi executada. A edição de campos adicionais permanece fora do contrato.

@@ -468,6 +468,11 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **P1 — Padronização das ferramentas fora da escrita Movidesk (2026-12-28):** a [matriz da auditoria](docs/contract-standardization-audit-20261228.md) reconcilia as 34 ferramentas com a main `222ea253`. A edição de chamados permanece fora desta frente. A divergência de identificador em cinco consultas foi reproduzida; a correção proposta aguarda autorização para atualizar o teste existente que fixa o catálogo. Concluir a frente quando as divergências restantes de entrada, saída, erros, autorização e paginação tiverem evidência por ferramenta e correções verificadas.
+- **P1 — Completar revisão das condições e dos erros das consultas:** priorizar critérios seletivos, datas, combinações e respostas de falha. Reproduzir cada divergência no contrato publicado e adicionar regressão antes de considerá-la resolvida. Ver matriz e padrão obrigatório no AGENTS.
+- **P2 — Compatibilidade dos clientes:** verificar, com acesso autorizado, como cada cliente consome esquemas, indicadores e paginação. Registrar cliente, versão e limitações. A listagem local não comprova a interface real.
+- **P2 — Infraestrutura em PRs separadas:** acompanhar [#149](https://github.com/gmtth/beta-all/issues/149) (limites dos logs), [#150](https://github.com/gmtth/beta-all/issues/150) (retenção de Tasks) e [#151](https://github.com/gmtth/beta-all/issues/151) (dependência do SDK). As três issues estavam abertas em 2026-12-28. Cada frente deve cumprir seus próprios critérios e preservar os contratos das ferramentas.
+
 - **SLA de solução** — validar em ambiente autorizado a interpretação de datas com e sem fuso na escrita e na releitura. A nova nota de releitura registra o valor recebido quando há divergência. Concluir com evidência do valor enviado, retorno e interpretação confirmada, usando somente o chamado autorizado.
 - **Campos adicionais e relações** — confirmar o contrato de alteração e os efeitos de substituição antes de liberar escrita. A leitura agora preserva vínculos pai e filho quando presentes. A API documenta que campos adicionais omitidos no PATCH podem ser removidos, enquanto a consulta pode omitir regras inativas. Concluir com estratégia comprovada de preservação dos valores e validação dos vínculos, sem alterar dados reais sem autorização.
 
@@ -3631,3 +3636,8 @@ A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/
 O usuário autorizou investigar a cobertura. A consulta pela Íris PRD do único chamado autorizado retornou values=[] na versão publicada naquele momento. Esse resultado não comprova ausência de valores ocultos. Nenhuma escrita foi executada.
 
 O [guia oficial de expansão](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) documenta customFieldValues($expand=items). A consulta específica passa a solicitar essa expansão fixa para incluir os itens de seleção quando retornados. Outras consultas mantêm o comportamento anterior. A expansão não comprova acesso a valores com regras inativas. A validação funcional da nova versão publicada permanece pendente.
+
+
+## Auditoria das ferramentas sem escrita Movidesk — 2026-12-28
+
+A [matriz de revisão](docs/contract-standardization-audit-20261228.md) registra o inventário local da main `222ea253`, as referências de testes e os limites da evidência. Foi reproduzida uma divergência entre o esquema publicado e a escolha exclusiva de ID ou protocolo exigida pelo servidor em cinco consultas. A implementação experimental alterou a referência de catálogo de um teste existente e foi retirada até autorização para atualizar esse teste. Os detalhes e a evidência estão na matriz. A revisão restante está em Próximos passos.

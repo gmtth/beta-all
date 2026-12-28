@@ -1452,3 +1452,14 @@ A busca no GitHub por criação identificou #211, #210, #209, #208 e #207, todas
 - #211, `a7b7e0610e9ba8e4974c9812a3d04c23d6d63b02`, altera somente o dossier MCP para registrar o aceite informado e seus limites. CI #673 e #675 passaram. As linhas adicionadas pelas cinco PRs ao dossier MCP permanecem presentes.
 
 Uma cópia isolada do estado integrado executou 11 testes focados de formulário, auditoria, prazos e SLA, todos aprovados. A comparação não identificou sobrescrita ou perda nas mudanças examinadas. Os testes são sintéticos e não comprovam aceite interativo nem comportamento de dados reais. Não houve alteração de produto, merge, publicação ou chamadas a chamados nesta revisão.
+
+
+### PR #212 — revisão do rastreamento e regressões de edição (2026-12-28)
+
+Revisão independente do head `9afd25a5d3bc496b09faabea1af6291afc223230` contra `18f962ab40093374b910977df8da9b5c00696f33`. A #212 acrescenta rastreamento ao resultado de edição/importação e regressões sintéticas dos campos de edição. Havia uma PR pronta (#212) e a #133 em rascunho, excluída da contagem e intocada. O merge-tree ficou limpo e `git diff --check` passou.
+
+**Achado P2:** em `worker/mcp-tool-trace.ts`, o helper ignora resultados sem `structuredContent`. Uma falha OAuth retornada por `mcpAuthorizationError` após a autenticação do wrapper pode ficar sem identificador visível ao cliente, embora o wrapper grave o UUID na telemetria. Há caminhos concretos na importação e no tratamento de exceções do wrapper. Corrigir preservando o desafio `_meta` e a resposta de confirmação pendente. Acrescentar teste do wrapper que compare identificador do resultado e da telemetria em sucesso, erro estruturado e falha OAuth.
+
+Os testes novos cobrem o helper e campos com dados sintéticos. O teste do helper não demonstra a integração com persistência. A CI #681 passou no head revisado. A PR informou 529 testes aprovados, um ignorado, nenhum falhou, além de verificações de tipos, build e inventário. Esses resultados foram consultados como evidência da PR, sem reexecução integral nesta revisão. Os testes de conectores informados retornaram `Unknown tool` em HML e PRD, sem dados ou escrita. Os smokes públicos de descoberta OAuth passaram 6/6 em cada ambiente, sem confirmar saúde autenticada.
+
+Parecer: corrigir o P2 e revalidar antes do merge. A solicitação atual foi de revisão, sem autorização de merge ou publicação. Nenhuma PR, código de produto ou ambiente foi alterado nesta revisão.

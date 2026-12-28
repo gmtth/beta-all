@@ -3549,3 +3549,11 @@ A revisão independente comparou #193, #206, #207, #209, #210, #212, #214 e #215
 A mensagem de bloqueio agora distingue ausência de metadados, ausência de elicitação, modalidade URL e formulário inválido. Somente categorias fixas são expostas. O fluxo de aprovação permanece protegido e depende da capacidade declarada. A documentação OpenAI descreve aprovação da ferramenta pelo host sem estabelecer comprovante independente de clique para o servidor. A adoção desse mecanismo exigiria definir a confiança no cliente OAuth para autorizar escrita. Referências https://developers.openai.com/plugins/build/mcp-server e https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt .
 
 A correção de compatibilidade integral continua pendente. Os testes focados e typecheck passaram. Nenhuma escrita real foi executada.
+
+### 2026-12-28 — Aprovação nativa gerenciada pelo ChatGPT
+
+O usuário confirmou que aceita confiar na aprovação da ferramenta gerenciada pelo cliente MCP. A edição deixa de solicitar elicitação MCP e utiliza as indicações de escrita e operação destrutiva já publicadas. O cliente decide quando mostrar a janela conforme suas permissões. O servidor não recebe comprovante independente do clique e uma chamada direta com credenciais válidas pode escrever.
+
+A Íris valida campos, permissões, releitura e mudanças concorrentes durante a execução, e verifica o resultado. O cliente deve apresentar os valores atuais e propostos antes de solicitar a chamada. A verificação entre duas leituras no servidor cobre o período de execução. A aprovação de uso único por estado assinado foi removida junto com a elicitação. Em resultado incerto, consultar o chamado antes de qualquer nova tentativa.
+
+O teste sintético cobre escrita com cliente sem capacidade de formulário e negação de autorização. Os testes de campos, reconciliação e contrato foram adaptados. A janela real depende do cliente e de suas configurações de aprovação.

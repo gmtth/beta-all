@@ -2,7 +2,6 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { handleMcp, handleModernMcp } from "./mcp";
-import { resolveMcpSigningSecret } from "./movidesk-ticket-edit-approval";
 import { normalizedWorkerMethod, recordWorkerRuntimeEvent, sanitizeWorkerException, sanitizeWorkerRoutePath, workerRouteClass } from "../app/worker-runtime-events";
 
 interface Env {
@@ -35,7 +34,7 @@ const worker = {
     const startedAt = Date.now();
     const routeClass = workerRouteClass(url.pathname);
     try {
-      const modernMcpResponse = await handleModernMcp(request, ctx, env.DB, resolveMcpSigningSecret(env.SUPABASE_SECRET_KEY, typeof process === "undefined" ? undefined : process.env?.SUPABASE_SECRET_KEY));
+      const modernMcpResponse = await handleModernMcp(request, ctx, env.DB, env.SUPABASE_SECRET_KEY || (typeof process === "undefined" ? "" : process.env?.SUPABASE_SECRET_KEY || ""));
       if (modernMcpResponse) return await trackResponse(withPrivateNoStore(request, modernMcpResponse));
 
       const mcpResponse = await handleMcp(request, ctx);

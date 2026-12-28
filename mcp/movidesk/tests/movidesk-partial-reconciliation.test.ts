@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { McpServer as Legacy } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { createMcpHandler, fromJsonSchema, McpServer } from "@modelcontextprotocol/server";
-import { createTicketEditApprovalCodec } from "../worker/movidesk-ticket-edit-approval";
 import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
 import { assertTicketEditUnchanged, normalizeTicketTimestamp, prepareTicketEdit } from "../worker/movidesk-ticket-edit-plan";
 
@@ -11,8 +10,6 @@ function fixture(mode: "partial" | "unchanged" | "unreadable", statusJustificati
   let ticket: Record<string, unknown> = { id: 123, subject: "Teste", type: 2, category: "A", urgency: "Low",
     status: "Open", justification: "Reason", actions: [{ id: 1, type: 2 }], lastUpdate: "2026-12-24T10:00:00Z" };
   let writes = 0, sequence = 0;
-  const claimed = new Set<string>();
-  const codec = createTicketEditApprovalCodec("synthetic-reconciliation-secret-32-bytes")!;
   const client = {
     getTicket: async () => {
       if (mode === "unreadable" && writes) throw new Error("synthetic read failure");
@@ -27,10 +24,9 @@ function fixture(mode: "partial" | "unchanged" | "unreadable", statusJustificati
   } as unknown as Parameters<typeof registerTicketEditTool>[1];
   const handler = createMcpHandler(async () => {
     const registry = new Legacy({ name: "fixture", version: "1" });
-    registerTicketEditTool(registry, client, { token: "synthetic", codec, authorize: async () => {},
-      claimApproval: async id => { if (claimed.has(id)) return false; claimed.add(id); return true; } });
+    registerTicketEditTool(registry, client, { token: "synthetic", authorize: async () => {} });
     const tool = (registry as unknown as { _registeredTools: Record<string, { handler: (args: unknown, extra: unknown) => Promise<unknown> }> })._registeredTools.movidesk_update_ticket;
-    const server = new McpServer({ name: "fixture", version: "1" }, { requestState: { verify: codec.verify } });
+    const server = new McpServer({ name: "fixture", version: "1" });
     server.registerTool("movidesk_update_ticket", { inputSchema: fromJsonSchema({ type: "object" }) },
       async (args, extra) => await tool.handler(args, extra) as never);
     return server;
@@ -54,25 +50,17 @@ function fixture(mode: "partial" | "unchanged" | "unreadable", statusJustificati
 test("HTTP 400 with partial changes is reconciled without retry", async () => {
   const f = fixture("partial");
   const changes = { subject: "Novo", type: 1 };
-  const preview = await f.call(changes);
-  assert.equal(preview.result?.resultType, "input_required");
-  assert.ok(preview.result?.requestState);
-  assert.equal(f.writes(), 0);
-  const result = await f.call(changes, preview.result.requestState);
+  const result = await f.call(changes);
   assert.equal(result.result?.structuredContent?.outcome, "uncertain", JSON.stringify(result));
   assert.match(result.result?.structuredContent?.message ?? "", /type/);
   assert.match(result.result?.structuredContent?.message ?? "", /actions/);
-  assert.equal(f.writes(), 1);
-  await f.call(changes, preview.result.requestState);
   assert.equal(f.writes(), 1);
 });
 
 test("HTTP 400 distinguishes unchanged observable state from failed reconciliation", async () => {
   for (const [mode, expected] of [["unchanged", "rejected"], ["unreadable", "uncertain"]] as const) {
     const f = fixture(mode);
-    const preview = await f.call({ subject: "Novo" });
-    assert.ok(preview.result?.requestState);
-    const result = await f.call({ subject: "Novo" }, preview.result.requestState);
+    const result = await f.call({ subject: "Novo" });
     assert.equal(result.result?.structuredContent?.outcome, expected);
     assert.equal(f.writes(), 1);
   }
@@ -108,8 +96,8 @@ test("status and justification are checked against an explicit catalog relations
   assert.equal(result.result?.structuredContent?.outcome, "blocked");
   assert.equal(f.writes(), 0);
   const allowed = await f.call({ status: "In progress", justification: "Allowed" });
-  assert.equal(allowed.result?.resultType, "input_required");
-  assert.equal(f.writes(), 0);
+  assert.equal(allowed.result?.structuredContent?.outcome, "rejected");
+  assert.equal(f.writes(), 1);
 });
 
 test("provider diagnostics expose fixed labels only and reject oversized or invalid bodies", async () => {

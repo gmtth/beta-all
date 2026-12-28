@@ -1,16 +1,12 @@
 import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { CLIENT_CAPABILITIES_META_KEY, type RequestStateCodec, type ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 import type { MovideskReader } from "./mcp-tools";
-import { formElicitationDiagnostic, hasFormElicitationCapability } from "./mcp-elicitation";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
 import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
-import { readTicketEditApproval, requestTicketEditApproval, TICKET_EDIT_APPROVAL_KEY, type TicketEditApprovalState } from "./movidesk-ticket-edit-approval";
-import { formatTicketEditProposal } from "./movidesk-ticket-edit-presentation";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
@@ -219,59 +215,28 @@ function observableChanges(before: RecordValue, after: RecordValue) {
 
 export function registerTicketEditTool(server: McpServer, client: EditClient, options: {
   token: string;
-  codec: RequestStateCodec<TicketEditApprovalState> | null;
   authorize: () => Promise<void>;
-  claimApproval: (approvalId: string) => Promise<boolean>;
 }) {
   server.registerTool("movidesk_update_ticket", {
     title: "Editar campos de chamado",
-    description: "Prepara alterações de um chamado existente, mostra os valores atuais e novos e solicita confirmação explícita. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações não são alterados por esta ferramenta. Se o cliente não suportar confirmação, nada será gravado. Após resultado incerto, consulte o chamado antes de tentar novamente.",
+    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
-  }, async (args, extra) => {
+  }, async (args) => {
     const id = args.ticket_id;
-    const context = extra as unknown as ServerContext;
-    const envelope = context?.mcpReq?.envelope as Record<string, unknown> | undefined;
-    if (!options.codec) {
-      return result(id, "blocked", "A assinatura da confirmação está indisponível no servidor. Nenhuma alteração foi enviada. (diagnóstico: confirmation_signer_unavailable)");
-    }
-    if (!context?.mcpReq) {
-      return result(id, "blocked", "O contexto da confirmação está indisponível. Nenhuma alteração foi enviada. (diagnóstico: confirmation_context_unavailable)");
-    }
-    // Capability is needed when asking for input. A resumed call must instead
-    // prove approval with the signed proposal state and the native response.
-    const resumingApproval = Boolean(context.mcpReq.inputResponses?.[TICKET_EDIT_APPROVAL_KEY]
-      && context.mcpReq.requestState<TicketEditApprovalState>());
-    if (!resumingApproval
-      && !hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
-      return result(id, "blocked", "O cliente MCP não declarou suporte à confirmação nativa por formulário nesta chamada. Nenhuma alteração foi enviada. (diagnóstico: client_form_unavailable; motivo: " + formElicitationDiagnostic(envelope?.[CLIENT_CAPABILITIES_META_KEY]) + ")");
-    }
     let writeStarted = false;
     try {
-      const state = context.mcpReq.requestState<TicketEditApprovalState>();
-      const responses = context.mcpReq.inputResponses;
-      const dropped = context.mcpReq.droppedInputResponseKeys?.length;
       const ticket = await readTicket(client, id, options.token);
-      const checks = await validationContext(client, options.token, ticket, args.changes, !state && !responses && !dropped);
+      const checks = await validationContext(client, options.token, ticket, args.changes, true);
       const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
       if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
-      if (!state && !responses && !dropped) {
-        if (formatTicketEditProposal(plan, checks.names, checks.services).length > 12000) return result(id, "blocked", "A proposta é grande demais para ser confirmada integralmente. Divida a alteração.");
-        return await requestTicketEditApproval(plan, options.codec, context, checks.names, checks.services) as never;
-      }
-      const approval = await readTicketEditApproval(plan, context);
-      if (approval.outcome !== "accepted") {
-        const outcome = approval.outcome === "declined" ? "declined" : approval.outcome === "cancelled" ? "cancelled" : "blocked";
-        return result(id, outcome, "A confirmação foi recusada, cancelada ou deixou de corresponder à proposta. Nada foi enviado.", plan);
-      }
+      // The OAuth client manages the native tool approval before invoking this
+      // write tool. MCP does not provide a server-verifiable click receipt.
       await options.authorize();
       const beforeWrite = await readTicket(client, id, options.token);
       assertTicketEditUnchanged(plan, beforeWrite);
       await options.authorize();
-      if (!await options.claimApproval(approval.approvalId)) {
-        return result(id, "blocked", "Esta confirmação já foi utilizada. Consulte o chamado antes de solicitar outra alteração.", plan);
-      }
       writeStarted = true;
       const write = await client.patchTicket(id, plan.patch);
       if (write.outcome === "rejected") {

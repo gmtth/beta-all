@@ -67,7 +67,7 @@ if (!Array.isArray(legacyPayload.result?.tools)) throw new Error("Invalid legacy
 const legacyTools = new Map(legacyPayload.result.tools.map((tool) => [tool.name, tool]));
 const publicFields = ["name", "title", "description", "inputSchema", "outputSchema", "annotations", "_meta", "securitySchemes"];
 const publicMetadata = (tool) => Object.fromEntries(publicFields.filter((key) => key in tool).map((key) => [key, tool[key]]));
-// Ticket edits require modern request-state confirmation and are unavailable on legacy.
+// Ticket editing is exposed only on the modern transport.
 const modernOnly = new Set(["movidesk_update_ticket"]);
 const transportDifferences = tools.filter((tool) => {
   if (modernOnly.has(tool.name)) return legacyTools.has(tool.name);

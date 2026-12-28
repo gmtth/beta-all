@@ -21,7 +21,17 @@ const groups = [
   { names: ["work_process_submit_proposal", "record_feedback"], hints: [false, false, true, false] },
 ];
 const fields = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"];
-const expectations = new Map(groups.flatMap(({ names, hints }) => names.map(name => [name, hints])));
+export function buildAnnotationExpectations(classifications) {
+  const result = new Map();
+  for (const { names, hints } of classifications) {
+    for (const name of names) {
+      if (result.has(name)) throw new Error(`Duplicate annotation classification: ${name}`);
+      result.set(name, hints);
+    }
+  }
+  return result;
+}
+const expectations = buildAnnotationExpectations(groups);
 
 export function auditMcpAnnotations(tools) {
   const seen = new Set();

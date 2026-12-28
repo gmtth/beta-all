@@ -3409,6 +3409,8 @@ Na base `b7ede8a0`, a auditoria dos 35 registros encontrou uma divergência em `
 
 Os dois testes novos da auditoria passaram. O inventário existente e o typecheck passaram. A auditoria terminou com código 1 pela divergência descrita, que continua aberta. Nenhum teste existente foi alterado e não houve publicação.
 
+A revisão da PR #208 identificou que grupos de classificação duplicados poderiam sobrescrever uma indicação. A construção do mapa agora rejeita nomes repetidos e um terceiro teste novo cobre esse caso.
+
 ### 2026-12-25 — cobertura do health check
 
 O status legado degraded em basic indicava ausência de probes RPC, inclusive quando a conectividade passava. O campo estruturado assessment distingue checks_passed, failed e inconclusive, informa depth e motivos estáveis. O status resume os probes executados; consumidores devem consultar assessment para cobertura para distinguir cobertura de falha. Basic não executa RPCs; deep verifica as RPCs declaradas. Feedback e escritas continuam sem prova funcional. Nenhuma escrita externa foi executada.

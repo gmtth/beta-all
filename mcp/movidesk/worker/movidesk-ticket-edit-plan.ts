@@ -171,7 +171,9 @@ export function prepareTicketEdit(
         if (!previous) return true;
         if (JSON.stringify(previous) === JSON.stringify(item)) return false;
         const kind = customKind(previous);
-        return !kind || customKind(item) !== kind;
+        if (!kind || customKind(item) !== kind) return true;
+        return kind === "agent" && previous.items?.some(entry => entry.personId != null) === true
+          && item.items?.some(entry => entry.personId == null) === true;
       })) {
       throw new TicketEditPlanError("unverified_change", "customFieldValues");
     }

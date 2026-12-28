@@ -3646,3 +3646,9 @@ O analista deve confirmar a lista completa antes da chamada. Valores ocultos pod
 - customFieldValues segue a semântica de lista final completa já usada para clientes e tags. A edição preserva os identificadores visíveis de campo, regra e linha, bloqueia duplicidades, estruturas incompatíveis e arquivos, e solicita os itens na leitura. Criação ou remoção de linhas e edição de arquivos ficam fora deste ajuste.
 - A confirmação dos campos visíveis do chamado de teste veio do usuário. A API pode ocultar campos por regras inativas e excluir valores omitidos no PATCH. O analista precisa conferir a lista completa antes de aprovar. A Íris não consegue comprovar automaticamente essa cobertura nem validar todas as opções de cadastro.
 - A mudança foi preparada na PR #223. Os testes locais são sintéticos e não comprovam gravação em Produção. Nenhum chamado real foi alterado nesta implementação. Um teste de escrita futuro exige proposta específica e autorização do usuário para o chamado 7869.
+
+### Revisão da PR #223 — bloqueio de segurança
+
+A revisão identificou que a lista retornada pode omitir campos ocultos e que o PATCH pode excluí-los. A conferência humana descrita na proposta não comprova cobertura completa no servidor. A PR permanece bloqueada para merge até existir fonte autorizada completa ou mecanismo documentado que preserve valores ocultos. A confirmação de 2/2 no chamado de teste não resolve esse risco para outros chamados.
+
+A validação de agentes foi ajustada para bloquear perda de personId quando a equipe permanece. Teste sintético cobre a regressão. Nenhuma escrita real foi executada.

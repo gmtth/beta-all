@@ -37,6 +37,14 @@ test("empty file metadata is ignored but actual file values cannot be replaced",
     { customFieldValues: next }, () => true), TicketEditPlanError);
 });
 
+test("an agent selection cannot lose its person ID while retaining the team", () => {
+  const agent = { customFieldId: 12, customFieldRuleId: 20, line: 1, value: null,
+    items: [{ personId: "123", team: "Suporte" }] };
+  const source = { ...ticket, customFieldValues: [agent] };
+  const proposed = [{ ...agent, items: [{ personId: null, team: "Outra equipe" }] }];
+  assert.throws(() => prepareTicketEdit("123", source, { customFieldValues: proposed }, () => true), TicketEditPlanError);
+});
+
 test("existing edit flow expands fields, writes once and verifies", async () => {
   let current: Record<string, unknown> = structuredClone(ticket);
   const reads: unknown[][] = [];

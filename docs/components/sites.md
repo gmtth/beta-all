@@ -127,6 +127,12 @@ A origem `work/movidesk-site` refere-se a outro projeto Sites (`appgprj_6a7e285d
 
 ## Fluxo de publicação
 
+### Versão exibida pelo health check
+
+O campo runtime.version do iris_health_check exibe o número da versão do Sites, como v159. O número de versão do protocolo MCP permanece independente. Sem IRIS_SITES_VERSION válido, o retorno é unknown.
+
+Em cada publicação de MCP, após salvar a versão no Sites, confira o project_id e o SHA-fonte e obtenha version_number da versão salva. Antes de implantar essa versão, configure IRIS_SITES_VERSION no projeto Sites de destino com o número decimal recebido, sem o prefixo v. Preserve as demais variáveis e a audiência. A alteração de ambiente entra em vigor no próximo deployment. Implante a versão salva exata e confira o número, o deployment e o SHA no Sites. Se a configuração falhar, interrompa a publicação. Em uma restauração de versão anterior, configure o número da versão restaurada antes de implantá-la. Uma publicação fora deste fluxo pode deixar o indicador desatualizado.
+
 ### Telemetria operacional do MCP
 
 O painel `/admin/users` mantém as métricas de uso e falhas no D1 vinculado ao Worker Sites. A rota `/api/admin/tool-metrics` exige conta master e consulta eventos agregados do MCP; ela é independente da rota de indicadores Supabase. Os dados registrados são ferramenta, resultado (sucesso/erro), código de erro de uma lista segura e horário. Não são persistidos usuário, argumentos, resultado ou mensagem de erro original. A retenção automática é de 90 dias; os gráficos exibem os últimos 30 dias e os dez erros recentes. A migration `mcp/movidesk/drizzle/0001_mcp_tool_events.sql` documenta a tabela e índices; o Worker também garante a criação da tabela. Essa implementação foi publicada na v80, pelo commit Sites `f0e56004251435d2b3b07b8c516857c7f3a4f4de`; ainda não confirmei o recebimento de eventos reais nos gráficos.

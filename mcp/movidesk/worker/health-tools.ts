@@ -3,7 +3,6 @@ import { checkMovideskConnection, checkSupabaseConnection, checkSupabaseRpc, typ
 import type { OAuthPrincipalAuthorization } from "../app/oauth/_lib";
 import { CENCIHUB_READ_SCOPE, OAUTH_SCOPE, SUPPORTED_RESOURCE_SCOPES } from "../app/oauth/clients";
 import { mcpAuthorizationError } from "./oauth-auth-challenge";
-import { MCP_SERVER_INFO } from "./mcp-identity";
 import { withToolSecuritySchemes } from "./tool-security-schemes";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
@@ -18,6 +17,15 @@ type HealthToolOptions = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+// Sites assigns its release number when a version is saved. The publishing
+// workflow supplies that number to the runtime for the corresponding deployment.
+export function sitesReleaseVersion(value: string | undefined): string {
+  const number = value?.trim();
+  return number && /^[1-9]\d*$/.test(number) && Number.isSafeInteger(Number(number))
+    ? `v${number}`
+    : "unknown";
 }
 
 export function registerHealthTools(server: McpServer, options: HealthToolOptions) {
@@ -160,7 +168,7 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
     const structuredContent = {
       status, assessment,
       traceId,
-      runtime: { environment, version: MCP_SERVER_INFO.version },
+      runtime: { environment, version: sitesReleaseVersion(process.env.IRIS_SITES_VERSION) },
       protocol: {
         supportedVersions: ["2026-07-28", "legacy"],
         capabilities: ["tools", "resources", "prompts", "resource_subscriptions", "tasks"],
@@ -179,7 +187,7 @@ export function registerHealthTools(server: McpServer, options: HealthToolOption
       },
     };
     return {
-      content: [{ type: "text", text: JSON.stringify({ assessment, traceId, status }) }],
+      content: [{ type: "text", text: JSON.stringify({ assessment, traceId, status, runtime: structuredContent.runtime }) }],
       structuredContent,
     };
   });

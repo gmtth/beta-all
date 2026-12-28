@@ -3703,3 +3703,9 @@ O Revisor reavaliou o SHA 87853330f09784a4e280622d676e27bf47e9e90d da #223. A de
 A execução [Quality checks](https://github.com/gmtth/beta-all/actions/runs/52370943797) concluiu com sucesso nesse SHA. Typecheck, build e suíte local passaram, com 557 testes aprovados e 1 ignorado. A escrita real não foi testada. Merge e publicação permanecem pendentes de solicitação explícita e do fluxo do Revisor.
 
 **Correção dos identificadores (2026-12-28):** com autorização explícita do usuário, os esquemas de cinco consultas passaram a publicar a escolha exclusiva entre ID e protocolo. O teste existente de catálogo teve somente as duas referências de hash atualizadas após comparação dos contratos serializados. A diferença se limita a `oneOf` nos cinco esquemas de entrada. O novo teste verifica as combinações válidas e inválidas. A validação no servidor permanece ativa. A validação em clientes conectados segue pendente.
+
+### 2026-12-28 — Versão do Sites no diagnóstico
+
+O health check passa a ler IRIS_SITES_VERSION e apresentar o número do Sites com prefixo v. A versão do protocolo MCP permanece independente. Sem número válido, o diagnóstico retorna unknown. O fluxo de publicação deve configurar o número da versão salva no ambiente antes de implantar, conforme [Sites](../../docs/components/sites.md). A configuração dos Sites existentes depende da próxima publicação autorizada.
+
+Validação local desta correção em 2026-12-28 — typecheck, inventário dos 35 contratos e build aprovados. Suíte de regressão com 559 aprovados e 1 ignorado. O novo teste cobre número válido, ausência, entradas inválidas e retorno textual e estruturado. Nenhuma publicação foi realizada.

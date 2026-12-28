@@ -518,3 +518,7 @@ Siga o padrão comum definido no [`AGENTS.md` raiz](../../AGENTS.md#padrão-comu
 ## Leitura e decisão específicas do MCP
 
 O roteamento de tarefa e a escada pré-alteração são definidos pelo [`AGENTS.md` raiz](../../AGENTS.md). Depois deles, identifique a superfície concreta — MCP, OAuth, REST ou Sites — e confira contrato da ferramenta, autenticação, manifesto/runtime e consumidores. O roteiro de decisão rápida acima serve para triagem MCP, não substitui as regras gerais. Ao resumir o projeto, use a ordem: objetivo → arquitetura → ferramentas → estado publicado → pendências; mencione fases e histórico somente quando forem relevantes para a tarefa.
+
+## Versão do runtime
+
+O health check informa a versão publicada no Sites por IRIS_SITES_VERSION, configurada no fluxo de publicação documentado em [Sites](../../docs/components/sites.md). Sem número válido, informe unknown. Preserve a versão do protocolo MCP em sua identidade própria.

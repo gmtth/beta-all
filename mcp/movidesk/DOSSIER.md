@@ -3617,3 +3617,5 @@ Não houve nova escrita ou restauração nesta comparação. Próximo passo é c
 A ferramenta deixa o resultado em accepted_pending quando a releitura de SLA não informa fuso, mesmo que os números do horário coincidam com o UTC proposto. Exibe o texto recebido e orienta conferir a previsão no Movidesk. Quando a proposta parece igual ao prazo atual sem fuso, bloqueia toda a edição antes de enviar qualquer campo, pois a comparação não comprova o mesmo instante. Datas com fuso explícito continuam comparáveis pelo instante.
 
 A entrada UTC e o JSON enviado permanecem inalterados. Nenhuma compensação fixa foi aplicada. A captura não comprova a configuração de fuso ou a resposta bruta do provedor. Testes sintéticos cobrem os três cenários. Nenhuma escrita real foi executada nesta correção.
+
+Na revisão da PR #219, foi identificada perda de evidência de fuso entre a proposta e a leitura anterior à gravação. A verificação agora bloqueia a edição de SLA quando a presença de fuso muda entre essas leituras, mesmo que o horário nominal coincida. Teste sintético cobre a regressão.

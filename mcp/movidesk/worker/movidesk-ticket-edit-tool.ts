@@ -6,7 +6,7 @@ import { OAUTH_SCOPE } from "../app/oauth/clients";
 import type { MovideskReader } from "./mcp-tools";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
-import { normalizeTicketTimestamp, assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
+import { hasTicketTimestampZone, normalizeTicketTimestamp, assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
@@ -176,12 +176,8 @@ async function readTicket(client: EditClient, id: string, token: string) {
 
 function matchesPatch(ticket: RecordValue, patch: TicketEditFields) {
   const observed = ticketEditSnapshot(ticket);
-  if (patch.slaSolutionDate !== undefined && !hasTimestampZone(ticket.slaSolutionDate)) return false;
+  if (patch.slaSolutionDate !== undefined && !hasTicketTimestampZone(ticket.slaSolutionDate)) return false;
   return Object.entries(patch).every(([key, value]) => sameTicketField(key, observed[key], value));
-}
-
-function hasTimestampZone(value: unknown) {
-  return typeof value === "string" && normalizeTicketTimestamp(value) !== null && /(?:Z|[+-]\d{2}:\d{2})$/.test(value);
 }
 
 // A 4xx response does not prove the provider made no changes.
@@ -215,7 +211,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       const ticket = await readTicket(client, id, options.token);
       const checks = await validationContext(client, options.token, ticket, args.changes);
       const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
-      if (args.changes.slaSolutionDate !== undefined && !Object.hasOwn(plan.patch, "slaSolutionDate") && !hasTimestampZone(ticket.slaSolutionDate)) {
+      if (args.changes.slaSolutionDate !== undefined && !Object.hasOwn(plan.patch, "slaSolutionDate") && !hasTicketTimestampZone(ticket.slaSolutionDate)) {
         return result(id, "blocked", "O prazo atual veio sem fuso. Os horários coincidem na comparação nominal, mas não é possível confirmar o mesmo instante. Nada foi enviado.", plan);
       }
       if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
@@ -247,7 +243,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       try {
         const observed = await readTicket(client, id, options.token);
         if (plan.patch.slaSolutionDate !== undefined && typeof observed.slaSolutionDate === "string"
-          && normalizeTicketTimestamp(observed.slaSolutionDate) !== null && !hasTimestampZone(observed.slaSolutionDate)) {
+          && normalizeTicketTimestamp(observed.slaSolutionDate) !== null && !hasTicketTimestampZone(observed.slaSolutionDate)) {
           return result(id, "accepted_pending", "O Movidesk aceitou a edição, mas retornou o prazo sem fuso. O instante gravado não pôde ser confirmado. Não repita a escrita automaticamente.",
             { ...plan, notes: [...plan.notes, "Prazo retornado sem fuso: " + observed.slaSolutionDate + ". Confira a previsão na tela do Movidesk."] });
         }

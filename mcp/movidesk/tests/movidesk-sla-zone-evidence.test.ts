@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
+import { assertTicketEditUnchanged, prepareTicketEdit, TicketEditPlanError } from "../worker/movidesk-ticket-edit-plan";
+
+test("losing timezone evidence before writing blocks the edit", () => {
+  const ticket = { id: 123, slaSolutionDate: "2026-12-07T16:00:00Z" };
+  const plan = prepareTicketEdit("123", ticket, { slaSolutionDate: "2026-12-07T17:00:00Z" }, () => true);
+  assert.throws(() => assertTicketEditUnchanged(plan, { ...ticket, slaSolutionDate: "2026-12-07T16:00:00" }), TicketEditPlanError);
+  assert.doesNotThrow(() => assertTicketEditUnchanged(plan, { ...ticket, slaSolutionDate: "2026-12-07T13:00:00-03:00" }));
+});
 
 function fixture(after: string) {
   let writes = 0;

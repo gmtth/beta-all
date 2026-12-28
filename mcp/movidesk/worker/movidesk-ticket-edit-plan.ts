@@ -40,6 +40,10 @@ export function normalizeTicketTimestamp(value: unknown): string | null {
   return new Date(milliseconds).toISOString().slice(0, 19) + (fraction ? "." + fraction : "") + "Z";
 }
 
+export function hasTicketTimestampZone(value: unknown) {
+  return typeof value === "string" && normalizeTicketTimestamp(value) !== null && /(?:Z|[+-]\d{2}:\d{2})$/.test(value);
+}
+
 export function sameTicketField(field: string, before: unknown, after: unknown) {
   if (field === "slaSolutionDate") {
     const a = normalizeTicketTimestamp(before), b = normalizeTicketTimestamp(after);
@@ -144,12 +148,13 @@ export function prepareTicketEdit(
       changes.push({ field, before: current[field], after: patch[field] });
     }
   }
-  return { ticketId, current, patch, changes, notes };
+  return { ticketId, current, patch, changes, notes, currentSlaHasZone: hasTicketTimestampZone(ticket.slaSolutionDate) };
 }
 
 // A fresh read reduces concurrent changes. Movidesk does not expose an atomic lock here.
 export function assertTicketEditUnchanged(plan: ReturnType<typeof prepareTicketEdit>, ticket: Record<string, unknown>) {
-  if (String(ticket.id ?? "") !== plan.ticketId || JSON.stringify(ticketEditSnapshot(ticket)) !== JSON.stringify(plan.current)) {
+  if ((plan.patch.slaSolutionDate !== undefined && hasTicketTimestampZone(ticket.slaSolutionDate) !== plan.currentSlaHasZone)
+    || String(ticket.id ?? "") !== plan.ticketId || JSON.stringify(ticketEditSnapshot(ticket)) !== JSON.stringify(plan.current)) {
     throw new TicketEditPlanError("ticket_changed");
   }
 }

@@ -3445,3 +3445,11 @@ O usuário autorizou ajustar a expectativa específica de importação e limitar
 O teste novo `tests/query-timeout.test.ts` verifica os prazos de consultas, saúde e escritas com respostas sintéticas, além do cancelamento do proxy Movidesk. A suíte TypeScript passou com 497 aprovados, um ignorado e zero falhas. Os testes focados adicionais, a verificação de tipos, o inventário dos 35 contratos e a auditoria das indicações passaram. Nenhum serviço externo foi chamado nesses testes.
 
 A PR #205 pertence a outra conversa. A proposta corrigida é entregue na branch exclusiva desta conversa para preservar o isolamento. O estado de integração e publicação deverá ser confirmado separadamente. Os testes interativos com o usuário ficam para o aceite final.
+
+### 2026-12-28 — Verificação local do horário de SLA
+
+A [documentação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) exige UTC para `slaSolutionDate` e mostra exemplos de leitura sem sufixo de fuso. A inspeção do plano e do envio PATCH confirmou que a data proposta é serializada sem ajuste adicional. A comparação interpreta a data sem fuso como UTC e preserva a precisão fracionária.
+
+O novo teste sintético `tests/movidesk-sla-timestamp.test.ts` confirma equivalência entre representações do mesmo instante e mantém uma diferença de três horas como divergência. Os testes focados passaram (10/10), assim como a verificação de tipos. Nenhuma chamada externa ou escrita foi realizada. O relato anterior não inclui os valores brutos do envio e da leitura, portanto a origem da diferença permanece não verificada.
+
+Próxima verificação do SLA: obter, em teste autorizado e com dados sanitizados, o valor exato enviado e o valor bruto devolvido pela API antes de qualquer formatação. Não aplicar compensação fixa de fuso sem essa evidência.

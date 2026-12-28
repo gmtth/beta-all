@@ -46,6 +46,7 @@ export function mcpTicketError(error: unknown) {
     : stage === "timeout" ? "TIMEOUT"
     : requestedCode === "attachment_not_found_or_invalid_upstream_credentials" ? "INTERNAL_ERROR"
     : requestedCode === "NOT_FOUND" || message === "ticket_not_found" || status === 404 ? "NOT_FOUND"
+    : requestedCode === "INVALID_ARGUMENT" ? "INVALID_ARGUMENT"
     : /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|Informe from_date e to_date|A métrica pending é uma carteira atual|to_date deve ser igual ou posterior|protocol inválido|ticket_id deve conter apenas números|cursor é inválido/i.test(message) ? "INVALID_ARGUMENT"
     : status === 400 ? "INVALID_ARGUMENT"
     : status === 401 ? "UNAUTHENTICATED"

@@ -3715,3 +3715,9 @@ Validação local desta correção em 2026-12-28 — typecheck, inventário dos 
 O relatório do usuário informou sete tentativas com HTTP 400 e preservação dos valores observados na releitura. A causa original permanece desconhecida. O classificador anterior descartava mensagens sem uma categoria reconhecida de campos personalizados; os registros operacionais consultados não continham os identificadores informados.
 
 O tratamento existente agora reconhece menções a campos personalizados, regras, pessoas, valores e itens em respostas JSON ou texto, retornando somente categorias fixas. A resposta bruta, o corpo enviado e credenciais não são registrados nem expostos. A categoria identifica a área mencionada, sem provar a causa da rejeição. Um teste com transporte simulado verifica o método, destino, corpo JSON e envio único; nenhuma escrita real foi feita.
+
+### 2026-12-28 — Homologação v37, versão do Sites no diagnóstico
+
+A pedido do usuário, a Homologação foi sincronizada com main e7e1b5816297b3ee9102fb801a0052d29b2d8a47, incluindo as PRs #225 e #226. O dry-run indicou 131 arquivos, três auxiliares antigos removidos conforme a fonte e quatro URLs ajustadas para Homologação. Build concluído. O Site salvou a v37 da fonte efe34db3432e952b3eecd8296c4b715a409930d9; IRIS_SITES_VERSION foi configurada como 37 antes do deployment appgdep_6b32f408f64c8191a334cf760c709093, succeeded, revisão de ambiente 21. Audiência pública preservada.
+
+O health check autenticado em Homologação retornou healthy, homologation e v37, trace 56d355b7-f4f3-42e1-b294-d6eb068a00a4. A verificação basic cobriu conectividade, sem validar RPCs profundas ou gravação de feedback. Nenhum chamado foi consultado ou alterado e Produção permaneceu intacta.

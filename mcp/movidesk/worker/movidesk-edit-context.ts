@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { InvalidMovideskResponseError, readMovideskCollection, readMovideskTicket } from "./movidesk-response";
+import { customFieldReadDiagnostic } from "./movidesk-ticket-edit-plan";
 
 const identifier = z.union([z.string().min(1), z.number().int()]);
 const optionalText = z.string().nullable().optional();
@@ -105,9 +106,11 @@ export function ticketCustomFieldsDiagnostic(raw: unknown, id: string) {
     if (keys.has(key)) duplicates++;
     keys.add(key);
   }
+  const writeDiagnostic = customFieldReadDiagnostic(ticket.customFieldValues);
   return "Diagnóstico somente leitura. Conjunto de valores: " + presence
     + "; registros visíveis: " + (values?.length ?? 0) + "; identidades incompletas: " + incomplete
     + "; identidades repetidas: " + duplicates
     + ". A API pode omitir campos com regras de exibição inativas. Esta lista não comprova cobertura completa"
-    + " nem opções permitidas. O PATCH pode excluir valores omitidos; a edição permanece bloqueada.";
+    + " nem opções permitidas. O PATCH pode excluir valores omitidos. Quando a estrutura não é reconhecida, a edição permanece bloqueada."
+    + (writeDiagnostic ? " Estrutura para edição: " + writeDiagnostic : " A estrutura retornada é reconhecida pela edição.");
 }

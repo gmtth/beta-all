@@ -41,7 +41,7 @@ function fixture(mode: "partial" | "unchanged" | "unreadable", statusJustificati
       "mcp-method": "tools/call", "mcp-name": "movidesk_update_ticket"
     }, body: JSON.stringify({ jsonrpc: "2.0", id: ++sequence, method: "tools/call", params: {
       name: "movidesk_update_ticket", arguments: { ticket_id: "123", changes },
-      ...(state ? { requestState: state, inputResponses: { movidesk_ticket_edit_approval: { action: "accept", content: { decision: "confirm" } } } } : {}),
+      ...(state ? { requestState: state, inputResponses: { movidesk_ticket_edit_approval: { action: "accept", content: {} } } } : {}),
       _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28",
         "io.modelcontextprotocol/clientInfo": { name: "fixture", version: "1" },
         "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } } }

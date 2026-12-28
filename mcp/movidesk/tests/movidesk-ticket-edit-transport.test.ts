@@ -40,7 +40,7 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
     return server;
   }, { legacy: "reject" });
   let sequence = 0;
-  const call = async (options: { state?: string; decision?: string; action?: "decline" | "cancel"; subject?: string; changes?: Record<string, unknown>; capability?: boolean; bearer?: string } = {}) => {
+  const call = async (options: { state?: string; action?: "accept" | "decline" | "cancel"; subject?: string; changes?: Record<string, unknown>; capability?: boolean; bearer?: string } = {}) => {
     const response = await handler.fetch(new Request("https://example.invalid/mcp", {
       method: "POST",
       headers: { Authorization: `Bearer ${options.bearer ?? "synthetic"}`, "Content-Type": "application/json",
@@ -49,7 +49,7 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
         name: "movidesk_update_ticket", arguments: { ticket_id: "123", changes: options.changes ?? { subject: options.subject ?? "Depois" } },
         ...(options.state ? { requestState: options.state } : {}),
         ...(options.action ? { inputResponses: { movidesk_ticket_edit_approval: { action: options.action } } }
-          : options.decision ? { inputResponses: { movidesk_ticket_edit_approval: { action: "accept", content: { decision: options.decision } } } } : {}),
+          : {}),
         _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28",
           "io.modelcontextprotocol/clientInfo": { name: "synthetic", version: "1" },
           "io.modelcontextprotocol/clientCapabilities": options.capability === false ? {} : { elicitation: { form: {} } } },
@@ -71,39 +71,38 @@ test("ticket edits require a bound confirmation and never retry an uncertain wri
   const state = pending.result?.requestState;
   assert.ok(state);
   assert.equal(writes, 0);
-  assert.equal((await call({ state, decision: "cancel" })).result?.structuredContent?.outcome, "declined");
   assert.equal((await call({ state, action: "decline" })).result?.structuredContent?.outcome, "declined");
   assert.equal((await call({ state, action: "cancel" })).result?.structuredContent?.outcome, "cancelled");
-  assert.equal((await call({ state, decision: "confirm", subject: "Outro" })).result?.structuredContent?.outcome, "blocked");
-  const tampered = await call({ state: state + "x", decision: "confirm" });
+  assert.equal((await call({ state, action: "accept", subject: "Outro" })).result?.structuredContent?.outcome, "blocked");
+  const tampered = await call({ state: state + "x", action: "accept" });
   assert.ok(tampered.error || tampered.result?.structuredContent?.outcome === "blocked");
-  const otherBearer = await call({ state, decision: "confirm", bearer: "other" });
+  const otherBearer = await call({ state, action: "accept", bearer: "other" });
   assert.ok(otherBearer.error || otherBearer.result?.structuredContent?.outcome === "blocked");
   assert.equal((await call({ capability: false })).result?.structuredContent?.outcome, "blocked");
   authorized = false;
-  assert.equal((await call({ state, decision: "confirm" })).result?.structuredContent?.outcome, "blocked");
+  assert.equal((await call({ state, action: "accept" })).result?.structuredContent?.outcome, "blocked");
   assert.equal(writes, 0);
   authorized = true;
-  assert.equal((await call({ state, decision: "confirm" })).result?.structuredContent?.outcome, "verified");
+  assert.equal((await call({ state, action: "accept" })).result?.structuredContent?.outcome, "verified");
   assert.equal(writes, 1);
-  assert.equal((await call({ state, decision: "confirm" })).result?.structuredContent?.outcome, "unchanged");
+  assert.equal((await call({ state, action: "accept" })).result?.structuredContent?.outcome, "unchanged");
   assert.equal(writes, 1);
   const next = await call({ subject: "Terceiro" });
   assert.ok(next.result?.requestState);
   ticket = { ...ticket, subject: "Alterado por outra pessoa", lastUpdate: "2026-12-24T10:02:00Z" };
-  assert.equal((await call({ state: next.result.requestState, decision: "confirm", subject: "Terceiro" })).result?.structuredContent?.outcome, "blocked");
+  assert.equal((await call({ state: next.result.requestState, action: "accept", subject: "Terceiro" })).result?.structuredContent?.outcome, "blocked");
   assert.equal(writes, 1);
   const fresh = await call({ subject: "Terceiro" });
   assert.ok(fresh.result?.requestState);
   uncertain = true;
-  assert.equal((await call({ state: fresh.result.requestState, decision: "confirm", subject: "Terceiro" })).result?.structuredContent?.outcome, "uncertain");
+  assert.equal((await call({ state: fresh.result.requestState, action: "accept", subject: "Terceiro" })).result?.structuredContent?.outcome, "uncertain");
   assert.equal(writes, 2);
-  assert.equal((await call({ state: fresh.result.requestState, decision: "confirm", subject: "Terceiro" })).result?.structuredContent?.outcome, "blocked");
+  assert.equal((await call({ state: fresh.result.requestState, action: "accept", subject: "Terceiro" })).result?.structuredContent?.outcome, "blocked");
   assert.equal(writes, 2);
   uncertain = false;
   failReadAfterWrite = true;
   const final = await call({ subject: "Quarto" });
   assert.ok(final.result?.requestState);
-  assert.equal((await call({ state: final.result.requestState, decision: "confirm", subject: "Quarto" })).result?.structuredContent?.outcome, "accepted_pending");
+  assert.equal((await call({ state: final.result.requestState, action: "accept", subject: "Quarto" })).result?.structuredContent?.outcome, "accepted_pending");
   assert.equal(writes, 3);
 });

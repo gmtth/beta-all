@@ -1,5 +1,4 @@
 import {
-  acceptedContent,
   createRequestStateCodec,
   inputRequired,
   type RequestStateCodec,
@@ -10,9 +9,6 @@ import type { prepareTicketEdit } from "./movidesk-ticket-edit-plan";
 import { formatTicketEditProposal } from "./movidesk-ticket-edit-presentation";
 
 export const TICKET_EDIT_APPROVAL_KEY = "movidesk_ticket_edit_approval";
-export const ticketEditApprovalSchema = z.object({
-  decision: z.enum(["confirm", "cancel"]).describe("Confirma ou cancela exatamente a proposta exibida."),
-}).strict();
 
 const stateSchema = z.object({
   version: z.literal(1),
@@ -91,27 +87,18 @@ export async function readTicketEditApproval(
     || state.data.proposalDigest !== await ticketEditProposalDigest(plan)) {
     return { outcome: "invalid" };
   }
-  const responses = context.mcpReq.inputResponses;
-  // Native form acceptance is the decision. Keep accepting the previous
-  // explicit decision shape for clients with a request already in flight.
-  const response = responses?.[TICKET_EDIT_APPROVAL_KEY];
-  if (response && typeof response === "object" && !Array.isArray(response)) {
-    const entry = response as { action?: unknown; content?: unknown };
-    if (entry.action === "accept" && (entry.content === undefined
-      || (entry.content !== null && typeof entry.content === "object" && !Array.isArray(entry.content)
-        && Object.keys(entry.content).length === 0))) {
-      return { outcome: "accepted", approvalId: state.data.approvalId };
-    }
+  const response = context.mcpReq.inputResponses?.[TICKET_EDIT_APPROVAL_KEY];
+  if (!response || typeof response !== "object" || Array.isArray(response)) {
+    return { outcome: "invalid" };
   }
-  const accepted = acceptedContent(responses, TICKET_EDIT_APPROVAL_KEY, ticketEditApprovalSchema);
-  if (accepted) return accepted.decision === "confirm"
-    ? { outcome: "accepted", approvalId: state.data.approvalId }
-    : { outcome: "declined" };
-  const entry = responses?.[TICKET_EDIT_APPROVAL_KEY];
-  if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-    const action = (entry as { action?: unknown }).action;
-    if (action === "decline") return { outcome: "declined" };
-    if (action === "cancel") return { outcome: "cancelled" };
+
+  const { action, content } = response as { action?: unknown; content?: unknown };
+  if (action === "decline") return { outcome: "declined" };
+  if (action === "cancel") return { outcome: "cancelled" };
+  if (action === "accept" && (content === undefined
+    || (content !== null && typeof content === "object" && !Array.isArray(content)
+      && Object.keys(content).length === 0))) {
+    return { outcome: "accepted", approvalId: state.data.approvalId };
   }
   return { outcome: "invalid" };
 }

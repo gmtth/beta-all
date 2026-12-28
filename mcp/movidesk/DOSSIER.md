@@ -3401,6 +3401,14 @@ No chamado de teste autorizado, o envio isolado de `clients: []` reproduziu HTTP
 
 No chamado autorizado, o par isolado de status e justificativa recebeu HTTP 400 e a releitura não mostrou alteração dos campos expostos ou de lastUpdate. A amostra não demonstra qual vínculo é válido nem qual falha ocorreu primeiro no lote. O preflight verifica a relação quando o catálogo a informa e registra a limitação quando ausente. O motivo retornado ao cliente é limitado a uma área reconhecida em uma resposta JSON pequena, sem texto livre do provedor. Essa indicação identifica uma menção, sem afirmar causalidade. A releitura após 4xx continua necessária.
 
+### 2026-12-28 — P1, auditoria local das anotações MCP
+
+O comando `node scripts/audit-mcp-annotations.mjs`, executado em `mcp/movidesk`, reutiliza o inventário do catálogo serializado e compara as quatro indicações com uma classificação revisada dos efeitos. Ferramentas novas, ausentes ou duplicadas exigem revisão. O comando retorna código 1 se encontrar divergência e permanece diagnóstico opcional, sem alterar o CI ou os contratos publicados.
+
+Na base `b7ede8a0`, a auditoria dos 35 registros encontrou uma divergência em `knowledge_import_movidesk_ticket`: `destructiveHint=false`, embora a [rotina de importação](../../infra/supabase/migrations/20261215160000_report_controlled_knowledge_import.sql) substitua trechos armazenados quando o conteúdo muda. A indicação esperada pela auditoria é `true`. A correção do contrato e das expectativas do teste existente de catálogo depende de autorização explícita para modificar esse teste. A auditoria não executa ferramentas nem consulta serviços externos.
+
+Os dois testes novos da auditoria passaram. O inventário existente e o typecheck passaram. A auditoria terminou com código 1 pela divergência descrita, que continua aberta. Nenhum teste existente foi alterado e não houve publicação.
+
 ### 2026-12-25 — cobertura do health check
 
 O status legado degraded em basic indicava ausência de probes RPC, inclusive quando a conectividade passava. O campo estruturado assessment distingue checks_passed, failed e inconclusive, informa depth e motivos estáveis. O status resume os probes executados; consumidores devem consultar assessment para cobertura para distinguir cobertura de falha. Basic não executa RPCs; deep verifica as RPCs declaradas. Feedback e escritas continuam sem prova funcional. Nenhuma escrita externa foi executada.

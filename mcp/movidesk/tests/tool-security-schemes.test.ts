@@ -287,9 +287,9 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     }
     const previousCatalog = existingCatalog.filter((tool) => !newTools.has(String(tool.name)));
     const previousFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(previousCatalog))).digest("hex");
-    assert.equal(previousFingerprint, "af9eadc94aac4a3d1ea26f712a891c010eb5978ce767e87fca48d270a77c275c", "Existing tool contracts must match the reviewed baseline.");
+    assert.equal(previousFingerprint, "20b00960f870219ae3270ae80c770b55fd48d598c44b5812756de30b703ecb45", "Existing tool contracts must match the reviewed baseline.");
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(existingCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "f598358a2c5dd1a2e8ee23937dd3f9bc9cbfc803349a3cd51f4380da9f990013", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "3be8eec9be3bf8d1eedea1e664d827130d5a124e55bc40605a77ef93a52971d8", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

@@ -3490,3 +3490,13 @@ O Revisor identificou que falhas OAuth sem conteúdo estruturado não recebiam o
 Os novos testes de respostas verificam o desafio, erros estruturados e confirmação pendente. A suíte local passou com 531 aprovados, um ignorado e zero falhas. Verificação de tipos, inventário dos 35 contratos e auditoria de anotações passaram.
 
 Após reconexão informada pelo usuário, novas tentativas de diagnóstico, listagem de fontes e leitura do único chamado autorizado nos conectores HML e PRD retornaram `-32001 Unknown tool`. Nenhum dado foi retornado e nenhuma escrita foi tentada. A reconexão não comprovou funcionamento das ferramentas no cliente desta sessão.
+
+### 2026-12-28 — Regressão da confirmação nativa e revisão do histórico
+
+O usuário esclareceu que a elicitação nativa do ChatGPT funcionava após a PR #206 e deve continuar com os botões nativos de confirmação e cancelamento. A mudança de formulário da #206 não pode, isoladamente, explicar a falha posterior. Não foi restaurado o formulário de decisão anterior.
+
+A comparação de código entre a fonte integrada da v149 e a v150 mostra que a #210 alterou a projeção de leitura de SLA, sem alterar o fluxo de confirmação. O lote ainda aberto na #212 adiciona rastreamento e testes locais. A evidência de aceite da v149 é o relato fornecido pelo usuário; não há captura bruta da falha posterior que permita determinar a causa no cliente.
+
+O novo teste `tests/movidesk-confirmation-contract-regression.test.ts` exercita o transporte MCP com fontes sintéticas. Verifica o formulário nativo atual, falta de capacidade, estado adulterado, cancelamento, resposta malformada, proposta alterada e reutilização da confirmação. Os testes não substituem a compatibilidade interativa com o ChatGPT. Nenhum chamado real foi alterado nesta rodada.
+
+A revisão também identificou cobertura limitada aos primeiros 50 registros na validação de catálogos de edição e divergência entre o ZIP Web e a fonte do plugin. Esses pontos permanecem para tratamento separado, sem alteração de contratos ou distribuição nesta rodada.

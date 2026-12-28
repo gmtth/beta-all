@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { readWriteDiagnostic, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 import { cenciResource, isCenciHmlOrigin } from "../app/oauth/cenci-session";
 import { applyMetricResponse, emptyMetricObservation, type MetricSourceObservation, type MetricSourceRead } from "./movidesk-metric-observation";
@@ -200,7 +201,7 @@ class LocalMovideskClient implements MovideskReader {
     target.searchParams.set("token", token);
     target.searchParams.set("id", id);
     try {
-      const { response, bytes } = await fetchMovideskBinary(target, { headers: { Accept: "*/*" } }, MAX_ATTACHMENT_BYTES, signal);
+      const { response, bytes } = await fetchMovideskBinary(target, { headers: { Accept: "*/*" } }, MAX_ATTACHMENT_BYTES, signal, QUERY_UPSTREAM_TIMEOUT_MS);
       if (response.status === 404) throw new MovideskAttachmentFailure("attachment_not_found_or_invalid_upstream_credentials", 404, null);
       if (response.status === 429) {
         const retryHeader = response.headers.get("retry-after");

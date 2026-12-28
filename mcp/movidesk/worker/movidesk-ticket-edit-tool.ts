@@ -274,7 +274,9 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
           unverified_change: "A alteração não atende a uma dependência conhecida ou requer outro campo.",
           ticket_changed: "O chamado mudou desde a proposta. Faça uma nova solicitação para confirmar os valores atuais.",
         };
-        return result(id, "blocked", messages[error.code] + (error.field ? " Campo: " + error.field + "." : ""));
+        const message = error.detail ? "Não foi possível preparar a lista atual de campos adicionais. Nenhuma alteração foi enviada." : messages[error.code];
+        return result(id, "blocked", message + (error.field ? " Campo: " + error.field + "." : "")
+          + (error.detail ? " " + error.detail : ""));
       }
       return result(id, "blocked", "Não foi possível conferir os dados necessários antes da gravação. Nenhuma alteração foi enviada.");
     }

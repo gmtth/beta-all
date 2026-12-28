@@ -43,6 +43,26 @@ function readableCustomFields(value: unknown) {
 const customFields = z.array(customFieldValue).max(200).refine(
   values => new Set(values.map(customKey)).size === values.length, "Campo, regra e linha repetidos.");
 
+// Report only structural information. Values and arbitrary property names can
+// contain personal data and must never be included in a diagnostic.
+export function customFieldReadDiagnostic(value: unknown): string {
+  if (!Array.isArray(value)) return "Lista de campos adicionais ausente ou em formato inesperado.";
+  if (value.length > 200) return "A lista de campos adicionais excede o limite de 200 registros.";
+  const parsed = readableCustomFields(value);
+  if (parsed.success) return "";
+  const issue = parsed.error.issues[0];
+  const index = issue?.path[0];
+  if (typeof index !== "number") return "A lista contém identificações de campo, regra e linha repetidas ou inválidas.";
+  const row: unknown = value[index];
+  const id = row && typeof row === "object" && "customFieldId" in row ? row.customFieldId : undefined;
+  const safeId = fieldCode.safeParse(id);
+  const known = ["customFieldId", "customFieldRuleId", "line", "value", "items", "personId", "clientId", "team", "customFieldItem"];
+  const path = issue.path.slice(1).filter((part): part is string => typeof part === "string" && known.includes(part));
+  const reason = issue.code === "unrecognized_keys" ? "propriedade não reconhecida"
+    : path.length ? "formato inesperado em " + path.join(".") : "formato de registro inesperado";
+  return "Registro " + (index + 1) + (safeId.success ? " (campo " + safeId.data + ")" : "") + ": " + reason + ".";
+}
+
 // Fields with a documented ticket PATCH representation. Fields with incomplete
 // reads or unknown effects remain excluded until their contracts are established.
 export const ticketEditFields = z.object({
@@ -93,7 +113,7 @@ export function sameTicketField(field: string, before: unknown, after: unknown) 
 }
 
 export class TicketEditPlanError extends Error {
-  constructor(readonly code: "invalid_fields" | "invalid_ticket" | "missing_current_value" | "unverified_change" | "ticket_changed", readonly field?: string) {
+  constructor(readonly code: "invalid_fields" | "invalid_ticket" | "missing_current_value" | "unverified_change" | "ticket_changed", readonly field?: string, readonly detail?: string) {
     super(code);
     this.name = "TicketEditPlanError";
   }
@@ -162,7 +182,7 @@ export function prepareTicketEdit(
   const resulting: Record<string, unknown> = { ...current, ...fields };
   if (fields.customFieldValues !== undefined) {
     const existing = customFields.safeParse(current.customFieldValues);
-    if (!existing.success) throw new TicketEditPlanError("missing_current_value", "customFieldValues");
+    if (!existing.success) throw new TicketEditPlanError("missing_current_value", "customFieldValues", customFieldReadDiagnostic(ticket.customFieldValues));
     const proposedKeys = new Set(fields.customFieldValues.map(customKey));
     const byKey = new Map(existing.data.map(item => [customKey(item), item]));
     if (existing.data.some(item => !proposedKeys.has(customKey(item)))

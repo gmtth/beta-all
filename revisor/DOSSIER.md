@@ -1474,3 +1474,10 @@ O fluxo atual de edição emite formulário de confirmação com `properties: {}
 O ajuste local da #212 corrige o identificador nas falhas OAuth, preservando o desafio. Os testes novos exercitam o helper. Recomenda-se teste do wrapper comparando o ID da resposta com a chamada de telemetria, inclusive nas saídas antecipadas. O código de validação de edição consulta somente os primeiros 50 registros de cada catálogo, o que pode bloquear valores posteriores. A cobertura completa depende de paginação ou comprovação do tamanho real.
 
 A distribuição `webver/iris-web.zip` informa 1.0.80 e a fonte do plugin está em 1.0.85. Comparação dos arquivos versionados, normalizando finais de linha e excluindo manifestos transformados, encontrou oito diferenças e dois arquivos ausentes. Atualização e instalação no cliente exigem fluxo próprio. Esta inspeção não verificou todos os comportamentos do produto, instalações ou banco remoto. Nenhuma escrita funcional, publicação ou merge foi executado nesta revisão.
+
+
+### Revisão focada da confirmação nativa — 2026-12-28
+
+Após esclarecimento do usuário sobre o funcionamento da confirmação nativa após a #206, foi examinado o novo teste local `movidesk-confirmation-contract-regression.test.ts`. Ele percorre o transporte moderno com ferramenta real e Movidesk simulado, verifica ausência de capacidade, formulário vazio, estado adulterado, cancelamento, conteúdo inválido e aceite com uma escrita simulada. O teste não comprova comportamento do ChatGPT ou da API real. Não foi solicitada mudança no formato nativo.
+
+A comparação dos commits GitHub `4eef9c40031da2abd87f1f97f55e4eacafed1d37` e `be044054eef0f3841cf0eb31ac250e209168827c` mostra uma única alteração de runtime no componente MCP, em `worker/mcp-tools.ts`, que adiciona três campos de SLA à leitura. A lógica de edição e confirmação não mudou nesse intervalo. Sites informa fontes distintas para v149 e v150. A comparação dos commits GitHub não comprova identidade integral dos arquivos publicados nos Sites. Não houve publicação ou merge nesta revisão.

@@ -276,7 +276,7 @@ const similarTicketSchema = z.object({
 const readOnlyAnnotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
 const movideskSecuritySchemes = [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE] }];
 const first = (value: unknown) => Array.isArray(value) ? value[0] : value;
-const nullableEditFields = new Set(["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId", "slaSolutionDate", "slaSolutionDateIsPaused", "slaSolutionChangedByUser"]);
+const nullableEditFields = new Set(["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId", "slaSolutionDate", "slaSolutionDateIsPaused", "slaSolutionChangedByUser", "parentTickets", "childrenTickets"]);
 const pickPresent = (value: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys
   .filter(key => Object.hasOwn(value, key) && value[key] !== undefined && (value[key] !== null || nullableEditFields.has(key)))
   .map(key => [key, value[key]]));
@@ -432,7 +432,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
   }, securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations }, async (args: z.infer<typeof ticketSchema>) => {
     try {
       const ticket = readMovideskTicket(await client.getTicket(args.ticket_id, accessToken));
-      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pickPresent(ticket, ["id", "protocol", "subject", "assunto", "category", "status", "justification", "type", "serviceFirstLevelId", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "slaSolutionDate", "slaSolutionDateIsPaused", "slaSolutionChangedByUser", "actions", "acoes", "interactions", "interacoes"]) } };
+      return { content: [{ type: "text" as const, text: "Ticket consultado com sucesso." }], structuredContent: { ticket: pickPresent(ticket, ["id", "protocol", "subject", "assunto", "category", "status", "justification", "type", "serviceFirstLevelId", "requester", "solicitante", "client", "cliente", "owner", "responsavel", "priority", "prioridade", "urgency", "urgencia", "createdDate", "dataCriacao", "lastUpdate", "ultimaAtualizacao", "slaSolutionDate", "slaSolutionDateIsPaused", "slaSolutionChangedByUser", "parentTickets", "childrenTickets", "actions", "acoes", "interactions", "interacoes"]) } };
     } catch (error) {
       if (error instanceof McpAuthorizationFailure) throw error;
       const normalized = mcpTicketError(error);

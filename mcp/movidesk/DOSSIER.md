@@ -468,6 +468,9 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **SLA de solução** — validar em ambiente autorizado a interpretação de datas com e sem fuso na escrita e na releitura. A nova nota de releitura registra o valor recebido quando há divergência. Concluir com evidência do valor enviado, retorno e interpretação confirmada, usando somente o chamado autorizado.
+- **Campos adicionais e relações** — confirmar o contrato de alteração e os efeitos de substituição antes de liberar escrita. A leitura agora preserva vínculos pai e filho quando presentes. A API documenta que campos adicionais omitidos no PATCH podem ser removidos, enquanto a consulta pode omitir regras inativas. Concluir com estratégia comprovada de preservação dos valores e validação dos vínculos, sem alterar dados reais sem autorização.
+
 - **P1 — confirmação nativa no ChatGPT em Produção:** após publicação da implementação que aceita exclusivamente a resposta nativa, verificar se a Íris consegue abrir a aprovação no cliente. Encerrar após cancelamento sem alteração e validação manual de aceite, gravação e restauração com nova aprovação no único chamado de teste autorizado. O usuário optou por tratar a compatibilidade no código da Íris, sem encaminhar o caso à OpenAI.
 
 - **Plano de trabalho — MVP `movidesk:write` (2026-12-24):** organizar a entrega em ondas, sem criar PRD como etapa obrigatória. O escopo aprovado é uma ferramenta para editar campos do chamado; criação de chamados e edição de ações/interações ficam fora desta ferramenta.
@@ -3569,3 +3572,11 @@ O teste de transporte moderno verifica os indicadores de escrita e um único PAT
 A documentação oficial orienta usar uma justificativa válida para o novo status ou `null`, e informa que a obrigatoriedade é configurada por status. Fontes [solução de erros](https://atendimento.movidesk.com/kb/pt-br/article/560756/resolucao-de-problemas-de-gerenciamento-configuracoes-e-acessos), [API de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) e [configuração de justificativas](https://atendimento.movidesk.com/kb/en/article/134/criando-justificativas-para-os-status-dos-tickets). O exemplo de leitura com status Novo e justificativa nula não comprova aceitação de PATCH em toda conta.
 
 O contrato de `movidesk_update_ticket` aceita texto ou null explícito na justificativa. Omissão continua distinta e a mudança de status exige o par. O planejamento e o JSON enviado preservam null. Quando o catálogo informa obrigatoriedade, a Íris bloqueia a remoção; sem essa informação, a API decide. Testes locais sintéticos cobrem schema, envio, releitura, obrigatoriedade e omissão. Aceitação na conta real permanece pendente de teste autorizado com chamado disponível.
+
+### 2026-12-28 — Leitura de relações e diagnóstico do SLA
+
+A consulta de chamado passa a incluir parentTickets e childrenTickets quando retornados, preservando null e distinguindo ausência. Não consulta os chamados relacionados. A edição de relações e campos adicionais continua fora do contrato.
+
+Quando uma edição aceita de SLA ainda não corresponde à releitura, o resultado permanece accepted_pending e informa o prazo retornado sem conversão adicional, ou sua ausência, nulidade ou formato desconhecido. Não há nova tentativa automática. Isso auxilia o diagnóstico e não comprova a causa da diferença de três horas.
+
+Fonte [API de tickets Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api). Testes sintéticos cobrem a projeção e os resultados de releitura. Nenhuma escrita real foi executada.

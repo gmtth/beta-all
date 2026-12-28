@@ -6,7 +6,7 @@ import { OAUTH_SCOPE } from "../app/oauth/clients";
 import type { MovideskReader } from "./mcp-tools";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
-import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
+import { normalizeTicketTimestamp, assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
@@ -237,8 +237,18 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       }
       if (write.outcome === "uncertain") return result(id, "uncertain", "Não foi possível determinar se o Movidesk gravou. Consulte o chamado antes de tentar novamente. A escrita não será repetida automaticamente.", plan);
       try {
-        if (matchesPatch(await readTicket(client, id, options.token), plan.patch)) {
+        const observed = await readTicket(client, id, options.token);
+        if (matchesPatch(observed, plan.patch)) {
           return result(id, "verified", "O Movidesk aceitou a alteração e a leitura confirmou os valores.", plan);
+        }
+        if (plan.patch.slaSolutionDate !== undefined && !sameTicketField("slaSolutionDate", observed.slaSolutionDate, plan.patch.slaSolutionDate)) {
+          const value = observed.slaSolutionDate;
+          const detail = typeof value === "string" && normalizeTicketTimestamp(value) !== null && value.length <= 40
+            ? "Prazo de solução retornado pelo Movidesk, sem conversão adicional: " + value + "."
+            : !Object.hasOwn(observed, "slaSolutionDate") ? "Prazo de solução ausente na releitura."
+            : value === null ? "Prazo de solução nulo na releitura." : "Formato do prazo de solução não reconhecido na releitura.";
+          return result(id, "accepted_pending", "O Movidesk aceitou a alteração, mas a leitura ainda não confirmou todos os valores. Não repita a escrita automaticamente.",
+            { ...plan, notes: [...plan.notes, detail] });
         }
       } catch { /* The write was accepted. A failed read cannot turn it into a rejected write. */ }
       return result(id, "accepted_pending", "O Movidesk aceitou a alteração, mas a leitura ainda não confirmou todos os valores. A atualização pode levar alguns minutos. Não repita a escrita automaticamente.", plan);

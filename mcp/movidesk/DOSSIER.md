@@ -3453,3 +3453,11 @@ A [documentação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article
 O novo teste sintético `tests/movidesk-sla-timestamp.test.ts` confirma equivalência entre representações do mesmo instante e mantém uma diferença de três horas como divergência. Os testes focados passaram (10/10), assim como a verificação de tipos. Nenhuma chamada externa ou escrita foi realizada. O relato anterior não inclui os valores brutos do envio e da leitura, portanto a origem da diferença permanece não verificada.
 
 Próxima verificação do SLA: obter, em teste autorizado e com dados sanitizados, o valor exato enviado e o valor bruto devolvido pela API antes de qualquer formatação. Não aplicar compensação fixa de fuso sem essa evidência.
+
+### 2026-12-28 — Campos de SLA na leitura do chamado
+
+A consulta fornecida pelo usuário na Íris PRD confirmou a ausência dos três campos de SLA na resposta de `movidesk_get_ticket`. A inspeção do código identificou que a lista de campos permitidos da ferramenta os omitia. Isso explica a ausência na resposta MCP, sem demonstrar se o Movidesk os retornou no chamado real.
+
+A correção local inclui `slaSolutionDate`, `slaSolutionDateIsPaused` e `slaSolutionChangedByUser` na leitura, preservando valores originais, `null` e a distinção de ausência. Não altera o PATCH, a confirmação ou os demais campos. Novos testes sintéticos cobrem horário sem conversão, booleanos, nulos e ausência. Os 68 testes focados, a verificação de tipos e o inventário dos 35 contratos passaram. Nenhuma escrita externa foi executada.
+
+Após integração e publicação, repetir a leitura do chamado autorizado para verificar se a origem fornece o prazo. A diferença de três horas permanece sem causa confirmada até obter o valor original.

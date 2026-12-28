@@ -468,6 +468,9 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **SLA de solução** — validar em ambiente autorizado a interpretação de datas com e sem fuso na escrita e na releitura. A nova nota de releitura registra o valor recebido quando há divergência. Concluir com evidência do valor enviado, retorno e interpretação confirmada, usando somente o chamado autorizado.
+- **Campos adicionais e relações** — confirmar o contrato de alteração e os efeitos de substituição antes de liberar escrita. A leitura agora preserva vínculos pai e filho quando presentes. A API documenta que campos adicionais omitidos no PATCH podem ser removidos, enquanto a consulta pode omitir regras inativas. Concluir com estratégia comprovada de preservação dos valores e validação dos vínculos, sem alterar dados reais sem autorização.
+
 - **P1 — confirmação nativa no ChatGPT em Produção:** após publicação da implementação que aceita exclusivamente a resposta nativa, verificar se a Íris consegue abrir a aprovação no cliente. Encerrar após cancelamento sem alteração e validação manual de aceite, gravação e restauração com nova aprovação no único chamado de teste autorizado. O usuário optou por tratar a compatibilidade no código da Íris, sem encaminhar o caso à OpenAI.
 
 - **Plano de trabalho — MVP `movidesk:write` (2026-12-24):** organizar a entrega em ondas, sem criar PRD como etapa obrigatória. O escopo aprovado é uma ferramenta para editar campos do chamado; criação de chamados e edição de ações/interações ficam fora desta ferramenta.
@@ -3570,6 +3573,21 @@ A documentação oficial orienta usar uma justificativa válida para o novo stat
 
 O contrato de `movidesk_update_ticket` aceita texto ou null explícito na justificativa. Omissão continua distinta e a mudança de status exige o par. O planejamento e o JSON enviado preservam null. Quando o catálogo informa obrigatoriedade, a Íris bloqueia a remoção; sem essa informação, a API decide. Testes locais sintéticos cobrem schema, envio, releitura, obrigatoriedade e omissão. Aceitação na conta real permanece pendente de teste autorizado com chamado disponível.
 
+### 2026-12-28 — Leitura de relações e diagnóstico do SLA
+
+A consulta de chamado passa a incluir parentTickets e childrenTickets quando retornados, preservando null e distinguindo ausência. Não consulta os chamados relacionados. A edição de relações e campos adicionais continua fora do contrato.
+
+Quando uma edição aceita de SLA ainda não corresponde à releitura, o resultado permanece accepted_pending e informa o prazo retornado sem conversão adicional, ou sua ausência, nulidade ou formato desconhecido. Não há nova tentativa automática. Isso auxilia o diagnóstico e não comprova a causa da diferença de três horas.
+
+Fonte [API de tickets Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api). Testes sintéticos cobrem a projeção e os resultados de releitura. Nenhuma escrita real foi executada.
+
+### 2026-12-28 — Evidência de teste controlado de SLA em Produção
+
+O usuário trouxe o relatório do teste autorizado. Uma edição foi aceita com resultado accepted_pending. A releitura mostrou diferença nominal de três horas entre o valor enviado com Z e o valor retornado sem fuso. O indicador de alteração manual passou de false para true e lastUpdate permaneceu igual. A origem da diferença continua inconclusiva. Não houve restauração no teste.
+
+A resposta de edição agora preserva o texto original de slaSolutionDate em changes.before. A comparação interna anterior acrescentava Z a datas sem fuso, embora a leitura original não o informasse. O valor enviado ao Movidesk permanece exatamente o proposto. Nenhuma compensação automática de três horas foi introduzida.
+
+Para concluir a investigação, comparar a leitura com o horário exibido no Movidesk e, se disponível por meio autorizado, a resposta bruta do provedor. Qualquer restauração exige avaliar também o indicador de alteração manual, que mudou durante o teste. A evidência veio do relatório fornecido pelo usuário e não de uma nova consulta nesta implementação.
 ### 2026-12-28 — Chamado autorizado para os próximos testes
 
 O usuário substituiu o chamado de teste anterior pelo ID interno `7869`, protocolo `20261228000000305`. A consulta somente leitura pela Íris PRD confirmou a correspondência entre ID e protocolo. A autorização para usar este chamado em testes futuros continua sujeita à aprovação específica de cada alteração. O chamado anterior permanece apenas nos registros históricos. Nenhuma escrita no Movidesk foi realizada nesta troca.
@@ -3587,3 +3605,17 @@ O usuário autorizou encerrar o MVP com a pendência do SLA registrada. A entreg
 A diferença aparente de horário do SLA permanece não explicada. O campo está disponível no contrato, com entrada UTC, e sua escrita não foi validada neste aceite. A investigação fica para uma operação especificamente autorizada, usando apenas o chamado 7869. Não foi aplicada correção fixa de fuso. Campos adicionais, relações entre chamados, criação de chamados e ações permanecem fora deste MVP pelos limites de contrato ou escopo. Os demais campos têm cobertura sintética e as evidências funcionais históricas registradas, sem presumir aceite real de cada campo na versão atual.
 
 Nenhuma nova escrita no Movidesk ou publicação foi realizada para este encerramento.
+
+### 2026-12-28 — Comparação do prazo na tela do Movidesk
+
+O usuário forneceu uma captura da previsão de solução do chamado autorizado. A tela mostra 05/01/2027 às 18:18, coincidente até o minuto com o horário textual enviado com Z. A releitura anterior informou 21:18 sem fuso. A captura não informa o fuso configurado nem os segundos. A divergência entre a tela e a leitura está evidenciada; a origem da diferença permanece sem confirmação.
+
+Não houve nova escrita ou restauração nesta comparação. Próximo passo é conferir o fuso configurado e a resposta bruta da API por meio autorizado, antes de alterar a interpretação das datas.
+
+### 2026-12-28 — Confirmação conservadora do prazo de solução
+
+A ferramenta deixa o resultado em accepted_pending quando a releitura de SLA não informa fuso, mesmo que os números do horário coincidam com o UTC proposto. Exibe o texto recebido e orienta conferir a previsão no Movidesk. Quando a proposta parece igual ao prazo atual sem fuso, bloqueia toda a edição antes de enviar qualquer campo, pois a comparação não comprova o mesmo instante. Datas com fuso explícito continuam comparáveis pelo instante.
+
+A entrada UTC e o JSON enviado permanecem inalterados. Nenhuma compensação fixa foi aplicada. A captura não comprova a configuração de fuso ou a resposta bruta do provedor. Testes sintéticos cobrem os três cenários. Nenhuma escrita real foi executada nesta correção.
+
+Na revisão da PR #219, foi identificada perda de evidência de fuso entre a proposta e a leitura anterior à gravação. A verificação agora bloqueia a edição de SLA quando a presença de fuso muda entre essas leituras, mesmo que o horário nominal coincida. Teste sintético cobre a regressão.

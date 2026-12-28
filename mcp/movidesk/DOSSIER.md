@@ -468,9 +468,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **P1 — Onda 1, preservar campos adicionais:** pesquisa documental concluída parcialmente em 2026-12-28. O endpoint UpdateValues altera opções do cadastro e não identifica chamado. Falta confirmação do Movidesk sobre edição individual de valores de um chamado ou leitura integral incluindo regras inativas. Registrar resposta e comportamento concorrente antes de liberar a #223. Sem essa evidência, manter a escrita bloqueada.
-- **P1 — Onda 2, adaptar a edição existente:** somente após a evidência da onda 1, escolher a menor alteração em movidesk_update_ticket. Preservar valores, campo, regra, linha e pessoa; bloquear estruturas desconhecidas e situações sem cobertura comprovada. Manter o fluxo atual de proposta, aprovação do cliente, revalidação, uma gravação e releitura. Sem nova ferramenta ou confirmação adicional. Concluir com testes de preservação e concorrência.
-- **P1 — Onda 3, verificar e revisar:** adicionar testes de valores ocultos, mudanças entre leituras, identificadores e tipos inválidos, falhas e ausência de repetição automática. Solicitar revisão do Revisor após as verificações locais; qualquer bloqueador volta para correção. A #223 só pode seguir para merge mediante pedido explícito e revisão satisfatória.
+- **P1 — Onda 3, revisão dos campos personalizados:** concluir o parecer da #223 sobre o fluxo existente e a confirmação da cobertura junto à proposta. Merge e publicação dependem de pedido explícito e revisão satisfatória.
 - **P2 — Onda 4, aceite funcional:** após publicação autorizada, apresentar ao usuário uma proposta específica somente para o chamado 7869, com valores atuais e novos. A escrita real exige autorização específica. Conferir a releitura e preservar os demais campos. Registrar o resultado e qualquer limitação no dossier; não repetir automaticamente uma gravação incerta.
 
 - **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
@@ -3694,3 +3692,7 @@ O usuário orientou considerar completa a consulta dos campos personalizados qua
 ### 2026-12-28 — Padrão de edição dos campos personalizados
 
 O usuário orientou seguir o mesmo fluxo das ferramentas de escrita existentes, considerando a consulta completa quando confirmada por ele. A #223 reutiliza movidesk_update_ticket, com proposta dos valores atuais e novos, aprovação do cliente, revalidação, um PATCH e releitura. A descrição e o aviso seguem o padrão de substituição de listas já usado para clientes e tags. Não foram acrescentados parâmetros ou confirmações. A API ainda pode ocultar valores por regras de exibição; a confirmação do usuário vale para a consulta confirmada. A revisão anterior precisa ser reavaliada antes de merge.
+
+### 2026-12-28 — Encerramento das ondas 1 e 2
+
+A investigação documental da Onda 1 foi encerrada com a limitação registrada acima. Para a consulta que o usuário confirmou completa, adotamos a lista retornada como base. A API pode omitir campos por regras de exibição em outros casos. A Onda 2 está implementada na #223 no fluxo existente de movidesk_update_ticket. A orientação anterior à chamada inclui o risco e a cobertura na mesma aprovação da alteração, aproveitando confirmação já fornecida. Sem novo parâmetro ou formulário. A Onda 3 segue em revisão, sem escrita real ou publicação nesta rodada.

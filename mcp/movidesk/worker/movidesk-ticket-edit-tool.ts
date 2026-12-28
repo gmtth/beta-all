@@ -1,4 +1,4 @@
-import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
+import { writeDiagnosticLabel, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
@@ -227,7 +227,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       const write = await client.patchTicket(id, plan.patch);
       if (write.outcome === "rejected") {
         const status = "HTTP " + (write.status ?? "indisponível") + (write.diagnostic
-          ? " (área mencionada pelo provedor: " + write.diagnostic + ")" : "");
+          ? " (área mencionada pelo provedor: " + writeDiagnosticLabel(write.diagnostic) + ")" : "");
         try {
           await options.authorize();
           const changed = observableChanges(beforeWrite, await readTicket(client, id, options.token, expandCustomFields), expandCustomFields);

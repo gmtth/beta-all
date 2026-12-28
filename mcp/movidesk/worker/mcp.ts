@@ -1,6 +1,6 @@
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { withToolExecutionTrace } from "./mcp-tool-trace";
-import { readWriteDiagnostic, type WriteDiagnostic } from "./movidesk-write-diagnostic";
+import { patchMovideskTicket } from "./movidesk-ticket-write";
 import { cenciResource, isCenciHmlOrigin } from "../app/oauth/cenci-session";
 import { applyMetricResponse, emptyMetricObservation, type MetricSourceObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -258,27 +258,8 @@ class LocalMovideskClient implements MovideskReader {
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
   listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("catalogs", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
-  async patchTicket(id: string, fields: TicketEditFields): Promise<{ outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic }> {
-    const token = process.env.MOVIDESK_TOKEN;
-    if (!token || !/^\d{1,30}$/.test(id)) return { outcome: "rejected" };
-    const target = new URL("https://api.movidesk.com/public/v1/tickets");
-    target.searchParams.set("token", token);
-    target.searchParams.set("id", id);
-    try {
-      const { response } = await fetchMovideskBinary(target, {
-        method: "PATCH", redirect: "error",
-        headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(fields),
-      }, 128 * 1024);
-      if (response.ok) return { outcome: "accepted" };
-      const diagnostic = response.status >= 400 && response.status < 500 && response.status !== 408
-        ? await readWriteDiagnostic(response) : undefined;
-      if (!diagnostic) await response.body?.cancel().catch(() => undefined);
-      return { outcome: response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain", status: response.status, ...(diagnostic ? { diagnostic } : {}) };
-    } catch {
-      // A timeout or connection failure after sending PATCH can leave the result unknown.
-      return { outcome: "uncertain" };
-    }
+  patchTicket(id: string, fields: TicketEditFields) {
+    return patchMovideskTicket(id, fields, process.env.MOVIDESK_TOKEN, fetchMovideskBinary);
   }
 }
 

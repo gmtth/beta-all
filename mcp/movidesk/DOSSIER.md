@@ -3709,3 +3709,9 @@ A execução [Quality checks](https://github.com/gmtth/beta-all/actions/runs/523
 O health check passa a ler IRIS_SITES_VERSION e apresentar o número do Sites com prefixo v. A versão do protocolo MCP permanece independente. Sem número válido, o diagnóstico retorna unknown. O fluxo de publicação deve configurar o número da versão salva no ambiente antes de implantar, conforme [Sites](../../docs/components/sites.md). A configuração dos Sites existentes depende da próxima publicação autorizada.
 
 Validação local desta correção em 2026-12-28 — typecheck, inventário dos 35 contratos e build aprovados. Suíte de regressão com 559 aprovados e 1 ignorado. O novo teste cobre número válido, ausência, entradas inválidas e retorno textual e estruturado. Nenhuma publicação foi realizada.
+
+### 2026-12-28 — Diagnóstico da escrita de campos personalizados
+
+O relatório do usuário informou sete tentativas com HTTP 400 e preservação dos valores observados na releitura. A causa original permanece desconhecida. O classificador anterior descartava mensagens sem uma categoria reconhecida de campos personalizados; os registros operacionais consultados não continham os identificadores informados.
+
+O tratamento existente agora reconhece menções a campos personalizados, regras, pessoas, valores e itens em respostas JSON ou texto, retornando somente categorias fixas. A resposta bruta, o corpo enviado e credenciais não são registrados nem expostos. A categoria identifica a área mencionada, sem provar a causa da rejeição. Um teste com transporte simulado verifica o método, destino, corpo JSON e envio único; nenhuma escrita real foi feita.

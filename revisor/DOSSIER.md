@@ -1530,3 +1530,11 @@ A revisão do head `da8794f8e216b52fcc22fceab847f33c15b47765` confirmou a distin
 O Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6` foi sincronizado em checkout isolado. Dry-run indicou 130 cópias e zero remoções. O diff de runtime alterou somente o plano e a ferramenta de edição. Build e pacote oficiais passaram. Fonte Sites `b66ca142e3e7114d92b4a98fe29b801918a2b63e`, versão 155, deployment `appgdep_6b32a54749ac8191becbbfe2ff598486` com estado `succeeded`, URL https://beta-mcp.thngrns.chatgpt.site e revisão de ambiente 19 preservadas.
 
 Seis smokes OAuth passaram e server/discover respondeu 200. A aceitação real de null depende do status configurado no Movidesk e permanece sem teste funcional nesta publicação. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta. npm ci reportou nove vulnerabilidades moderadas existentes.
+
+### PR #218 — encerramento documental do MVP — 2026-12-28
+
+Revisão do head c5fe68884ad5475536f61e95f7dc46d27446e556 confirmou alteração exclusiva do dossier Movidesk. O aceite de título e restauração é relato do usuário, sem comprovação visual independente da janela. A diferença de horário do SLA permanece pendente e não bloqueia o MVP.
+
+A CI 52355825326 inicialmente falhou ao iniciar o Supabase local por porta 54322 ocupada. A repetição dos jobs falhos terminou com sucesso. Merge squash confirmado em 777ebac203e8064810d0a3471aef58c80e2bceef. A CI pós-merge 52356788477 passou.
+
+A sincronização do SHA integrado copiou 130 arquivos gerenciados, sem remoções e sem diferenças no runtime do checkout Sites. O build e pacote oficiais passaram. O Sites reutilizou a fonte b66ca142e3e7114d92b4a98fe29b801918a2b63e e a versão 155, pois o diff era documental. Deployment appgdep_6b32a905f4888191a05ab8ab61e5b690 confirmado succeeded em https://beta-mcp.thngrns.chatgpt.site, revisão de ambiente 19. Os seis smokes OAuth passaram e server/discover respondeu HTTP 200. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta.

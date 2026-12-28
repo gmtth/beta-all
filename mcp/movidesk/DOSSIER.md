@@ -3446,6 +3446,21 @@ O teste novo `tests/query-timeout.test.ts` verifica os prazos de consultas, saú
 
 A PR #205 pertence a outra conversa. A proposta corrigida é entregue na branch exclusiva desta conversa para preservar o isolamento. O estado de integração e publicação deverá ser confirmado separadamente. Os testes interativos com o usuário ficam para o aceite final.
 
+### 2026-12-28 — Verificação local do horário de SLA
+
+A [documentação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) exige UTC para `slaSolutionDate` e mostra exemplos de leitura sem sufixo de fuso. A inspeção do plano e do envio PATCH confirmou que a data proposta é serializada sem ajuste adicional. A comparação interpreta a data sem fuso como UTC e preserva a precisão fracionária.
+
+O novo teste sintético `tests/movidesk-sla-timestamp.test.ts` confirma equivalência entre representações do mesmo instante e mantém uma diferença de três horas como divergência. Os testes focados passaram (10/10), assim como a verificação de tipos. Nenhuma chamada externa ou escrita foi realizada. O relato anterior não inclui os valores brutos do envio e da leitura, portanto a origem da diferença permanece não verificada.
+
+Próxima verificação do SLA: obter, em teste autorizado e com dados sanitizados, o valor exato enviado e o valor bruto devolvido pela API antes de qualquer formatação. Não aplicar compensação fixa de fuso sem essa evidência.
+
+### 2026-12-28 — Campos de SLA na leitura do chamado
+
+A consulta fornecida pelo usuário na Íris PRD confirmou a ausência dos três campos de SLA na resposta de `movidesk_get_ticket`. A inspeção do código identificou que a lista de campos permitidos da ferramenta os omitia. Isso explica a ausência na resposta MCP, sem demonstrar se o Movidesk os retornou no chamado real.
+
+A correção local inclui `slaSolutionDate`, `slaSolutionDateIsPaused` e `slaSolutionChangedByUser` na leitura, preservando valores originais, `null` e a distinção de ausência. Não altera o PATCH, a confirmação ou os demais campos. Novos testes sintéticos cobrem horário sem conversão, booleanos, nulos e ausência. Os 68 testes focados, a verificação de tipos e o inventário dos 35 contratos passaram. Nenhuma escrita externa foi executada.
+
+Após integração e publicação, repetir a leitura do chamado autorizado para verificar se a origem fornece o prazo. A diferença de três horas permanece sem causa confirmada até obter o valor original.
 ### 2026-12-28 — Aceite funcional informado na Íris Produção
 
 O relatório fornecido pelo usuário informa diagnóstico profundo `healthy` / `checks_passed` na aplicação 1.1.0, com autenticação e permissões completas. Movidesk, Supabase, conhecimento e processos responderam às verificações disponíveis. O trace do diagnóstico foi `7c3a273a-def4-4229-9410-7702170a0e40`. A gravação de feedback não foi testada. A publicação v149 e os smokes estão registrados no [dossier do Revisor](../../revisor/DOSSIER.md).

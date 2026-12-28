@@ -16,7 +16,7 @@ type RecordValue = Record<string, unknown>;
 
 const input = {
   ticket_id: z.string().regex(/^\d{1,30}$/).describe("ID interno do chamado existente."),
-  changes: ticketEditFields.describe("Campos a alterar. Informe o responsável e sua equipe juntos, e o status com a justificativa. Listas substituem a lista inteira."),
+  changes: ticketEditFields.describe("Campos a alterar. Informe o responsável e sua equipe juntos, e o status com a justificativa. Use justificativa null para removê-la quando permitido. Listas substituem a lista inteira."),
 };
 const output = {
   outcome: z.enum(["verified", "accepted_pending", "uncertain", "unchanged", "declined", "cancelled", "blocked", "rejected"]).describe("Resultado da proposta ou da gravação."),
@@ -103,6 +103,14 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
       const type = attrs.ticketType ?? attrs.type;
       if ((String(type) === "1" || String(type) === "2") && resulting.type != null
         && String(type) !== String(resulting.type)) throw new TicketEditPlanError("unverified_change", field);
+      if (field === "status" && fields.justification === null) {
+        if (attrs.requireJustification === true || attrs.isJustificationRequired === true) {
+          throw new TicketEditPlanError("unverified_change", "justification");
+        }
+        if (attrs.requireJustification !== false && attrs.isJustificationRequired !== false) {
+          notes.push("A obrigatoriedade da justificativa não foi informada; o Movidesk validará o valor nulo.");
+        }
+      }
       if (field === "status" && typeof resulting.justification === "string") {
         const allowed = listed(attrs.justifications, resulting.justification);
         if (allowed === false) throw new TicketEditPlanError("unverified_change", "justification");
@@ -191,7 +199,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
 }) {
   server.registerTool("movidesk_update_ticket", {
     title: "Editar campos de chamado",
-    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
+    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Use null na justificativa para removê-la se o status permitir. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

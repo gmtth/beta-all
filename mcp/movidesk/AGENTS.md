@@ -181,6 +181,8 @@ A referência é a especificação MCP `2026-07-28`. Por pedido explícito do us
 
 ## Contratos das ferramentas
 
+- Na edição de chamados, `justification` aceita texto válido ou `null` explícito para remover a justificativa quando o status permitir. Omissão preserva o valor; ao mudar o status, envie o par. Respeite a obrigatoriedade informada pelo catálogo e deixe o Movidesk validar quando ela não for informada.
+
 - Ferramentas existentes mantêm seus contratos aditivos. As consultas do Movidesk continuam sem mutação. Somente `movidesk_update_ticket` pode alterar campos do chamado com aprovação nativa gerenciada pelo cliente MCP. A ingestão Supabase permanece separada por escopo, limitada ao ID pedido, idempotente e auditada. Não remover ou renomear campos públicos sem decisão explícita.
 - Ferramentas de análise devem preservar entrada, paginação, envelopes, erros estruturados e os campos factuais já validados.
 - **MVP obrigatório para criar uma ferramenta nova (ondas 1–7):** antes de registrar o handler, demonstre que a operação é distinta e necessária; reutilize operações equivalentes e mantenha nome público único/estável e ordem determinística. Declare `title`, descrição fiel e útil ao modelo, `inputSchema` de objeto com limites/validação e `outputSchema` quando o formato de saída for conhecido. Declare `annotations` verdadeiras para leitura, escrita/destrutividade e acesso a fontes externas; use `_meta` somente para extensões realmente consumidas. Preserve o contrato no JSON wire, não apenas na configuração do SDK.

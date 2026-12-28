@@ -3563,3 +3563,9 @@ O teste sintético cobre escrita com cliente sem capacidade de formulário e neg
 Dois revisores independentes identificaram consultas de nomes e um formatador exclusivos da prévia removida. Foram eliminados os mapas, consultas adicionais, formatador e testes exclusivos dele. A validação de responsável, serviço e permissões foi preservada. Os valores legados de resultado permanecem no esquema público por compatibilidade.
 
 O teste de transporte moderno verifica os indicadores de escrita e um único PATCH sintético sem elicitação. Ele usa registro simplificado e não comprova a janela do ChatGPT nem a autorização real do ambiente. A revisão posterior não encontrou bloqueio funcional no diff. Nenhum chamado real foi alterado.
+
+### 2026-12-28 — Justificativa nula na edição de chamados
+
+A documentação oficial orienta usar uma justificativa válida para o novo status ou `null`, e informa que a obrigatoriedade é configurada por status. Fontes [solução de erros](https://atendimento.movidesk.com/kb/pt-br/article/560756/resolucao-de-problemas-de-gerenciamento-configuracoes-e-acessos), [API de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) e [configuração de justificativas](https://atendimento.movidesk.com/kb/en/article/134/criando-justificativas-para-os-status-dos-tickets). O exemplo de leitura com status Novo e justificativa nula não comprova aceitação de PATCH em toda conta.
+
+O contrato de `movidesk_update_ticket` aceita texto ou null explícito na justificativa. Omissão continua distinta e a mudança de status exige o par. O planejamento e o JSON enviado preservam null. Quando o catálogo informa obrigatoriedade, a Íris bloqueia a remoção; sem essa informação, a API decide. Testes locais sintéticos cobrem schema, envio, releitura, obrigatoriedade e omissão. Aceitação na conta real permanece pendente de teste autorizado com chamado disponível.

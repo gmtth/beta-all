@@ -1492,3 +1492,13 @@ O checkout isolado de Produção partiu da fonte Sites `94a1c6c3d87d8ac2e33e1d20
 Os seis smokes OAuth passaram. MCP `server/discover` respondeu 200 e `tools/list` moderno retornou 35 ferramentas, incluindo edição. A descoberta é pública. Não houve escrita em chamado nem validação interativa de confirmação nesta publicação.
 
 A #213 documentou Homologação v36, com deployment `appgdep_6b327df227888191b038b4a76fa2d5ec` confirmado succeeded. CI #688 passou, diff restrito ao dossier MCP e merge-tree limpo. A integração `38ffeccba68eae4e419fd640a3cc08e7551d173c` alterou somente documentação em relação a `fd7ec1ad`, com CI pós-merge #689 aprovado. O runtime permanece idêntico e não exigiu republicação. #133 permaneceu intocada.
+
+### PR #214 — confirmação nativa e Produção v152 — 2026-12-28
+
+O Revisor examinou o diff integral da #214 no head `6cd1d72fb35811774210b96ce0aceb542d76dbd0` contra `f3dbdc7090a443da201344a5257b9d9dda87ceab`. A mudança distingue as três condições de bloqueio da confirmação e permite usar a configuração de assinatura já disponível no ambiente do servidor quando o binding não existe. A chave mínima e a confirmação nativa assinada continuam obrigatórias. O relatório anterior não identifica a causa específica da falha em Produção. Não há comprovação de que a janela interativa voltou a aparecer.
+
+O GitHub mostrava uma PR pronta (#214) e uma em rascunho (#133), excluída da contagem e intocada. A #214 estava sem conflito, com CI `52329837901` concluído com sucesso. O merge autorizado por squash foi confirmado em `a6f85ca609f6e340bc2af5b41a4edd20ac1f572f`. A árvore integrada `b90d17c47fdcffc80b07f31e817867c049ac0b33` corresponde à simulação revisada. O CI pós-merge `52330771007` passou.
+
+O dry-run do Site de Produção indicou 133 arquivos para copiar e nenhuma remoção. O diff sincronizado alterou apenas os quatro arquivos de runtime previstos, cujos hashes foram comparados ao estado integrado. Build e empacotamento passaram. A versão 152, fonte Sites `d80c61a631dd0cd6089b893d62639080ea8b6547`, foi publicada no projeto `appgprj_6a7e4b46e0488191bf0e58066ab738d6` com deployment `appgdep_6b32875004048191b67169a3a4d20cf7` em estado `succeeded`. Audiência pública e revisão de ambiente 19 preservadas em https://beta-mcp.thngrns.chatgpt.site. A v151 permanece como referência de retorno.
+
+Os seis smokes OAuth passaram. A descoberta MCP moderna respondeu 200 e listou 35 ferramentas, incluindo `movidesk_update_ticket`. Não houve consulta ou escrita em chamado. A confirmação interativa no ChatGPT permanece pendente de aceite do usuário. Homologação permaneceu intocada.

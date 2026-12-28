@@ -468,6 +468,8 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
+
 - **P1 — Padronização das ferramentas fora da escrita Movidesk (2026-12-28):** a [matriz da auditoria](docs/contract-standardization-audit-20261228.md) reconcilia as 34 ferramentas com a main `222ea253`. A edição de chamados permanece fora desta frente. A divergência de identificador em cinco consultas foi reproduzida; a correção proposta aguarda autorização para atualizar o teste existente que fixa o catálogo. Concluir a frente quando as divergências restantes de entrada, saída, erros, autorização e paginação tiverem evidência por ferramenta e correções verificadas.
 - **P1 — Completar revisão das condições e dos erros das consultas:** priorizar critérios seletivos, datas, combinações e respostas de falha. Reproduzir cada divergência no contrato publicado e adicionar regressão antes de considerá-la resolvida. Ver matriz e padrão obrigatório no AGENTS.
 - **P2 — Compatibilidade dos clientes:** verificar, com acesso autorizado, como cada cliente consome esquemas, indicadores e paginação. Registrar cliente, versão e limitações. A listagem local não comprova a interface real.
@@ -3641,3 +3643,5 @@ O [guia oficial de expansão](https://atendimento.movidesk.com/kb/pt-br/article/
 ## Auditoria das ferramentas sem escrita Movidesk — 2026-12-28
 
 A [matriz de revisão](docs/contract-standardization-audit-20261228.md) registra o inventário local da main `222ea253`, as referências de testes e os limites da evidência. Foi reproduzida uma divergência entre o esquema publicado e a escolha exclusiva de ID ou protocolo exigida pelo servidor em cinco consultas. A implementação experimental alterou a referência de catálogo de um teste existente e foi retirada até autorização para atualizar esse teste. Os detalhes e a evidência estão na matriz. A revisão restante está em Próximos passos.
+
+**Decisão de sequência em 2026-12-28:** o usuário determinou retomar a padronização da escrita Movidesk após concluir o MVP. A pendência está em Próximos passos.

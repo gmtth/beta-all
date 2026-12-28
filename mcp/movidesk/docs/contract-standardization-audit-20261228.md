@@ -65,3 +65,7 @@ A proposta é publicar a escolha com `oneOf`, preservando a validação existent
 ## Verificação local
 
 A suíte TypeScript anterior ao novo teste de proteção concluiu com 547 aprovações, 1 ignorado e nenhuma falha. O novo teste de proteção passou separadamente. Typecheck e inventário de 35 contratos passaram. A tentativa experimental de alterar o esquema falhou apenas na referência fixa do catálogo e foi retirada. Não houve chamadas ao Movidesk ou publicação de ambiente.
+
+## Decisão de sequência
+
+A exclusão da escrita Movidesk vale para a frente atual. Após concluir o MVP, o usuário quer retornar à padronização de `movidesk_update_ticket`. O backlog correspondente está no dossier do MCP.

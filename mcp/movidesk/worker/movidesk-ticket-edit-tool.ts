@@ -5,7 +5,7 @@ import { z } from "zod";
 import { MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { OAUTH_SCOPE } from "../app/oauth/clients";
 import type { MovideskReader } from "./mcp-tools";
-import { hasFormElicitationCapability } from "./mcp-elicitation";
+import { formElicitationDiagnostic, hasFormElicitationCapability } from "./mcp-elicitation";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
 import { assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
@@ -245,7 +245,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       && context.mcpReq.requestState<TicketEditApprovalState>());
     if (!resumingApproval
       && !hasFormElicitationCapability(envelope?.[CLIENT_CAPABILITIES_META_KEY])) {
-      return result(id, "blocked", "O cliente MCP não declarou suporte à confirmação nativa por formulário nesta chamada. Nenhuma alteração foi enviada. (diagnóstico: client_form_unavailable)");
+      return result(id, "blocked", "O cliente MCP não declarou suporte à confirmação nativa por formulário nesta chamada. Nenhuma alteração foi enviada. (diagnóstico: client_form_unavailable; motivo: " + formElicitationDiagnostic(envelope?.[CLIENT_CAPABILITIES_META_KEY]) + ")");
     }
     let writeStarted = false;
     try {

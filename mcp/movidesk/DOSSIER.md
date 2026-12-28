@@ -3540,3 +3540,12 @@ A resposta legada com campo `decision` foi removida. O fluxo emite a proposta co
 Os testes existentes de transporte e reconciliação foram atualizados com autorização do usuário. A regressão nova cobre declaração explícita e legada de suporte, ausência de capacidade na primeira chamada, retomada sem repetir capacidade, rejeição do campo anterior, cancelamento, recusa, estado adulterado e repetição. A compatibilidade com a janela em uma sessão real permanece para validação após publicação.
 
 A suíte TypeScript local terminou com 535 aprovados, um ignorado e zero falhas. Typecheck e inventário dos 35 contratos passaram.
+
+
+### 2026-12-28 — Revisão do histórico da confirmação até v153
+
+A revisão independente comparou #193, #206, #207, #209, #210, #212, #214 e #215. O bloqueio por capacidade na primeira chamada já existia na #206. As mudanças posteriores não demonstram remoção de capacidade pelo servidor. O relato da v153 confirma título preservado e bloqueio antes de PATCH, trace bdecef43-422b-40fc-9b41-ccd6be190625. A causa da mudança observada no cliente permanece sem tráfego histórico.
+
+A mensagem de bloqueio agora distingue ausência de metadados, ausência de elicitação, modalidade URL e formulário inválido. Somente categorias fixas são expostas. O fluxo de aprovação permanece protegido e depende da capacidade declarada. A documentação OpenAI descreve aprovação da ferramenta pelo host sem estabelecer comprovante independente de clique para o servidor. A adoção desse mecanismo exigiria definir a confiança no cliente OAuth para autorizar escrita. Referências https://developers.openai.com/plugins/build/mcp-server e https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt .
+
+A correção de compatibilidade integral continua pendente. Os testes focados e typecheck passaram. Nenhuma escrita real foi executada.

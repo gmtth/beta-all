@@ -162,11 +162,12 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     notes.push("O Movidesk validará os códigos dos clientes informados.");
   }
   if (fields.slaSolutionDate) notes.push("A data informada altera manualmente o SLA de solução.");
+  if (fields.customFieldValues) notes.push("A lista de campos adicionais substitui a existente. Preserve os valores que não estão sendo alterados. O Movidesk pode excluir valores omitidos, inclusive os ocultos por regras de exibição.");
   return { valid, notes: [...new Set(notes)] };
 }
 
-async function readTicket(client: EditClient, id: string, token: string) {
-  const raw = await client.getTicket(id, token);
+async function readTicket(client: EditClient, id: string, token: string, expandCustomFields = false) {
+  const raw = await client.getTicket(id, token, undefined, false, expandCustomFields);
   const rows = readMovideskCollection(raw);
   if (rows.length !== 1) throw new TicketEditPlanError("invalid_ticket");
   const ticket = readMovideskTicket(rows[0]);
@@ -175,14 +176,14 @@ async function readTicket(client: EditClient, id: string, token: string) {
 }
 
 function matchesPatch(ticket: RecordValue, patch: TicketEditFields) {
-  const observed = ticketEditSnapshot(ticket);
+  const observed = ticketEditSnapshot(ticket, patch.customFieldValues !== undefined);
   if (patch.slaSolutionDate !== undefined && !hasTicketTimestampZone(ticket.slaSolutionDate)) return false;
   return Object.entries(patch).every(([key, value]) => sameTicketField(key, observed[key], value));
 }
 
 // A 4xx response does not prove the provider made no changes.
-function observableChanges(before: RecordValue, after: RecordValue) {
-  const a = ticketEditSnapshot(before), b = ticketEditSnapshot(after);
+function observableChanges(before: RecordValue, after: RecordValue, includeCustomFields = false) {
+  const a = ticketEditSnapshot(before, includeCustomFields), b = ticketEditSnapshot(after, includeCustomFields);
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   const changed = [...keys].filter(key => !sameTicketField(key, a[key], b[key]));
   const actionTypes = (ticket: RecordValue) => Array.isArray(ticket.actions)
@@ -200,7 +201,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
 }) {
   server.registerTool("movidesk_update_ticket", {
     title: "Editar campos de chamado",
-    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Use null na justificativa para removê-la se o status permitir. Clientes e tags substituem suas listas completas. Campos adicionais, relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
+    description: "Altera campos de um chamado existente. Antes de chamar, consulte o chamado e apresente ao usuário os valores atuais e todos os valores propostos. A aprovação da ferramenta é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Status e justificativa devem ser informados juntos, assim como responsável e equipe. Use null na justificativa para removê-la se o status permitir. Clientes, tags e campos adicionais substituem suas listas completas. Para campos adicionais, apresente na proposta o risco de exclusão de valores omitidos pelas regras e a lista final completa. Considere a cobertura já confirmada pelo usuário para a consulta atual; se ainda não confirmada, inclua a confirmação da cobertura na mesma aprovação da alteração. Preserve os demais valores. Relações entre chamados e ações ficam fora desta ferramenta. Após resultado incerto, consulte o chamado antes de tentar novamente.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -208,7 +209,8 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
     const id = args.ticket_id;
     let writeStarted = false;
     try {
-      const ticket = await readTicket(client, id, options.token);
+      const expandCustomFields = args.changes.customFieldValues !== undefined;
+      const ticket = await readTicket(client, id, options.token, expandCustomFields);
       const checks = await validationContext(client, options.token, ticket, args.changes);
       const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
       if (args.changes.slaSolutionDate !== undefined && !Object.hasOwn(plan.patch, "slaSolutionDate") && !hasTicketTimestampZone(ticket.slaSolutionDate)) {
@@ -218,7 +220,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       // The MCP client manages the native tool approval before invoking this
       // write tool. MCP does not provide a server-verifiable click receipt.
       await options.authorize();
-      const beforeWrite = await readTicket(client, id, options.token);
+      const beforeWrite = await readTicket(client, id, options.token, expandCustomFields);
       assertTicketEditUnchanged(plan, beforeWrite);
       await options.authorize();
       writeStarted = true;
@@ -228,7 +230,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
           ? " (área mencionada pelo provedor: " + write.diagnostic + ")" : "");
         try {
           await options.authorize();
-          const changed = observableChanges(beforeWrite, await readTicket(client, id, options.token));
+          const changed = observableChanges(beforeWrite, await readTicket(client, id, options.token, expandCustomFields), expandCustomFields);
           if (changed.length) return result(id, "uncertain", "O Movidesk retornou " + status
             + ", mas a releitura detectou diferenças nos campos observáveis: " + changed.join(", ")
             + ". Pode ter ocorrido alteração parcial. Consulte o chamado antes de qualquer nova tentativa.", plan);
@@ -241,7 +243,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       }
       if (write.outcome === "uncertain") return result(id, "uncertain", "Não foi possível determinar se o Movidesk gravou. Consulte o chamado antes de tentar novamente. A escrita não será repetida automaticamente.", plan);
       try {
-        const observed = await readTicket(client, id, options.token);
+        const observed = await readTicket(client, id, options.token, expandCustomFields);
         if (plan.patch.slaSolutionDate !== undefined && typeof observed.slaSolutionDate === "string"
           && normalizeTicketTimestamp(observed.slaSolutionDate) !== null && !hasTicketTimestampZone(observed.slaSolutionDate)) {
           return result(id, "accepted_pending", "O Movidesk aceitou a edição, mas retornou o prazo sem fuso. O instante gravado não pôde ser confirmado. Não repita a escrita automaticamente.",

@@ -468,6 +468,8 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **P2 — Onda 4, aceite funcional:** após publicação autorizada, apresentar ao usuário uma proposta específica somente para o chamado 7869, com valores atuais e novos. A escrita real exige autorização específica. Conferir a releitura e preservar os demais campos. Registrar o resultado e qualquer limitação no dossier; não repetir automaticamente uma gravação incerta.
+
 - **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
 
 - **P1 — Padronização das ferramentas fora da escrita Movidesk (2026-12-28):** a [matriz da auditoria](docs/contract-standardization-audit-20261228.md) registra as 34 ferramentas. A escolha exclusiva de ID ou protocolo nas cinco consultas foi corrigida no esquema e tem regressão local. A edição de chamados permanece fora desta frente. Concluir a revisão quando as divergências restantes tiverem evidência por ferramenta.
@@ -3640,6 +3642,26 @@ O usuário autorizou investigar a cobertura. A consulta pela Íris PRD do único
 
 O [guia oficial de expansão](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) documenta customFieldValues($expand=items). A consulta específica passa a solicitar essa expansão fixa para incluir os itens de seleção quando retornados. Outras consultas mantêm o comportamento anterior. A expansão não comprova acesso a valores com regras inativas. A validação funcional da nova versão publicada permanece pendente.
 
+### 2026-12-28 — Campos adicionais na edição existente
+
+A pedido do usuário, customFieldValues foi adaptado a movidesk_update_ticket com o mesmo fluxo de aprovação do cliente, revalidação e releitura. A lista enviada é a lista final completa. O código exige os mesmos identificadores de campo, regra e linha dos registros visíveis, impede troca de tipo observável e bloqueia arquivos ou estruturas não reconhecidas. A leitura desses campos solicita a expansão de itens.
+
+O analista deve confirmar a lista completa antes da chamada. Valores ocultos podem ser excluídos pelo Movidesk se forem omitidos; a API não comprova a cobertura integral. A confirmação de 2/2 informada pelo usuário vale somente para o chamado de teste. A validação de opções pelo cadastro e o aceite de escrita real permanecem pendentes. Testes sintéticos cobrem preservação, concorrência e bloqueios. Nenhuma escrita real foi executada.
+
+### Decisões de experiência e escopo da edição
+
+- O usuário pediu adaptar o novo campo à ferramenta existente e limitar a alteração ao código necessário. A finalidade é manter uma única experiência de edição de chamado no ChatGPT, com os mesmos passos que já funcionam para os demais campos.
+- A Íris apresenta os valores atuais e propostos ao analista antes de chamar movidesk_update_ticket. A aprovação da chamada é gerenciada pelo cliente MCP conforme suas configurações. Não há formulário adicional de elicitação, segunda confirmação, armazenamento de aprovação ou comprovante independente do clique no servidor.
+- O backend mantém a autorização movidesk:read e movidesk:write, revalida o chamado antes de enviar um único PATCH e relê o resultado. Em caso de resultado incerto, a orientação é consultar antes de tentar novamente. O cliente pode apresentar a aprovação conforme suas permissões configuradas.
+- customFieldValues segue a semântica de lista final completa já usada para clientes e tags. A edição preserva os identificadores visíveis de campo, regra e linha, bloqueia duplicidades, estruturas incompatíveis e arquivos, e solicita os itens na leitura. Criação ou remoção de linhas e edição de arquivos ficam fora deste ajuste.
+- A confirmação dos campos visíveis do chamado de teste veio do usuário. A API pode ocultar campos por regras inativas e excluir valores omitidos no PATCH. O analista precisa conferir a lista completa antes de aprovar. A Íris não consegue comprovar automaticamente essa cobertura nem validar todas as opções de cadastro.
+- A mudança foi preparada na PR #223. Os testes locais são sintéticos e não comprovam gravação em Produção. Nenhum chamado real foi alterado nesta implementação. Um teste de escrita futuro exige proposta específica e autorização do usuário para o chamado 7869.
+
+### Revisão da PR #223 — bloqueio de segurança
+
+A revisão identificou que a lista retornada pode omitir campos ocultos e que o PATCH pode excluí-los. A conferência humana descrita na proposta não comprova cobertura completa no servidor. A PR permanece bloqueada para merge até existir fonte autorizada completa ou mecanismo documentado que preserve valores ocultos. A confirmação de 2/2 no chamado de teste não resolve esse risco para outros chamados.
+
+A validação de agentes foi ajustada para bloquear perda de personId quando a equipe permanece. Teste sintético cobre a regressão. Nenhuma escrita real foi executada.
 ### 2026-12-28 — Aceite de leitura dos campos adicionais na v157
 
 O relatório fornecido pelo usuário informa uma consulta somente leitura ao chamado 7869. A ferramenta retornou dois registros, um com item selecionado e outro com valor textual, com IDs de campo e regra e linha preenchidos. O diagnóstico informou zero identidades incompletas ou repetidas. O usuário confirmou que estes são todos os campos adicionais desse chamado, estabelecendo cobertura de 2/2 neste cenário.
@@ -3653,5 +3675,31 @@ A [matriz de revisão](docs/contract-standardization-audit-20261228.md) registra
 **Decisão de sequência em 2026-12-28:** o usuário determinou retomar a padronização da escrita Movidesk após concluir o MVP. A pendência está em Próximos passos.
 
 **Revisão adicional das consultas em 2026-12-28:** corrigido o limite de registros retornados quando a origem excede a página pedida, com rejeição de linhas malformadas. A listagem de serviços recusa deslocamentos acima de 10.000 antes da origem. Os catálogos recusam contagens incompatíveis que impediriam avanço da paginação. As regressões novas e seus limites estão na [matriz](docs/contract-standardization-audit-20261228.md). A proposta de publicar a escolha exclusiva de identificador ainda depende da autorização registrada em Próximos passos.
+
+### 2026-12-28 — Onda 1, investigação de preservação dos campos adicionais
+
+A [API de manutenção de campos adicionais](https://atendimento.movidesk.com/kb/pt-br/article/354161/manipulacao-campos-adicionais) documenta InsertValues, UpdateValues e DeleteValues para campos do tipo lista de valores. O exemplo de UpdateValues usa customfieldid e oldname/newname, sem identificador de chamado. Trata-se de manutenção das opções do cadastro; não há evidência de edição individual de um valor de chamado por essa operação.
+
+A [API de chamados](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) informa que a consulta retorna apenas campos cujas regras de exibição estejam sendo atendidas e que campos omitidos na atualização serão excluídos. A [expansão documentada](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) não estabelece cobertura de regras inativas. A pesquisa não encontrou garantia de leitura integral nem de atualização parcial segura.
+
+Próximo passo da investigação — solicitar ao fornecedor confirmação sobre preservação de campos ocultos quando apenas um valor é alterado, identificação por campo/regra/linha e proteção contra alterações concorrentes. Não executar testes de escrita para descobrir esse comportamento em dados reais. A #223 segue bloqueada. Nenhuma chamada de escrita ou alteração de chamado foi feita nesta investigação.
+
+### 2026-12-28 — Orientação do usuário para a Onda 2
+
+O usuário orientou considerar completa a consulta dos campos personalizados quando ele garantir que todos foram retornados. A adaptação já preparada na #223 usa a lista final completa no fluxo existente de edição. Não foram adicionados parâmetros, ferramentas ou confirmações. A garantia relatada vale para a consulta confirmada; a API não demonstra cobertura geral e a revisão anterior permanece bloqueada para merge. Nenhuma escrita real foi executada nesta rodada.
+
+### 2026-12-28 — Padrão de edição dos campos personalizados
+
+O usuário orientou seguir o mesmo fluxo das ferramentas de escrita existentes, considerando a consulta completa quando confirmada por ele. A #223 reutiliza movidesk_update_ticket, com proposta dos valores atuais e novos, aprovação do cliente, revalidação, um PATCH e releitura. A descrição e o aviso seguem o padrão de substituição de listas já usado para clientes e tags. Não foram acrescentados parâmetros ou confirmações. A API ainda pode ocultar valores por regras de exibição; a confirmação do usuário vale para a consulta confirmada. A revisão anterior precisa ser reavaliada antes de merge.
+
+### 2026-12-28 — Encerramento das ondas 1 e 2
+
+A investigação documental da Onda 1 foi encerrada com a limitação registrada acima. Para a consulta que o usuário confirmou completa, adotamos a lista retornada como base. A API pode omitir campos por regras de exibição em outros casos. A Onda 2 está implementada na #223 no fluxo existente de movidesk_update_ticket. A orientação anterior à chamada inclui o risco e a cobertura na mesma aprovação da alteração, aproveitando confirmação já fornecida. Sem novo parâmetro ou formulário. A Onda 3 segue em revisão, sem escrita real ou publicação nesta rodada.
+
+### 2026-12-28 — Revisão da Onda 3 dos campos personalizados
+
+O Revisor reavaliou o SHA 87853330f09784a4e280622d676e27bf47e9e90d da #223. A descrição orienta apresentar o risco de omissão antes da chamada e incluir a cobertura na mesma aprovação quando ainda não confirmada. O parecer considera resolvida a lacuna de orientação. A cobertura depende da confirmação humana e não é verificável pelo servidor. A combinação de propriedades de itens permanece uma limitação P2, sem nova validação nesta entrega.
+
+A execução [Quality checks](https://github.com/gmtth/beta-all/actions/runs/52370943797) concluiu com sucesso nesse SHA. Typecheck, build e suíte local passaram, com 557 testes aprovados e 1 ignorado. A escrita real não foi testada. Merge e publicação permanecem pendentes de solicitação explícita e do fluxo do Revisor.
 
 **Correção dos identificadores (2026-12-28):** com autorização explícita do usuário, os esquemas de cinco consultas passaram a publicar a escolha exclusiva entre ID e protocolo. O teste existente de catálogo teve somente as duas referências de hash atualizadas após comparação dos contratos serializados. A diferença se limita a `oneOf` nos cinco esquemas de entrada. O novo teste verifica as combinações válidas e inválidas. A validação no servidor permanece ativa. A validação em clientes conectados segue pendente.

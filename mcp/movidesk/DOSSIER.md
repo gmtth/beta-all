@@ -468,7 +468,6 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **P1 — Onda 3, revisão dos campos personalizados:** concluir o parecer da #223 sobre o fluxo existente e a confirmação da cobertura junto à proposta. Merge e publicação dependem de pedido explícito e revisão satisfatória.
 - **P2 — Onda 4, aceite funcional:** após publicação autorizada, apresentar ao usuário uma proposta específica somente para o chamado 7869, com valores atuais e novos. A escrita real exige autorização específica. Conferir a releitura e preservar os demais campos. Registrar o resultado e qualquer limitação no dossier; não repetir automaticamente uma gravação incerta.
 
 - **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
@@ -3696,3 +3695,9 @@ O usuário orientou seguir o mesmo fluxo das ferramentas de escrita existentes, 
 ### 2026-12-28 — Encerramento das ondas 1 e 2
 
 A investigação documental da Onda 1 foi encerrada com a limitação registrada acima. Para a consulta que o usuário confirmou completa, adotamos a lista retornada como base. A API pode omitir campos por regras de exibição em outros casos. A Onda 2 está implementada na #223 no fluxo existente de movidesk_update_ticket. A orientação anterior à chamada inclui o risco e a cobertura na mesma aprovação da alteração, aproveitando confirmação já fornecida. Sem novo parâmetro ou formulário. A Onda 3 segue em revisão, sem escrita real ou publicação nesta rodada.
+
+### 2026-12-28 — Revisão da Onda 3 dos campos personalizados
+
+O Revisor reavaliou o SHA 87853330f09784a4e280622d676e27bf47e9e90d da #223. A descrição orienta apresentar o risco de omissão antes da chamada e incluir a cobertura na mesma aprovação quando ainda não confirmada. O parecer considera resolvida a lacuna de orientação. A cobertura depende da confirmação humana e não é verificável pelo servidor. A combinação de propriedades de itens permanece uma limitação P2, sem nova validação nesta entrega.
+
+A execução [Quality checks](https://github.com/gmtth/beta-all/actions/runs/52370943797) concluiu com sucesso nesse SHA. Typecheck, build e suíte local passaram, com 557 testes aprovados e 1 ignorado. A escrita real não foi testada. Merge e publicação permanecem pendentes de solicitação explícita e do fluxo do Revisor.

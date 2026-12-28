@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerMovideskTools } from "../worker/mcp-tools";
 import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
+import { prepareTicketEdit } from "../worker/movidesk-ticket-edit-plan";
+
+test("SLA proposal preserves the exact original timestamp without inventing a timezone", () => {
+  const original = "2027-01-05T18:17:01.7557588";
+  const proposed = "2027-01-05T18:18:01.7557588Z";
+  const plan = prepareTicketEdit("123", { id: 123, slaSolutionDate: original },
+    { slaSolutionDate: proposed }, () => true);
+  assert.deepEqual(plan.changes, [{ field: "slaSolutionDate", before: original, after: proposed }]);
+  assert.deepEqual(plan.patch, { slaSolutionDate: proposed });
+});
 
 test("ticket read preserves relationship arrays, null and absence without fetching related tickets", async () => {
   let reads = 0;

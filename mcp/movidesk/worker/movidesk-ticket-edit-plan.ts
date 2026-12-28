@@ -124,7 +124,7 @@ export function prepareTicketEdit(
     }
     if (sameTicketField(field, current[field], value)) continue;
     Object.assign(patch, { [field]: value });
-    changes.push({ field, before: current[field], after: value });
+    changes.push({ field, before: field === "slaSolutionDate" ? ticket[field] : current[field], after: value });
   }
   if (Object.hasOwn(patch, "justification") && !Object.hasOwn(patch, "status")) {
     if (typeof resulting.status !== "string" || !resulting.status.trim()

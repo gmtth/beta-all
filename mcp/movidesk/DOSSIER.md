@@ -3580,3 +3580,11 @@ A consulta de chamado passa a incluir parentTickets e childrenTickets quando ret
 Quando uma edição aceita de SLA ainda não corresponde à releitura, o resultado permanece accepted_pending e informa o prazo retornado sem conversão adicional, ou sua ausência, nulidade ou formato desconhecido. Não há nova tentativa automática. Isso auxilia o diagnóstico e não comprova a causa da diferença de três horas.
 
 Fonte [API de tickets Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api). Testes sintéticos cobrem a projeção e os resultados de releitura. Nenhuma escrita real foi executada.
+
+### 2026-12-28 — Evidência de teste controlado de SLA em Produção
+
+O usuário trouxe o relatório do teste autorizado. Uma edição foi aceita com resultado accepted_pending. A releitura mostrou diferença nominal de três horas entre o valor enviado com Z e o valor retornado sem fuso. O indicador de alteração manual passou de false para true e lastUpdate permaneceu igual. A origem da diferença continua inconclusiva. Não houve restauração no teste.
+
+A resposta de edição agora preserva o texto original de slaSolutionDate em changes.before. A comparação interna anterior acrescentava Z a datas sem fuso, embora a leitura original não o informasse. O valor enviado ao Movidesk permanece exatamente o proposto. Nenhuma compensação automática de três horas foi introduzida.
+
+Para concluir a investigação, comparar a leitura com o horário exibido no Movidesk e, se disponível por meio autorizado, a resposta bruta do provedor. Qualquer restauração exige avaliar também o indicador de alteração manual, que mudou durante o teste. A evidência veio do relatório fornecido pelo usuário e não de uma nova consulta nesta implementação.

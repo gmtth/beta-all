@@ -3500,3 +3500,9 @@ A comparação de código entre a fonte integrada da v149 e a v150 mostra que a 
 O novo teste `tests/movidesk-confirmation-contract-regression.test.ts` exercita o transporte MCP com fontes sintéticas. Verifica o formulário nativo atual, falta de capacidade, estado adulterado, cancelamento, resposta malformada, proposta alterada e reutilização da confirmação. Os testes não substituem a compatibilidade interativa com o ChatGPT. Nenhum chamado real foi alterado nesta rodada.
 
 A revisão também identificou cobertura limitada aos primeiros 50 registros na validação de catálogos de edição e divergência entre o ZIP Web e a fonte do plugin. Esses pontos permanecem para tratamento separado, sem alteração de contratos ou distribuição nesta rodada.
+
+### 2026-12-28 — Homologação v36 após a PR #212
+
+A PR #212 foi integrada em `fd7ec1ad071de7bbc6b8f72686a462b4bec1b41a`. A sincronização de Homologação usou esse SHA, preservou o manifesto próprio do Site e ajustou as quatro referências à origem de Produção. O build passou. O Site de Homologação salvou a v36 da fonte `3f91d664b99d6ef8aa34fe51171a7f2b06b827a4` e confirmou deployment `appgdep_6b327df227888191b038b4a76fa2d5ec` com estado `succeeded`, audiência pública e revisão de ambiente 20 preservadas em https://beta-mcp-homolog.thngrns.chatgpt.site.
+
+Os seis smokes de descoberta OAuth passaram e `server/discover` respondeu HTTP 200. Essas verificações são públicas e não comprovam a confirmação interativa ou a execução autenticada de uma ferramenta. Nenhum chamado foi consultado ou alterado nesta publicação. A publicação de Produção é registrada separadamente pelo [Revisor](../../revisor/DOSSIER.md).

@@ -1,6 +1,6 @@
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { catalogPage, catalogPageInput, catalogPageOutput } from "./movidesk-catalogs";
-import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields } from "./movidesk-edit-context";
+import { agentTeamsSchema, personAssetsSchema, ticketCustomFieldsSchema, agentTeamsOutput, personAssetsOutput, ticketCustomFieldsOutput, personTeams, personAssets, ticketCustomFields, ticketCustomFieldsDiagnostic } from "./movidesk-edit-context";
 import { emptyMetricObservation, type MetricSourceRead } from "./movidesk-metric-observation";
 import { ticketPageCoverage, ticketPageCoverageSchema } from "./mcp-page-coverage";
 import { z } from "zod";
@@ -900,10 +900,11 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
   server.registerTool("movidesk_list_statuses", ...catalogTool("statuses", "Listar status", "Status configurados. A compatibilidade com o tipo do chamado e as justificativas precisam ser verificadas."));
   server.registerTool("movidesk_list_urgencies", ...catalogTool("urgencies", "Listar urgências", "Urgências cadastradas. A urgência padrão de um serviço não define todas as urgências permitidas."));
   server.registerTool("movidesk_list_categories", ...catalogTool("categories", "Listar categorias", "Categorias cadastradas. Confira as categorias permitidas na configuração do serviço antes de alterar um chamado."));
-  const readContext = async (label: string, load: () => Promise<unknown>, project: (raw: unknown) => unknown) => {
+  const readContext = async (label: string, load: () => Promise<unknown>, project: (raw: unknown) => unknown, diagnostic?: (raw: unknown) => string) => {
     try {
-      const structuredContent = project(await load());
-      return { content: [{ type: "text" as const, text: label }], structuredContent };
+      const raw = await load();
+      const structuredContent = project(raw);
+      return { content: [{ type: "text" as const, text: diagnostic ? label + " " + diagnostic(raw) : label }], structuredContent };
     } catch (error) { return mcpTicketToolFailure(error); }
   };
   server.registerTool("movidesk_get_agent_teams", {
@@ -923,7 +924,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
     description: "Consulta os valores de campos adicionais retornados para um chamado pelo ID interno. Preserva IDs de campo e regra, linha e itens selecionados. Não retorna definições, campos vazios nem catálogo de opções possíveis. values=null indica que a API não informou o campo. Requer movidesk:read; somente leitura.",
     inputSchema: ticketCustomFieldsSchema, outputSchema: { ...ticketCustomFieldsOutput.shape, error: mcpTicketErrorSchema.optional() },
     securitySchemes: movideskSecuritySchemes, annotations: readOnlyAnnotations,
-  }, async ({ ticket_id }: z.infer<typeof ticketCustomFieldsSchema>) => readContext("Campos adicionais retornados para o chamado.", () => client.getTicket(ticket_id, accessToken), (raw) => ticketCustomFields(raw, ticket_id)));
+  }, async ({ ticket_id }: z.infer<typeof ticketCustomFieldsSchema>) => readContext("Campos adicionais retornados para o chamado.", () => client.getTicket(ticket_id, accessToken), (raw) => ticketCustomFields(raw, ticket_id), (raw) => ticketCustomFieldsDiagnostic(raw, ticket_id)));
 
   server.registerTool("movidesk_list_metadata", { title: "Consultar metadados do Movidesk", description: "Use para descobrir o catálogo de serviços e as categorias/urgências padrão configuradas em cada serviço. Retorna também os valores fixos de baseStatus. A API de serviços não fornece o catálogo completo de status customizados nem todas as urgências possíveis; não infira esses valores a partir desta resposta. A listagem é paginada; quando truncated=true, consulte a próxima página com skip + top. O limite publicado do Movidesk é 10 requisições por minuto; evite paginar em loop automático. Somente leitura.", inputSchema: metadataSchema, outputSchema: {
     services: z.array(z.object({

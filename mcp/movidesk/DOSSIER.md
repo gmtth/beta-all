@@ -3619,3 +3619,9 @@ A ferramenta deixa o resultado em accepted_pending quando a releitura de SLA nã
 A entrada UTC e o JSON enviado permanecem inalterados. Nenhuma compensação fixa foi aplicada. A captura não comprova a configuração de fuso ou a resposta bruta do provedor. Testes sintéticos cobrem os três cenários. Nenhuma escrita real foi executada nesta correção.
 
 Na revisão da PR #219, foi identificada perda de evidência de fuso entre a proposta e a leitura anterior à gravação. A verificação agora bloqueia a edição de SLA quando a presença de fuso muda entre essas leituras, mesmo que o horário nominal coincida. Teste sintético cobre a regressão.
+
+### 2026-12-28 — Diagnóstico de campos adicionais
+
+A consulta movidesk_get_ticket_custom_fields mantém o contrato estruturado existente e acrescenta à mensagem o estado da lista recebida, a quantidade de registros visíveis e a contagem de identidades incompletas ou repetidas por campo, regra e linha. O diagnóstico usa a mesma leitura, sem consultar outros chamados.
+
+A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) informa que regras de exibição inativas podem ocultar valores no GET e que valores omitidos no corpo da atualização são excluídos. A lista visível não comprova preservação integral. A edição segue fora do contrato até existir fonte autorizada que comprove a lista completa e as regras aplicáveis. Não foi executada escrita real. Testes locais cobrem ausência, null, lista vazia, identidades repetidas e chamada única.

@@ -60,8 +60,7 @@ const knowledgeImportDiagnostics = new Set([
   "supabase_payload_rejected", "supabase_rate_limited", "supabase_unavailable", "supabase_timeout", "supabase_network_error",
   "supabase_invalid_response", "unexpected",
 ]);
-const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed", "NOT_FOUND", "UNAUTHENTICATED", "RATE_LIMITED",
-  "confirmation_signer_unavailable", "confirmation_context_unavailable", "client_form_unavailable"]);
+const telemetryDiagnostics = new Set(["invalid_upstream_response", "upstream_search_failed", "upstream_ticket_failed", "NOT_FOUND", "UNAUTHENTICATED", "RATE_LIMITED"]);
 
 function toolErrorCode(value: unknown): string {
   const error = value && typeof value === "object" ? value as { name?: unknown; message?: unknown; content?: unknown } : {};

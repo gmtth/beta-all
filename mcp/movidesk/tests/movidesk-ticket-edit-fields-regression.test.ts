@@ -40,16 +40,15 @@ function fixture() {
     return server;
   }, { legacy: "reject" });
   let sequence = 0;
-  async function call(changes: Record<string, unknown>, state?: string, action?: "accept" | "decline") {
+  async function call(changes: Record<string, unknown>) {
     const response = await handler.fetch(new Request("https://fixture.invalid/mcp", {
       method: "POST", headers: { Authorization: "Bearer fixture", "Content-Type": "application/json",
         "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": "movidesk_update_ticket" },
       body: JSON.stringify({ jsonrpc: "2.0", id: ++sequence, method: "tools/call", params: {
         name: "movidesk_update_ticket", arguments: { ticket_id: "123", changes },
-        ...(state ? { requestState: state, inputResponses: { movidesk_ticket_edit_approval: { action } } } : {}),
         _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28",
           "io.modelcontextprotocol/clientInfo": { name: "fixture", version: "1" },
-          "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } } },
+          "io.modelcontextprotocol/clientCapabilities": {} },
       } }),
     }));
     return await response.json() as { result?: { resultType?: string; requestState?: string;

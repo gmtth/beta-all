@@ -3557,3 +3557,9 @@ O usuário confirmou que aceita confiar na aprovação da ferramenta gerenciada 
 A Íris valida campos, permissões, releitura e mudanças concorrentes durante a execução, e verifica o resultado. O cliente deve apresentar os valores atuais e propostos antes de solicitar a chamada. A verificação entre duas leituras no servidor cobre o período de execução. A aprovação de uso único por estado assinado foi removida junto com a elicitação. Em resultado incerto, consultar o chamado antes de qualquer nova tentativa.
 
 O teste sintético cobre escrita com cliente sem capacidade de formulário e negação de autorização. Os testes de campos, reconciliação e contrato foram adaptados. A janela real depende do cliente e de suas configurações de aprovação.
+
+### 2026-12-28 — Revisão da limpeza da aprovação nativa
+
+Dois revisores independentes identificaram consultas de nomes e um formatador exclusivos da prévia removida. Foram eliminados os mapas, consultas adicionais, formatador e testes exclusivos dele. A validação de responsável, serviço e permissões foi preservada. Os valores legados de resultado permanecem no esquema público por compatibilidade.
+
+O teste de transporte moderno verifica os indicadores de escrita e um único PATCH sintético sem elicitação. Ele usa registro simplificado e não comprova a janela do ChatGPT nem a autorização real do ambiente. A revisão posterior não encontrou bloqueio funcional no diff. Nenhum chamado real foi alterado.

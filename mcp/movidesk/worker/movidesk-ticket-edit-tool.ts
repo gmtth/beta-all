@@ -22,8 +22,8 @@ const output = {
   outcome: z.enum(["verified", "accepted_pending", "uncertain", "unchanged", "declined", "cancelled", "blocked", "rejected"]).describe("Resultado da proposta ou da gravação."),
   ticketId: z.string().describe("ID interno do chamado."),
   message: z.string().describe("Explicação do resultado e de eventuais limites."),
-  changes: z.array(z.object({ field: z.string().describe("Campo alterado."), before: z.json().describe("Valor anterior."), after: z.json().describe("Valor proposto.") })).describe("Valores apresentados na confirmação."),
-  notes: z.array(z.string()).describe("Limitações de validação e efeitos informados antes da confirmação."),
+  changes: z.array(z.object({ field: z.string().describe("Campo alterado."), before: z.json().describe("Valor anterior."), after: z.json().describe("Valor proposto.") })).describe("Valores anteriores e propostos para a edição."),
+  notes: z.array(z.string()).describe("Limitações de validação e efeitos da edição."),
 };
 
 function result(ticketId: string, outcome: z.infer<typeof output.outcome>, message: string,
@@ -50,13 +50,6 @@ function listed(values: unknown, expected: string | number): boolean | null {
   return Array.isArray(values) ? values.some(value => matches(value, expected)) : null;
 }
 
-function rememberPerson(value: unknown, names: Map<string, string>) {
-  const person = record(value);
-  if (!person || (typeof person.id !== "string" && typeof person.id !== "number")) return;
-  const name = person.businessName ?? person.corporateName ?? person.personName ?? person.name;
-  if (typeof name === "string" && name.trim()) names.set(String(person.id), name.slice(0, 160).replace(/[\u0000-\u001f\u007f]/g, " "));
-}
-
 function listChangeNote(field: "clients" | "tags", current: unknown, proposed: Array<string | { id: string }>) {
   if (!Array.isArray(current) || current.length > 100) throw new TicketEditPlanError("missing_current_value", field);
   const ids = current.map(value => {
@@ -75,18 +68,9 @@ function listChangeNote(field: "clients" | "tags", current: unknown, proposed: A
     + "; remoções: " + list(ids.filter(id => !final.includes(id))) + ".";
 }
 
-async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields, resolveClientNames: boolean) {
+async function validationContext(client: EditClient, token: string, ticket: RecordValue, fields: TicketEditFields) {
   const resulting = { ...ticket, ...fields };
   const notes: string[] = [];
-  const names = new Map<string, string>();
-  const services = new Map<string, string>();
-  rememberPerson(ticket.owner, names);
-  if (Array.isArray(ticket.clients)) ticket.clients.forEach(value => rememberPerson(value, names));
-  const currentService = record(ticket.serviceFirstLevel);
-  const currentServiceName = typeof ticket.serviceFirstLevel === "string" ? ticket.serviceFirstLevel : currentService?.name;
-  if (typeof currentServiceName === "string" && currentServiceName.trim() && ticket.serviceFirstLevelId != null) {
-    services.set(String(ticket.serviceFirstLevelId), currentServiceName);
-  }
   const valid = new Set<string>();
   const catalogs = new Map<CatalogName, RecordValue[]>();
   const catalog = async (name: CatalogName) => {
@@ -141,7 +125,6 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     const rows = readMovideskCollection(await client.listServices({ id: String(id), top: 1 }, token));
     const service = rows.map(record).find(row => row && String(row.id) === String(id));
     if (!service || service.isActive === false) throw new TicketEditPlanError("unverified_change", "serviceFirstLevelId");
-    if (typeof service.name === "string") services.set(String(id), service.name);
     if (typeof resulting.category === "string" && service.allowAllCategories === false) {
       const allowed = listed(service.categories, resulting.category);
       if (allowed === false) throw new TicketEditPlanError("unverified_change", "category");
@@ -161,28 +144,17 @@ async function validationContext(client: EditClient, token: string, ticket: Reco
     if (!person || person.isActive === false || !person.teams?.includes(fields.ownerTeam ?? "")) {
       throw new TicketEditPlanError("unverified_change", "ownerTeam");
     }
-    rememberPerson(readMovideskCollection(rawPerson)[0], names);
   }
   if (fields.tags) {
     notes.push(listChangeNote("tags", ticket.tags, fields.tags));
     notes.push("A lista de tags substitui a atual. Tags novas podem ser criadas no cadastro do Movidesk.");
   }
   if (fields.clients) {
-    // Resolve a small number of newly added client names for the preview.
-    // The exact IDs remain visible when the source cannot supply a name.
-    for (const clientId of (resolveClientNames ? fields.clients.map(person => person.id).filter(id => !names.has(id)).slice(0, 3) : [])) {
-      try {
-        const raw = await client.searchPeople({ id: clientId, top: 1 }, token);
-        if (readPersonRelations(raw, clientId)) rememberPerson(readMovideskCollection(raw)[0], names);
-      } catch {
-        break;
-      }
-    }
     notes.push(listChangeNote("clients", ticket.clients, fields.clients));
     notes.push("O Movidesk validará os códigos dos clientes informados.");
   }
   if (fields.slaSolutionDate) notes.push("A data informada altera manualmente o SLA de solução.");
-  return { valid, notes: [...new Set(notes)], names, services };
+  return { valid, notes: [...new Set(notes)] };
 }
 
 async function readTicket(client: EditClient, id: string, token: string) {
@@ -228,10 +200,10 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
     let writeStarted = false;
     try {
       const ticket = await readTicket(client, id, options.token);
-      const checks = await validationContext(client, options.token, ticket, args.changes, true);
+      const checks = await validationContext(client, options.token, ticket, args.changes);
       const plan = prepareTicketEdit(id, ticket, args.changes, ({ field }) => checks.valid.has(field), checks.notes);
       if (!plan.changes.length) return result(id, "unchanged", "Os valores solicitados já correspondem ao chamado. Nada foi enviado.", plan);
-      // The OAuth client manages the native tool approval before invoking this
+      // The MCP client manages the native tool approval before invoking this
       // write tool. MCP does not provide a server-verifiable click receipt.
       await options.authorize();
       const beforeWrite = await readTicket(client, id, options.token);

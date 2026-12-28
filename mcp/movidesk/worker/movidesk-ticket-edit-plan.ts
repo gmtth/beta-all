@@ -3,6 +3,45 @@ import { z } from "zod";
 const text = z.string().min(1).refine(value => value.trim().length > 0, "Valor vazio.");
 const person = z.object({ id: text.max(64).describe("Código da pessoa no Movidesk.") }).strict();
 const utcDate = z.string().datetime({ offset: false });
+const fieldCode = z.union([z.number().int().positive().max(Number.MAX_SAFE_INTEGER), z.string().regex(/^[1-9]\d{0,18}$/)]);
+const customItem = z.object({
+  personId: fieldCode.nullable().optional().describe("Código da pessoa."),
+  clientId: fieldCode.nullable().optional().describe("Código do cliente."),
+  team: z.string().max(128).nullable().optional().describe("Equipe do agente."),
+  customFieldItem: z.string().max(256).nullable().optional().describe("Opção selecionada."),
+}).strict();
+const customFieldValue = z.object({
+  customFieldId: fieldCode.describe("Código do campo adicional."),
+  customFieldRuleId: fieldCode.describe("Código da regra de exibição."),
+  line: z.number().int().positive().describe("Linha do campo na regra."),
+  value: z.string().nullable().optional().describe("Valor textual do campo."),
+  items: z.array(customItem).nullable().optional().describe("Itens selecionados do campo."),
+}).strict();
+function customKey(value: z.infer<typeof customFieldValue>) {
+  return JSON.stringify([String(value.customFieldId), String(value.customFieldRuleId), value.line]);
+}
+function customKind(value: z.infer<typeof customFieldValue>) {
+  if (typeof value.value === "string" && !value.items?.length) return "text";
+  if (value.value != null || !value.items?.length) return null;
+  const kinds = value.items.map(item => item.clientId != null ? "client"
+    : item.team != null ? "agent" : item.personId != null ? "person" : item.customFieldItem != null ? "option" : null);
+  return kinds[0] && kinds.every(kind => kind === kinds[0]) ? kinds[0] : null;
+}
+function readableCustomFields(value: unknown) {
+  if (!Array.isArray(value)) return customFields.safeParse(value);
+  const cleaned = value.map(row => {
+    if (!row || typeof row !== "object" || !Array.isArray(row.items)) return row;
+    return { ...row, items: row.items.map((item: unknown) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      const copy = { ...item } as Record<string, unknown>;
+      for (const key of ["storageFileGuid", "fileName"]) if (copy[key] == null || copy[key] === "") delete copy[key];
+      return copy;
+    }) };
+  });
+  return customFields.safeParse(cleaned);
+}
+const customFields = z.array(customFieldValue).max(200).refine(
+  values => new Set(values.map(customKey)).size === values.length, "Campo, regra e linha repetidos.");
 
 // Fields with a documented ticket PATCH representation. Fields with incomplete
 // reads or unknown effects remain excluded until their contracts are established.
@@ -20,12 +59,13 @@ export const ticketEditFields = z.object({
   tags: z.array(text.max(128)).max(100).refine(values => new Set(values).size === values.length, "Tags repetidas.").optional().describe("Lista final completa de tags."),
   sequence: z.number().int().min(-2147483648).max(2147483647).optional().describe("Número do campo Sequência."),
   slaSolutionDate: utcDate.optional().describe("Data UTC para alterar manualmente o SLA de solução."),
+  customFieldValues: customFields.optional().describe("Lista final completa dos campos adicionais. Preserve os demais valores, inclusive os ocultos por regras de exibição. Valores omitidos podem ser excluídos pelo Movidesk."),
 }).strict().refine(value => Object.values(value).some(item => item !== undefined), "Informe ao menos um campo.");
 
 export type TicketEditFields = z.infer<typeof ticketEditFields>;
 export type TicketEditField = keyof TicketEditFields;
 const dependencies = ["subject", "category", "urgency", "status", "justification", "type", "serviceFirstLevelId",
-  "owner", "ownerTeam", "clients", "tags", "sequence", "slaSolutionDate"] as const;
+  "owner", "ownerTeam", "clients", "tags", "sequence", "slaSolutionDate", "customFieldValues"] as const;
 const validatedScalars = new Set<TicketEditField>(["category", "urgency", "status", "justification", "type", "serviceFirstLevelId"]);
 
 // Movidesk may omit the UTC suffix on UTC timestamps. Preserve fractional
@@ -72,10 +112,11 @@ function personId(value: unknown): { id: string } | undefined {
 }
 
 // Keep only the values needed to show and compare the proposed change.
-export function ticketEditSnapshot(ticket: Record<string, unknown>) {
+export function ticketEditSnapshot(ticket: Record<string, unknown>, includeCustomFields = false) {
   const current: Record<string, unknown> = {};
   if (typeof ticket.lastUpdate === "string") current.lastUpdate = ticket.lastUpdate;
   for (const field of dependencies) {
+    if (field === "customFieldValues" && !includeCustomFields) continue;
     if (!Object.hasOwn(ticket, field)) continue;
     const value = ticket[field];
     if (field === "owner") {
@@ -90,6 +131,9 @@ export function ticketEditSnapshot(ticket: Record<string, unknown>) {
       if (value === null || typeof value === "string") current[field] = normalizeTicketTimestamp(value) ?? value;
     } else if (field === "tags") {
       if (Array.isArray(value) && value.every(item => typeof item === "string")) current[field] = value;
+    } else if (field === "customFieldValues") {
+      const parsed = readableCustomFields(value);
+      if (parsed.success) current[field] = parsed.data;
     } else if (value === null || typeof value === "string" || typeof value === "number") {
       current[field] = value;
     }
@@ -108,7 +152,7 @@ export function prepareTicketEdit(
   const parsed = ticketEditFields.safeParse(proposed);
   if (!parsed.success) throw new TicketEditPlanError("invalid_fields");
   const fields = parsed.data;
-  const current = ticketEditSnapshot(ticket);
+  const current = ticketEditSnapshot(ticket, fields.customFieldValues !== undefined);
   if (fields.status !== undefined && fields.status !== current.status && fields.justification === undefined) {
     throw new TicketEditPlanError("unverified_change", "justification");
   }
@@ -116,6 +160,22 @@ export function prepareTicketEdit(
     if (!fields.owner || !fields.ownerTeam) throw new TicketEditPlanError("unverified_change", "ownerTeam");
   }
   const resulting: Record<string, unknown> = { ...current, ...fields };
+  if (fields.customFieldValues !== undefined) {
+    const existing = customFields.safeParse(current.customFieldValues);
+    if (!existing.success) throw new TicketEditPlanError("missing_current_value", "customFieldValues");
+    const proposedKeys = new Set(fields.customFieldValues.map(customKey));
+    const byKey = new Map(existing.data.map(item => [customKey(item), item]));
+    if (existing.data.some(item => !proposedKeys.has(customKey(item)))
+      || fields.customFieldValues.some(item => {
+        const previous = byKey.get(customKey(item));
+        if (!previous) return true;
+        if (JSON.stringify(previous) === JSON.stringify(item)) return false;
+        const kind = customKind(previous);
+        return !kind || customKind(item) !== kind;
+      })) {
+      throw new TicketEditPlanError("unverified_change", "customFieldValues");
+    }
+  }
   const patch: TicketEditFields = {};
   const changes: Array<{ field: TicketEditField; before: unknown; after: unknown }> = [];
   for (const field of dependencies) {
@@ -154,7 +214,7 @@ export function prepareTicketEdit(
 // A fresh read reduces concurrent changes. Movidesk does not expose an atomic lock here.
 export function assertTicketEditUnchanged(plan: ReturnType<typeof prepareTicketEdit>, ticket: Record<string, unknown>) {
   if ((plan.patch.slaSolutionDate !== undefined && hasTicketTimestampZone(ticket.slaSolutionDate) !== plan.currentSlaHasZone)
-    || String(ticket.id ?? "") !== plan.ticketId || JSON.stringify(ticketEditSnapshot(ticket)) !== JSON.stringify(plan.current)) {
+    || String(ticket.id ?? "") !== plan.ticketId || JSON.stringify(ticketEditSnapshot(ticket, Object.hasOwn(plan.current, "customFieldValues"))) !== JSON.stringify(plan.current)) {
     throw new TicketEditPlanError("ticket_changed");
   }
 }

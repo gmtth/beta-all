@@ -3631,3 +3631,9 @@ A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/
 O usuário autorizou investigar a cobertura. A consulta pela Íris PRD do único chamado autorizado retornou values=[] na versão publicada naquele momento. Esse resultado não comprova ausência de valores ocultos. Nenhuma escrita foi executada.
 
 O [guia oficial de expansão](https://atendimento.movidesk.com/kb/pt-br/article/303777/expand-campos-adicionais-consultas-api) documenta customFieldValues($expand=items). A consulta específica passa a solicitar essa expansão fixa para incluir os itens de seleção quando retornados. Outras consultas mantêm o comportamento anterior. A expansão não comprova acesso a valores com regras inativas. A validação funcional da nova versão publicada permanece pendente.
+
+### 2026-12-28 — Campos adicionais na edição existente
+
+A pedido do usuário, customFieldValues foi adaptado a movidesk_update_ticket com o mesmo fluxo de aprovação do cliente, revalidação e releitura. A lista enviada é a lista final completa. O código exige os mesmos identificadores de campo, regra e linha dos registros visíveis, impede troca de tipo observável e bloqueia arquivos ou estruturas não reconhecidas. A leitura desses campos solicita a expansão de itens.
+
+O analista deve confirmar a lista completa antes da chamada. Valores ocultos podem ser excluídos pelo Movidesk se forem omitidos; a API não comprova a cobertura integral. A confirmação de 2/2 informada pelo usuário vale somente para o chamado de teste. A validação de opções pelo cadastro e o aceite de escrita real permanecem pendentes. Testes sintéticos cobrem preservação, concorrência e bloqueios. Nenhuma escrita real foi executada.

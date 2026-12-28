@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 type CenciJson = null | string | number | boolean | CenciJson[] | { [key: string]: CenciJson };
 
 type CenciFailureCode = "NOT_CONFIGURED" | "CENCI_SESSION_EXPIRED" | "INVALID_ARGUMENT" | "NOT_FOUND" | "PERMISSION_DENIED" | "RATE_LIMITED" | "UPSTREAM_UNAVAILABLE" | "TIMEOUT" | "INTERNAL_ERROR";
@@ -68,8 +69,8 @@ async function readJson(response: Response): Promise<unknown> {
 export class CenciClient {
   constructor(private fetcher: typeof fetch = fetch) {}
 
-  private async request(url: string, init: RequestInit): Promise<Response> {
-    try { return await this.fetcher(url, { ...init, redirect: "error", signal: AbortSignal.timeout(15000) }); }
+  private async request(url: string, init: RequestInit, timeoutMs = 15_000): Promise<Response> {
+    try { return await this.fetcher(url, { ...init, redirect: "error", signal: AbortSignal.timeout(timeoutMs) }); }
     catch (error) {
       if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) throw new CenciError("TIMEOUT");
       throw new CenciError("UPSTREAM_UNAVAILABLE");
@@ -101,7 +102,7 @@ export class CenciClient {
     // The registered tools construct paths; the upstream origin is fixed.
     const url = new URL("https://cencihubhomologacao.com.br/api/v1" + path);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-    const response = await this.request(url.href, { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" } });
+    const response = await this.request(url.href, { method: "GET", headers: { authorization: "Bearer " + token, accept: "application/json" } }, QUERY_UPSTREAM_TIMEOUT_MS);
     if (response.status === 401) throw new CenciError("CENCI_SESSION_EXPIRED", 401);
     if (!response.ok) throw new CenciError(response.status === 404 ? "NOT_FOUND" : response.status === 403 ? "PERMISSION_DENIED" : response.status === 429 ? "RATE_LIMITED" : "UPSTREAM_UNAVAILABLE", response.status);
     const raw = await readJson(response);

@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
 
 export type FeedbackStoreDiagnostic = "configuration_missing" | "rpc_missing" | "permission_denied" | "timeout" | "unavailable" | "request_rejected" | "invalid_response";
@@ -41,7 +42,7 @@ export class SupabaseFeedbackStore {
           "Content-Profile": "beta",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(["get_feedback_summary", "list_feedback_groups", "list_feedback_group_events", "list_feedback_profanity", "list_feedback_profanity_events"].includes(name) ? QUERY_UPSTREAM_TIMEOUT_MS : 10_000),
       });
     } catch (error) {
       if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new FeedbackStoreError("timeout");

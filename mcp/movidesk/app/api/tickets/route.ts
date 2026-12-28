@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "../../../worker/query-timeout";
 import { json } from "../../oauth/_lib";
 import { authorizeMovidesk, fetchMovideskText, movideskProxyFailure, MovideskTimeoutError } from "../_movidesk";
 import { metricUpstreamHeaders } from "../../../worker/movidesk-metric-observation";
@@ -56,7 +57,7 @@ export async function GET(request: Request) {
   target.searchParams.set("token", token);
   const metricDiagnostics = incoming.searchParams.get("metric_diagnostics") === "true";
   try {
-    const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal);
+    const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal, QUERY_UPSTREAM_TIMEOUT_MS);
     const retryAfter = upstream.status === 429 ? safeRetryAfter(upstream.headers.get("retry-after")) : null;
     const headers = metricDiagnostics ? metricUpstreamHeaders(upstream, safeRetryAfter(upstream.headers.get("retry-after"))) : new Headers();
     if (retryAfter !== null) headers.set("retry-after", String(retryAfter));

@@ -263,7 +263,7 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     const expectedAnnotations = Object.fromEntries(Object.keys(expectedScopes).map((name) => [
       name,
       name === "knowledge_import_movidesk_ticket"
-        ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+        ? { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
         : name === "iris_health_check"
           ? { ...readOnlyAnnotations, openWorldHint: true }
         : name.startsWith("movidesk_")
@@ -287,9 +287,9 @@ test("full MCP catalog preserves each tool's MVP metadata, minimum scope, and ob
     }
     const previousCatalog = existingCatalog.filter((tool) => !newTools.has(String(tool.name)));
     const previousFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(previousCatalog))).digest("hex");
-    assert.equal(previousFingerprint, "08225ac954376da1616c0086e2d445c95ea38e4d57031fba899288eaa55a7039", "Existing tool contracts must match the reviewed baseline.");
+    assert.equal(previousFingerprint, "af9eadc94aac4a3d1ea26f712a891c010eb5978ce767e87fca48d270a77c275c", "Existing tool contracts must match the reviewed baseline.");
     const catalogFingerprint = createHash("sha256").update(JSON.stringify(canonicalizeContract(existingCatalog))).digest("hex");
-    assert.equal(catalogFingerprint, "e8c030006215506e52bb6065e2d11278fe767c31f02d4bb3d2699de9e9224464", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
+    assert.equal(catalogFingerprint, "f598358a2c5dd1a2e8ee23937dd3f9bc9cbfc803349a3cd51f4380da9f990013", "MCP tool catalog contract changed; review the wire-contract diff before updating the pinned baseline.");
     for (const tool of catalog.tools) {
       const wireTool = wireCatalog.find(({ name }) => name === tool.name);
       assert.ok(wireTool, `${tool.name} is present in the raw wire manifest`);

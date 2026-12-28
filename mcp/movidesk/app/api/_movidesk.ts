@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "../../worker/query-timeout";
 import type { MovideskFailureStage } from "../../worker/movidesk-response";
 import { formatMovideskFilter } from "./movidesk-odata";
 import { authorizeOAuthPrincipal, canonicalResource, json, OAUTH_SCOPE } from "../oauth/_lib";
@@ -23,7 +24,7 @@ export class MovideskPayloadTooLargeError extends Error {
   }
 }
 
-export async function fetchMovideskText(input: RequestInfo | URL, init: RequestInit = {}, operationSignal?: AbortSignal) {
+export async function fetchMovideskText(input: RequestInfo | URL, init: RequestInit = {}, operationSignal?: AbortSignal, timeoutMs = UPSTREAM_TIMEOUT_MS) {
   const controller = new AbortController();
   let upstreamTimedOut = false;
   const abortWithOperation = () => controller.abort(operationSignal?.reason);
@@ -32,7 +33,7 @@ export async function fetchMovideskText(input: RequestInfo | URL, init: RequestI
   const timeout = setTimeout(() => {
     upstreamTimedOut = true;
     controller.abort(new DOMException("Movidesk request timed out.", "TimeoutError"));
-  }, UPSTREAM_TIMEOUT_MS);
+  }, timeoutMs);
 
   try {
     const response = await fetch(input, { ...init, signal: controller.signal });
@@ -47,7 +48,7 @@ export async function fetchMovideskText(input: RequestInfo | URL, init: RequestI
   }
 }
 
-export async function fetchMovideskBinary(input: RequestInfo | URL, init: RequestInit = {}, maxBytes: number, operationSignal?: AbortSignal) {
+export async function fetchMovideskBinary(input: RequestInfo | URL, init: RequestInit = {}, maxBytes: number, operationSignal?: AbortSignal, timeoutMs = UPSTREAM_TIMEOUT_MS) {
   const controller = new AbortController();
   let upstreamTimedOut = false;
   const abortWithOperation = () => controller.abort(operationSignal?.reason);
@@ -56,7 +57,7 @@ export async function fetchMovideskBinary(input: RequestInfo | URL, init: Reques
   const timeout = setTimeout(() => {
     upstreamTimedOut = true;
     controller.abort(new DOMException("Movidesk request timed out.", "TimeoutError"));
-  }, UPSTREAM_TIMEOUT_MS);
+  }, timeoutMs);
 
   try {
     const response = await fetch(input, { ...init, signal: controller.signal });
@@ -136,7 +137,7 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
   target.searchParams.set("$skip", String(skip));
   target.searchParams.set("token", token);
   try {
-    const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal);
+    const { response: upstream, text } = await fetchMovideskText(target, { headers: { Accept: "application/json" } }, request.signal, QUERY_UPSTREAM_TIMEOUT_MS);
     if (!upstream.ok) {
       const retry = upstream.headers.get("retry-after");
       const headers = retry && /^\d{1,4}$/.test(retry) && Number(retry) <= 3600 ? { "retry-after": retry } : undefined;

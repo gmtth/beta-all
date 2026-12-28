@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "../../../worker/query-timeout";
 import { authorizeMovidesk, fetchMovideskBinary, movideskProxyFailure, MovideskPayloadTooLargeError, MovideskTimeoutError } from "../_movidesk";
 import { json } from "../../oauth/_lib";
 import { catalogPage, catalogRoutes, catalogSourcePage } from "../../../worker/movidesk-catalogs";
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
   target.searchParams.set("token", auth.token);
   // Catalog routes may ignore OData pagination. Page the bounded source collection locally.
   try {
-    const { response, bytes } = await fetchMovideskBinary(target, { headers: { Accept: "application/json" } }, 128 * 1024, request.signal);
+    const { response, bytes } = await fetchMovideskBinary(target, { headers: { Accept: "application/json" } }, 128 * 1024, request.signal, QUERY_UPSTREAM_TIMEOUT_MS);
     if (!response.ok) {
       const retry = response.headers.get("retry-after");
       const headers = retry && /^\d{1,4}$/.test(retry) ? { "retry-after": retry } : undefined;

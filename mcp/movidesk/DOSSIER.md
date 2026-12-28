@@ -3429,3 +3429,19 @@ O detector de elicitação aceitava a presença de `form` mesmo quando o valor e
 O novo teste `tests/mcp-elicitation-malformed.test.ts` reproduziu a falha antes da correção e passou depois. Os testes existentes de capacidade e transporte também passaram, assim como typecheck e inventário dos 35 contratos. A suíte TypeScript teve 494 aprovados, um ignorado e zero falhas. Nenhum teste existente foi alterado. Não houve publicação ou escrita externa.
 
 A revisão da PR #207 identificou ainda `applyDefaults` com tipo inválido dentro de um formulário válido. O detector agora aceita somente booleano ou ausência desse campo, conforme o SDK instalado. Um novo teste cobre valores inválidos e booleanos. A revalidação da PR é necessária após esta correção.
+
+### 2026-12-28 — P1, indicação de substituição na importação
+
+Com autorização do usuário para ajustar as expectativas específicas do teste existente, `knowledge_import_movidesk_ticket` passou a declarar `destructiveHint=true`. A importação pode substituir trechos da cópia de conhecimento quando o conteúdo muda. O chamado original permanece intacto e os escopos de autorização não mudaram.
+
+O teste de catálogo teve somente a expectativa dessa indicação e os dois hashes de referência recalculados. A comparação dos inventários serializados com schemas antes e depois encontrou uma única diferença entre 35 ferramentas, nesse campo. A auditoria local passou sem divergências. Testes focados de catálogo e auditoria, typecheck e inventário passaram. Não houve importação real, escrita externa ou publicação.
+
+A suíte completa encontrou uma segunda expectativa antiga em `tests/knowledge-tools.test.ts`, que também exige `destructiveHint=false`. Foram 494 testes aprovados, um ignorado e um com falha nessa asserção. A alteração desse teste existente ainda requer autorização específica. A entrega aguarda esse ajuste e a repetição da suíte.
+
+### 2026-12-28 — Consultas com prazo de 60 segundos e conclusão da indicação de importação
+
+O usuário autorizou ajustar a expectativa específica de importação e limitar a proposta da PR #205 às consultas. A versão desta conversa mantém os prazos anteriores das escritas e dos diagnósticos de saúde. Consultas de Movidesk, Cencihub, conhecimento, processos e feedback usam 60 segundos por requisição à origem. O limite de uma operação composta pode ser diferente. O teste de importação agora confirma a indicação de possível substituição dos trechos da cópia.
+
+O teste novo `tests/query-timeout.test.ts` verifica os prazos de consultas, saúde e escritas com respostas sintéticas, além do cancelamento do proxy Movidesk. A suíte TypeScript passou com 497 aprovados, um ignorado e zero falhas. Os testes focados adicionais, a verificação de tipos, o inventário dos 35 contratos e a auditoria das indicações passaram. Nenhum serviço externo foi chamado nesses testes.
+
+A PR #205 pertence a outra conversa. A proposta corrigida é entregue na branch exclusiva desta conversa para preservar o isolamento. O estado de integração e publicação deverá ser confirmado separadamente. Os testes interativos com o usuário ficam para o aceite final.

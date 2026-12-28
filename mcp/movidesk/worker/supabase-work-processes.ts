@@ -1,3 +1,4 @@
+import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { supabaseRestApiKeyHeaders } from "./supabase-rest-headers";
 
 export type WorkProcessSearchResult = {
@@ -160,7 +161,7 @@ export class SupabaseWorkProcessStore {
           "Content-Profile": "beta",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(["search_work_processes_v2", "get_work_process_v1", "list_work_processes_v1", "get_work_process_proposal_v1", "list_work_process_proposals_v1", "list_work_process_proposals"].includes(name) ? QUERY_UPSTREAM_TIMEOUT_MS : 10_000),
       });
     } catch (error) {
       throw new WorkProcessStoreError(error instanceof DOMException && error.name === "TimeoutError" ? "timeout" : "network_error");

@@ -318,7 +318,7 @@ test("knowledge_import_movidesk_ticket requires explicit writer scope and persis
   const registered = tools.get("knowledge_import_movidesk_ticket")!;
   assert.deepEqual(registered.config.securitySchemes, [{ type: "oauth2", scopes: ["movidesk:read", "knowledge:write"] }]);
   assert.equal(registered.config.annotations.readOnlyHint, false);
-  assert.equal(registered.config.annotations.destructiveHint, false);
+  assert.equal(registered.config.annotations.destructiveHint, true);
   const result = await registered.handler({ ticket_id: "20260702000000016" });
   assert.equal(requestedId, "20260702000000016");
   assert.equal(received.actorEmail, "analista@example.com");

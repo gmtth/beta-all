@@ -1,4 +1,5 @@
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
+import { withToolExecutionTrace } from "./mcp-tool-trace";
 import { readWriteDiagnostic, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 import { cenciResource, isCenciHmlOrigin } from "../app/oauth/cenci-session";
 import { applyMetricResponse, emptyMetricObservation, type MetricSourceObservation, type MetricSourceRead } from "./movidesk-metric-observation";
@@ -132,7 +133,8 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
               : {};
             args = [...args.slice(0, -1), { ...previousExtra, traceId }];
           }
-          const result = await handler(...args);
+          if (name === "movidesk_update_ticket" || name === "knowledge_import_movidesk_ticket") traceId = crypto.randomUUID();
+          let result = await handler(...args);
           const resultTrace = result?.structuredContent && typeof result.structuredContent === "object"
             ? (result.structuredContent as { traceId?: unknown }).traceId : undefined;
           if (typeof resultTrace === "string" && z.string().uuid().safeParse(resultTrace).success) traceId = resultTrace;
@@ -145,6 +147,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
               : undefined;
             if (typeof errorDetails?.traceId === "string" && z.string().uuid().safeParse(errorDetails.traceId).success) traceId = errorDetails.traceId;
           }
+          if ((name === "movidesk_update_ticket" || name === "knowledge_import_movidesk_ticket") && traceId) result = withToolExecutionTrace(result, traceId);
           return result;
         } catch (error) {
           outcome = "error";

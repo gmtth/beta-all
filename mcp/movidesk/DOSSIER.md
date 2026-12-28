@@ -3404,3 +3404,9 @@ No chamado autorizado, o par isolado de status e justificativa recebeu HTTP 400 
 ### 2026-12-25 — cobertura do health check
 
 O status legado degraded em basic indicava ausência de probes RPC, inclusive quando a conectividade passava. O campo estruturado assessment distingue checks_passed, failed e inconclusive, informa depth e motivos estáveis. O status resume os probes executados; consumidores devem consultar assessment para cobertura para distinguir cobertura de falha. Basic não executa RPCs; deep verifica as RPCs declaradas. Feedback e escritas continuam sem prova funcional. Nenhuma escrita externa foi executada.
+
+### 2026-12-28 — P1, declaração de formulário inválida
+
+O detector de elicitação aceitava a presença de `form` mesmo quando o valor era nulo, primitivo ou lista. A verificação agora exige um objeto para o formulário explícito e preserva a declaração legada vazia. Isso evita iniciar uma confirmação com uma declaração malformada. A verificação é local e não comprova suporte de um cliente real.
+
+O novo teste `tests/mcp-elicitation-malformed.test.ts` reproduziu a falha antes da correção e passou depois. Os testes existentes de capacidade e transporte também passaram, assim como typecheck e inventário dos 35 contratos. A suíte TypeScript teve 494 aprovados, um ignorado e zero falhas. Nenhum teste existente foi alterado. Não houve publicação ou escrita externa.

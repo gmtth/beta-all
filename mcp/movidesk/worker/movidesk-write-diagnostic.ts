@@ -1,6 +1,18 @@
 // Return only fixed labels derived from a bounded provider error body. Never
 // forward raw messages, which can contain credentials or ticket data.
-export type WriteDiagnostic = "status_justification" | "clients" | "service" | "category_urgency" | "owner";
+export type WriteDiagnostic = "status_justification" | "clients" | "service" | "category_urgency" | "owner"
+  | "custom_fields" | "custom_field_rule" | "custom_field_person" | "custom_field_value" | "custom_field_items";
+
+export function writeDiagnosticLabel(diagnostic: WriteDiagnostic): string {
+  const labels: Partial<Record<WriteDiagnostic, string>> = {
+    custom_fields: "campos personalizados",
+    custom_field_rule: "regra de exibição dos campos personalizados",
+    custom_field_person: "pessoa vinculada ao campo personalizado",
+    custom_field_value: "valor do campo personalizado",
+    custom_field_items: "itens do campo personalizado",
+  };
+  return labels[diagnostic] ?? diagnostic;
+}
 
 export function classifyWriteDiagnostic(value: unknown): WriteDiagnostic | undefined {
   const messages: string[] = [];
@@ -17,6 +29,13 @@ export function classifyWriteDiagnostic(value: unknown): WriteDiagnostic | undef
   };
   visit(value, 0);
   const text = messages.join(" ").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  if (/customfield|custom field|campos? adiciona(?:l|is)|campos? personalizad[oa]s?/.test(text)) {
+    if (/customfieldruleid|regra de (?:exibicao|campo)|display rule/.test(text)) return "custom_field_rule";
+    if (/personid|lista de pessoas|people list/.test(text)) return "custom_field_person";
+    if (/customfielditem|\bitems\b|itens selecionados/.test(text)) return "custom_field_items";
+    if (/\bvalue\b|\bvalor\b/.test(text)) return "custom_field_value";
+    return "custom_fields";
+  }
   if (/justific|\bstatus\b/.test(text)) return "status_justification";
   if (/\bclients?\b|cliente/.test(text)) return "clients";
   if (/servicefirstlevel|servico|\bservice\b/.test(text)) return "service";
@@ -45,8 +64,9 @@ export async function readWriteDiagnostic(response: Response): Promise<WriteDiag
     const bytes = new Uint8Array(size);
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-    try { return classifyWriteDiagnostic(JSON.parse(new TextDecoder().decode(bytes))); }
-    catch { return undefined; }
+    const body = new TextDecoder().decode(bytes);
+    try { return classifyWriteDiagnostic(JSON.parse(body)); }
+    catch { return classifyWriteDiagnostic(body); }
   };
   try { return await Promise.race([read(), timeout]); }
   catch { return undefined; }

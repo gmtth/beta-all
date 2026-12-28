@@ -1463,3 +1463,14 @@ Revisão independente do head `9afd25a5d3bc496b09faabea1af6291afc223230` contra 
 Os testes novos cobrem o helper e campos com dados sintéticos. O teste do helper não demonstra a integração com persistência. A CI #681 passou no head revisado. A PR informou 529 testes aprovados, um ignorado, nenhum falhou, além de verificações de tipos, build e inventário. Esses resultados foram consultados como evidência da PR, sem reexecução integral nesta revisão. Os testes de conectores informados retornaram `Unknown tool` em HML e PRD, sem dados ou escrita. Os smokes públicos de descoberta OAuth passaram 6/6 em cada ambiente, sem confirmar saúde autenticada.
 
 Parecer: corrigir o P2 e revalidar antes do merge. A solicitação atual foi de revisão, sem autorização de merge ou publicação. Nenhuma PR, código de produto ou ambiente foi alterado nesta revisão.
+
+
+### Revisão ampliada do projeto e da confirmação — 2026-12-28
+
+A revisão consultou o dossier raiz, os dossiers de MCP, plugin, Supabase e distribuição Web, as regras do Revisor e o código da confirmação. O estado integrado examinado foi `07fcdf6269f2fdaaa59fad6b394056262533074b`, com #212 aberta e #133 em rascunho. A revisão de produto da #212 inclui as alterações locais ainda não enviadas da conversa de implementação.
+
+O fluxo atual de edição emite formulário de confirmação com `properties: {}` e aceita retorno nativo sem conteúdo. O SDK instalado serializa esse formato e seu validador local aceita o esquema vazio. O teste sintético confirma expressamente o esquema vazio e simula respostas. Isso não comprova compatibilidade com o ChatGPT. O relato da conversa de escrita informa INVALID_ARGUMENT ao permitir e ausência de chamada à ferramenta na recusa. Sem o tráfego bruto dessa tentativa, não há causa comprovada. Um campo de confirmação explícito e obrigatório é hipótese de correção a validar em transporte sintético, preservando a assinatura, a recusa e a compatibilidade de solicitações em andamento.
+
+O ajuste local da #212 corrige o identificador nas falhas OAuth, preservando o desafio. Os testes novos exercitam o helper. Recomenda-se teste do wrapper comparando o ID da resposta com a chamada de telemetria, inclusive nas saídas antecipadas. O código de validação de edição consulta somente os primeiros 50 registros de cada catálogo, o que pode bloquear valores posteriores. A cobertura completa depende de paginação ou comprovação do tamanho real.
+
+A distribuição `webver/iris-web.zip` informa 1.0.80 e a fonte do plugin está em 1.0.85. Comparação dos arquivos versionados, normalizando finais de linha e excluindo manifestos transformados, encontrou oito diferenças e dois arquivos ausentes. Atualização e instalação no cliente exigem fluxo próprio. Esta inspeção não verificou todos os comportamentos do produto, instalações ou banco remoto. Nenhuma escrita funcional, publicação ou merge foi executado nesta revisão.

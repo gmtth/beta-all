@@ -1538,3 +1538,13 @@ Revisão do head c5fe68884ad5475536f61e95f7dc46d27446e556 confirmou alteração 
 A CI 52355825326 inicialmente falhou ao iniciar o Supabase local por porta 54322 ocupada. A repetição dos jobs falhos terminou com sucesso. Merge squash confirmado em 777ebac203e8064810d0a3471aef58c80e2bceef. A CI pós-merge 52356788477 passou.
 
 A sincronização do SHA integrado copiou 130 arquivos gerenciados, sem remoções e sem diferenças no runtime do checkout Sites. O build e pacote oficiais passaram. O Sites reutilizou a fonte b66ca142e3e7114d92b4a98fe29b801918a2b63e e a versão 155, pois o diff era documental. Deployment appgdep_6b32a905f4888191a05ab8ab61e5b690 confirmado succeeded em https://beta-mcp.thngrns.chatgpt.site, revisão de ambiente 19. Os seis smokes OAuth passaram e server/discover respondeu HTTP 200. Nenhum chamado foi consultado ou alterado. Homologação permaneceu intacta.
+
+### PR #219 — diagnóstico de SLA e relações, Produção v156 (2026-12-28)
+
+A pedido explícito do usuário, revisei o head `7db1d2090a75fe3f000c154277740795ab9a3990` contra `main` `9d89362460fb6872a31797fe5869fbd2da808582`. O GitHub mostrava apenas #219 pronta e #133 em draft, excluída da contagem. O diff preserva a leitura dos vínculos retornados, a data original na proposta e a incerteza da releitura sem fuso. Na revisão foi identificado que a comparação normalizada podia ocultar a perda de fuso antes do PATCH. A correção bloqueia essa mudança e adiciona teste sintético, preservando a equivalência de offsets explícitos. Nenhum teste existente foi alterado.
+
+O CI #717 passou em 9/9. A #219 foi integrada por squash em `afd85dc0ec13b13cf35928ad4528e14855336599`. A árvore integrada `57278f42fe59d186881a2ce01ce56f58cbabae08` coincidiu com a simulação revisada. O CI pós-merge #718 passou integralmente. Os três arquivos de runtime sincronizados corresponderam aos blobs do SHA integrado. O dry-run indicou 130 arquivos e zero remoções.
+
+O Site de Produção publicou a v156, fonte Sites `a0306d331c0052eb53372785713c55287284dc95`, deployment `appgdep_6b32ac7a6a6881919c9ffdc58842f295` com estado `succeeded`. Audiência pública e revisão de ambiente 19 preservadas em https://beta-mcp.thngrns.chatgpt.site. Build e pacote oficiais concluíram. Smokes sem sessão confirmaram OAuth e recurso protegido canônicos com HTTP 200, initialize MCP 200 e raiz 307. A v155 permanece como referência de retorno.
+
+Nenhum chamado foi consultado ou alterado nesta revisão. A interpretação real do fuso e a validação autenticada permanecem pendentes. Homologação não foi publicada.

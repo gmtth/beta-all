@@ -3770,3 +3770,11 @@ A investigação do SLA foi somente documental. A API documenta horários UTC, e
 - Depois das relações, planejar criação de chamados e, em ferramenta separada, criação e edição de ações/interações. Cada entrega terá contrato e autorização próprios.
 
 Fonte da investigação [API de Tickets do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), seções de campos adicionais, tickets pais/filhos e atualização. A documentação descreve a estrutura, sem comprovar todos os efeitos de edição no ambiente real.
+
+### 2026-12-29 — Desenho da edição de relações entre chamados
+
+Após a #234, o usuário priorizou vínculos pai/filho antes de criar chamados e ações. A [API de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve `parentTickets` e `childrenTickets` com ID e informa que listas enviadas substituem os itens existentes. A documentação consultada não apresenta exemplo específico que comprove a reciprocidade ou os efeitos de remover vínculos. A leitura atual preserva os dois campos quando retornados. Nenhum chamado foi consultado ou alterado nesta investigação.
+
+Proposta para a próxima entrega, ainda sem código de escrita de vínculos. Reutilizar `movidesk_update_ticket` e sua aprovação no cliente. Apresentar os vínculos atuais e finais por ID, preservando todos os demais da lista enviada. Revalidar o chamado antes de enviar e reler os vínculos após o envio. Se a lista atual estiver ausente ou o resultado não puder ser confirmado, interromper ou informar incerteza sem repetir a escrita. Não presumir que omitir a lista oposta equivale a limpá-la.
+
+Antes de liberar, confirmar com o fornecedor ou por teste especificamente autorizado como a API aplica inclusão e remoção nos dois sentidos, inclusive preservação de vínculos existentes. Uma validação real de reciprocidade exige autorização para dois chamados de teste e para o efeito do vínculo em ambos. Até essa confirmação, criação e remoção de relações ficam fora do contrato publicado. Cobrir o comportamento confirmado com testes sintéticos, incluindo lista vazia, IDs repetidos, autorreferência, mudança concorrente e releitura inconclusiva.

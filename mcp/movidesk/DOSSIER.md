@@ -468,7 +468,7 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
-- **P2 — Onda 4, aceite funcional:** após publicação autorizada, apresentar ao usuário uma proposta específica somente para o chamado 7869, com valores atuais e novos. A escrita real exige autorização específica. Conferir a releitura e preservar os demais campos. Registrar o resultado e qualquer limitação no dossier; não repetir automaticamente uma gravação incerta.
+- **Campos personalizados — aceite funcional concluído:** o relatório de 2026-12-28 confirmou gravações com valores aceitos e preservação dos demais campos observados. O usuário decidiu manter o valor atual do chamado de teste, sem restauração. A causa exata das rejeições anteriores continua sem confirmação da regra configurada.
 
 - **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
 
@@ -3725,3 +3725,19 @@ O relato de bloqueio ao editar campos existentes não identifica a causa especí
 A consulta autenticada somente leitura após a v163 identificou uma propriedade de arquivo não reconhecida na preparação da lista. O retorno continha uma referência de arquivo existente. O tratamento passa a preservar essa referência recebida do servidor ao editar outros campos, sem permitir edição ou remoção do arquivo pela ferramenta. A referência participa da comparação antes e depois da escrita e é omitida da apresentação da proposta. Se a releitura não confirmar o arquivo, o resultado informa incerteza e orienta conferir o chamado sem repetir a escrita.
 
 A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve arquivos como somente leitura e informa que valores omitidos podem ser excluídos. A aceitação da referência inalterada no PATCH ainda depende de validação funcional autorizada no Movidesk; testes locais usam dados sintéticos. Nenhum chamado foi alterado nesta implementação.
+
+### 2026-12-28 — Auditoria funcional informada pelo usuário
+
+Fonte: auditoria de conversa fornecida pelo usuário, com parte do histórico recuperada de resumo. Nove cenários da primeira rodada foram relatados como HTTP 400, inclusive com a versão 162 confirmada. O reenvio de valores idênticos resultou em unchanged, sem PATCH. Uma tentativa com domínio convencional foi verificada por releitura, com o outro campo preservado.
+
+Na segunda rodada, três escritas foram confirmadas pelas releituras independentes. Duas retornaram accepted_pending inicialmente. Um cenário foi bloqueado por verificação de segurança do cliente e cinco permaneceram pendentes. O relatório informa que não houve nova restauração. Esses resultados fortalecem a hipótese de validação do conteúdo, sem comprovar a regra exata ou a causa de cada rejeição.
+
+A comparação posterior pode precisar de investigação sobre IDs numéricos/textuais e atributos opcionais nulos/ausentes. O teste de tipo de ID também alterou outros atributos, portanto não isolou essa variável. A proposta de catálogo de metadados e persistência permanece uma sugestão do relatório, sem decisão de implementação. Nenhum dado de chamado ou corpo bruto é armazenado neste dossier.
+
+**Decisão posterior do usuário:** os campos têm validações diferentes conforme a configuração. Não restaurar o valor do chamado de teste e não presumir uma regra universal de domínio. A edição mantém a validação do Movidesk. A comparação local dos campos personalizados passa a tratar IDs numéricos e textuais equivalentes e atributos opcionais nulos ou ausentes como a mesma representação. Valores de texto, pessoas, itens e identidades continuam sendo comparados. Os testes sintéticos cobrem a releitura e a detecção de mudanças reais. A causa dos resultados pendentes anteriores permanece uma hipótese sem captura das respostas originais.
+
+**Verificação local da comparação:** typecheck, build e inventário dos 35 contratos passaram. A suíte local aprovou 564 testes, com 1 ignorado. Os testes novos cobrem formatos equivalentes, alterações reais, campos ausentes e verificação após escrita simulada. A mudança não modifica o JSON enviado nem as regras de validação do Movidesk. Nenhuma escrita real ou publicação foi executada nesta rodada.
+
+### 2026-12-29 — Reconciliação da comparação com arquivos
+
+A comparação de representações equivalentes foi integrada ao tratamento de arquivos da #230. A referência do arquivo permanece na comparação antes e depois do envio. Um teste sintético confirma que referências diferentes continuam detectadas. A validação funcional do arquivo no Movidesk permanece pendente.

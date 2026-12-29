@@ -138,10 +138,33 @@ export function hasTicketTimestampZone(value: unknown) {
   return typeof value === "string" && normalizeTicketTimestamp(value) !== null && /(?:Z|[+-]\d{2}:\d{2})$/.test(value);
 }
 
+// Compare the same field values across the API's optional nulls and ID formats.
+// Keep text and item order intact so real changes remain visible.
+function comparableCustomFields(value: unknown) {
+  const parsed = readCustomFields.safeParse(value);
+  if (!parsed.success) return null;
+  return parsed.data.map(row => ({
+    key: customKey(row),
+    value: row.value ?? null,
+    items: (row.items ?? []).map(item => ({
+      personId: item.personId == null ? null : String(item.personId),
+      clientId: item.clientId == null ? null : String(item.clientId),
+      team: item.team ?? null,
+      customFieldItem: item.customFieldItem ?? null,
+      storageFileGuid: item.storageFileGuid ?? null,
+      fileName: item.fileName ?? null,
+    })),
+  })).sort((a, b) => a.key.localeCompare(b.key));
+}
+
 export function sameTicketField(field: string, before: unknown, after: unknown) {
   if (field === "slaSolutionDate") {
     const a = normalizeTicketTimestamp(before), b = normalizeTicketTimestamp(after);
     if (a !== null && b !== null) return a === b;
+  }
+  if (field === "customFieldValues") {
+    const a = comparableCustomFields(before), b = comparableCustomFields(after);
+    if (a !== null && b !== null) return JSON.stringify(a) === JSON.stringify(b);
   }
   return JSON.stringify(before) === JSON.stringify(after);
 }
@@ -282,8 +305,12 @@ export function prepareTicketEdit(
 
 // A fresh read reduces concurrent changes. Movidesk does not expose an atomic lock here.
 export function assertTicketEditUnchanged(plan: ReturnType<typeof prepareTicketEdit>, ticket: Record<string, unknown>) {
+  const snapshot = ticketEditSnapshot(ticket, Object.hasOwn(plan.current, "customFieldValues"));
+  const { customFieldValues: currentFields, ...currentRest } = plan.current;
+  const { customFieldValues: observedFields, ...observedRest } = snapshot;
   if ((plan.patch.slaSolutionDate !== undefined && hasTicketTimestampZone(ticket.slaSolutionDate) !== plan.currentSlaHasZone)
-    || String(ticket.id ?? "") !== plan.ticketId || JSON.stringify(ticketEditSnapshot(ticket, Object.hasOwn(plan.current, "customFieldValues"))) !== JSON.stringify(plan.current)) {
+    || String(ticket.id ?? "") !== plan.ticketId || !sameTicketField("customFieldValues", currentFields, observedFields)
+    || JSON.stringify(observedRest) !== JSON.stringify(currentRest)) {
     throw new TicketEditPlanError("ticket_changed");
   }
 }

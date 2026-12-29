@@ -3747,3 +3747,9 @@ A comparação de representações equivalentes foi integrada ao tratamento de a
 A pedido do usuário, a Homologação foi sincronizada com main e7e1b5816297b3ee9102fb801a0052d29b2d8a47, incluindo as PRs #225 e #226. O dry-run indicou 131 arquivos, três auxiliares antigos removidos conforme a fonte e quatro URLs ajustadas para Homologação. Build concluído. O Site salvou a v37 da fonte efe34db3432e952b3eecd8296c4b715a409930d9; IRIS_SITES_VERSION foi configurada como 37 antes do deployment appgdep_6b32f408f64c8191a334cf760c709093, succeeded, revisão de ambiente 21. Audiência pública preservada.
 
 O health check autenticado em Homologação retornou healthy, homologation e v37, trace 56d355b7-f4f3-42e1-b294-d6eb068a00a4. A verificação basic cobriu conectividade, sem validar RPCs profundas ou gravação de feedback. Nenhum chamado foi consultado ou alterado e Produção permaneceu intacta.
+
+### 2026-12-29 — Aceite funcional da edição de campos personalizados
+
+Uma edição autorizada de um campo de texto em um chamado de teste em Produção retornou `verified`. O código retorna esse resultado após reler e comparar a lista enviada; a verificação também confere a referência do arquivo existente. Uma consulta independente confirmou o novo texto, a quantidade de 22 registros retornados e a presença de referência de arquivo. Nenhum arquivo ou outro chamado foi editado nesta verificação.
+
+O aceite cobre este caso e os valores observáveis pela ferramenta. Não há uma cópia independente de todos os valores anteriores para demonstrar a igualdade de cada registro, nem evidência de que a API exponha campos ocultos. A presença da referência não comprova a abertura do arquivo. Não houve nova escrita para investigar essas limitações. Não foram armazenados valores de chamados ou identificadores pessoais neste registro.

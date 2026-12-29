@@ -6,7 +6,7 @@ import { OAUTH_SCOPE } from "../app/oauth/clients";
 import type { MovideskReader } from "./mcp-tools";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { readPersonRelations } from "./movidesk-edit-context";
-import { hasTicketTimestampZone, normalizeTicketTimestamp, assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
+import { customFilesPreserved, hasTicketTimestampZone, normalizeTicketTimestamp, assertTicketEditUnchanged, prepareTicketEdit, sameTicketField, ticketEditFields, ticketEditSnapshot, TicketEditPlanError, type TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 
 type WriteResult = { outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic };
@@ -244,6 +244,9 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       if (write.outcome === "uncertain") return result(id, "uncertain", "Não foi possível determinar se o Movidesk gravou. Consulte o chamado antes de tentar novamente. A escrita não será repetida automaticamente.", plan);
       try {
         const observed = await readTicket(client, id, options.token, expandCustomFields);
+        if (customFilesPreserved(plan.patch.customFieldValues, observed.customFieldValues) === false) {
+          return result(id, "uncertain", "O Movidesk aceitou a edição, mas a releitura não confirmou a preservação do arquivo existente. Confira o arquivo no chamado antes de qualquer nova tentativa. A escrita não será repetida automaticamente.", plan);
+        }
         if (plan.patch.slaSolutionDate !== undefined && typeof observed.slaSolutionDate === "string"
           && normalizeTicketTimestamp(observed.slaSolutionDate) !== null && !hasTicketTimestampZone(observed.slaSolutionDate)) {
           return result(id, "accepted_pending", "O Movidesk aceitou a edição, mas retornou o prazo sem fuso. O instante gravado não pôde ser confirmado. Não repita a escrita automaticamente.",

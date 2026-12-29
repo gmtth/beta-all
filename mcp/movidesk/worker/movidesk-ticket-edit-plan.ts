@@ -17,6 +17,37 @@ const customFieldValue = z.object({
   value: z.string().nullable().optional().describe("Valor textual do campo."),
   items: z.array(customItem).nullable().optional().describe("Itens selecionados do campo."),
 }).strict();
+// File references returned by Movidesk are carried through unchanged. They
+// cannot be supplied or edited through the tool's public input schema.
+const readCustomItem = customItem.extend({
+  storageFileGuid: z.string().min(1).max(128).optional(),
+  fileName: z.string().max(256).nullable().optional(),
+}).strict().refine(item => !item.storageFileGuid ||
+  (item.personId == null && item.clientId == null && item.team == null && item.customFieldItem == null));
+const readCustomFieldValue = customFieldValue.extend({ items: z.array(readCustomItem).nullable().optional() });
+const readCustomFields = z.array(readCustomFieldValue).max(200).refine(
+  values => new Set(values.map(customKey)).size === values.length, "Campo, regra e linha repetidos.");
+
+function publicCustomField(value: z.infer<typeof readCustomFieldValue>) {
+  return { ...value, ...(value.items ? { items: value.items.map(({ storageFileGuid: _guid, fileName: _name, ...item }) => item) } : {}) };
+}
+
+// A missing file in the readback needs explicit attention, even if other
+// requested values have already been applied.
+export function customFilesPreserved(expected: unknown, observed: unknown): boolean | null {
+  const a = readableCustomFields(expected);
+  if (!a.success) return null;
+  const files = a.data.filter(row => row.items?.some(item => item.storageFileGuid));
+  if (!files.length) return null;
+  const b = readableCustomFields(observed);
+  if (!b.success) return false;
+  const byKey = new Map(b.data.map(row => [customKey(row), row]));
+  return files.every(row => {
+    const other = byKey.get(customKey(row));
+    return row.items?.filter(item => item.storageFileGuid).every(item =>
+      other?.items?.some(candidate => candidate.storageFileGuid === item.storageFileGuid));
+  });
+}
 function customKey(value: z.infer<typeof customFieldValue>) {
   return JSON.stringify([String(value.customFieldId), String(value.customFieldRuleId), value.line]);
 }
@@ -28,17 +59,20 @@ function customKind(value: z.infer<typeof customFieldValue>) {
   return kinds[0] && kinds.every(kind => kind === kinds[0]) ? kinds[0] : null;
 }
 function readableCustomFields(value: unknown) {
-  if (!Array.isArray(value)) return customFields.safeParse(value);
+  if (!Array.isArray(value)) return readCustomFields.safeParse(value);
   const cleaned = value.map(row => {
     if (!row || typeof row !== "object" || !Array.isArray(row.items)) return row;
     return { ...row, items: row.items.map((item: unknown) => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return item;
       const copy = { ...item } as Record<string, unknown>;
-      for (const key of ["storageFileGuid", "fileName"]) if (copy[key] == null || copy[key] === "") delete copy[key];
+      const hasFile = typeof copy.storageFileGuid === "string" && copy.storageFileGuid.length > 0;
+      for (const key of ["storageFileGuid", "fileName"]) {
+        if ((!hasFile || key === "storageFileGuid") && (copy[key] == null || copy[key] === "")) delete copy[key];
+      }
       return copy;
     }) };
   });
-  return customFields.safeParse(cleaned);
+  return readCustomFields.safeParse(cleaned);
 }
 const customFields = z.array(customFieldValue).max(200).refine(
   values => new Set(values.map(customKey)).size === values.length, "Campo, regra e linha repetidos.");
@@ -181,8 +215,19 @@ export function prepareTicketEdit(
   }
   const resulting: Record<string, unknown> = { ...current, ...fields };
   if (fields.customFieldValues !== undefined) {
-    const existing = customFields.safeParse(current.customFieldValues);
+    const existing = readCustomFields.safeParse(current.customFieldValues);
     if (!existing.success) throw new TicketEditPlanError("missing_current_value", "customFieldValues", customFieldReadDiagnostic(ticket.customFieldValues));
+    const originalFiles = new Map(existing.data.filter(row => row.items?.some(item => item.storageFileGuid))
+      .map(row => [customKey(row), row]));
+    // The read tool omits file metadata. Accept only the unchanged public
+    // representation and restore the server-read reference for the PATCH.
+    for (const row of fields.customFieldValues) {
+      const original = originalFiles.get(customKey(row));
+      if (original && JSON.stringify(publicCustomField(original)) !== JSON.stringify(row)) {
+        throw new TicketEditPlanError("unverified_change", "customFieldValues");
+      }
+    }
+    fields.customFieldValues = fields.customFieldValues.map(row => originalFiles.get(customKey(row)) ?? row);
     const proposedKeys = new Set(fields.customFieldValues.map(customKey));
     const byKey = new Map(existing.data.map(item => [customKey(item), item]));
     if (existing.data.some(item => !proposedKeys.has(customKey(item)))
@@ -210,7 +255,9 @@ export function prepareTicketEdit(
     }
     if (sameTicketField(field, current[field], value)) continue;
     Object.assign(patch, { [field]: value });
-    changes.push({ field, before: field === "slaSolutionDate" ? ticket[field] : current[field], after: value });
+    changes.push({ field, before: field === "slaSolutionDate" ? ticket[field]
+      : field === "customFieldValues" ? (current[field] as z.infer<typeof readCustomFieldValue>[]).map(publicCustomField) : current[field],
+      after: field === "customFieldValues" ? (value as z.infer<typeof readCustomFieldValue>[]).map(publicCustomField) : value });
   }
   if (Object.hasOwn(patch, "justification") && !Object.hasOwn(patch, "status")) {
     if (typeof resulting.status !== "string" || !resulting.status.trim()

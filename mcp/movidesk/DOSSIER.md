@@ -3719,3 +3719,9 @@ O tratamento existente agora reconhece menções a campos personalizados, regras
 ### 2026-12-29 — Diagnóstico da preparação de campos personalizados
 
 O relato de bloqueio ao editar campos existentes não identifica a causa específica. A escrita valida a lista inteira; uma estrutura incompatível em outro registro pode bloquear a edição. A consulta existente de campos adicionais passa a informar se a estrutura é reconhecida pela escrita e, em caso de falha, o primeiro registro e motivo estrutural seguro. A mensagem da escrita usa o mesmo diagnóstico, sem incluir valores. A validação e o fluxo de confirmação permanecem iguais. Testes sintéticos cobrem identificação e ausência de envio. O registro real causador ainda precisa ser identificado pela consulta somente leitura após publicação autorizada.
+
+### 2026-12-29 — Preservação de arquivo existente em campos adicionais
+
+A consulta autenticada somente leitura após a v163 identificou uma propriedade de arquivo não reconhecida na preparação da lista. O retorno continha uma referência de arquivo existente. O tratamento passa a preservar essa referência recebida do servidor ao editar outros campos, sem permitir edição ou remoção do arquivo pela ferramenta. A referência participa da comparação antes e depois da escrita e é omitida da apresentação da proposta. Se a releitura não confirmar o arquivo, o resultado informa incerteza e orienta conferir o chamado sem repetir a escrita.
+
+A [documentação de tickets](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api) descreve arquivos como somente leitura e informa que valores omitidos podem ser excluídos. A aceitação da referência inalterada no PATCH ainda depende de validação funcional autorizada no Movidesk; testes locais usam dados sintéticos. Nenhum chamado foi alterado nesta implementação.

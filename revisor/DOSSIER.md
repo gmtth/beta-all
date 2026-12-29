@@ -1644,3 +1644,7 @@ Fonte Sites 4320e0ad9f7704df2810fba2ac68ef6ef304870e, versão 164, deployment ap
 ### PR #233 — aceite documental e estado de Produção (2026-12-29)
 
 A #233 foi revisada e mesclada em 396e860816856ffa8b2d956a21b65b4edbc2c9b3. CI 52421553566 e pós-merge 52422251203 passaram. A mudança contém apenas o dossier MCP. A sincronização oficial com Produção não apresentou diferenças rastreadas de runtime, que permanece correspondente à v164 publicada pela rodada anterior. Uma tentativa de empacotamento redundante terminou com código 1 durante o build, sem diagnóstico conclusivo na saída capturada. Nenhuma nova versão foi salva ou implantada. Health autenticado básico confirmou production, v164 e healthy, trace 55d78cbc-4b2e-4941-a617-1355a91dd994. Nenhum chamado foi consultado ou alterado.
+
+### PR #234 — encerramento documental do MVP (2026-12-29)
+
+A #234 foi revisada e mesclada em 1785ff4b4d2a530c3415cd9b87f2d205348ba111, árvore 0659332f04c7084d585bea812c056b4afef72e06 igual à simulação. CI 52576344862 e pós-merge 52584705677 passaram. O diff altera somente o dossier MCP e preserva as limitações do aceite. Nenhuma diferença de runtime em relação à main publicada na v164. O health autenticado básico confirmou production, v164 e healthy, trace 6d5d7b54-4e42-48ac-a6b5-9f3a08ac3373. Nenhuma nova versão ou deployment foi necessário. Nenhum chamado foi consultado ou alterado.

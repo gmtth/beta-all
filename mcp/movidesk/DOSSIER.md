@@ -468,18 +468,18 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **Próxima evolução da escrita:** investigar e definir o contrato de relações entre chamados antes de criação de chamados e ações. Ver registro de encerramento ao fim do dossier.
+- **Condicional — SLA:** confirmar interpretação de fuso quando houver evidência autorizada da API e da tela; não aplicar ajuste fixo.
+
+
 - **Campos personalizados — aceite funcional concluído:** o relatório de 2026-12-28 confirmou gravações com valores aceitos e preservação dos demais campos observados. O usuário decidiu manter o valor atual do chamado de teste, sem restauração. A causa exata das rejeições anteriores continua sem confirmação da regra configurada.
 
-- **Após concluir o MVP de escrita Movidesk — padronizar também `movidesk_update_ticket`:** decisão do usuário em 2026-12-28. Aguardar o encerramento do MVP e então revisar nome, descrição, entradas, saída, autorização, aprovação nativa, erros, releitura e regressões conforme o padrão do MCP. Preservar o comportamento validado e registrar diferenças antes de alterar o contrato. A conclusão exige evidências locais e validação do cliente conforme aplicável.
 
 - **P1 — Padronização das ferramentas fora da escrita Movidesk (2026-12-28):** a [matriz da auditoria](docs/contract-standardization-audit-20261228.md) registra as 34 ferramentas. A escolha exclusiva de ID ou protocolo nas cinco consultas foi corrigida no esquema e tem regressão local. A edição de chamados permanece fora desta frente. Concluir a revisão quando as divergências restantes tiverem evidência por ferramenta.
 - **P1 — Completar revisão das condições e dos erros das consultas:** priorizar critérios seletivos, datas, combinações e respostas de falha. Reproduzir cada divergência no contrato publicado e adicionar regressão antes de considerá-la resolvida. Ver matriz e padrão obrigatório no AGENTS.
 - **P2 — Compatibilidade dos clientes:** verificar, com acesso autorizado, como cada cliente consome esquemas, indicadores e paginação. Registrar cliente, versão e limitações. A listagem local não comprova a interface real.
 - **P2 — Infraestrutura em PRs separadas:** acompanhar [#149](https://github.com/gmtth/beta-all/issues/149) (limites dos logs), [#150](https://github.com/gmtth/beta-all/issues/150) (retenção de Tasks) e [#151](https://github.com/gmtth/beta-all/issues/151) (dependência do SDK). As três issues estavam abertas em 2026-12-28. Cada frente deve cumprir seus próprios critérios e preservar os contratos das ferramentas.
 
-- **SLA de solução** — validar em ambiente autorizado a interpretação de datas com e sem fuso na escrita e na releitura. A nova nota de releitura registra o valor recebido quando há divergência. Concluir com evidência do valor enviado, retorno e interpretação confirmada, usando somente o chamado autorizado.
-- **Campos adicionais e relações** — confirmar o contrato de alteração e os efeitos de substituição antes de liberar escrita. A leitura agora preserva vínculos pai e filho quando presentes. A API documenta que campos adicionais omitidos no PATCH podem ser removidos, enquanto a consulta pode omitir regras inativas. Concluir com estratégia comprovada de preservação dos valores e validação dos vínculos, sem alterar dados reais sem autorização.
-- **Validação dos campos adicionais** — a leitura informada após a v157 retornou os dois campos que o usuário confirmou existir no chamado de teste. Essa confirmação vale para esse chamado. Antes de implementar escrita geral, definir como obter e preservar todos os valores, inclusive os ocultos, e validar as regras e tipos. Qualquer teste de alteração exige proposta e autorização específicas.
 
 - **P1 — confirmação nativa no ChatGPT em Produção:** após publicação da implementação que aceita exclusivamente a resposta nativa, verificar se a Íris consegue abrir a aprovação no cliente. Encerrar após cancelamento sem alteração e validação manual de aceite, gravação e restauração com nova aprovação no único chamado de teste autorizado. O usuário optou por tratar a compatibilidade no código da Íris, sem encaminhar o caso à OpenAI.
 
@@ -3753,3 +3753,20 @@ O health check autenticado em Homologação retornou healthy, homologation e v37
 Uma edição autorizada de um campo de texto em um chamado de teste em Produção retornou `verified`. O código retorna esse resultado após reler e comparar a lista enviada; a verificação também confere a referência do arquivo existente. Uma consulta independente confirmou o novo texto, a quantidade de 22 registros retornados e a presença de referência de arquivo. Nenhum arquivo ou outro chamado foi editado nesta verificação.
 
 O aceite cobre este caso e os valores observáveis pela ferramenta. Não há uma cópia independente de todos os valores anteriores para demonstrar a igualdade de cada registro, nem evidência de que a API exponha campos ocultos. A presença da referência não comprova a abertura do arquivo. Não houve nova escrita para investigar essas limitações. Não foram armazenados valores de chamados ou identificadores pessoais neste registro.
+
+### 2026-12-29 — Revisão e encerramento do MVP de escrita
+
+A revisão foi feita por leitura do contrato, da implementação e das evidências existentes. O contrato de `movidesk_update_ticket` exige ID interno e alterações, declara os tipos e devolve resultado estruturado com valores anteriores/propostos e notas. O fluxo mantém autorização, releitura anterior ao envio, um único envio e comparação posterior. Resultados incertos e aceitos ainda sem confirmação orientam consultar antes de repetir. A aprovação é gerenciada pelo cliente. O aceite de título e campos personalizados consta dos registros anteriores, inclusive a #233. Os demais campos têm cobertura de testes locais conforme o histórico; esta revisão não executou escrita ou novos testes funcionais.
+
+O MVP fica encerrado no escopo entregue. A lista de campos personalizados substitui a lista existente e a API pode omitir campos com regras de exibição não atendidas. O aceite observado não comprova cobertura de campos ocultos. A validação dos valores depende da configuração de cada campo no Movidesk. A orientação permanece conferir a lista completa e preservar os demais valores.
+
+A investigação do SLA foi somente documental. A API documenta horários UTC, e a leitura histórica devolveu horário sem fuso. A captura anterior e a leitura divergiram em aproximadamente três horas. Sem resposta original da API e configuração de fuso comprovadas, a causa permanece inconclusiva. O código sinaliza confirmação pendente quando não há fuso e não aplica compensação fixa. A pendência é condicional e não bloqueia o MVP.
+
+### Evoluções decididas após o MVP
+
+- Linhas de campos personalizados são previstas pela API quando a regra permite novas linhas. O contrato atual edita apenas registros existentes e preserva suas identidades. Criar ou remover linhas exige definir o comportamento de substituição e preservar valores não visíveis. Fica fora da entrega atual até haver contrato e validação próprios.
+- Arquivos de campos personalizados são documentados como somente leitura. A implementação preserva a referência recebida ao editar outros valores. A edição ou remoção direta de arquivos fica fora do escopo por ausência de contrato de escrita documentado para esse campo.
+- Relações entre chamados são a próxima evolução prioritária, antes de criar chamados ou editar ações. A documentação descreve `parentTickets` e `childrenTickets` com IDs. A atualização de listas substitui seus itens. É necessário confirmar a semântica de alteração dos vínculos, reciprocidade e preservação antes de liberar escrita. A leitura existente preserva os vínculos retornados. Nenhuma escrita foi usada nesta investigação.
+- Depois das relações, planejar criação de chamados e, em ferramenta separada, criação e edição de ações/interações. Cada entrega terá contrato e autorização próprios.
+
+Fonte da investigação [API de Tickets do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api), seções de campos adicionais, tickets pais/filhos e atualização. A documentação descreve a estrutura, sem comprovar todos os efeitos de edição no ambiente real.

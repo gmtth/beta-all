@@ -1,9 +1,10 @@
+import type { RelationPatch } from "./movidesk-ticket-relation-tool";
 import type { TicketEditFields } from "./movidesk-ticket-edit-plan";
 import { readWriteDiagnostic, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 type FetchMovideskBinary = typeof import("../app/api/_movidesk").fetchMovideskBinary;
 
 export async function patchMovideskTicket(
-  id: string, fields: TicketEditFields, token: string | undefined, fetchBinary: FetchMovideskBinary,
+  id: string, fields: TicketEditFields | RelationPatch, token: string | undefined, fetchBinary: FetchMovideskBinary,
 ): Promise<{ outcome: "accepted" | "rejected" | "uncertain"; status?: number; diagnostic?: WriteDiagnostic }> {
   if (!token || !/^\d{1,30}$/.test(id)) return { outcome: "rejected" };
   const target = new URL("https://api.movidesk.com/public/v1/tickets");

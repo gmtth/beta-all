@@ -8,6 +8,7 @@ import { registerKnowledgeTools, type KnowledgeStore } from "../worker/knowledge
 import { registerWorkProcessTools } from "../worker/work-process-tools";
 import { registerFeedbackTools } from "../worker/feedback-tools";
 import { registerTicketEditTool } from "../worker/movidesk-ticket-edit-tool";
+import { registerTicketRelationTool } from "../worker/movidesk-ticket-relation-tool";
 import { registerHealthTools } from "../worker/health-tools";
 import type { SupabaseWorkProcessStore } from "../worker/supabase-work-processes";
 import type { SupabaseFeedbackStore } from "../worker/supabase-feedback";
@@ -52,6 +53,9 @@ test("all registered tools return synthetic results matching the published MCP s
   registerTicketEditTool(server as never, movidesk as never, {
     token: "synthetic", authorize: async () => { throw new Error("denied"); },
   });
+  registerTicketRelationTool(server as never, movidesk as never, {
+    token: "synthetic", authorize: async () => { throw new Error("denied"); },
+  });
   registerKnowledgeTools(server, {
     listSources: async () => source([{ id: "1", name: "Fonte sintética" }]),
     searchRecords: async () => source([{ recordId: "1", externalId: ticketId, protocol: ticketId, recordType: "ticket",
@@ -84,6 +88,7 @@ test("all registered tools return synthetic results matching the published MCP s
     movidesk_search_people: { id: "person-1" }, movidesk_list_services: { id: "1" },
     movidesk_list_statuses: {}, movidesk_list_urgencies: {}, movidesk_list_categories: {},
     movidesk_get_agent_teams: { person_id: "person-1" }, movidesk_get_person_assets: { person_id: "person-1" },
+    movidesk_update_ticket_relation: { ticket_id: "123", related_ticket_id: "456", relation: "child", operation: "add" },
     movidesk_get_ticket_custom_fields: { ticket_id: ticketId }, movidesk_list_metadata: {},
     knowledge_list_sources: {}, knowledge_get_record: { recordId: "1" }, knowledge_search: { query: "sensor" },
     knowledge_import_movidesk_ticket: { ticket_id: ticketId },
@@ -113,7 +118,7 @@ test("all registered tools return synthetic results matching the published MCP s
       const schema = tool.config.inputSchema;
       const parsed = (schema instanceof z.ZodType ? schema : z.object(schema)).parse(raw);
       const result = await tool.handler(parsed, { traceId: uuid });
-      if (wire.name === "movidesk_update_ticket") {
+      if (wire.name === "movidesk_update_ticket" || wire.name === "movidesk_update_ticket_relation") {
         assert.equal(result.isError, true);
         assert.equal((result.structuredContent as { outcome: string }).outcome, "blocked");
         const output = validator.getValidator(wire.outputSchema)(JSON.parse(JSON.stringify(result.structuredContent)));

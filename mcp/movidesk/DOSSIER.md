@@ -3741,3 +3741,9 @@ A comparação posterior pode precisar de investigação sobre IDs numéricos/te
 ### 2026-12-29 — Reconciliação da comparação com arquivos
 
 A comparação de representações equivalentes foi integrada ao tratamento de arquivos da #230. A referência do arquivo permanece na comparação antes e depois do envio. Um teste sintético confirma que referências diferentes continuam detectadas. A validação funcional do arquivo no Movidesk permanece pendente.
+
+### 2026-12-28 — Homologação v37, versão do Sites no diagnóstico
+
+A pedido do usuário, a Homologação foi sincronizada com main e7e1b5816297b3ee9102fb801a0052d29b2d8a47, incluindo as PRs #225 e #226. O dry-run indicou 131 arquivos, três auxiliares antigos removidos conforme a fonte e quatro URLs ajustadas para Homologação. Build concluído. O Site salvou a v37 da fonte efe34db3432e952b3eecd8296c4b715a409930d9; IRIS_SITES_VERSION foi configurada como 37 antes do deployment appgdep_6b32f408f64c8191a334cf760c709093, succeeded, revisão de ambiente 21. Audiência pública preservada.
+
+O health check autenticado em Homologação retornou healthy, homologation e v37, trace 56d355b7-f4f3-42e1-b294-d6eb068a00a4. A verificação basic cobriu conectividade, sem validar RPCs profundas ou gravação de feedback. Nenhum chamado foi consultado ou alterado e Produção permaneceu intacta.

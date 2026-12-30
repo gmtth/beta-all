@@ -24,6 +24,7 @@ Os testes ficam em `tester/tests/` por componente. Os comandos de execução e o
 ## Próximos passos
 
 - Confirmar os checks da CI no SHA final da PR #242, incluindo SQL e integração isolada, e obter parecer do Revisor antes da integração.
+- Referência da skill `iris-mod-artefatos`: o usuário decidiu manter a skill intacta por enquanto. A seção Regressão por arquétipo ainda aponta para `plugins/iris/tests/iris-mod-artefatos-regression-cases.json`; a fixture está em `tester/tests/plugin/`. Atualizar a referência e as versões exigidas pelo AGENTS do plugin somente após aprovação específica.
 
 ## Fontes consultadas
 

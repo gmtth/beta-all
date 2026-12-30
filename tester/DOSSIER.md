@@ -1,0 +1,31 @@
+# Dossier do Tester — Íris
+
+## Resumo e escopo
+
+O Tester organiza a fonte única dos testes em `tester/tests/`, mantém evidências de execução e trabalha com o Revisor. As regras normativas estão no [AGENTS do Tester](AGENTS.md) e no [AGENTS raiz](../AGENTS.md).
+
+## Estado e decisões
+
+Em 2026-12-30, a centralização foi implementada na [PR #242](https://github.com/gmtth/beta-all/pull/242). Os arquivos de teste e apoio foram movidos para `tester/tests/`, com ajustes de caminhos e comandos. O código funcional continua nos componentes. A validação de banco permanece restrita ao ambiente temporário isolado da CI.
+
+## Fontes e execução
+
+Os testes ficam em `tester/tests/` por componente. Os comandos de execução e os ambientes de CI estão em [quality.yml](../.github/workflows/quality.yml) e nas configurações dos componentes. O [plano de centralização](../docs/plans/iris-tester-centralization.md) registra a origem e os critérios da migração.
+
+## Histórico de mudanças
+
+### 2026-12-30 — centralização na PR #242
+
+- A comparação Git identificou 137 arquivos movidos dos diretórios MCP, plugin, Supabase, scripts e spike. A migração incluiu dados e arquivos auxiliares. A verificação `tester/tests/structure.test.mjs` confere localização e cópias idênticas de testes rastreados.
+- MCP local antes e depois da mudança: 585 casos, 584 aprovados e 1 ignorado em ambas as execuções. Testes JavaScript do MCP 32/32, plugin Python 79/79, scripts 20/20, spike 5/5, navegador 21/21 e verificação de estrutura 2/2 passaram.
+- Typecheck, build, catálogo semântico, auditoria de anotações e inventário MCP passaram. O catálogo contém 37 ferramentas com transportes equivalentes.
+- Testes SQL e integração com Supabase não foram executados localmente. O fluxo da CI aponta para a pasta central e usa banco isolado. A confirmação da CI para o SHA final continua pendente. Nenhum teste mutável foi executado em Produção.
+
+## Próximos passos
+
+- Confirmar os checks da CI no SHA final da PR #242, incluindo SQL e integração isolada, e obter parecer do Revisor antes da integração.
+
+## Fontes consultadas
+
+- [Plano de centralização](../docs/plans/iris-tester-centralization.md)
+- [Fluxo de qualidade](../.github/workflows/quality.yml)

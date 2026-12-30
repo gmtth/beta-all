@@ -134,4 +134,4 @@ Os itens abaixo são pontos de inspeção e critérios de melhoria, não defeito
 - Relatório de auditoria fornecido pelo usuário em 2026-12-23, sem captura bruta do protocolo.
 - [Instruções do MCP](../../mcp/movidesk/AGENTS.md), [dossier MCP](../../mcp/movidesk/DOSSIER.md), [plano anterior de capacidades](iris-mcp-capability-evolution.md).
 - [Registro MCP e adaptadores](../../mcp/movidesk/worker/mcp.ts), [ferramentas Movidesk](../../mcp/movidesk/worker/mcp-tools.ts), [Tasks](../../mcp/movidesk/worker/mcp-tasks.ts), [capacidade de elicitação](../../mcp/movidesk/worker/mcp-elicitation.ts).
-- [Testes de contrato no transporte](../../mcp/movidesk/tests/oauth-mcp-local-runtime.test.ts), [catálogo e escopos](../../mcp/movidesk/tests/tool-security-schemes.test.ts).
+- [Testes de contrato no transporte](../../tester/tests/mcp/oauth-mcp-local-runtime.test.ts), [catálogo e escopos](../../tester/tests/mcp/tool-security-schemes.test.ts).

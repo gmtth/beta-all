@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 
-DEFAULT_CASE_FILE = Path(__file__).resolve().parents[1] / "tests" / "iris-identity-cases-v1.json"
+DEFAULT_CASE_FILE = Path(__file__).resolve().parents[3] / "tester" / "tests" / "plugin" / "iris-identity-cases-v1.json"
 CASE_ID_PATTERN = re.compile(r"\AIDENTITY-\d{3}\Z")
 SKILL_ID_PATTERN = re.compile(r"\A[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 CRITICALITIES = {"critical", "high", "normal"}

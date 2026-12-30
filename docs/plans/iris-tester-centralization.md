@@ -2,7 +2,7 @@
 
 ## Objetivo e estado
 
-Proposta solicitada em 2026-12-30. Centralizar a fonte dos testes em `tester/tests/`, criar o papel Tester e aproximar sua atuação da revisão independente. O usuário permanece como orquestrador e autoridade para decisões e autorizações. Este documento registra o plano. A implementação e as alterações de instruções ou testes existentes exigem aprovação explícita do escopo correspondente.
+Proposta solicitada em 2026-12-30. Centralizar a fonte dos testes em `tester/tests/`, criar o papel Tester e aproximar sua atuação da revisão independente. O usuário permanece como orquestrador e autoridade para decisões e autorizações. O usuário aprovou as alterações de instruções e os ajustes de caminhos dos testes existentes. A implementação está na PR #242; resultados e pendências ficam no [dossier do Tester](../../tester/DOSSIER.md).
 
 O Revisor deverá avaliar a entrega completa, incluindo código, documentação, instruções, segurança e evidências do Tester. O Tester deverá manter o inventário, criar e executar testes e registrar resultados e lacunas em `tester/DOSSIER.md`. O Revisor avaliará a suficiência das verificações de forma independente. A autoridade de merge e publicação em Produção permanece com o Revisor, sujeita à autorização vigente. O ponto exato de bloqueio antes de enviar branches ao GitHub ou abrir PRs deverá ser confirmado pelo usuário antes de alterar o fluxo Git.
 

@@ -6,6 +6,8 @@ Leia primeiro o [`AGENTS.md` raiz](../../AGENTS.md) e o dossier raiz; depois est
 
 ## Segurança do banco
 
+Os testes SQL têm fonte única em [`tester/tests/supabase/`](../../tester/tests/supabase/). Execute-os somente no banco temporário isolado da CI, conforme o fluxo de qualidade. Nunca execute esses testes na base de Produção.
+
 - Nunca colocar valores de chaves, tokens, connection strings ou dados reais de chamados em Git, browser, logs ou resposta ao modelo.
 - O backend valida identidade OAuth, papel e scope. A chave `service_role` é server-side e ignora RLS; nunca usá-la como substituto de autorização.
 - Preferir RPCs estreitas, seleção explícita de colunas, limites e sanitização. Não fornecer SQL genérico ao browser nem aceitar nome de tabela, coluna ou ordenação livre sem allowlist server-side.

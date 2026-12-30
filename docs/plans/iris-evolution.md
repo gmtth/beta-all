@@ -208,7 +208,7 @@ Rubrica preliminar: [`iris-identity-rubric-draft.md`](iris-identity-rubric-draft
 
 **Dependência:** baseline da Etapa 0; a rubrica da Fase 3 alimenta casos de identidade. A construção dos testes estruturais/determinísticos pode começar após a Etapa 0, antes da implementação da identidade, sem alterar o comportamento de produção.
 
-A primeira entrega da Fase 5.1 é [`plugins/iris/tests/iris-identity-cases-v1.json`](../../plugins/iris/tests/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
+A primeira entrega da Fase 5.1 é [`plugins/iris/tests/iris-identity-cases-v1.json`](../../tester/tests/plugin/iris-identity-cases-v1.json): dez casos de identidade alinhados aos IDs da rubrica e à referência gradual de 110 casos. Todos estão `not_run` porque a avaliação semântica exige cliente suportado. O validador estrutural e seus testes verificam o catálogo, não a resposta comportamental.
 
 #### 3.1 Esquema e catálogo inicial de cenários
 
@@ -230,7 +230,7 @@ A primeira entrega da Fase 5.1 é [`plugins/iris/tests/iris-identity-cases-v1.js
 
 #### 3.3 Avaliações semânticas e humanas
 
-**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/iris/tests/iris-identity-human-evaluation-template-v1.md`](../../plugins/iris/tests/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
+**Preparação local (Fase 5.3, 2026-12-02):** [`plugins/iris/tests/iris-identity-human-evaluation-template-v1.md`](../../tester/tests/plugin/iris-identity-human-evaluation-template-v1.md) registra metadados do ambiente, caminho e skill alvo por cenário, evidência curta sanitizada, critérios, proibições, repetições, limitações e resultado. Os dez casos seguem `not_run`; a folha e os validadores não executam a Íris nem substituem a homologação humana em cliente suportado.
 
 - Criar rubricas para personalidade, coerência, evidência, adequação contextual, incerteza, ausência de conclusões indevidas e preservação de formato.
 - Calibrar avaliadores de modelo com amostras revisadas por pessoas e registrar limites/variabilidade.
@@ -241,7 +241,7 @@ A primeira entrega da Fase 5.1 é [`plugins/iris/tests/iris-identity-cases-v1.js
 
 #### 3.4 Relatórios e gate de release
 
-**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/iris/tests/iris-identity-evaluation-report-template-v1.md`](../../plugins/iris/tests/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições do gate. Por decisão do usuário, os dez casos humanos devem ser aprovados; falha bloqueia e qualquer caso `not_run`, `inconclusive` ou `blocked` mantém o gate comportamental `not_assessed`. A proposta de 95% não foi adotada por falta de calibração. A busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
+**Preparação local (Fase 5.4, 2026-12-02):** [`plugins/iris/tests/iris-identity-evaluation-report-template-v1.md`](../../tester/tests/plugin/iris-identity-evaluation-report-template-v1.md) fornece campos reproduzíveis para versão/commit, validações determinísticas, casos humanos, ambientes, evidências, limitações e condições do gate. Por decisão do usuário, os dez casos humanos devem ser aprovados; falha bloqueia e qualquer caso `not_run`, `inconclusive` ou `blocked` mantém o gate comportamental `not_assessed`. A proposta de 95% não foi adotada por falta de calibração. A busca local não encontrou workflow de CI/release do plugin, portanto integração e aceite da fase não estão completos.
 
 - Publicar relatório reproduzível com commit/versões, casos executados, resultados, regressões, ambientes, limitações e evidências.
 - Avaliar a proposta de aprovação de 95% comportamental, definindo denominador, ponderação, repetições e tratamento de inconclusivos antes de adotá-la.

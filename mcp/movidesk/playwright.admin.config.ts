@@ -1,7 +1,7 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig } from "../../node_modules/@playwright/test/index.mjs";
 
 export default defineConfig({
-  testDir: "./tests/admin-browser",
+  testDir: "../../tester/tests/mcp/admin-browser",
   testMatch: "*.spec.ts",
   fullyParallel: true,
   reporter: "list",

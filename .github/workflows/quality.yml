@@ -40,18 +40,20 @@ jobs:
       - name: Pin npm
         run: npm install --global npm@12.2.3
       - run: npm ci
+      - run: npm ci
         working-directory: mcp/movidesk
       - run: npm run typecheck
         working-directory: mcp/movidesk
       - run: npm run build
         working-directory: mcp/movidesk
-      - run: node_modules/.bin/tsx --test tests/*.test.ts
+      - run: node ../../node_modules/tsx/dist/cli.mjs --test ../../tester/tests/mcp/*.test.ts
         working-directory: mcp/movidesk
-      - run: node --test tests/*.test.mjs
+      - run: node --test ../../tester/tests/mcp/*.test.mjs
         working-directory: mcp/movidesk
       - run: npm run validate:semantic-catalog
         working-directory: mcp/movidesk
-      - run: node --test scripts/tests/*.test.mjs
+      - run: node --test tester/tests/scripts/*.test.mjs
+      - run: node --test tester/tests/structure.test.mjs
 
   windows-script-tests:
     name: Cross-platform script regression tests
@@ -62,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.13.0
-      - run: node --test scripts/tests/sites-sync.test.mjs scripts/tests/windows-env.test.mjs
+      - run: node --test tester/tests/scripts/sites-sync.test.mjs tester/tests/scripts/windows-env.test.mjs
 
   mcp-v2-spike:
     name: MCP v2 spike tests
@@ -75,6 +77,7 @@ jobs:
           node-version: 22.13.0
           cache: npm
           cache-dependency-path: mcp/movidesk/spikes/mcp-v2/package-lock.json
+      - run: npm ci
       - run: npm ci
         working-directory: mcp/movidesk/spikes/mcp-v2
       - run: npm test
@@ -89,7 +92,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m unittest discover -s tests -v
+      - run: python -m unittest discover -s ../../tester/tests/plugin -v
         working-directory: plugins/iris
       - run: python scripts/validate_iris_anl_skills.py
         working-directory: plugins/iris
@@ -120,7 +123,7 @@ jobs:
       - run: supabase migration up --local --workdir infra
       - name: Lint database functions on the isolated local database
         run: supabase db lint --schema beta,public --fail-on error --workdir infra
-      - run: supabase test db --workdir infra
+      - run: supabase test db --local --workdir infra tester/tests/supabase
       - if: always()
         run: supabase stop --workdir infra --no-backup
 
@@ -140,6 +143,7 @@ jobs:
           version: 3.5.0
       - name: Pin npm
         run: npm install --global npm@12.2.3
+      - run: npm ci
       - run: npm ci
         working-directory: mcp/movidesk
       - name: Run the shared-work-process integration against disposable Supabase
@@ -179,7 +183,7 @@ jobs:
           export SUPABASE_SECRET_KEY="$SERVICE_ROLE_KEY"
           export SUPABASE_URL="https://beta-test.supabase.co"
           cd mcp/movidesk
-          node_modules/.bin/tsx --test tests/work-process-integration.test.ts
+          node ../../node_modules/tsx/dist/cli.mjs --test ../../tester/tests/mcp/work-process-integration.test.ts
 
   admin-browser:
     name: Work-process admin browser regression tests
@@ -197,6 +201,7 @@ jobs:
           cache-dependency-path: mcp/movidesk/package-lock.json
       - name: Pin npm
         run: npm install --global npm@12.2.3
+      - run: npm ci --prefix ../..
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:admin-browser
@@ -223,7 +228,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "$PR_NUMBER" ]; then
-            node scripts/test-iris-oauth-github.mjs --ci --pr "$PR_NUMBER"
+            node tester/tests/scripts/test-iris-oauth-github.mjs --ci --pr "$PR_NUMBER"
           else
-            node scripts/test-iris-oauth-github.mjs --ci
+            node tester/tests/scripts/test-iris-oauth-github.mjs --ci
           fi

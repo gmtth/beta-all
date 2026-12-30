@@ -19,6 +19,7 @@ Este `AGENTS.md` é a entrada e o roteador do monorepositório: estabelece regra
 | MCP, OAuth, ferramentas Movidesk ou integração de conhecimento | [`mcp/movidesk/AGENTS.md`](mcp/movidesk/AGENTS.md) e [`mcp/movidesk/DOSSIER.md`](mcp/movidesk/DOSSIER.md) |
 | Schema, migrations, chaves, API Supabase e navegador administrativo de dados | [`infra/supabase/AGENTS.md`](infra/supabase/AGENTS.md), [`infra/supabase/README.md`](infra/supabase/README.md) e [`infra/supabase/DOSSIER.md`](infra/supabase/DOSSIER.md), além das instruções do MCP quando o runtime for afetado |
 | Publicação, domínio e snapshots do Sites | [`docs/components/sites.md`](docs/components/sites.md) e instruções do MCP quando houver alteração no runtime publicado |
+| Testes, cobertura, regressões e execução de QA | [`tester/AGENTS.md`](tester/AGENTS.md) e [`tester/DOSSIER.md`](tester/DOSSIER.md) |
 | Pacotes da Íris para ChatGPT na web | [`webver/AGENTS.md`](webver/AGENTS.md) e [`webver/DOSSIER.md`](webver/DOSSIER.md) |
 | Arquitetura ou fluxo entre componentes | [`docs/architecture/arquitetura-base-compartilhada-iris.md`](docs/architecture/arquitetura-base-compartilhada-iris.md), dossier raiz e dossiers dos componentes envolvidos |
 | Consolidação, proveniência e conteúdo antigo | [`docs/migration/source-inventory.md`](docs/migration/source-inventory.md), [`docs/migration/document-reconciliation.md`](docs/migration/document-reconciliation.md) e snapshots explicitamente relevantes |
@@ -144,6 +145,12 @@ Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ati
 ### Consistência das ferramentas novas
 
 Antes de criar uma ferramenta, examine as ferramentas adjacentes que resolvem necessidades semelhantes. Siga os padrões existentes de qualidade, semântica e comportamento funcional, incluindo nomes, descrições, entradas e saídas tipadas, autorização, limites, paginação, erros, evidências e testes. Preserve diferenças justificadas pelo contrato da fonte e documente as limitações. Atualize os registros de descoberta, a interface administrativa e o dossier quando aplicável. Não anuncie cobertura de um catálogo que a fonte não fornece.
+
+### Tester e revisão da entrega
+
+- O usuário é o orquestrador e autoriza mudanças, merge e publicação. O Tester mantém os testes e suas evidências em [`tester/`](tester/AGENTS.md). A fonte única dos testes e de seus dados auxiliares fica em `tester/tests/`. Comandos e configurações podem permanecer junto dos componentes e devem apontar para essa fonte.
+- O implementador preserva os contratos, executa as verificações pertinentes e entrega as evidências ao Tester e ao Revisor. O Tester confere cobertura, executa os testes aplicáveis e registra resultados e limitações em `tester/DOSSIER.md`. Alterações em testes existentes seguem a autorização explícita descrita abaixo.
+- Antes da integração, o Revisor avalia a entrega completa, incluindo instruções, documentação, segurança, código e evidências do Tester. O parecer independente confere testes perdidos, duplicados ou enfraquecidos. O Revisor mantém a autoridade exclusiva de merge e publicação MCP em Produção, conforme as condições deste arquivo.
 
 ### Aprovação prévia para alterações em AGENTS
 

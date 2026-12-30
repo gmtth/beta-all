@@ -264,7 +264,7 @@ O histórico, os tickets reais usados, as regressões e as justificativas de cad
 Use os comandos documentados no [README principal do monorepositório](../../README.md#desenvolvimento-local-e-verificações). Para mudanças nas ferramentas MCP, a verificação padrão é:
 
 ```text
-node_modules/.bin/tsx.cmd --test tests/semantic-catalog.test.ts tests/mcp-tools.characterization.test.ts tests/movidesk-metrics.test.ts tests/movidesk-analysis.test.ts tests/movidesk-timeline.test.ts tests/movidesk-insights.test.ts tests/feedback-tools.test.ts tests/supabase-knowledge.test.ts tests/work-process-tools.test.ts tests/supabase-work-processes.test.ts tests/tool-security-schemes.test.ts tests/mcp-catalog-pagination.test.ts tests/mcp-resource-change-tracker.test.ts tests/project-smoke.test.ts tests/oauth-mcp-local-runtime.test.ts tests/rendered-html.test.mjs
+node_modules/.bin/tsx.cmd --test ../../tester/tests/mcp/semantic-catalog.test.ts ../../tester/tests/mcp/mcp-tools.characterization.test.ts ../../tester/tests/mcp/movidesk-metrics.test.ts ../../tester/tests/mcp/movidesk-analysis.test.ts ../../tester/tests/mcp/movidesk-timeline.test.ts ../../tester/tests/mcp/movidesk-insights.test.ts ../../tester/tests/mcp/feedback-tools.test.ts ../../tester/tests/mcp/supabase-knowledge.test.ts ../../tester/tests/mcp/work-process-tools.test.ts ../../tester/tests/mcp/supabase-work-processes.test.ts ../../tester/tests/mcp/tool-security-schemes.test.ts ../../tester/tests/mcp/mcp-catalog-pagination.test.ts ../../tester/tests/mcp/mcp-resource-change-tracker.test.ts ../../tester/tests/mcp/project-smoke.test.ts ../../tester/tests/mcp/oauth-mcp-local-runtime.test.ts ../../tester/tests/mcp/rendered-html.test.mjs
 node_modules/.bin/vinext.cmd build
 node scripts/validate-semantic-catalog.mjs
 ```
@@ -279,17 +279,17 @@ Os autotestes são divididos por camada. Um teste verde prova somente a camada q
 
 ```text
 node_modules/.bin/tsx.cmd --test \
-  tests/semantic-catalog.test.ts \
-  tests/mcp-tools.characterization.test.ts \
-  tests/movidesk-analysis.test.ts \
-  tests/movidesk-timeline.test.ts \
-  tests/movidesk-insights.test.ts \
-  tests/feedback-tools.test.ts \
-  tests/work-process-tools.test.ts \
-  tests/supabase-work-processes.test.ts \
-  tests/project-smoke.test.ts \
-  tests/supabase-knowledge.test.ts \
-  tests/tool-security-schemes.test.ts
+  ../../tester/tests/mcp/semantic-catalog.test.ts \
+  ../../tester/tests/mcp/mcp-tools.characterization.test.ts \
+  ../../tester/tests/mcp/movidesk-analysis.test.ts \
+  ../../tester/tests/mcp/movidesk-timeline.test.ts \
+  ../../tester/tests/mcp/movidesk-insights.test.ts \
+  ../../tester/tests/mcp/feedback-tools.test.ts \
+  ../../tester/tests/mcp/work-process-tools.test.ts \
+  ../../tester/tests/mcp/supabase-work-processes.test.ts \
+  ../../tester/tests/mcp/project-smoke.test.ts \
+  ../../tester/tests/mcp/supabase-knowledge.test.ts \
+  ../../tester/tests/mcp/tool-security-schemes.test.ts
 ```
 
 - `semantic-catalog.test.ts`: carrega snapshot imutável, verifica metadados obrigatórios e rejeita catálogo inválido.
@@ -306,7 +306,7 @@ node_modules/.bin/tsx.cmd --test \
 ### Comando de OAuth
 
 ```text
-node_modules/.bin/tsx.cmd --test tests/oauth-clients.test.ts
+node_modules/.bin/tsx.cmd --test ../../tester/tests/mcp/oauth-clients.test.ts
 ```
 
 Protege o OAuth MCP com PKCE S256 e rejeita o antigo client ID da GPT Action, cliente desconhecido, scope inválido e redirect não autorizado. Não prova que o callback publicado está acessível.
@@ -316,7 +316,7 @@ Protege o OAuth MCP com PKCE S256 e rejeita o antigo client ID da GPT Action, cl
 ### Comando de contrato/renderização
 
 ```text
-node_modules/.bin/tsx.cmd --test tests/rendered-html.test.mjs
+node_modules/.bin/tsx.cmd --test ../../tester/tests/mcp/rendered-html.test.mjs
 ```
 
 Lê os arquivos de UI/rotas sem substituir um navegador real. Verifica página protegida, metadados OAuth, REST de leitura, filtros de tickets, retirada das rotas GPT Action, identificadores/datas, instruções MCP, ausência de hop HTTP desnecessário e ausência de credenciais em logs. Se falhar por mudança visual autorizada, atualizar primeiro o teste e registrar a decisão; não enfraquecer a asserção apenas para obter verde.
@@ -325,20 +325,20 @@ Lê os arquivos de UI/rotas sem substituir um navegador real. Verifica página p
 
 ```text
 node_modules/.bin/tsx.cmd --test \
-  tests/semantic-catalog.test.ts \
-  tests/mcp-tools.characterization.test.ts \
-  tests/movidesk-analysis.test.ts \
-  tests/movidesk-timeline.test.ts \
-  tests/movidesk-insights.test.ts \
-  tests/feedback-tools.test.ts \
-  tests/work-process-tools.test.ts \
-  tests/supabase-work-processes.test.ts \
-  tests/project-smoke.test.ts \
-  tests/supabase-knowledge.test.ts \
-  tests/tool-security-schemes.test.ts \
-  tests/oauth-mcp-local-runtime.test.ts \
-  tests/oauth-clients.test.ts \
-  tests/rendered-html.test.mjs
+  ../../tester/tests/mcp/semantic-catalog.test.ts \
+  ../../tester/tests/mcp/mcp-tools.characterization.test.ts \
+  ../../tester/tests/mcp/movidesk-analysis.test.ts \
+  ../../tester/tests/mcp/movidesk-timeline.test.ts \
+  ../../tester/tests/mcp/movidesk-insights.test.ts \
+  ../../tester/tests/mcp/feedback-tools.test.ts \
+  ../../tester/tests/mcp/work-process-tools.test.ts \
+  ../../tester/tests/mcp/supabase-work-processes.test.ts \
+  ../../tester/tests/mcp/project-smoke.test.ts \
+  ../../tester/tests/mcp/supabase-knowledge.test.ts \
+  ../../tester/tests/mcp/tool-security-schemes.test.ts \
+  ../../tester/tests/mcp/oauth-mcp-local-runtime.test.ts \
+  ../../tester/tests/mcp/oauth-clients.test.ts \
+  ../../tester/tests/mcp/rendered-html.test.mjs
 ```
 
 O resultado deve registrar número total, passados, falhos, cancelados, duração e o primeiro erro. A suíte atual contém testes unitários/contratuais; não chamar isso de teste de produção ou de teste real no Movidesk.

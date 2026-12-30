@@ -466,6 +466,12 @@ O usuário trouxe o relatório de quatro chamadas de `movidesk_probe_catalog` no
 
 As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova a amostra relatada e não estabelece contrato público, estabilidade, paginação ou cobertura integral. A ferramenta atual envia `$top=5` e não oferece `$skip`. A [documentação geral de paginação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/122106/criaratualizar-artigo) descreve `$top`, `$skip` e limite de 1.000 registros por consulta. A [API de Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) também documenta esses parâmetros. O suporte deles nas outras três rotas ainda precisa ser testado. Não usar os exemplos como lista completa ou prova de que todos os valores são editáveis.
 
+## Revisão das instruções — 2026-12-30
+
+A [PR #239](https://github.com/gmtth/beta-all/pull/239), integrada em `main` no SHA `34a13af5`, já alinhou os contratos de escrita, relações, autorização e catálogo. A revisão da PR #240 preservou essas regras e acrescentou ao fluxo do AGENTS a exigência de autorização para alterar testes existentes, conforme a regra raiz. A aprovação prévia de mudanças nos AGENTS está definida no [AGENTS raiz](../../AGENTS.md). Esta revisão documental não comprova publicação ou execução das ferramentas.
+
+Na revisão local de 2026-12-30, foram conferidos os caminhos de autorização antes da leitura e escrita, revalidação e tratamento de resultado incerto das ferramentas de edição e vínculo, além do rastreamento e das anotações. Os testes selecionados passaram 41/41, a verificação de tipos passou, a auditoria de anotações encontrou 0 problemas em 36 ferramentas e o inventário confirmou 36 ferramentas com transportes equivalentes. Os testes são locais e sintéticos. A PR #240 preserva o código integrado pela #239 e não publica o runtime.
+
 ## Próximos passos
 
 - **Relações entre chamados:** inclusão disponível; exclusão manual na tela. Retomar exclusão na integração somente com contrato público confirmado.

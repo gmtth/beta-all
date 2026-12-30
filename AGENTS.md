@@ -145,6 +145,12 @@ Além disso, leia este `AGENTS.md`, o dossier raiz e os `AGENTS.md`/dossiers ati
 
 Antes de criar uma ferramenta, examine as ferramentas adjacentes que resolvem necessidades semelhantes. Siga os padrões existentes de qualidade, semântica e comportamento funcional, incluindo nomes, descrições, entradas e saídas tipadas, autorização, limites, paginação, erros, evidências e testes. Preserve diferenças justificadas pelo contrato da fonte e documente as limitações. Atualize os registros de descoberta, a interface administrativa e o dossier quando aplicável. Não anuncie cobertura de um catálogo que a fonte não fornece.
 
+### Aprovação prévia para alterações em AGENTS
+
+- Antes de editar qualquer `AGENTS.md` ativo, apresente ao usuário o plano concreto e aguarde aprovação explícita. Identifique arquivos e seções, comportamento atual e proposto, benefício esperado, possíveis efeitos negativos, riscos de regressão, dependências e como validar ou reverter. Inclua alterações puramente documentais e movimentação de regras entre arquivos.
+- Sem aprovação, limite-se à leitura, diagnóstico e proposta. Uma aprovação cobre somente o escopo apresentado. Se a proposta mudar materialmente, apresente a diferença e aguarde nova aprovação. Registre no dossier aplicável a decisão e suas evidências, sem transformar o dossier em fonte normativa.
+- Para mudanças em skills ou roteamento do plugin, preserve também o procedimento específico de [plugins/iris/AGENTS.md](plugins/iris/AGENTS.md). A aprovação de um AGENTS não autoriza alterar skills, código ou publicação fora do escopo aprovado.
+
 ### Proteção dos testes existentes
 
 - Alterar testes existentes exige autorização explícita de um usuário. Isso inclui modificar ou remover casos, asserções, fixtures, snapshots, critérios de aprovação, limites e configurações que mudem o comportamento dos testes.

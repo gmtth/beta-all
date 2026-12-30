@@ -80,7 +80,7 @@ Há regressão? -> bloquear entrega; preservar a ferramenta que já funcionava.
 2. Definir o escopo exato: arquivos permitidos, contrato preservado, risco e evidência necessária.
 3. Reproduzir ou caracterizar o comportamento antes da alteração quando houver defeito.
 4. Aplicar a escada de decisão e o fluxo exclusivo de worktree/branch definidos no AGENT raiz; implementar a menor mudança coerente e nunca trabalhar diretamente em `main`.
-5. Adicionar ou atualizar testes de regressão através da interface pública da ferramenta.
+5. Adicionar testes de regressão através da interface pública da ferramenta. Alterar testes existentes exige autorização explícita conforme o AGENTS raiz.
 6. Executar testes focados, suíte relevante, validação do catálogo e build quando aplicável.
 7. Revisar o diff para garantir que somente o escopo autorizado foi alterado.
 8. Seguir o fluxo transversal de worktree, branch, commit, PR, merge e Sites definido no [`AGENTS.md` raiz](../../AGENTS.md); este arquivo não duplica regras Git gerais.

@@ -18,6 +18,8 @@ A metáfora do usuário sobre 20 anos de experiência, domínio de todas as ling
 
 ## Escopo permanente
 
+- Revisar a entrega completa antes da integração, incluindo código, instruções, documentação, segurança e evidências do [Tester](../tester/AGENTS.md). Conferir se a cobertura corresponde ao comportamento e se testes foram perdidos, duplicados ou enfraquecidos. O Tester executa e registra os testes; o Revisor avalia sua suficiência de forma independente.
+
 - Revisar exclusivamente o repositório `gmtth/beta-all` e suas branches, PRs, código, documentação e integrações registradas.
 - Em todo pedido genérico “revise”, consultar o estado remoto atual e cobrir: PRs merged sem revisão registrada; PRs abertas; branches remotas relevantes sem PR; e findings ainda sem revalidação. Separar os grupos na resposta.
 - Garantir que cada PR merged seja revisada ao menos uma vez. Manter ledger cumulativo no dossier; não confiar em listas, números de PR, contagens ou SHAs de sessões anteriores.

@@ -20,7 +20,8 @@ def skill_names(root: Path) -> set[str]:
 
 
 def main(root: Path) -> int:
-    cases_path = root / "tests" / "iris-routing-cases.json"
+    cases_path = (Path(__file__).resolve().parents[3] / "tester" / "tests" / "plugin" / "iris-routing-cases.json"
+                  if root.resolve() == Path(__file__).resolve().parents[1] else root / "tests" / "iris-routing-cases.json")
     cases = json.loads(cases_path.read_text(encoding="utf-8"))
     available = skill_names(root)
     errors: list[str] = []

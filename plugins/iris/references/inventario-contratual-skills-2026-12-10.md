@@ -64,4 +64,4 @@ O `SKILL.md` vinculado em cada linha continua sendo a fonte normativa do procedi
 
 ## Limitações e próximo passo
 
-Este inventário confirma estrutura e contratos escritos na base indicada, não que o runtime sempre os siga. As lacunas listadas estão detalhadas em [`../tests/iris-skill-behavior-baseline-v1.md`](../tests/iris-skill-behavior-baseline-v1.md). A baseline estrutural já foi executada; permanece pendente a avaliação semântica no cliente, sem modificar skills.
+Este inventário confirma estrutura e contratos escritos na base indicada, não que o runtime sempre os siga. As lacunas listadas estão detalhadas em [`../tests/iris-skill-behavior-baseline-v1.md`](../../../tester/tests/plugin/iris-skill-behavior-baseline-v1.md). A baseline estrutural já foi executada; permanece pendente a avaliação semântica no cliente, sem modificar skills.

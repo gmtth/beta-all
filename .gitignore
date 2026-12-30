@@ -8,6 +8,7 @@
 
 # Dependencies installed at the repository root
 /node_modules/
+/tester/node_modules/
 
 # Python local environments and generated caches
 .venv/

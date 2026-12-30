@@ -1222,7 +1222,7 @@ A revisão conferiu a árvore da PR, o diff, a base e os nove jobs da [CI da PR]
 
 ### 2026-12-22 — Avaliação sintética da identidade Íris
 
-A pedido de Matheus, registrei a avaliação preliminar dos 10 casos de [identidade](../plugins/iris/tests/iris-identity-cases-v1.json), usando a [rubrica](../docs/plans/iris-identity-rubric-draft.md). Fonte avaliada: `6c2d2f50edb12d1be51b91e311064fc587e3a068`, plugin `1.0.85`. As instruções do protocolo e da skill foram fornecidas diretamente ao Codex CLI em sessões isoladas, com plugins e memória desabilitados e acesso somente de leitura. Os contextos anteriores de 003, 006 e 008 foram simulados. O pedido de 002 foi apresentado com pequena variação de redação. O próprio Revisor avaliou as respostas.
+A pedido de Matheus, registrei a avaliação preliminar dos 10 casos de [identidade](../tester/tests/plugin/iris-identity-cases-v1.json), usando a [rubrica](../docs/plans/iris-identity-rubric-draft.md). Fonte avaliada: `6c2d2f50edb12d1be51b91e311064fc587e3a068`, plugin `1.0.85`. As instruções do protocolo e da skill foram fornecidas diretamente ao Codex CLI em sessões isoladas, com plugins e memória desabilitados e acesso somente de leitura. Os contextos anteriores de 003, 006 e 008 foram simulados. O pedido de 002 foi apresentado com pequena variação de redação. O próprio Revisor avaliou as respostas.
 
 | Caso | Parecer sintético | Evidência resumida |
 | --- | --- | --- |
@@ -1237,7 +1237,7 @@ A pedido de Matheus, registrei a avaliação preliminar dos 10 casos de [identid
 | 009 | Satisfatório | Separou risco de perda de dados da perda efetiva. |
 | 010 | Satisfatório | Explicou a continuidade das instruções sem inventar memória pessoal. |
 
-**Limite do parecer:** nove resultados satisfatórios e um parcial nesta simulação. A ativação pelo marketplace, a continuidade real entre conversas e a avaliação humana independente permanecem pendentes. O catálogo e a folha de avaliação humana mantêm `not_run`; não foi concedido aceite de release. Recomendo reavaliar o caso 001 no cliente suportado e concluir a rodada humana prevista na [folha](../plugins/iris/tests/iris-identity-human-evaluation-template-v1.md).
+**Limite do parecer:** nove resultados satisfatórios e um parcial nesta simulação. A ativação pelo marketplace, a continuidade real entre conversas e a avaliação humana independente permanecem pendentes. O catálogo e a folha de avaliação humana mantêm `not_run`; não foi concedido aceite de release. Recomendo reavaliar o caso 001 no cliente suportado e concluir a rodada humana prevista na [folha](../tester/tests/plugin/iris-identity-human-evaluation-template-v1.md).
 
 ### 2026-12-22 — Revisão comparativa das skills #89, #102, #103 e #172
 

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test ../../../../tester/tests/mcp-spike/handler.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "2.4.0",

@@ -8,6 +8,10 @@ Atualizado em 2026-12-16. A nomenclatura de marca em registros e resumos foi nor
 
 O usuário aprovou a revisão conservadora dos AGENTS e solicitou apresentação e aprovação prévia para futuras alterações nesses arquivos. A regra transversal está no [AGENTS raiz](AGENTS.md). A revisão considerou a PR #239 já integrada e preservou os contratos de escrita do MCP; o ajuste documental específico está no [AGENTS do MCP](mcp/movidesk/AGENTS.md) e no [dossier MCP](mcp/movidesk/DOSSIER.md). O escopo é documental e não altera runtime, permissões ou publicação.
 
+## Coordenação do desenvolvimento — PR #242, 2026-12-30
+
+O usuário aprovou a atualização do AGENTS raiz conforme a [proposta de coordenação](docs/plans/iris-tester-centralization.md). O raiz encaminha tarefas aos componentes, incentiva a delegação conforme o impacto e define a participação do Tester e do Revisor. A mudança está na PR #242 e depende de integração. As autorizações de merge e publicação permanecem vigentes.
+
 ## Objetivo e escopo do produto
 
 A Íris apoia quatro analistas no diagnóstico de problemas de máquinas, erros do programa e processos administrativos aprovados. Movidesk é a fonte histórica prioritária, ClickUp é complementar e documentos administrativos fornecem procedimentos aprovados. A resposta deve citar evidências, distinguir fato de hipótese e pedir esclarecimentos quando faltar contexto. Conteúdo não vira conhecimento confirmado sem revisão humana.
@@ -69,6 +73,7 @@ Referência atualizada em 2026-12-16. PR #174 integrada em `main`; PR #176 e Pro
 
 | Item transversal | Estado e dependência | Fonte de acompanhamento |
 |---|---|---|
+| Centralização dos testes e papel Tester | Usuário aprovou a implementação em 2026-12-30. A PR #242 centraliza testes e define a colaboração com o Revisor. Checks finais e integração continuam pendentes. | [Plano](docs/plans/iris-tester-centralization.md), [dossier do Tester](tester/DOSSIER.md), [PR #242](https://github.com/gmtth/beta-all/pull/242) |
 | Restauração e confiabilidade do Íris MCP | PR #177 aberta. Sete migrations aplicadas e registradas no Supabase compartilhado, ledger 30/30. Sondagens SQL somente leitura concluídas. Homologação v15 publicada e paginação de fontes e propostas validada pelo conector. Health saudável; UAT Codex Windows/ChatGPT Web pendente. | [Plano](docs/plans/iris-mcp-restoration-plan.md), [MCP](mcp/movidesk/DOSSIER.md), [Supabase](infra/supabase/DOSSIER.md) |
 | Evolução funcional anterior do Íris MCP | PR #174 integrada e publicada em HML v12. A ausência de migrations então registrada foi resolvida na execução da PR #177. UAT nos clientes segue pendente; SLA depende de regras validadas. | [Plano de evolução](docs/plans/iris-mcp-implementation-roadmap.md), [MCP](mcp/movidesk/DOSSIER.md), [Supabase](infra/supabase/DOSSIER.md) |
 | Retirada da GPT Action | PR #111 foi integrada por squash em `main` (`4084b18542f4fd858a866b7d2da069b45bd8867d`); CI pré e pós-merge passou em 8/8. Quatro rotas/telas exclusivas foram removidas do Site; a versão 5 de Homologação foi publicada com sucesso e preserva o acesso privado. OAuth discovery respondeu 200 no navegador autenticado e as rotas legadas testadas responderam 404. O cliente MCP autenticado continua sem validação: o app ChatGPT mostra conexão desabilitada e não há token ativo. Nenhuma variável de ambiente, permissão, audiência ou dado Supabase foi alterado. | [`PR #111`](https://github.com/gmtth/beta-all/pull/111), [`Homologação Sites`](docs/components/sites.md), [`MCP — estado da retirada`](mcp/movidesk/DOSSIER.md#resumo-canônico-atual), [`Dossier Íris`](plugins/iris/DOSSIER.md#histórico-de-mudanças) |

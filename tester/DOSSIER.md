@@ -1,0 +1,40 @@
+# Dossier do Tester — Íris
+
+## Resumo e escopo
+
+O Tester organiza a fonte única dos testes em `tester/tests/`, mantém evidências de execução e trabalha com o Revisor. As regras normativas estão no [AGENTS do Tester](AGENTS.md) e no [AGENTS raiz](../AGENTS.md).
+
+## Estado e decisões
+
+Em 2026-12-30, a centralização foi implementada na [PR #242](https://github.com/gmtth/beta-all/pull/242). Os arquivos de teste e apoio foram movidos para `tester/tests/`, com ajustes de caminhos e comandos. O código funcional continua nos componentes. A validação de banco permanece restrita ao ambiente temporário isolado da CI.
+
+## Fontes e execução
+
+Os testes ficam em `tester/tests/` por componente. Os comandos de execução e os ambientes de CI estão em [quality.yml](../.github/workflows/quality.yml) e nas configurações dos componentes. O [plano de centralização](../docs/plans/iris-tester-centralization.md) registra os critérios da migração. O [inventário](INVENTARIO.md) relaciona caminhos anteriores e atuais, tipos, comandos e dependências.
+
+## Histórico de mudanças
+
+### 2026-12-30 — coordenação pelo raiz
+
+O usuário aprovou a proposta de coordenação do [plano](../docs/plans/iris-tester-centralization.md). O AGENTS raiz foi atualizado com os encaminhamentos ao Tester e ao Revisor e os limites de delegação. O Revisor conferiu o diff e emitiu parecer favorável, sem achados bloqueadores. Foram verificados os links e `git diff --check`; a alteração é documental.
+
+### 2026-12-30 — centralização na PR #242
+
+- A comparação Git identificou 137 arquivos movidos dos diretórios MCP, plugin, Supabase, scripts e spike. A migração incluiu dados e arquivos auxiliares. A verificação `tester/tests/structure.test.mjs` confere localização e cópias idênticas de testes rastreados.
+- MCP local antes e depois da mudança: 585 casos, 584 aprovados e 1 ignorado em ambas as execuções. Testes JavaScript do MCP 32/32, plugin Python 79/79, scripts 20/20, spike 5/5, navegador 21/21 e verificação de estrutura 2/2 passaram.
+- Typecheck, build, catálogo semântico, auditoria de anotações e inventário MCP passaram. O catálogo contém 37 ferramentas com transportes equivalentes.
+- Testes SQL e integração com Supabase não foram executados localmente. O fluxo da CI aponta para a pasta central e usa banco isolado. A confirmação da CI para o SHA final continua pendente. Nenhum teste mutável foi executado em Produção.
+
+### 2026-12-30 — reconciliação com a PR #243
+
+A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk/tests/`. Ele foi movido para `tester/tests/mcp/` com ajuste exclusivo do import. Os dois casos passaram localmente, assim como as duas verificações de estrutura. A [CI 813](https://github.com/gmtth/beta-all/actions/runs/52769630104) passou integralmente no SHA `79d62aeec498b9a952a185f138e0d8be97e3b5f7`. O Revisor conferiu a preservação das asserções.
+## Próximos passos
+
+- Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.
+- Referência da skill `iris-mod-artefatos`: o usuário decidiu manter a skill intacta por enquanto. A seção Regressão por arquétipo ainda aponta para `plugins/iris/tests/iris-mod-artefatos-regression-cases.json`; a fixture está em `tester/tests/plugin/`. Atualizar a referência e as versões exigidas pelo AGENTS do plugin somente após aprovação específica.
+
+## Fontes consultadas
+
+- [Inventário de testes](INVENTARIO.md)
+- [Plano de centralização](../docs/plans/iris-tester-centralization.md)
+- [Fluxo de qualidade](../.github/workflows/quality.yml)

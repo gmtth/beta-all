@@ -84,4 +84,8 @@ O benefício esperado é reduzir encaminhamentos esquecidos e tornar a revisão 
 
 ## Inventário inicial
 
-Na `main` de referência `01e68fbe`, uma busca por nomes e caminhos típicos encontrou 136 arquivos candidatos, incluindo documentos e dados auxiliares. A distribuição foi 95 em `mcp/movidesk/tests/`, 23 em `plugins/iris/tests/`, 12 em `infra/supabase/tests/`, 5 em `scripts/tests/` e 1 no spike MCP. A contagem é preliminar e não representa 136 testes executáveis. O inventário da migração deverá classificar cada arquivo e localizar também os comandos e validadores que usam esses caminhos.
+Na `main` de referência `01e68fbe`, uma busca por nomes e caminhos típicos encontrou 136 arquivos candidatos, incluindo documentos e dados auxiliares. A distribuição foi 95 em `mcp/movidesk/tests/`, 23 em `plugins/iris/tests/`, 12 em `infra/supabase/tests/`, 5 em `scripts/tests/` e 1 no spike MCP. A contagem é preliminar e não representa 136 testes executáveis. O inventário da migração classifica os arquivos e relaciona os comandos em [tester/INVENTARIO.md](../../tester/INVENTARIO.md).
+
+## Estado de conclusão — 2026-12-30
+
+As etapas de organização, migração, comandos e validação foram implementadas na PR #242. O [inventário](../../tester/INVENTARIO.md) e o [dossier do Tester](../../tester/DOSSIER.md) registram caminhos e evidências. A integração depende de pedido explícito ao Revisor. A referência da skill iris-mod-artefatos permanece pendente por decisão do usuário. O bloqueio de push antes da revisão continua sem alteração de regra.

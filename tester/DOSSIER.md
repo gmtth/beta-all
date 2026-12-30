@@ -10,7 +10,7 @@ Em 2026-12-30, a centralização foi implementada na [PR #242](https://github.co
 
 ## Fontes e execução
 
-Os testes ficam em `tester/tests/` por componente. Os comandos de execução e os ambientes de CI estão em [quality.yml](../.github/workflows/quality.yml) e nas configurações dos componentes. O [plano de centralização](../docs/plans/iris-tester-centralization.md) registra a origem e os critérios da migração.
+Os testes ficam em `tester/tests/` por componente. Os comandos de execução e os ambientes de CI estão em [quality.yml](../.github/workflows/quality.yml) e nas configurações dos componentes. O [plano de centralização](../docs/plans/iris-tester-centralization.md) registra os critérios da migração. O [inventário](INVENTARIO.md) relaciona caminhos anteriores e atuais, tipos, comandos e dependências.
 
 ## Histórico de mudanças
 
@@ -27,13 +27,14 @@ O usuário aprovou a proposta de coordenação do [plano](../docs/plans/iris-tes
 
 ### 2026-12-30 — reconciliação com a PR #243
 
-A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk/tests/`. Ele foi movido para `tester/tests/mcp/` com ajuste exclusivo do import. Os dois casos passaram localmente, assim como as duas verificações de estrutura. A CI do novo SHA ainda precisa confirmar o conjunto integrado.
+A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk/tests/`. Ele foi movido para `tester/tests/mcp/` com ajuste exclusivo do import. Os dois casos passaram localmente, assim como as duas verificações de estrutura. A [CI 813](https://github.com/gmtth/beta-all/actions/runs/52769630104) passou integralmente no SHA `79d62aeec498b9a952a185f138e0d8be97e3b5f7`. O Revisor conferiu a preservação das asserções.
 ## Próximos passos
 
-- Confirmar os checks da CI no SHA final da PR #242, incluindo SQL e integração isolada, e obter parecer do Revisor antes da integração.
+- Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.
 - Referência da skill `iris-mod-artefatos`: o usuário decidiu manter a skill intacta por enquanto. A seção Regressão por arquétipo ainda aponta para `plugins/iris/tests/iris-mod-artefatos-regression-cases.json`; a fixture está em `tester/tests/plugin/`. Atualizar a referência e as versões exigidas pelo AGENTS do plugin somente após aprovação específica.
 
 ## Fontes consultadas
 
+- [Inventário de testes](INVENTARIO.md)
 - [Plano de centralização](../docs/plans/iris-tester-centralization.md)
 - [Fluxo de qualidade](../.github/workflows/quality.yml)

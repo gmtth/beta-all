@@ -14,6 +14,10 @@ Os testes ficam em `tester/tests/` por componente. Os comandos de execução e o
 
 ## Histórico de mudanças
 
+### 2026-12-30 — coordenação pelo raiz
+
+O usuário aprovou a proposta de coordenação do [plano](../docs/plans/iris-tester-centralization.md). O AGENTS raiz foi atualizado com os encaminhamentos ao Tester e ao Revisor e os limites de delegação. O Revisor conferiu o diff e emitiu parecer favorável, sem achados bloqueadores. Foram verificados os links e `git diff --check`; a alteração é documental.
+
 ### 2026-12-30 — centralização na PR #242
 
 - A comparação Git identificou 137 arquivos movidos dos diretórios MCP, plugin, Supabase, scripts e spike. A migração incluiu dados e arquivos auxiliares. A verificação `tester/tests/structure.test.mjs` confere localização e cópias idênticas de testes rastreados.
@@ -22,8 +26,6 @@ Os testes ficam em `tester/tests/` por componente. Os comandos de execução e o
 - Testes SQL e integração com Supabase não foram executados localmente. O fluxo da CI aponta para a pasta central e usa banco isolado. A confirmação da CI para o SHA final continua pendente. Nenhum teste mutável foi executado em Produção.
 
 ## Próximos passos
-
-- Avaliar a proposta complementar de coordenação no [plano](../docs/plans/iris-tester-centralization.md). O usuário solicitou incluí-la no plano; a edição do AGENTS raiz depende de aprovação explícita do escopo de alteração.
 
 - Confirmar os checks da CI no SHA final da PR #242, incluindo SQL e integração isolada, e obter parecer do Revisor antes da integração.
 - Referência da skill `iris-mod-artefatos`: o usuário decidiu manter a skill intacta por enquanto. A seção Regressão por arquétipo ainda aponta para `plugins/iris/tests/iris-mod-artefatos-regression-cases.json`; a fixture está em `tester/tests/plugin/`. Atualizar a referência e as versões exigidas pelo AGENTS do plugin somente após aprovação específica.

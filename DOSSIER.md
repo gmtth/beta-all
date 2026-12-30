@@ -8,6 +8,10 @@ Atualizado em 2026-12-16. A nomenclatura de marca em registros e resumos foi nor
 
 O usuário aprovou a revisão conservadora dos AGENTS e solicitou apresentação e aprovação prévia para futuras alterações nesses arquivos. A regra transversal está no [AGENTS raiz](AGENTS.md). A revisão considerou a PR #239 já integrada e preservou os contratos de escrita do MCP; o ajuste documental específico está no [AGENTS do MCP](mcp/movidesk/AGENTS.md) e no [dossier MCP](mcp/movidesk/DOSSIER.md). O escopo é documental e não altera runtime, permissões ou publicação.
 
+## Coordenação do desenvolvimento — PR #242, 2026-12-30
+
+O usuário aprovou a atualização do AGENTS raiz conforme a [proposta de coordenação](docs/plans/iris-tester-centralization.md). O raiz encaminha tarefas aos componentes, incentiva a delegação conforme o impacto e define a participação do Tester e do Revisor. A mudança está na PR #242 e depende de integração. As autorizações de merge e publicação permanecem vigentes.
+
 ## Objetivo e escopo do produto
 
 A Íris apoia quatro analistas no diagnóstico de problemas de máquinas, erros do programa e processos administrativos aprovados. Movidesk é a fonte histórica prioritária, ClickUp é complementar e documentos administrativos fornecem procedimentos aprovados. A resposta deve citar evidências, distinguir fato de hipótese e pedir esclarecimentos quando faltar contexto. Conteúdo não vira conhecimento confirmado sem revisão humana.

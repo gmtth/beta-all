@@ -8,7 +8,7 @@ Este `AGENTS.md` é a entrada e o roteador do monorepositório: estabelece regra
 
 ### Leitura por tarefa
 
-1. Em toda tarefa, leia este arquivo e [`DOSSIER.md`](DOSSIER.md) para obter regras globais, decisões compartilhadas e estado geral.
+1. Em toda tarefa, inclusive quando iniciada diretamente em um componente ou por um subagente, leia primeiro este arquivo e [`DOSSIER.md`](DOSSIER.md). Use o raiz como entrada obrigatória para regras globais, decisões compartilhadas e coordenação.
 2. Identifique os componentes afetados pelo pedido, arquivos alterados e dependências necessárias. Leia o `AGENTS.md` e o `DOSSIER.md` ativos de cada componente antes de editar; se um componente ainda não tiver dossier, use o documento indicado na tabela abaixo e registre essa lacuna.
 3. Em tarefas que atravessam componentes, leia também a arquitetura compartilhada e os documentos de integração relevantes. Limite a leitura a fontes que possam mudar a decisão ou a implementação.
 4. Se a demanda for apenas histórica, de proveniência ou migração, consulte os inventários e snapshots indicados; não carregue todo o arquivo histórico como instruções atuais.
@@ -113,12 +113,22 @@ Estas regras são a fonte única para branch/worktree, codificação, commit, PR
 
 ### Coordenação com subagentes
 
-- O Codex deve avaliar se a tarefa se beneficia de subagentes e pode criá-los quando houver frentes independentes, investigação paralelizável ou ganho material de revisão independente. Prefira trabalhar sozinho em tarefas curtas, sequenciais ou que disputem a mesma superfície de escrita.
-- Cada delegação deve definir objetivo, escopo, resultado esperado, arquivos e instruções aplicáveis (`AGENTS.md` e `DOSSIER.md`), ações permitidas, verificações e formato do retorno. Não delegue autorização que o agente coordenador não possui.
-- Subagentes devem seguir as mesmas regras de segurança, Git, dados, publicação e autoridade do projeto. Um `AGENTS.md` descreve instruções para o trabalho naquela área; ele não cria nem inicia um agente automaticamente.
-- Como os agentes podem compartilhar a worktree, atribua um único responsável por cada arquivo ou superfície mutável. Não permita edições concorrentes no mesmo arquivo; use delegação paralela para investigação/revisão independente ou áreas de escrita isoladas.
-- O agente coordenador continua responsável por reconciliar os resultados, revisar o diff integrado e executar verificações proporcionais antes de concluir. Não considere o trabalho concluído apenas com base no resumo de um subagente.
-- Merge de PR e publicação do Site MCP em Produção continuam exclusivos do Revisor, conforme esta seção e [`revisor/AGENTS.md`](revisor/AGENTS.md); delegar não altera essa autoridade.
+- O usuário é o orquestrador e autoriza decisões. O Codex que recebe a tarefa coordena sua execução seguindo o AGENTS raiz e as instruções dos componentes. A skill `iris` orquestra o assistente entregue aos usuários conforme o contrato do plugin; a coordenação do desenvolvimento segue este arquivo.
+- Avalie a delegação em cada tarefa. Incentive o uso de subagentes quando houver ganho de qualidade, independência ou execução paralela, especialmente em trabalhos que cruzam componentes. Tarefas simples e sequenciais podem ser executadas diretamente.
+- Ao delegar, indique a leitura do AGENTS e dossier raiz, os AGENTS e dossiers específicos, objetivo, arquivos sob responsabilidade, ações permitidas, verificações e formato do retorno. Cada arquivo tem um único responsável por vez. Subagentes não ampliam autorizações nem coordenam uma entrega paralela.
+- O coordenador acompanha os retornos, reconcilia divergências, revisa o diff integrado e confere as evidências antes de concluir. Se subagentes estiverem indisponíveis, avance no trabalho permitido e informe quais verificações independentes ficaram pendentes. Uma revisão própria não conta como revisão independente.
+- Merge de PR e publicação do Site MCP em Produção continuam exclusivos do Revisor, conforme as condições deste arquivo e [`revisor/AGENTS.md`](revisor/AGENTS.md). Delegar preserva os limites de autorização.
+
+#### Encaminhamento por tipo de trabalho
+
+| Trabalho | Responsável principal | Participação esperada |
+|---|---|---|
+| MCP, plugin, Supabase ou Webver | Implementador do componente, seguindo seu AGENTS | Tester conforme impacto e Revisor na entrega relevante |
+| Testes e regressões | Tester, seguindo [`tester/AGENTS.md`](tester/AGENTS.md) | Implementador corrige achados e Revisor avalia a suficiência |
+| Revisão de entrega ou PR | Revisor, seguindo [`revisor/AGENTS.md`](revisor/AGENTS.md) | Consulta evidências do Tester e solicita correções ao implementador |
+| Documentação simples | Coordenador ou implementador do componente | Revisão proporcional ao impacto; delegar quando houver benefício |
+| Merge ou publicação MCP em Produção | Exclusivamente Revisor | Pedido explícito de merge e verificações previstas neste arquivo |
+| Publicação em Homologação | Implementador autorizado | Pedido explícito do usuário e validação do destino e da mudança |
 
 ### Worktree e isolamento por conversa
 
@@ -148,9 +158,10 @@ Antes de criar uma ferramenta, examine as ferramentas adjacentes que resolvem ne
 
 ### Tester e revisão da entrega
 
-- O usuário é o orquestrador e autoriza mudanças, merge e publicação. O Tester mantém os testes e suas evidências em [`tester/`](tester/AGENTS.md). A fonte única dos testes e de seus dados auxiliares fica em `tester/tests/`. Comandos e configurações podem permanecer junto dos componentes e devem apontar para essa fonte.
-- O implementador preserva os contratos, executa as verificações pertinentes e entrega as evidências ao Tester e ao Revisor. O Tester confere cobertura, executa os testes aplicáveis e registra resultados e limitações em `tester/DOSSIER.md`. Alterações em testes existentes seguem a autorização explícita descrita abaixo.
-- Antes da integração, o Revisor avalia a entrega completa, incluindo instruções, documentação, segurança, código e evidências do Tester. O parecer independente confere testes perdidos, duplicados ou enfraquecidos. O Revisor mantém a autoridade exclusiva de merge e publicação MCP em Produção, conforme as condições deste arquivo.
+- O Tester mantém os testes e suas evidências em [`tester/`](tester/AGENTS.md). A fonte única dos testes e dados auxiliares fica em `tester/tests/`. Comandos e configurações podem permanecer nos componentes quando necessários e devem apontar para essa fonte.
+- O implementador preserva os contratos e entrega as evidências ao coordenador. Para mudanças de código, comportamento, contratos ou integrações, envolva o Tester conforme o impacto para conferir cobertura, executar verificações pertinentes e registrar resultados e limitações em `tester/DOSSIER.md`. Alterar testes existentes exige a autorização explícita descrita abaixo.
+- Antes de apresentar uma entrega relevante como pronta para integração, encaminhe o conjunto ao Revisor para avaliação independente do diff, das instruções, da segurança e das evidências do Tester. O Revisor confere testes perdidos, duplicados ou enfraquecidos. A revisão pode começar em paralelo quando houver frentes independentes.
+- Encaminhe achados ao implementador. O Tester revalida as correções pertinentes e o Revisor confere os achados corrigidos. Para documentação simples sem impacto funcional, respeitados os gates específicos de aprovação e revisão, registre quando testes de código ou revisão adicional forem dispensáveis e por quê. Merge e publicação seguem as autorizações específicas deste arquivo.
 
 ### Aprovação prévia para alterações em AGENTS
 

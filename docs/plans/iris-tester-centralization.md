@@ -68,7 +68,7 @@ O benefício esperado é localizar cada teste em um só lugar e tornar visíveis
 
 ## Proposta complementar — coordenação pelo AGENTS raiz
 
-O usuário pediu incluir esta proposta no plano em 2026-12-30. A edição dos AGENTS continua sujeita à aprovação explícita do escopo antes de alterar o arquivo.
+Em 2026-12-30, o usuário aprovou a proposta complementar. O AGENTS raiz foi atualizado na PR #242 e revisado pelo Revisor. Alterações futuras de AGENTS continuam sujeitas à aprovação explícita do escopo.
 
 | Arquivo e seção | Mudança proposta |
 |---|---|

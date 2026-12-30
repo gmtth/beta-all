@@ -17,7 +17,9 @@ function fixture(write: { outcome: string; id?: string }, revokeAt = 0) {
   let handler: (args: any) => Promise<any>, writes = 0, reads = 0, authorizations = 0;
   const client = {
     async createTicket() { writes++; return write; },
-    async searchPeople() { return [{ id: "person-1", email: "analyst@example.invalid", isActive: true }]; },
+    async searchPeople(params: Record<string, unknown>) {
+      assert.deepEqual(params, { filter: "Emails/any(e: e/email eq 'analyst@example.invalid')", select: "id,isActive", expand: "emails", top: 2 });
+      return [{ id: "person-1", emails: [{ email: "analyst@example.invalid" }], isActive: true }]; },
     async getTicket(id: string) { reads++; return [{ id, subject: input.subject, type: input.type, createdBy: { id: "person-1" } }]; },
   };
   registerTicketCreateTool({ registerTool(_name: string, _config: unknown, cb: typeof handler) { handler = cb; } } as never,
@@ -64,7 +66,7 @@ test("posts once and handles missing ID or transport failure conservatively", as
 });
 import { test as testCreator } from "node:test";
 testCreator("blocks unknown or inactive creators before posting", async () => {
-  for (const people of [[], [{ id: "person-1", email: "analyst@example.invalid", isActive: false }], [{ id: "other", email: "other@example.invalid", isActive: true }]]) {
+  for (const people of [[], [{ id: "person-1", emails: [{ email: "analyst@example.invalid" }], isActive: false }], [{ id: "other", emails: [{ email: "other@example.invalid" }], isActive: true }]]) {
     let handler: (args: any) => Promise<any>, writes = 0;
     registerTicketCreateTool({ registerTool(_name: string, _config: unknown, cb: typeof handler) { handler = cb; } } as never,
       { searchPeople: async () => people, createTicket: async () => { writes++; } } as never,

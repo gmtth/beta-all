@@ -56,11 +56,13 @@ export function registerTicketCreateTool(server: McpServer, client: CreateClient
     });
     try {
       const email = (await options.authorize()).trim().toLowerCase();
-      if (!email) return result("blocked", "Não foi possível identificar o usuário autenticado. Nada foi enviado.");
-      const rows = readMovideskCollection(await client.searchPeople({ email, select: "id,email,isActive", top: 2 }, options.token));
+      if (!z.email().max(200).safeParse(email).success) return result("blocked", "Não foi possível identificar o usuário autenticado. Nada foi enviado.");
+      const filter = "Emails/any(e: e/email eq '" + email.replace(/'/g, "''") + "')";
+      const rows = readMovideskCollection(await client.searchPeople({ filter, select: "id,isActive", expand: "emails", top: 2 }, options.token));
       if (rows.length !== 1) return result("blocked", "Não foi encontrado um único cadastro Movidesk para o usuário autenticado. Nada foi enviado.");
       const person = rows[0] as Record<string, unknown>;
-      if (!person || typeof person !== "object" || typeof person.email !== "string" || person.email.trim().toLowerCase() !== email
+      if (!person || typeof person !== "object" || !Array.isArray(person.emails)
+        || !person.emails.some(item => item && typeof item === "object" && typeof item.email === "string" && item.email.trim().toLowerCase() === email)
         || person.isActive !== true || !["string", "number"].includes(typeof person.id) || !String(person.id).trim()) {
         return result("blocked", "Não foi possível confirmar o cadastro ativo do usuário autenticado. Nada foi enviado.");
       }

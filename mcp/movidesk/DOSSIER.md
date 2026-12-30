@@ -3792,3 +3792,11 @@ O relatório funcional de Produção informou inclusão confirmada nos dois lado
 O código serializa a lista vazia em JSON. A documentação oficial descreve substituição de listas, mas não demonstra a remoção do último vínculo pai/filho. A hipótese de a lista vazia ser ignorada permanece sem comprovação. A remoção do último vínculo passa a enviar a lista inversa do chamado relacionado, preservando os demais IDs retornados, após conferir novamente ambos os chamados. É enviado um único PATCH, sem tentativa automática pelo outro lado. A inclusão e remoções com outros vínculos na lista principal permanecem como antes.
 
 Testes sintéticos cobrem remoção pelo lado inverso, preservação de outros vínculos e bloqueio quando o inverso não é observável. A releitura continua exigindo confirmação dos dois lados. O comportamento real da API após a mudança depende de teste autorizado em Produção. Os dois chamados do teste anterior permaneciam vinculados na última evidência fornecida. Não houve escrita real nesta correção.
+
+### 2026-12-30 — Reprovação funcional da remoção inversa na v166
+
+Após a publicação da #236, a consulta autorizada aos dois chamados de teste confirmou o vínculo existente. Uma única tentativa de remoção pela lista inversa retornou `accepted_pending`. As duas consultas independentes posteriores mantiveram o vínculo pai/filho. A remoção continua reprovada e o estado inicial anterior ao teste de inclusão ainda não foi restaurado. Nenhuma nova tentativa foi feita.
+
+A alternativa pela lista inversa não resolveu o caso observado. O código prepara JSON com a lista restante, mas não há captura do corpo recebido pelo Movidesk. A causa permanece inconclusiva. O retorno `accepted_pending` representa aceite sem confirmação da mudança, sem comprovar persistência.
+
+**Próximo passo:** confirmar com o fornecedor o contrato de desvinculação de pai/filho, especialmente quando a lista final fica vazia, e obter evidência segura da requisição/resposta sem tokens ou dados pessoais. Manter a inclusão validada e evitar novas tentativas de remoção sem mudança fundamentada e autorização específica. O vínculo de teste continua ativo conforme a última leitura.

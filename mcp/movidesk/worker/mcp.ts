@@ -1,3 +1,4 @@
+import { registerTicketRelationTool, type RelationPatch } from "./movidesk-ticket-relation-tool";
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { withToolExecutionTrace } from "./mcp-tool-trace";
 import { patchMovideskTicket } from "./movidesk-ticket-write";
@@ -258,7 +259,7 @@ class LocalMovideskClient implements MovideskReader {
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
   listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("catalogs", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
-  patchTicket(id: string, fields: TicketEditFields) {
+  patchTicket(id: string, fields: TicketEditFields | RelationPatch) {
     return patchMovideskTicket(id, fields, process.env.MOVIDESK_TOKEN, fetchMovideskBinary);
   }
 }
@@ -368,6 +369,13 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
     registerMovideskTools(instrumented, movideskClient, requestToken);
     registerCatalogProbe(instrumented, url.origin, (target) => fetchMovideskBinary(target, { method: "GET", headers: { Accept: "application/json" } }, catalogProbeMaxBytes));
     registerTicketEditTool(instrumented, movideskClient, {
+      token: requestToken,
+      authorize: async () => {
+        const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");
+        if (!authorization.authorized) throw new McpAuthorizationFailure(authorization.error);
+      },
+    });
+    registerTicketRelationTool(instrumented, movideskClient, {
       token: requestToken,
       authorize: async () => {
         const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");

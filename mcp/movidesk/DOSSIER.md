@@ -468,6 +468,8 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Próximos passos
 
+- **Relações entre chamados:** inclusão disponível; exclusão manual na tela. Retomar exclusão na integração somente com contrato público confirmado.
+
 - **Próxima evolução da escrita:** investigar e definir o contrato de relações entre chamados antes de criação de chamados e ações. Ver registro de encerramento ao fim do dossier.
 - **Condicional — SLA:** confirmar interpretação de fuso quando houver evidência autorizada da API e da tela; não aplicar ajuste fixo.
 
@@ -3800,3 +3802,11 @@ Após a publicação da #236, a consulta autorizada aos dois chamados de teste c
 A alternativa pela lista inversa não resolveu o caso observado. O código prepara JSON com a lista restante, mas não há captura do corpo recebido pelo Movidesk. A causa permanece inconclusiva. O retorno `accepted_pending` representa aceite sem confirmação da mudança, sem comprovar persistência.
 
 **Próximo passo:** confirmar com o fornecedor o contrato de desvinculação de pai/filho, especialmente quando a lista final fica vazia, e obter evidência segura da requisição/resposta sem tokens ou dados pessoais. Manter a inclusão validada e evitar novas tentativas de remoção sem mudança fundamentada e autorização específica. O vínculo de teste continua ativo conforme a última leitura.
+
+### 2026-12-30 — Relações limitadas à inclusão
+
+Por decisão do usuário, `movidesk_update_ticket_relation` passa a permitir somente adicionar vínculos de pai ou filho. A operação `remove` deixa de fazer parte do contrato e é bloqueada antes de consultar ou gravar. A inclusão mantém autorização, aprovação do cliente, preservação da lista retornada e releitura dos dois chamados.
+
+A remoção permanece indisponível pela integração. As tentativas com `childrenTickets` e `parentTickets` foram aceitas sem confirmação da mudança. A captura da interface mostrou uma operação interna que usa um identificador de relacionamento e verificação de sessão. A documentação e os [metadados públicos](https://api.movidesk.com/public/v1/$metadata) consultados não anunciam essa operação nem o identificador nos tipos de vínculo. O usuário confirmou que conseguiu remover o vínculo manualmente na tela. Nenhuma credencial da sessão é necessária ou armazenada.
+
+Uma futura inclusão da capacidade de excluir exige contrato público suportado e identificação do vínculo por meio autorizado. O histórico anterior permanece como evidência das tentativas e da limitação. Esta alteração não executa operações no Movidesk.

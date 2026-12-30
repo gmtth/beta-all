@@ -1664,3 +1664,9 @@ Revisei o head 9fbf1e9c0fa573de0c5de3154970744925ad0f5b contra main dd6046666bdf
 O squash 4945e1d6782a16d32a767913a2ebf39ea5a843e9 entrou em main com árvore df7b72d9e8812772efcccec095aee5118d28d33e igual à simulação. CI pós-merge 52743141174 passou. A #133 permaneceu em draft e intocada. O dry-run indicou 132 cópias e zero remoções. O arquivo de runtime alterado coincidiu por hash com a main integrada. Build e pacote oficiais concluídos.
 
 Fonte Sites 4d83fc1212ce7b74d9588f6f44ff244f5b89e524, versão 166, deployment appgdep_6b34f0709660819182d68d5c77614ccb succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada, IRIS_SITES_VERSION=166 e revisão de ambiente 25. Seis smokes OAuth passaram e discovery MCP respondeu 200. Health autenticado básico confirmou production, v166 e healthy, com dependências online. Nenhum chamado foi consultado ou alterado nesta revisão. A validação funcional da exclusão real continua pendente de autorização específica para os dois chamados. Homologação permaneceu intacta.
+
+### PR #237 — registro da reprovação funcional v166 (2026-12-30)
+
+Revisei o head 308d8fb7691a796a13ab426ee546461222d69ca9 contra main d7fe15bd59f42fc948ef84d7bddef6b8b8d07ae5. A PR pronta e mergeável altera somente mcp/movidesk/DOSSIER.md, preservando o histórico. O diff passou em --check, a simulação não apresentou conflito e CI 52745450507 passou. O registro distingue a tentativa aceita sem confirmação de mudança e a causa ainda inconclusiva.
+
+O squash 38566316620832205287bc431017489a135b8274 entrou em main com árvore 05432e22038405d5c0b75dc8d4097b3fdaf2614b igual à simulação. O runtime permaneceu idêntico. Não houve nova publicação. A versão de Produção registrada continua v166, com reprovação funcional da remoção conforme evidência fornecida no dossier MCP. Nenhum chamado foi consultado ou alterado nesta revisão.

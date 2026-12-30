@@ -8,7 +8,7 @@ O Revisor deverá avaliar a entrega completa, incluindo código, documentação,
 
 ## Escopo e limites
 
-- Criar `tester/AGENTS.md`, `tester/DOSSIER.md` e `tester/tests/`, organizando testes por componente e tipo conforme o inventário. Incluir dados de teste e arquivos auxiliares de teste na fonte central.
+- Criar `tester/AGENTS.md`, `tester/DOSSIER.md` e `tester/tests/`, organizando testes por componente conforme o inventário. Manter dados e arquivos auxiliares de teste junto dos testes que os usam.
 - Atualizar o AGENTS raiz e os AGENTS ativos dos componentes afetados, incluindo o Revisor. Apresentar as seções e impactos para aprovação prévia conforme o AGENTS raiz.
 - Preservar código funcional, critérios, casos, dados e expectativas dos testes existentes. A movimentação e os ajustes de importação/configuração dos testes existentes precisam de autorização explícita do usuário.
 - Manter testes de banco com mutação exclusivamente em banco temporário isolado na CI. Nunca executar pgTAP ou fixtures contra Produção.
@@ -24,19 +24,19 @@ Aceite — inventário rastreável e regras coerentes, com responsáveis e limit
 
 ## Etapa 2 — Migração dos testes
 
-1. Mover os testes e seus dados auxiliares para `tester/tests/`, mantendo uma única fonte de cada teste.
+1. Mover os testes e seus dados auxiliares para `tester/tests/`, mantendo uma única fonte de cada teste. Remover os arquivos antigos ao movê-los, sem deixar cópias ou versões paralelas.
 2. Ajustar somente caminhos, importações e preparação indispensáveis. Preservar casos, critérios, expectativas e limites existentes.
 3. Comparar inventários antes e depois, verificando que cada teste e arquivo auxiliar continua representado e executável.
 
-Aceite — nenhum teste perdido ou duplicado, nenhum critério enfraquecido e alterações de caminho rastreáveis.
+Aceite — nenhum teste perdido ou duplicado, nenhum critério enfraquecido e alterações de caminho rastreáveis. Conferir os caminhos antigos e o inventário para detectar cópias permanentes.
 
 ## Etapa 3 — Comandos e integração contínua
 
 1. Atualizar comandos locais, configurações de execução e fluxos do GitHub para usar a fonte central.
-2. Adaptar descoberta de Python, Node, navegador e SQL. Quando uma ferramenta exigir um diretório próprio, preparar uma cópia temporária gerada da fonte central durante a execução, sem manter duas fontes editáveis.
+2. Executar os testes diretamente de `tester/tests/` sempre que possível. Conferir como Python, Node, navegador e SQL descobrem os arquivos. Se houver uma limitação comprovada de caminho, apresentar a menor adaptação necessária antes de implementá-la.
 3. Preservar isolamento, permissões e cobertura dos jobs existentes, incluindo os testes de integração Supabase e as verificações específicas de skills.
 
-Aceite — os comandos locais e os jobs descobrem e executam os mesmos casos previstos no inventário.
+Aceite — os comandos locais e os jobs descobrem e executam os mesmos casos previstos no inventário. Não criar mecanismos de cópia de testes por precaução.
 
 ## Etapa 4 — Validação conjunta
 

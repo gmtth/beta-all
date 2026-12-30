@@ -3833,3 +3833,10 @@ A ferramenta separada movidesk_create_ticket prepara título, descrição inicia
 O contrato exige movidesk:read e movidesk:write, aprovação nativa do cliente, rastreamento seguro e releitura dos campos solicitados do chamado. A descrição inicial não é relida por esta ferramenta. Um resultado incerto ou aceito sem confirmação não provoca nova tentativa automática. A API documenta POST em /tickets com retorno do ID. [Documentação Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api).
 
 A implementação foi validada com fontes sintéticas. Não houve criação de chamado real ou publicação nesta etapa. O aceite funcional depende de teste autorizado no ambiente publicado.
+
+
+### 2026-12-30 — Aceite da criação bloqueado na identificação
+
+O usuário informou uma tentativa de criação na Íris PRD após a publicação v169. O retorno foi “Não foi encontrado um único cadastro Movidesk para o usuário autenticado. Nada foi enviado”, Trace ID ae286d64-f3dd-4177-9ce6-76fe133930e1. O relatório informa uma chamada MCP e zero criações enviadas. A leitura posterior não ocorreu. O relato não distingue ausência de cadastro de múltiplos resultados.
+
+A mensagem anterior abrangia zero ou mais de um resultado. O diagnóstico foi separado para indicar ausência, duplicidade, falha da consulta, divergência de e-mail e cadastro sem atividade/código confirmados. Nenhum desses casos permite o POST. O resultado da consulta real continua inconclusivo até nova evidência; não foi repetida a criação nem consultado o cadastro pessoal nesta alteração.

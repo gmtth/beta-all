@@ -25,6 +25,9 @@ O usuário aprovou a proposta de coordenação do [plano](../docs/plans/iris-tes
 - Typecheck, build, catálogo semântico, auditoria de anotações e inventário MCP passaram. O catálogo contém 37 ferramentas com transportes equivalentes.
 - Testes SQL e integração com Supabase não foram executados localmente. O fluxo da CI aponta para a pasta central e usa banco isolado. A confirmação da CI para o SHA final continua pendente. Nenhum teste mutável foi executado em Produção.
 
+### 2026-12-30 — reconciliação com a PR #243
+
+A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk/tests/`. Ele foi movido para `tester/tests/mcp/` com ajuste exclusivo do import. Os dois casos passaram localmente, assim como as duas verificações de estrutura. A CI do novo SHA ainda precisa confirmar o conjunto integrado.
 ## Próximos passos
 
 - Confirmar os checks da CI no SHA final da PR #242, incluindo SQL e integração isolada, e obter parecer do Revisor antes da integração.

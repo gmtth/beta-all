@@ -71,14 +71,36 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
       if (!plan) return result("blocked", "A lista atual de vínculos não foi retornada em formato confiável. Nada foi enviado.");
       before = plan.before; after = plan.after;
       if (JSON.stringify(before) === JSON.stringify(after)) return result("unchanged", "O vínculo já está no estado solicitado. Nada foi enviado.");
+      // Removing the last entry through an empty source list was accepted without
+      // changing the link in production. Try the inverse list for this case only.
+      // This is a single PATCH; never retry automatically through the other side.
+      const inverseField: RelationField = plan.field === "parentTickets" ? "childrenTickets" : "parentTickets";
+      const useInverse = args.operation === "remove" && plan.after.length === 0;
+      const inverseBefore = relationIds(relatedBefore[inverseField]);
+      if (useInverse && (!inverseBefore || !inverseBefore.includes(id))) {
+        return result("blocked", "O vínculo inverso não foi confirmado. Nada foi enviado.");
+      }
+      const inverseAfter = inverseBefore?.filter(value => value !== id);
+      const writeId = useInverse ? related : id;
+      const patch: RelationPatch = useInverse
+        ? { [inverseField]: inverseAfter!.map(value => ({ id: Number(value) })) }
+        : plan.patch;
       await options.authorize();
       const fresh = await read(id);
       const current = relationIds(fresh[plan.field]);
       if (!current || JSON.stringify([...current].sort()) !== JSON.stringify([...before].sort())
         || fresh.lastUpdate !== ticket.lastUpdate) return result("blocked", "O chamado mudou durante a preparação. Consulte novamente antes de editar.");
+      if (useInverse) {
+        const freshRelated = await read(related);
+        const currentInverse = relationIds(freshRelated[inverseField]);
+        if (!currentInverse || JSON.stringify([...currentInverse].sort()) !== JSON.stringify([...(inverseBefore ?? [])].sort())
+          || freshRelated.lastUpdate !== relatedBefore.lastUpdate) {
+          return result("blocked", "O chamado relacionado mudou durante a preparação. Nada foi enviado.");
+        }
+      }
       await options.authorize();
       started = true;
-      const write = await client.patchTicket(id, plan.patch);
+      const write = await client.patchTicket(writeId, patch);
       if (write.outcome === "uncertain") return result("uncertain", "Não foi possível determinar o resultado. Consulte os dois chamados antes de tentar novamente.");
       const observed = relationIds((await read(id))[plan.field]);
       const matches = observed !== null && JSON.stringify([...observed].sort()) === JSON.stringify([...after].sort());

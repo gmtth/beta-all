@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { MovideskReader } from "./mcp-tools";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
+import { readPersonRelations } from "./movidesk-edit-context";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 import { writeDiagnosticLabel, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 import { sameTicketField, ticketEditFields, ticketEditSnapshot } from "./movidesk-ticket-edit-plan";
@@ -11,6 +12,7 @@ const input = {
   subject: z.string().trim().min(1).max(350).describe("Título do novo chamado."),
   description: z.string().trim().min(1).max(100000).describe("Descrição inicial em texto simples."),
   type: z.union([z.literal(1), z.literal(2)]).describe("1 = interno; 2 = público. A descrição inicial usa a mesma visibilidade."),
+  createdBy: ticketEditFields.shape.owner.unwrap().describe("Código da pessoa registrada como criadora do chamado. Confirme a identidade com o usuário."),
   category: ticketEditFields.shape.category, urgency: ticketEditFields.shape.urgency,
   status: ticketEditFields.shape.status, justification: ticketEditFields.shape.justification,
   serviceFirstLevelId: ticketEditFields.shape.serviceFirstLevelId, clients: ticketEditFields.shape.clients,
@@ -24,7 +26,7 @@ const output = {
 type CreateInput = z.infer<z.ZodObject<typeof input>>;
 type CreatePayload = Omit<CreateInput, "description"> & { actions: Array<{ type: 1 | 2; description: string }> };
 export type CreateWriteResult = { outcome: "accepted" | "rejected" | "uncertain"; id?: string; status?: number; diagnostic?: WriteDiagnostic };
-export type CreateClient = Pick<MovideskReader, "getTicket"> & { createTicket(payload: CreatePayload): Promise<CreateWriteResult> };
+export type CreateClient = Pick<MovideskReader, "getTicket" | "searchPeople"> & { createTicket(payload: CreatePayload): Promise<CreateWriteResult> };
 
 // The Movidesk API interprets action descriptions as HTML on write.
 function descriptionHtml(text: string) {
@@ -44,7 +46,7 @@ export function createTicketPayload(args: CreateInput): CreatePayload | null {
 export function registerTicketCreateTool(server: McpServer, client: CreateClient, options: { token: string; authorize: () => Promise<void> }) {
   server.registerTool("movidesk_create_ticket", {
     title: "Criar chamado",
-    description: "Cria um chamado novo no Movidesk, com descrição inicial. Antes de chamar, apresente ao usuário todos os dados e a visibilidade proposta. A aprovação é gerenciada pelo cliente MCP. Consulte os cadastros necessários antes de propor valores. Exige leitura e escrita Movidesk. Não cria ações avulsas nem edita chamados existentes. Se o resultado for incerto, procure o chamado antes de qualquer nova tentativa.",
+    description: "Cria um chamado novo no Movidesk, com descrição inicial. Antes de chamar, apresente ao usuário todos os dados, a visibilidade e o criador informado. Tags inexistentes podem ser criadas no cadastro do Movidesk. A aprovação é gerenciada pelo cliente MCP. Consulte os cadastros necessários antes de propor valores. Exige leitura e escrita Movidesk. Não cria ações avulsas nem edita chamados existentes. Se o resultado for incerto, procure o chamado antes de qualquer nova tentativa.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -58,6 +60,9 @@ export function registerTicketCreateTool(server: McpServer, client: CreateClient
       await options.authorize();
       const payload = createTicketPayload(args);
       if (!payload) return result("blocked", "Dados inválidos. Informe responsável e equipe juntos e status com a justificativa. Nada foi enviado.");
+      await options.authorize();
+      const creator = readPersonRelations(await client.searchPeople({ id: args.createdBy.id, top: 2 }, options.token), args.createdBy.id);
+      if (!creator || creator.isActive !== true) return result("blocked", "Não foi possível confirmar o cadastro ativo do criador. Nada foi enviado.");
       await options.authorize();
       started = true;
       const write = await client.createTicket(payload);
@@ -75,8 +80,10 @@ export function registerTicketCreateTool(server: McpServer, client: CreateClient
         if (rows.length === 1) {
           const ticket = readMovideskTicket(rows[0]);
           const observed = ticketEditSnapshot(ticket);
-          const { description: _description, ...requested } = args;
-          if (String(ticket.id ?? "") === ticketId
+          const { description: _description, createdBy, ...requested } = args;
+          const observedCreator = ticket.createdBy && typeof ticket.createdBy === "object" && "id" in ticket.createdBy
+            ? String(ticket.createdBy.id) : "";
+          if (String(ticket.id ?? "") === ticketId && observedCreator === createdBy.id
             && Object.entries(requested).every(([key, value]) => sameTicketField(key, observed[key], value))) {
             return result("verified", "Chamado criado. A releitura confirmou o ID e os campos do chamado solicitados. A descrição inicial não foi relida.");
           }

@@ -49,3 +49,23 @@ Aceite — revisão independente favorável, inventário reconciliado, comandos 
 ## Riscos e recuperação
 
 Mudanças de caminho podem quebrar importações, descoberta automática e comandos de CI. Comparar a execução anterior e posterior por componente e verificar explicitamente a quantidade de casos executados. Se uma etapa falhar, corrigir o caminho ou reverter os movimentos correspondentes pelo histórico Git, preservando critérios e dados. Dividir a migração em entregas verificáveis se necessário, seguindo a regra de uma PR por worktree.
+
+## Proposta concreta de alterações nas instruções
+
+O usuário solicitou iniciar o trabalho em 2026-12-30. Para cumprir a aprovação prévia dos AGENTS, apresentar o escopo abaixo antes de editar esses arquivos. Os testes existentes também exigem autorização explícita para movimentação e ajustes de caminhos. Os critérios de aprovação permanecem intactos.
+
+| Arquivo e seção | Mudança proposta |
+|---|---|
+| `AGENTS.md` raiz, roteamento e fluxo de desenvolvimento | Acrescentar Tester como responsável pela organização e execução dos testes em `tester/tests/`. Exigir fonte única e revisão independente do conjunto pelo Revisor antes da integração. Preservar a autorização do usuário para merge, publicação e alterações de testes existentes. Confirmar separadamente se a revisão deve impedir também o primeiro push. |
+| `tester/AGENTS.md`, novo | Definir leitura inicial, inventário, criação e execução de testes, registro de evidências e colaboração com o Revisor. Proibir enfraquecer testes existentes sem autorização e executar testes mutáveis contra Produção. |
+| `revisor/AGENTS.md`, escopo e autoridade | Conferir a entrega completa e as evidências do Tester, inclusive testes removidos ou duplicados. Preservar os limites de somente revisão e a autoridade exclusiva de merge e publicação em Produção. |
+| `mcp/movidesk/AGENTS.md`, verificação e comandos | Atualizar caminhos dos comandos de teste para a pasta central, preservando os contratos do MCP e a exigência de autorização para mudar testes. |
+| `plugins/iris/AGENTS.md`, validação local e preservação de fontes | Atualizar referências dos testes e dados auxiliares movidos. Preservar os validadores e o gate de aprovação de skills. |
+| `infra/supabase/AGENTS.md`, segurança do banco | Apontar a fonte dos testes SQL para o Tester e preservar execução apenas em banco efêmero isolado. Verificar o comando suportado antes de mudar o caminho. |
+| `webver/AGENTS.md`, validação e manutenção | Atualizar somente referências a testes que efetivamente forem movidos. Preservar regras de empacotamento e distribuição. |
+
+O benefício esperado é localizar cada teste em um só lugar e tornar visíveis os resultados antes da integração. Os riscos são comandos quebrados, testes não descobertos e perda de cobertura. Validar por comparação de inventário e quantidade de casos, execução dos comandos locais e CI, busca por cópias antigas e revisão independente do diff. Se necessário, reverter os movimentos e ajustes de caminhos pelo Git. Nenhuma mudança funcional ou publicação faz parte deste plano.
+
+## Inventário inicial
+
+Na `main` de referência `01e68fbe`, uma busca por nomes e caminhos típicos encontrou 136 arquivos candidatos, incluindo documentos e dados auxiliares. A distribuição foi 95 em `mcp/movidesk/tests/`, 23 em `plugins/iris/tests/`, 12 em `infra/supabase/tests/`, 5 em `scripts/tests/` e 1 no spike MCP. A contagem é preliminar e não representa 136 testes executáveis. O inventário da migração deverá classificar cada arquivo e localizar também os comandos e validadores que usam esses caminhos.

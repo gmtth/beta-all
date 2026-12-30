@@ -468,7 +468,9 @@ As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova
 
 ## Revisão das instruções — 2026-12-30
 
-A leitura do código de registro confirmou a ferramenta `movidesk_update_ticket_relation` em `worker/movidesk-ticket-relation-tool.ts`, além de `movidesk_update_ticket`. O AGENTS foi alinhado à inclusão de relações, à regra de autorização para alterar testes existentes e à verificação do catálogo sem contagem fixa. A mudança é documental e não comprova publicação ou execução das ferramentas. A aprovação prévia de mudanças nos AGENTS está definida no [AGENTS raiz](../../AGENTS.md).
+A [PR #239](https://github.com/gmtth/beta-all/pull/239), integrada em `main` no SHA `34a13af5`, já alinhou os contratos de escrita, relações, autorização e catálogo. A revisão da PR #240 preservou essas regras e acrescentou ao fluxo do AGENTS a exigência de autorização para alterar testes existentes, conforme a regra raiz. A aprovação prévia de mudanças nos AGENTS está definida no [AGENTS raiz](../../AGENTS.md). Esta revisão documental não comprova publicação ou execução das ferramentas.
+
+Na revisão local de 2026-12-30, foram conferidos os caminhos de autorização antes da leitura e escrita, revalidação e tratamento de resultado incerto das ferramentas de edição e vínculo, além do rastreamento e das anotações. Os testes selecionados passaram 41/41, a verificação de tipos passou, a auditoria de anotações encontrou 0 problemas em 36 ferramentas e o inventário confirmou 36 ferramentas com transportes equivalentes. Os testes são locais e sintéticos. A PR #240 preserva o código integrado pela #239 e não publica o runtime.
 
 ## Próximos passos
 
@@ -3814,3 +3816,11 @@ Por decisão do usuário, `movidesk_update_ticket_relation` passa a permitir som
 A remoção permanece indisponível pela integração. As tentativas com `childrenTickets` e `parentTickets` foram aceitas sem confirmação da mudança. A captura da interface mostrou uma operação interna que usa um identificador de relacionamento e verificação de sessão. A documentação e os [metadados públicos](https://api.movidesk.com/public/v1/$metadata) consultados não anunciam essa operação nem o identificador nos tipos de vínculo. O usuário confirmou que conseguiu remover o vínculo manualmente na tela. Nenhuma credencial da sessão é necessária ou armazenada.
 
 Uma futura inclusão da capacidade de excluir exige contrato público suportado e identificação do vínculo por meio autorizado. O histórico anterior permanece como evidência das tentativas e da limitação. Esta alteração não executa operações no Movidesk.
+
+### 2026-12-30 — Padronização da escrita Movidesk após a #238
+
+A revisão comparou `movidesk_update_ticket` e `movidesk_update_ticket_relation` com o contrato obrigatório do AGENTS. A primeira edita campos existentes, inclusive listas com substituição integral. A segunda somente adiciona vínculos e confere os dois chamados. A exclusão permanece fora do contrato conforme a decisão da #238. Ambas exigem leitura e escrita e usam aprovação nativa do cliente, revalidação e releitura sem repetir o PATCH.
+
+A revisão identificou que o rastreamento de execução não abrangia a ferramenta de vínculos e que a auditoria de indicadores não a classificava. Os dois pontos foram alinhados ao padrão da edição. Os handlers agora validam autorização antes das leituras e novamente antes da releitura. Se a autorização cair após um envio aceito, o resultado permanece pendente de confirmação. A rejeição de vínculos inclui o status HTTP e a categoria sanitizada do provedor quando disponíveis. Os esquemas públicos foram preservados.
+
+O AGENTS foi atualizado para reconhecer as duas ferramentas e exigir rastreamento, autorização e tratamento de efeitos incertos. Os testes novos cobrem recusa antes da leitura e revogação após envio aceito. A suíte TypeScript passou com 578 aprovações e 1 ignorado. Typecheck, build, inventário de 36 contratos e auditoria de indicadores passaram. Testes com fontes simuladas não comprovam a aprovação no cliente nem a gravação real. Nenhum chamado foi consultado ou alterado nesta rodada.

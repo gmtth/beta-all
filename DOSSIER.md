@@ -6,7 +6,7 @@ Atualizado em 2026-12-16. A nomenclatura de marca em registros e resumos foi nor
 
 ## Revisão das instruções do projeto — 2026-12-30
 
-O usuário aprovou a revisão conservadora dos AGENTS e solicitou apresentação e aprovação prévia para futuras alterações nesses arquivos. A regra transversal está no [AGENTS raiz](AGENTS.md). A revisão preservou os limites de cada componente; as correções específicas do MCP estão no [AGENTS do MCP](mcp/movidesk/AGENTS.md) e no [dossier MCP](mcp/movidesk/DOSSIER.md). O escopo é documental e não altera runtime, permissões ou publicação.
+O usuário aprovou a revisão conservadora dos AGENTS e solicitou apresentação e aprovação prévia para futuras alterações nesses arquivos. A regra transversal está no [AGENTS raiz](AGENTS.md). A revisão considerou a PR #239 já integrada e preservou os contratos de escrita do MCP; o ajuste documental específico está no [AGENTS do MCP](mcp/movidesk/AGENTS.md) e no [dossier MCP](mcp/movidesk/DOSSIER.md). O escopo é documental e não altera runtime, permissões ou publicação.
 
 ## Objetivo e escopo do produto
 

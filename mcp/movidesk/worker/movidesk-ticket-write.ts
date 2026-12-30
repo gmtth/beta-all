@@ -27,3 +27,31 @@ export async function patchMovideskTicket(
     return { outcome: "uncertain" };
   }
 }
+
+export async function createMovideskTicket(
+  fields: Parameters<import("./movidesk-ticket-create-tool").CreateClient["createTicket"]>[0],
+  token: string | undefined, fetchBinary: FetchMovideskBinary,
+): Promise<import("./movidesk-ticket-create-tool").CreateWriteResult> {
+  if (!token) return { outcome: "rejected" };
+  const target = new URL("https://api.movidesk.com/public/v1/tickets");
+  target.searchParams.set("token", token);
+  target.searchParams.set("returnAllProperties", "false");
+  try {
+    const { response, bytes } = await fetchBinary(target, {
+      method: "POST", redirect: "error",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+    }, 128 * 1024);
+    if (response.ok) {
+      let value: unknown;
+      try { value = bytes ? JSON.parse(new TextDecoder().decode(bytes)) : null; } catch { value = null; }
+      const id = typeof value === "number" || typeof value === "string" ? String(value) : "";
+      return { outcome: "accepted", ...(/^[1-9]\d{0,14}$/.test(id) ? { id } : {}) };
+    }
+    const diagnostic = response.status >= 400 && response.status < 500 && response.status !== 408
+      ? await readWriteDiagnostic(response) : undefined;
+    if (!diagnostic) await response.body?.cancel().catch(() => undefined);
+    return { outcome: response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain",
+      status: response.status, ...(diagnostic ? { diagnostic } : {}) };
+  } catch { return { outcome: "uncertain" }; }
+}

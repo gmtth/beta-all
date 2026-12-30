@@ -476,7 +476,7 @@ Na revisão local de 2026-12-30, foram conferidos os caminhos de autorização a
 
 - **Relações entre chamados:** inclusão disponível; exclusão manual na tela. Retomar exclusão na integração somente com contrato público confirmado.
 
-- **Próxima evolução da escrita:** investigar e definir o contrato de relações entre chamados antes de criação de chamados e ações. Ver registro de encerramento ao fim do dossier.
+- **Próxima evolução da escrita:** validar a criação de chamados em teste autorizado após publicação. A criação de ações avulsas permanece uma ferramenta futura separada.
 - **Condicional — SLA:** confirmar interpretação de fuso quando houver evidência autorizada da API e da tela; não aplicar ajuste fixo.
 
 
@@ -3824,3 +3824,12 @@ A revisão comparou `movidesk_update_ticket` e `movidesk_update_ticket_relation`
 A revisão identificou que o rastreamento de execução não abrangia a ferramenta de vínculos e que a auditoria de indicadores não a classificava. Os dois pontos foram alinhados ao padrão da edição. Os handlers agora validam autorização antes das leituras e novamente antes da releitura. Se a autorização cair após um envio aceito, o resultado permanece pendente de confirmação. A rejeição de vínculos inclui o status HTTP e a categoria sanitizada do provedor quando disponíveis. Os esquemas públicos foram preservados.
 
 O AGENTS foi atualizado para reconhecer as duas ferramentas e exigir rastreamento, autorização e tratamento de efeitos incertos. Os testes novos cobrem recusa antes da leitura e revogação após envio aceito. A suíte TypeScript passou com 578 aprovações e 1 ignorado. Typecheck, build, inventário de 36 contratos e auditoria de indicadores passaram. Testes com fontes simuladas não comprovam a aprovação no cliente nem a gravação real. Nenhum chamado foi consultado ou alterado nesta rodada.
+
+
+### 2026-12-30 — Criação de chamados preparada
+
+A ferramenta separada movidesk_create_ticket prepara título, descrição inicial, tipo, criador e os campos opcionais de cadastro. O criador é resolvido pelo e-mail OAuth validado, com correspondência exata e única a um cadastro ativo no Movidesk. A ferramenta bloqueia ausência, duplicidade ou divergência e não aceita autoria fornecida pelo modelo. A consulta usa o filtro Emails/any e expande emails conforme a [documentação de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api). Tags inexistentes podem ser criadas pelo Movidesk, efeito indicado na descrição da ferramenta. A descrição inicial é enviada como primeira ação do próprio chamado, com a visibilidade do tipo informado. O texto é escapado para o formato HTML esperado pela API. Não há edição de ações existentes ou criação de ações avulsas.
+
+O contrato exige movidesk:read e movidesk:write, aprovação nativa do cliente, rastreamento seguro e releitura dos campos solicitados do chamado. A descrição inicial não é relida por esta ferramenta. Um resultado incerto ou aceito sem confirmação não provoca nova tentativa automática. A API documenta POST em /tickets com retorno do ID. [Documentação Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/256/movidesk-ticket-api).
+
+A implementação foi validada com fontes sintéticas. Não houve criação de chamado real ou publicação nesta etapa. O aceite funcional depende de teste autorizado no ambiente publicado.

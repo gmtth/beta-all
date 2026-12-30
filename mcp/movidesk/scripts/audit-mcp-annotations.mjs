@@ -14,7 +14,7 @@ const groups = [
   ], hints: [true, false, true, true] },
   { names: ["knowledge_list_sources", "knowledge_get_record", "knowledge_search", "work_process_get", "work_process_list",
     "work_process_get_proposal", "work_process_list_proposals", "work_process_search"], hints: [true, false, true, false] },
-  { names: ["movidesk_update_ticket", "movidesk_update_ticket_relation"], hints: [false, true, false, true] },
+  { names: ["movidesk_create_ticket", "movidesk_update_ticket", "movidesk_update_ticket_relation"], hints: [false, true, false, true] },
   // Import can replace previously stored chunks when the source changes.
   { names: ["knowledge_import_movidesk_ticket"], hints: [false, true, false, true] },
   // Repeated requests use the same idempotency key and do not create a second record.

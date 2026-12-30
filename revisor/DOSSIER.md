@@ -1,5 +1,11 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Revisão da PR #240 — 2026-12-30
+
+Revisei a [PR #240](https://github.com/gmtth/beta-all/pull/240), head `b5ad4d257b67a7291d06d22612271154c34a1709`, contra `main` `8aaca95e31fd459c0d0c457af55c279b6271b47f`. O diff efetivo e a árvore de integração alteram somente quatro documentos. A regra raiz exige plano e aprovação explícita antes de editar AGENTS; o MCP reforça a autorização para alterar testes existentes. Os dossiers registram a decisão e a reconciliação com a #239. A mudança preserva os contratos de escrita e vínculo introduzidos pela [#239](https://github.com/gmtth/beta-all/pull/239), integrada em `34a13af5952d20d50a4214fdc506eba1e0592802`. Não identifiquei perda funcional ou contradição bloqueadora no escopo documental revisado.
+
+`git merge-tree --write-tree` produziu integração sem conflitos e `git diff --check` passou. O [Quality checks #794](https://github.com/gmtth/beta-all/actions/runs/52757585593) concluiu com sucesso para o head revisado. O dossier MCP registra 41/41 testes locais selecionados, typecheck e auditorias de 36 ferramentas; esta revisão não executou testes adicionais. Recomendo merge após pedido explícito e revalidação do head, base, checks e autorização aplicável. Nenhum merge ou publicação foi realizado nesta revisão.
+
 ## Contagem de PRs prontas — 2026-12-23
 
 A pedido do usuário, a regra de autorização adicional acima de duas PRs abertas passa a contar somente PRs prontas para revisão. Rascunhos ficam fora da contagem e continuam proibidos de merge. A instrução normativa está em [AGENTS.md](AGENTS.md). A integração desta alteração depende da revisão e do merge da PR correspondente.

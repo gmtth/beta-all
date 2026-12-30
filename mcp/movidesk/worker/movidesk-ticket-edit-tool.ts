@@ -209,6 +209,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
     const id = args.ticket_id;
     let writeStarted = false;
     try {
+      await options.authorize();
       const expandCustomFields = args.changes.customFieldValues !== undefined;
       const ticket = await readTicket(client, id, options.token, expandCustomFields);
       const checks = await validationContext(client, options.token, ticket, args.changes);
@@ -243,6 +244,7 @@ export function registerTicketEditTool(server: McpServer, client: EditClient, op
       }
       if (write.outcome === "uncertain") return result(id, "uncertain", "Não foi possível determinar se o Movidesk gravou. Consulte o chamado antes de tentar novamente. A escrita não será repetida automaticamente.", plan);
       try {
+        await options.authorize();
         const observed = await readTicket(client, id, options.token, expandCustomFields);
         if (customFilesPreserved(plan.patch.customFieldValues, observed.customFieldValues) === false) {
           return result(id, "uncertain", "O Movidesk aceitou a edição, mas a releitura não confirmou a preservação do arquivo existente. Confira o arquivo no chamado antes de qualquer nova tentativa. A escrita não será repetida automaticamente.", plan);

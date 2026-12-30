@@ -109,7 +109,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
         let errorCode: string | null = null;
         let httpStatus: number | null = null;
         let userEmail: string | null = null;
-        const traceWrite = name === "movidesk_update_ticket" || name === "knowledge_import_movidesk_ticket";
+        const traceWrite = name === "movidesk_update_ticket" || name === "movidesk_update_ticket_relation" || name === "knowledge_import_movidesk_ticket";
         let traceId: string | null = traceWrite ? crypto.randomUUID() : null;
         const finish = (result: any) => traceWrite && traceId ? withToolExecutionTrace(result, traceId) : result;
         try {

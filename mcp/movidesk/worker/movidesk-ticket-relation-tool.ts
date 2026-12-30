@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { MovideskReader } from "./mcp-tools";
 import { readMovideskCollection, readMovideskTicket } from "./movidesk-response";
 import { OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
-import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
+import { writeDiagnosticLabel, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 
 const idSchema = z.string().regex(/^[1-9]\d{0,14}$/);
 const input = {
@@ -51,7 +51,7 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   }, async args => {
     const id = args.ticket_id, related = args.related_ticket_id;
-    let before: string[] = [], after: string[] = [], started = false;
+    let before: string[] = [], after: string[] = [], started = false, accepted = false;
     const result = (outcome: z.infer<typeof output.outcome>, message: string) => ({
       isError: ["blocked", "rejected", "uncertain"].includes(outcome),
       content: [{ type: "text" as const, text: message }],
@@ -67,6 +67,7 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
     try {
       if (args.operation !== "add") return result("blocked", "A exclusão de vínculos não está disponível pela integração.");
       if (id === related) return result("blocked", "Um chamado não pode ser vinculado a si mesmo.");
+      await options.authorize();
       const ticket = await read(id);
       const relatedBefore = await read(related);
       const plan = planRelation(ticket, id, related, args.relation, args.operation);
@@ -83,6 +84,8 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
       started = true;
       const write = await client.patchTicket(id, plan.patch);
       if (write.outcome === "uncertain") return result("uncertain", "Não foi possível determinar o resultado. Consulte os dois chamados antes de tentar novamente.");
+      accepted = write.outcome === "accepted";
+      await options.authorize();
       const observed = relationIds((await read(id))[plan.field]);
       const matches = observed !== null && JSON.stringify([...observed].sort()) === JSON.stringify([...after].sort());
       if (write.outcome === "rejected") {
@@ -91,9 +94,11 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
         const inverseAfter = relationIds((await read(related))[inverseField]);
         const same = (a: string[] | null, b: string[] | null) => a !== null && b !== null
           && JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+        const status = "HTTP " + (write.status ?? "indisponível") + (write.diagnostic
+          ? " (área mencionada pelo provedor: " + writeDiagnosticLabel(write.diagnostic) + ")" : "");
         return same(observed, before) && same(inverseBefore, inverseAfter)
-          ? result("rejected", "O Movidesk recusou a alteração e a releitura não detectou mudanças nos vínculos dos dois chamados.")
-          : result("uncertain", "O Movidesk recusou a alteração, mas não foi possível confirmar a preservação dos vínculos nos dois chamados. Confira ambos antes de repetir.");
+          ? result("rejected", "O Movidesk recusou a alteração (" + status + ") e a releitura não detectou mudanças nos vínculos dos dois chamados.")
+          : result("uncertain", "O Movidesk recusou a alteração (" + status + "), mas não foi possível confirmar a preservação dos vínculos nos dois chamados. Confira ambos antes de repetir.");
       }
       if (!matches) return result("accepted_pending", "O Movidesk aceitou, mas a releitura ainda não confirmou a lista. Confira os dois chamados sem repetir a escrita.");
       const reverseField = plan.field === "parentTickets" ? "childrenTickets" : "parentTickets";
@@ -103,8 +108,9 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
       }
       return result("verified", "O Movidesk aceitou e a releitura confirmou o vínculo nos dois chamados.");
     } catch (error) {
+      if (started) return result(accepted ? "accepted_pending" : "uncertain", "Não foi possível confirmar o resultado. Consulte os dois chamados antes de repetir.");
       if (error instanceof Error && error.name === "McpAuthorizationFailure") throw error;
-      return result(started ? "uncertain" : "blocked", started ? "Não foi possível confirmar o resultado. Consulte os chamados antes de repetir." : "Não foi possível conferir os chamados. Nada foi enviado.");
+      return result("blocked", "Não foi possível conferir os chamados. Nada foi enviado.");
     }
   });
 }

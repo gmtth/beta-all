@@ -10,7 +10,7 @@ const input = {
   ticket_id: idSchema.describe("ID interno do chamado que terá a lista de vínculos alterada."),
   related_ticket_id: idSchema.describe("ID interno do chamado relacionado."),
   relation: z.enum(["parent", "child"]).describe("O chamado relacionado é pai ou filho do chamado principal."),
-  operation: z.enum(["add", "remove"]).describe("Adicionar ou excluir somente este vínculo."),
+  operation: z.literal("add").describe("Adicionar somente este vínculo. A exclusão não está disponível."),
 };
 const output = {
   outcome: z.enum(["verified", "accepted_pending", "uncertain", "unchanged", "blocked", "rejected"]).describe("Resultado da operação."),
@@ -32,19 +32,20 @@ export function relationIds(value: unknown): string[] | null {
 }
 
 export function planRelation(ticket: Record<string, unknown>, id: string, related: string,
-  relation: "parent" | "child", operation: "add" | "remove") {
+  relation: "parent" | "child", operation: "add") {
   if (String(ticket.id ?? "") !== id || id === related) return null;
   const field: RelationField = relation === "parent" ? "parentTickets" : "childrenTickets";
   const before = relationIds(ticket[field]);
   if (!before) return null;
-  const after = operation === "add" ? (before.includes(related) ? [...before] : [...before, related]) : before.filter(x => x !== related);
+  if (operation !== "add") return null;
+  const after = before.includes(related) ? [...before] : [...before, related];
   return { field, before, after, patch: { [field]: after.map(value => ({ id: Number(value) })) } as RelationPatch };
 }
 
 export function registerTicketRelationTool(server: McpServer, client: Client, options: { token: string; authorize: () => Promise<void> }) {
   server.registerTool("movidesk_update_ticket_relation", {
-    title: "Adicionar ou excluir vínculo entre chamados",
-    description: "Adiciona ou exclui um vínculo de pai ou filho em chamado existente. Antes de chamar, consulte os dois chamados e apresente ao usuário o vínculo e a lista atual e final. A aprovação é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Preserva os outros vínculos da lista. Após resultado incerto, consulte os dois chamados antes de tentar novamente.",
+    title: "Adicionar vínculo entre chamados",
+    description: "Adiciona um vínculo de pai ou filho em chamado existente. A exclusão de vínculos não está disponível pela integração. Antes de chamar, consulte os dois chamados e apresente ao usuário o vínculo e a lista atual e final. A aprovação é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Preserva os outros vínculos da lista. Após resultado incerto, consulte os dois chamados antes de tentar novamente.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -64,6 +65,7 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
       return ticket;
     };
     try {
+      if (args.operation !== "add") return result("blocked", "A exclusão de vínculos não está disponível pela integração.");
       if (id === related) return result("blocked", "Um chamado não pode ser vinculado a si mesmo.");
       const ticket = await read(id);
       const relatedBefore = await read(related);
@@ -71,36 +73,15 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
       if (!plan) return result("blocked", "A lista atual de vínculos não foi retornada em formato confiável. Nada foi enviado.");
       before = plan.before; after = plan.after;
       if (JSON.stringify(before) === JSON.stringify(after)) return result("unchanged", "O vínculo já está no estado solicitado. Nada foi enviado.");
-      // Removing the last entry through an empty source list was accepted without
-      // changing the link in production. Try the inverse list for this case only.
-      // This is a single PATCH; never retry automatically through the other side.
       const inverseField: RelationField = plan.field === "parentTickets" ? "childrenTickets" : "parentTickets";
-      const useInverse = args.operation === "remove" && plan.after.length === 0;
-      const inverseBefore = relationIds(relatedBefore[inverseField]);
-      if (useInverse && (!inverseBefore || !inverseBefore.includes(id))) {
-        return result("blocked", "O vínculo inverso não foi confirmado. Nada foi enviado.");
-      }
-      const inverseAfter = inverseBefore?.filter(value => value !== id);
-      const writeId = useInverse ? related : id;
-      const patch: RelationPatch = useInverse
-        ? { [inverseField]: inverseAfter!.map(value => ({ id: Number(value) })) }
-        : plan.patch;
       await options.authorize();
       const fresh = await read(id);
       const current = relationIds(fresh[plan.field]);
       if (!current || JSON.stringify([...current].sort()) !== JSON.stringify([...before].sort())
         || fresh.lastUpdate !== ticket.lastUpdate) return result("blocked", "O chamado mudou durante a preparação. Consulte novamente antes de editar.");
-      if (useInverse) {
-        const freshRelated = await read(related);
-        const currentInverse = relationIds(freshRelated[inverseField]);
-        if (!currentInverse || JSON.stringify([...currentInverse].sort()) !== JSON.stringify([...(inverseBefore ?? [])].sort())
-          || freshRelated.lastUpdate !== relatedBefore.lastUpdate) {
-          return result("blocked", "O chamado relacionado mudou durante a preparação. Nada foi enviado.");
-        }
-      }
       await options.authorize();
       started = true;
-      const write = await client.patchTicket(writeId, patch);
+      const write = await client.patchTicket(id, plan.patch);
       if (write.outcome === "uncertain") return result("uncertain", "Não foi possível determinar o resultado. Consulte os dois chamados antes de tentar novamente.");
       const observed = relationIds((await read(id))[plan.field]);
       const matches = observed !== null && JSON.stringify([...observed].sort()) === JSON.stringify([...after].sort());

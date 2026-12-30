@@ -5,7 +5,7 @@ import { planRelation, registerTicketRelationTool, relationIds } from "../worker
 test("plans one link without losing other links", () => {
   const ticket = { id: 10, childrenTickets: [{ id: 20, subject: "example" }, { id: 30 }], parentTickets: [] };
   assert.deepEqual(planRelation(ticket, "10", "40", "child", "add")?.patch, { childrenTickets: [{ id: 20 }, { id: 30 }, { id: 40 }] });
-  assert.deepEqual(planRelation(ticket, "10", "20", "child", "remove")?.patch, { childrenTickets: [{ id: 30 }] });
+  assert.deepEqual(planRelation(ticket, "10", "20", "child", "add")?.after, ["20", "30"]);
   assert.deepEqual(planRelation(ticket, "10", "50", "parent", "add")?.patch, { parentTickets: [{ id: 50 }] });
   assert.equal(planRelation(ticket, "10", "10", "child", "add"), null);
   assert.equal(planRelation({ id: 10 }, "10", "20", "child", "add"), null);
@@ -26,14 +26,12 @@ function fixture() {
   return { call: (operation: string, related = "30") => handler!({ ticket_id: "10", related_ticket_id: related, relation: "child", operation }), ticket, writes, reads: () => reads };
 }
 
-test("adds and removes a link with one write and readback each", async () => {
+test("adds a link and refuses removal without another write", async () => {
   const f = fixture();
   assert.equal((await f.call("add")).structuredContent.outcome, "verified");
   assert.deepEqual(f.writes[0].patch, { childrenTickets: [{ id: 20 }, { id: 30 }] });
-  assert.equal((await f.call("remove")).structuredContent.outcome, "verified");
-  assert.deepEqual(f.writes[1].patch, { childrenTickets: [{ id: 20 }] });
-  assert.equal((await f.call("remove")).structuredContent.outcome, "unchanged");
-  assert.equal(f.writes.length, 2);
+  assert.equal((await f.call("remove")).structuredContent.outcome, "blocked");
+  assert.equal(f.writes.length, 1);
 });
 
 test("blocks missing lists and self links without a write", async () => {

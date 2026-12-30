@@ -466,6 +466,10 @@ O usuário trouxe o relatório de quatro chamadas de `movidesk_probe_catalog` no
 
 As quatro rotas responderam com dados nesta conta durante o teste. Isso comprova a amostra relatada e não estabelece contrato público, estabilidade, paginação ou cobertura integral. A ferramenta atual envia `$top=5` e não oferece `$skip`. A [documentação geral de paginação do Movidesk](https://atendimento.movidesk.com/kb/pt-br/article/122106/criaratualizar-artigo) descreve `$top`, `$skip` e limite de 1.000 registros por consulta. A [API de Serviços](https://atendimento.movidesk.com/kb/pt-br/article/7440/api-servicos) também documenta esses parâmetros. O suporte deles nas outras três rotas ainda precisa ser testado. Não usar os exemplos como lista completa ou prova de que todos os valores são editáveis.
 
+## Revisão das instruções — 2026-12-30
+
+A leitura do código de registro confirmou a ferramenta `movidesk_update_ticket_relation` em `worker/movidesk-ticket-relation-tool.ts`, além de `movidesk_update_ticket`. O AGENTS foi alinhado à inclusão de relações, à regra de autorização para alterar testes existentes e à verificação do catálogo sem contagem fixa. A mudança é documental e não comprova publicação ou execução das ferramentas. A aprovação prévia de mudanças nos AGENTS está definida no [AGENTS raiz](../../AGENTS.md).
+
 ## Próximos passos
 
 - **Relações entre chamados:** inclusão disponível; exclusão manual na tela. Retomar exclusão na integração somente com contrato público confirmado.

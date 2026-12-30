@@ -1678,3 +1678,9 @@ Revisei o head 4cd511fdfcfd9b39acb9683f026da789643ec542 contra main ab23239e14f4
 O squash c642734a2e338fc90bda5acf380a88ddc21ce892 entrou em main com árvore 085e33e339e2a869c509d0ce7247646e2dbec3ae igual à simulação. CI pós-merge 52754386237 passou. A #133 permaneceu em draft e intocada. O dry-run indicou 132 cópias e zero remoções. O arquivo de runtime alterado coincidiu por hash com main. Build e pacote oficiais concluídos.
 
 Fonte Sites c1fac5f9d5f28943f46a303a5149c99306e180e5, versão 167, deployment appgdep_6b35009b89e8819183eec95073d82f02 succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada, IRIS_SITES_VERSION=167 e revisão de ambiente 26. Seis smokes OAuth passaram e discovery MCP respondeu 200. Health autenticado básico confirmou production, v167 e healthy, com dependências online. Nenhum chamado foi consultado ou alterado nesta revisão. Homologação permaneceu intacta.
+
+### PR #239 — autorização e rastreamento, Produção v168 (2026-12-30)
+
+Revisão do head bac0b7839392b40bc826f6bee340e02d457a2d87 confirmou autorização antes da leitura e releitura, rastreamento de vínculos e diagnóstico sanitizado. CI 52755651228 passou. Duas PRs prontas (#239 e #240), #133 draft. Merge 34a13af5952d20d50a4214fdc506eba1e0592802 com árvore a9c41b28813664e237aada103b38602bda37e219 igual à simulação. CI pós-merge 52756730778 passou.
+
+Sincronização de 132 arquivos e zero remoções. Build e pacote oficiais passaram. Fonte Sites 6ff0aa4a8e7e684142866154ed2b9fd8a28c9717, versão 168. IRIS_SITES_VERSION configurada como 168 antes do deploy, revisão 27. Deployment appgdep_6b3503bca6b08191817d29fed109dc36 succeeded. Health autenticado production/v168/healthy e seis smokes OAuth aprovados. Nenhum chamado alterado. HML intacta.

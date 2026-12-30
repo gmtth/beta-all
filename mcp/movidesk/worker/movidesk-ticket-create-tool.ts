@@ -58,13 +58,22 @@ export function registerTicketCreateTool(server: McpServer, client: CreateClient
       const email = (await options.authorize()).trim().toLowerCase();
       if (!z.email().max(200).safeParse(email).success) return result("blocked", "Não foi possível identificar o usuário autenticado. Nada foi enviado.");
       const filter = "Emails/any(e: e/email eq '" + email.replace(/'/g, "''") + "')";
-      const rows = readMovideskCollection(await client.searchPeople({ filter, select: "id,isActive", expand: "emails", top: 2 }, options.token));
-      if (rows.length !== 1) return result("blocked", "Não foi encontrado um único cadastro Movidesk para o usuário autenticado. Nada foi enviado.");
+      let rows: unknown[];
+      try {
+        rows = readMovideskCollection(await client.searchPeople({ filter, select: "id,isActive", expand: "emails", top: 2 }, options.token));
+      } catch (error) {
+        if (error instanceof McpAuthorizationFailure) throw error;
+        return result("blocked", "A consulta do cadastro do usuário no Movidesk falhou. Nada foi enviado.");
+      }
+      if (rows.length === 0) return result("blocked", "Nenhum cadastro Movidesk foi retornado para o e-mail autenticado. Nada foi enviado.");
+      if (rows.length > 1) return result("blocked", "Mais de um cadastro Movidesk foi retornado para o e-mail autenticado. Nada foi enviado.");
       const person = rows[0] as Record<string, unknown>;
       if (!person || typeof person !== "object" || !Array.isArray(person.emails)
-        || !person.emails.some(item => item && typeof item === "object" && typeof item.email === "string" && item.email.trim().toLowerCase() === email)
-        || person.isActive !== true || !["string", "number"].includes(typeof person.id) || !String(person.id).trim()) {
-        return result("blocked", "Não foi possível confirmar o cadastro ativo do usuário autenticado. Nada foi enviado.");
+        || !person.emails.some(item => item && typeof item === "object" && typeof item.email === "string" && item.email.trim().toLowerCase() === email)) {
+        return result("blocked", "O cadastro retornado não confirmou o e-mail autenticado. Nada foi enviado.");
+      }
+      if (person.isActive !== true || !["string", "number"].includes(typeof person.id) || !String(person.id).trim()) {
+        return result("blocked", "O cadastro retornado não confirmou atividade e código válidos. Nada foi enviado.");
       }
       const payload = createTicketPayload(args, String(person.id));
       if (!payload) return result("blocked", "Dados inválidos. Informe responsável e equipe juntos e status com a justificativa. Nada foi enviado.");

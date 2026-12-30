@@ -1670,3 +1670,11 @@ Fonte Sites 4d83fc1212ce7b74d9588f6f44ff244f5b89e524, versão 166, deployment ap
 Revisei o head 308d8fb7691a796a13ab426ee546461222d69ca9 contra main d7fe15bd59f42fc948ef84d7bddef6b8b8d07ae5. A PR pronta e mergeável altera somente mcp/movidesk/DOSSIER.md, preservando o histórico. O diff passou em --check, a simulação não apresentou conflito e CI 52745450507 passou. O registro distingue a tentativa aceita sem confirmação de mudança e a causa ainda inconclusiva.
 
 O squash 38566316620832205287bc431017489a135b8274 entrou em main com árvore 05432e22038405d5c0b75dc8d4097b3fdaf2614b igual à simulação. O runtime permaneceu idêntico. Não houve nova publicação. A versão de Produção registrada continua v166, com reprovação funcional da remoção conforme evidência fornecida no dossier MCP. Nenhum chamado foi consultado ou alterado nesta revisão.
+
+### PR #238 — vínculos somente por inclusão, Produção v167 (2026-12-30)
+
+Revisei o head 4cd511fdfcfd9b39acb9683f026da789643ec542 contra main ab23239e14f4e6e864b65affacf66d01bd24aa08. A exclusão foi retirada do contrato e do código de escrita. A entrada remove é bloqueada antes de consultar ou gravar. A inclusão mantém autorização, preservação dos vínculos e releitura. O usuário autorizou explicitamente adaptar os testes existentes à retirada de remove. Os critérios de inclusão foram mantidos e os testes adaptados verificam bloqueio sem escrita. O histórico documental foi preservado. CI 52753992524 passou.
+
+O squash c642734a2e338fc90bda5acf380a88ddc21ce892 entrou em main com árvore 085e33e339e2a869c509d0ce7247646e2dbec3ae igual à simulação. CI pós-merge 52754386237 passou. A #133 permaneceu em draft e intocada. O dry-run indicou 132 cópias e zero remoções. O arquivo de runtime alterado coincidiu por hash com main. Build e pacote oficiais concluídos.
+
+Fonte Sites c1fac5f9d5f28943f46a303a5149c99306e180e5, versão 167, deployment appgdep_6b35009b89e8819183eec95073d82f02 succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada, IRIS_SITES_VERSION=167 e revisão de ambiente 26. Seis smokes OAuth passaram e discovery MCP respondeu 200. Health autenticado básico confirmou production, v167 e healthy, com dependências online. Nenhum chamado foi consultado ou alterado nesta revisão. Homologação permaneceu intacta.

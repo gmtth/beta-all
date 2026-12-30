@@ -377,6 +377,7 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       authorize: async () => {
         const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");
         if (!authorization.authorized) throw new McpAuthorizationFailure(authorization.error);
+        return authorization.principal.email;
       },
     });
     registerTicketEditTool(instrumented, movideskClient, {

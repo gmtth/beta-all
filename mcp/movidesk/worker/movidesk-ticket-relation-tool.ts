@@ -66,7 +66,7 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
     try {
       if (id === related) return result("blocked", "Um chamado não pode ser vinculado a si mesmo.");
       const ticket = await read(id);
-      await read(related);
+      const relatedBefore = await read(related);
       const plan = planRelation(ticket, id, related, args.relation, args.operation);
       if (!plan) return result("blocked", "A lista atual de vínculos não foi retornada em formato confiável. Nada foi enviado.");
       before = plan.before; after = plan.after;
@@ -82,7 +82,16 @@ export function registerTicketRelationTool(server: McpServer, client: Client, op
       if (write.outcome === "uncertain") return result("uncertain", "Não foi possível determinar o resultado. Consulte os dois chamados antes de tentar novamente.");
       const observed = relationIds((await read(id))[plan.field]);
       const matches = observed !== null && JSON.stringify([...observed].sort()) === JSON.stringify([...after].sort());
-      if (write.outcome === "rejected") return result(observed && JSON.stringify([...observed].sort()) === JSON.stringify([...before].sort()) ? "rejected" : "uncertain", "O Movidesk recusou a alteração. Confira os vínculos antes de tentar novamente.");
+      if (write.outcome === "rejected") {
+        const inverseField = plan.field === "parentTickets" ? "childrenTickets" : "parentTickets";
+        const inverseBefore = relationIds(relatedBefore[inverseField]);
+        const inverseAfter = relationIds((await read(related))[inverseField]);
+        const same = (a: string[] | null, b: string[] | null) => a !== null && b !== null
+          && JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+        return same(observed, before) && same(inverseBefore, inverseAfter)
+          ? result("rejected", "O Movidesk recusou a alteração e a releitura não detectou mudanças nos vínculos dos dois chamados.")
+          : result("uncertain", "O Movidesk recusou a alteração, mas não foi possível confirmar a preservação dos vínculos nos dois chamados. Confira ambos antes de repetir.");
+      }
       if (!matches) return result("accepted_pending", "O Movidesk aceitou, mas a releitura ainda não confirmou a lista. Confira os dois chamados sem repetir a escrita.");
       const reverseField = plan.field === "parentTickets" ? "childrenTickets" : "parentTickets";
       const reverse = relationIds((await read(related))[reverseField]);

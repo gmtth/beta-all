@@ -43,3 +43,23 @@ test("blocks missing lists and self links without a write", async () => {
   assert.equal((await f.call("add", "10")).structuredContent.outcome, "blocked");
   assert.equal(f.writes.length, 0);
 });
+
+test("does not report rejection as safe when the inverse changed or is unavailable", async () => {
+  for (const reverse of [[{ id: 10 }], undefined]) {
+    let handler: (args: any) => Promise<any>;
+    let relatedReads = 0;
+    const client = {
+      async getTicket(id: string) {
+        if (id === "10") return { id: 10, childrenTickets: [] };
+        relatedReads++;
+        return { id: 30, parentTickets: relatedReads === 1 ? [] : reverse };
+      },
+      async patchTicket() { return { outcome: "rejected" }; },
+    };
+    registerTicketRelationTool({ registerTool(_name: string, _config: unknown, cb: typeof handler) { handler = cb; } } as never, client as never,
+      { token: "test", authorize: async () => {} });
+    const result = await handler!({ ticket_id: "10", related_ticket_id: "30", relation: "child", operation: "add" });
+    assert.equal(result.structuredContent.outcome, "uncertain");
+    assert.equal(relatedReads, 2);
+  }
+});

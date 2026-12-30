@@ -1648,3 +1648,11 @@ A #233 foi revisada e mesclada em 396e860816856ffa8b2d956a21b65b4edbc2c9b3. CI 5
 ### PR #234 — encerramento documental do MVP (2026-12-29)
 
 A #234 foi revisada e mesclada em 1785ff4b4d2a530c3415cd9b87f2d205348ba111, árvore 0659332f04c7084d585bea812c056b4afef72e06 igual à simulação. CI 52576344862 e pós-merge 52584705677 passaram. O diff altera somente o dossier MCP e preserva as limitações do aceite. Nenhuma diferença de runtime em relação à main publicada na v164. O health autenticado básico confirmou production, v164 e healthy, trace 6d5d7b54-4e42-48ac-a6b5-9f3a08ac3373. Nenhuma nova versão ou deployment foi necessário. Nenhum chamado foi consultado ou alterado.
+
+### PR #235 — relações entre chamados, Produção v165 (2026-12-30)
+
+Revisei o head 36735bad03a38264d02d57a7bb2c98a03389b9bd após correção do achado P1. Na rejeição da escrita, a implementação compara as relações inversas antes e depois e retorna resultado incerto quando mudam ou não estão disponíveis. O teste novo cobre esses caminhos. A alteração dos critérios de testes existentes foi autorizada explicitamente pelo usuário para acomodar as novas ferramentas. CI 52738603820 passou. O diff e a simulação de integração foram conferidos.
+
+A PR entrou por squash em 6949a619deeb2c8131a8cc288689ea8d77af0c0c, árvore 1bc4ec1125aab18680b616975cf1e67a0e23d178. CI pós-merge 52739083571 passou. A PR #133 permaneceu em draft e intocada. A fonte Sites 4f71a2a246b34da184c027b5da8c15191ea3189c foi construída e empacotada pelo fluxo oficial. Os três arquivos de runtime alterados coincidiram por hash com a main integrada. O dry-run indicou 132 cópias e zero remoções.
+
+A versão 165 foi publicada no Site de Produção appgprj_6a7e4b46e0488191bf0e58066ab738d6. Deployment appgdep_6b34e9d51bd881919518c5baf0f941ae terminou succeeded em https://beta-mcp.thngrns.chatgpt.site, audiência public preservada. IRIS_SITES_VERSION=165, revisão 24. Os seis smokes OAuth passaram e server/discover respondeu 200. Health autenticado básico confirmou production, v165, healthy e dependências online. Esse teste não valida a escrita de relações reais. Nenhum chamado foi consultado ou alterado, e Homologação permaneceu intacta.

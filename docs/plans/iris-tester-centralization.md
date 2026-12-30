@@ -66,6 +66,22 @@ O usuário solicitou iniciar o trabalho em 2026-12-30. Para cumprir a aprovaçã
 
 O benefício esperado é localizar cada teste em um só lugar e tornar visíveis os resultados antes da integração. Os riscos são comandos quebrados, testes não descobertos e perda de cobertura. Validar por comparação de inventário e quantidade de casos, execução dos comandos locais e CI, busca por cópias antigas e revisão independente do diff. Se necessário, reverter os movimentos e ajustes de caminhos pelo Git. Nenhuma mudança funcional ou publicação faz parte deste plano.
 
+## Proposta complementar — coordenação pelo AGENTS raiz
+
+O usuário pediu incluir esta proposta no plano em 2026-12-30. A edição dos AGENTS continua sujeita à aprovação explícita do escopo antes de alterar o arquivo.
+
+| Arquivo e seção | Mudança proposta |
+|---|---|
+| `AGENTS.md` raiz, Leitura por tarefa | Manter a leitura obrigatória do AGENTS e dossier raiz em toda tarefa, inclusive quando iniciada em um componente. Identificar responsáveis e participantes por tipo de trabalho. |
+| `AGENTS.md` raiz, Coordenação com subagentes | Incentivar a delegação quando houver ganho de independência, qualidade ou execução paralela. Definir escopo, instruções, retorno e limites de cada subagente. O coordenador confere e integra os resultados. |
+| `AGENTS.md` raiz, Tester e revisão da entrega | Encaminhar alterações de comportamento e código ao Tester conforme o impacto. Solicitar revisão independente ao Revisor antes de apresentar uma entrega relevante como pronta para integração. Encaminhar achados ao implementador e revalidar as correções pertinentes. |
+| `AGENTS.md` raiz, Coordenação com subagentes | Distinguir a coordenação do desenvolvimento da orquestração da Íris entregue aos usuários. Permitir execução direta em tarefas simples e registrar a ausência de revisão independente quando não houver subagentes disponíveis. |
+
+O mapa proposto associa mudanças de MCP, plugin, Supabase e Webver ao implementador do componente, com participação do Tester conforme impacto e do Revisor na entrega relevante. Mudanças em testes passam pelo Tester e pela revisão independente. Pedidos de merge e publicação MCP em Produção seguem exclusivamente ao Revisor. Publicação em Homologação continua exigindo pedido explícito e validação pelo implementador autorizado.
+O usuário mantém a autoridade de decisão. O Revisor mantém a autoridade exclusiva de merge e publicação MCP em Produção conforme os gatilhos vigentes. O Tester não autoriza publicação. Os agentes de componentes seguem o raiz e suas instruções específicas. A proposta não altera a autorização de testes existentes, o fluxo de push ou os gates de publicação.
+
+O benefício esperado é reduzir encaminhamentos esquecidos e tornar a revisão independente verificável. O risco é delegar tarefas pequenas sem necessidade. Validar o texto com cenários de MCP, plugin, Supabase, Webver e documentação, incluindo indisponibilidade de subagentes. Conferir links e limites de autoridade. A reversão consiste em restaurar as seções alteradas do AGENTS raiz. Os AGENTS dos componentes, skills e código funcional permanecem fora desta proposta.
+
 ## Inventário inicial
 
 Na `main` de referência `01e68fbe`, uma busca por nomes e caminhos típicos encontrou 136 arquivos candidatos, incluindo documentos e dados auxiliares. A distribuição foi 95 em `mcp/movidesk/tests/`, 23 em `plugins/iris/tests/`, 12 em `infra/supabase/tests/`, 5 em `scripts/tests/` e 1 no spike MCP. A contagem é preliminar e não representa 136 testes executáveis. O inventário da migração deverá classificar cada arquivo e localizar também os comandos e validadores que usam esses caminhos.

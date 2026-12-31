@@ -3840,3 +3840,9 @@ A implementação foi validada com fontes sintéticas. Não houve criação de c
 O usuário informou uma tentativa de criação na Íris PRD após a publicação v169. O retorno foi “Não foi encontrado um único cadastro Movidesk para o usuário autenticado. Nada foi enviado”, Trace ID ae286d64-f3dd-4177-9ce6-76fe133930e1. O relatório informa uma chamada MCP e zero criações enviadas. A leitura posterior não ocorreu. O relato não distingue ausência de cadastro de múltiplos resultados.
 
 A mensagem anterior abrangia zero ou mais de um resultado. O diagnóstico foi separado para indicar ausência, duplicidade, falha da consulta, divergência de e-mail e cadastro sem atividade/código confirmados. Nenhum desses casos permite o POST. O resultado da consulta real continua inconclusivo até nova evidência; não foi repetida a criação nem consultado o cadastro pessoal nesta alteração.
+
+### 2026-12-31 — Decisão sobre frequência das consultas
+
+O usuário definiu que o controle interno de frequência fica restrito a `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue`, por serem análises maiores. A sessão existente usa padrão de 10 requisições por 60 segundos e cache local. O histórico aponta sua introdução no commit 15238110, anterior à padronização recente.
+
+O AGENTS agora orienta a não adicionar limites próprios de frequência, filas ou esperas artificiais às demais consultas, inclusive em testes e roteiros. Testes do controle existente podem usar relógio simulado, como em `tester/tests/mcp/movidesk-analysis.test.ts`. Limites e respostas impostos pelo Movidesk continuam sendo tratados conforme retornados. Não houve alteração do runtime, de testes existentes ou de ambientes nesta rodada.

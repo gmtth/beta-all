@@ -3840,3 +3840,10 @@ A implementação foi validada com fontes sintéticas. Não houve criação de c
 O usuário informou uma tentativa de criação na Íris PRD após a publicação v169. O retorno foi “Não foi encontrado um único cadastro Movidesk para o usuário autenticado. Nada foi enviado”, Trace ID ae286d64-f3dd-4177-9ce6-76fe133930e1. O relatório informa uma chamada MCP e zero criações enviadas. A leitura posterior não ocorreu. O relato não distingue ausência de cadastro de múltiplos resultados.
 
 A mensagem anterior abrangia zero ou mais de um resultado. O diagnóstico foi separado para indicar ausência, duplicidade, falha da consulta, divergência de e-mail e cadastro sem atividade/código confirmados. Nenhum desses casos permite o POST. O resultado da consulta real continua inconclusivo até nova evidência; não foi repetida a criação nem consultado o cadastro pessoal nesta alteração.
+
+
+### 2026-12-31 — Busca simples de pessoas por e-mail
+
+Uma consulta somente leitura na Íris PRD pelo parâmetro email retornou HTTP 400 do Movidesk, trace 1650ab3c-1872-4f5e-822d-fc0e665c0f6c. A busca anterior com filtro Emails/any havia retornado zero registros para o endereço informado. A causa desse resultado vazio permanece inconclusiva.
+
+A busca simples agora converte email para Emails/any, conforme a [documentação de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api). A consulta mantém os outros filtros e não expande endereços adicionais automaticamente. Para receber a lista de e-mails, solicite expand=emails. A mudança foi testada localmente com respostas sintéticas e requer publicação para novo aceite funcional.

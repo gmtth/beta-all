@@ -216,7 +216,7 @@ const recurrenceSchema = z.object({
 const peopleSchema = z.object({
   id: z.coerce.string().trim().max(100).optional().describe("ID exato da pessoa; necessário se não informar outro critério."),
   name: z.string().trim().min(1).max(200).optional().describe("Nome exato, comparado aos campos businessName e corporateName do Movidesk; a API não documenta busca parcial."),
-  email: z.string().trim().email().max(200).optional().describe("E-mail exato entre os e-mails cadastrados da pessoa. Use expand=emails para receber a lista de e-mails."),
+  email: z.string().trim().email().max(200).optional().describe("E-mail exato da pessoa."),
   profileType: z.string().trim().max(100).optional().describe("Tipo de perfil exato definido no Movidesk."),
   active: movideskBooleanInput.optional().describe("Filtra pessoas ativas (true) ou inativas (false); omitido não restringe atividade. É enviado ao Movidesk como isActive, mas não basta sozinho como critério de busca."),
   filter: z.string().trim().max(1000).optional().describe("Expressão OData para critérios que não têm parâmetro próprio; pode ser usado como único critério."),

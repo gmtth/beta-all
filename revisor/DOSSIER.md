@@ -1732,3 +1732,9 @@ Head 74f32c3a24a40b7f87c71553cfc7ec11cc8da120 revisado. Duas PRs prontas (#247 e
 Head 88a1a027dd51be3955fc3cb5270b1b4f8dfb1af1 revisado, somente DOSSIER.md. CI 825 (52817881645) passou 9/9 na nova tentativa. Merge autorizado por squash 6c9e7e439ee16dd8de621b9a57d5235aaf948e04, árvore 78f7a45fccd4a35cf2bcddd853c0c3ce1697eb49 igual à simulação. CI integrada 826 (53024579133) passou. Uma PR pronta; #133 draft excluída e intocada.
 
 Fonte Sites 4f9309af05e8b9099d70dffa6242a3d8a4a65071, versão 172, deployment appgdep_6b36ad8c66988191899138d7b1b6d374 succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência pública preservada, IRIS_SITES_VERSION=172 e revisão 31. Seis smokes OAuth e tools/list HTTP 200 passaram. Nenhum chamado alterado; HML intacta. A correção funcional da #247 não integra esta versão.
+
+### PR #247 — busca de pessoas por e-mail, Produção v173 (2026-12-31)
+
+Head 38f0c1f64a5f61893aae48d466563bd8954598a1 revisado. A descrição de email anterior foi preservada para manter o contrato publicado. A consulta passa a usar Emails/any com escape de apóstrofos. CI 832 (53025899483) passou. Uma PR pronta, #133 draft excluída. Merge 3b15c48485151cadabc4df5cfa89c5db7ec93f22, árvore 4b10070249f08568429fb51e320fa8349a49b182 igual à simulação. CI integrada 834 (53026311574) passou.
+
+Fonte Sites d306ebb66f9bf7de7378deca84ccd2c25c6b719e, versão 173, deployment appgdep_6b36af1fae14819189f0d44c3507169a succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada, IRIS_SITES_VERSION=173, revisão 32. Seis smokes OAuth passaram e tools/list respondeu 200. Sem consulta pessoal ou escrita; aceite funcional de busca real segue pendente. HML intacta.

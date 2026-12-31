@@ -1726,3 +1726,9 @@ Produção permanece v171, audiência public, projeto appgprj_6a7e4b46e0488191bf
 ### PR #248 — frequência de análises (2026-12-31)
 
 Head 74f32c3a24a40b7f87c71553cfc7ec11cc8da120 revisado. Duas PRs prontas (#247 e #248), #133 draft. CI 53025079065 passou. Merge d5946b741856dada15ad9fb20a0d8b74dae59a85 com árvore 4e126543c7c41a91b4b267b9c2d3d7bb1870a674 igual à simulação. Alterações exclusivas de AGENTS e dossier MCP. Runtime inalterado, sem novo deploy; health autenticado confirmou produção v171 healthy. #247 e HML intactas.
+
+### PR #246 — decisão de publicação, 2026-12-31
+
+Head 88a1a027dd51be3955fc3cb5270b1b4f8dfb1af1 revisado, somente DOSSIER.md. CI 825 (52817881645) passou 9/9 na nova tentativa. Merge autorizado por squash 6c9e7e439ee16dd8de621b9a57d5235aaf948e04, árvore 78f7a45fccd4a35cf2bcddd853c0c3ce1697eb49 igual à simulação. CI integrada 826 (53024579133) passou. Uma PR pronta; #133 draft excluída e intocada.
+
+Fonte Sites 4f9309af05e8b9099d70dffa6242a3d8a4a65071, versão 172, deployment appgdep_6b36ad8c66988191899138d7b1b6d374 succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência pública preservada, IRIS_SITES_VERSION=172 e revisão 31. Seis smokes OAuth e tools/list HTTP 200 passaram. Nenhum chamado alterado; HML intacta. A correção funcional da #247 não integra esta versão.

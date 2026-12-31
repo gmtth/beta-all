@@ -1,4 +1,5 @@
 import { registerTicketCreateTool } from "../../../mcp/movidesk/worker/movidesk-ticket-create-tool";
+import { registerPersonTool } from "../../../mcp/movidesk/worker/movidesk-person-tool";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
@@ -60,6 +61,9 @@ test("all registered tools return synthetic results matching the published MCP s
   registerTicketRelationTool(server as never, movidesk as never, {
     token: "synthetic", authorize: async () => { throw new Error("denied"); },
   });
+  registerPersonTool(server as never, movidesk as never, {
+    token: "synthetic", authorize: async () => { throw new Error("denied"); },
+  });
   registerKnowledgeTools(server, {
     listSources: async () => source([{ id: "1", name: "Fonte sintética" }]),
     searchRecords: async () => source([{ recordId: "1", externalId: ticketId, protocol: ticketId, recordType: "ticket",
@@ -82,6 +86,7 @@ test("all registered tools return synthetic results matching the published MCP s
     { resource: "https://iris.example/mcp/", authorizeWrite: authorized });
   registerHealthTools(server as never, { resource: "https://iris.example/mcp/", authorize: authorized });
   const cases: Record<string, Record<string, unknown>> = {
+    movidesk_manage_person: { operation: "create", fields: { businessName: "Pessoa sintética", isActive: true, personType: 1, profileType: 2 } },
     movidesk_create_ticket: { subject: "Sintético", description: "Descrição", type: 1 },
     movidesk_update_ticket: { ticket_id: ticketId, changes: { subject: "Depois" } },
     movidesk_get_ticket: { ticket_id: ticketId }, movidesk_get_ticket_timeline: { ticket_id: ticketId },
@@ -123,7 +128,7 @@ test("all registered tools return synthetic results matching the published MCP s
       const schema = tool.config.inputSchema;
       const parsed = (schema instanceof z.ZodType ? schema : z.object(schema)).parse(raw);
       const result = await tool.handler(parsed, { traceId: uuid });
-      if (wire.name === "movidesk_create_ticket" || wire.name === "movidesk_update_ticket" || wire.name === "movidesk_update_ticket_relation") {
+      if (wire.name === "movidesk_create_ticket" || wire.name === "movidesk_update_ticket" || wire.name === "movidesk_update_ticket_relation" || wire.name === "movidesk_manage_person") {
         assert.equal(result.isError, true);
         assert.equal((result.structuredContent as { outcome: string }).outcome, "blocked");
         const output = validator.getValidator(wire.outputSchema)(JSON.parse(JSON.stringify(result.structuredContent)));

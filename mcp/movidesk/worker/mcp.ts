@@ -1,4 +1,6 @@
 import { registerTicketCreateTool, type CreateClient } from "./movidesk-ticket-create-tool";
+import { registerPersonTool } from "./movidesk-person-tool";
+import { writeMovideskPerson } from "./movidesk-person-write";
 import { registerTicketRelationTool, type RelationPatch } from "./movidesk-ticket-relation-tool";
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import { withToolExecutionTrace } from "./mcp-tool-trace";
@@ -110,7 +112,7 @@ function instrumentToolUsage(server: McpServer, accessToken: string, resource: s
         let errorCode: string | null = null;
         let httpStatus: number | null = null;
         let userEmail: string | null = null;
-        const traceWrite = name === "movidesk_create_ticket" || name === "movidesk_update_ticket" || name === "movidesk_update_ticket_relation" || name === "knowledge_import_movidesk_ticket";
+        const traceWrite = name === "movidesk_create_ticket" || name === "movidesk_update_ticket" || name === "movidesk_update_ticket_relation" || name === "movidesk_manage_person" || name === "knowledge_import_movidesk_ticket";
         let traceId: string | null = traceWrite ? crypto.randomUUID() : null;
         const finish = (result: any) => traceWrite && traceId ? withToolExecutionTrace(result, traceId) : result;
         try {
@@ -258,6 +260,9 @@ class LocalMovideskClient implements MovideskReader {
     }
   }
   searchPeople(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("persons", params, accessToken); }
+  writePerson(operation: "create" | "update", id: string | undefined, fields: Record<string, unknown>) {
+    return writeMovideskPerson(operation, id, fields, process.env.MOVIDESK_TOKEN, fetchMovideskBinary);
+  }
   listCatalog(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("catalogs", params, accessToken); }
   listServices(params: Record<string, string | number | boolean | undefined>, accessToken: string) { return this.get("services", params, accessToken); }
   createTicket(fields: Parameters<CreateClient["createTicket"]>[0]) {
@@ -388,6 +393,13 @@ export async function handleModernMcp(request: Request, context?: TelemetryConte
       },
     });
     registerTicketRelationTool(instrumented, movideskClient, {
+      token: requestToken,
+      authorize: async () => {
+        const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");
+        if (!authorization.authorized) throw new McpAuthorizationFailure(authorization.error);
+      },
+    });
+    registerPersonTool(instrumented, movideskClient, {
       token: requestToken,
       authorize: async () => {
         const authorization = await authorizeOAuthPrincipal(requestToken, [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE], resource, "mcp");

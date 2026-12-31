@@ -28,6 +28,10 @@ O usuário aprovou a proposta de coordenação do [plano](../docs/plans/iris-tes
 ### 2026-12-30 — reconciliação com a PR #243
 
 A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk/tests/`. Ele foi movido para `tester/tests/mcp/` com ajuste exclusivo do import. Os dois casos passaram localmente, assim como as duas verificações de estrutura. A [CI 813](https://github.com/gmtth/beta-all/actions/runs/52769630104) passou integralmente no SHA `79d62aeec498b9a952a185f138e0d8be97e3b5f7`. O Revisor conferiu a preservação das asserções.
+### 2026-12-31 — filtro de e-mail de pessoas
+
+O novo teste `movidesk-person-email-query.test.ts` cobre a expressão da coleção de e-mails, escape de apóstrofos e preservação do filtro de atividade. O teste anterior do formatador genérico também passou. Foram executados localmente os dois arquivos com `tsx --test` (3 casos), `npm run typecheck` e `npm run check:mcp-contracts` (37 ferramentas com transportes equivalentes). A consulta real após publicação permanece pendente.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

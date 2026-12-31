@@ -7,3 +7,11 @@ export function formatMovideskFilter(resource: string, field: string, value: str
   }
   return field + " eq '" + text.replace(/'/g, "''") + "'";
 }
+
+// The Persons API stores email in a collection rather than a scalar field.
+export function formatMovideskQueryFilter(resource: string, field: string, value: string): string {
+  if (resource === "persons" && field === "email") {
+    return "Emails/any(e: e/email eq '" + value.trim().replace(/'/g, "''") + "')";
+  }
+  return formatMovideskFilter(resource, field, value);
+}

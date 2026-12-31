@@ -1,6 +1,6 @@
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "../../worker/query-timeout";
 import type { MovideskFailureStage } from "../../worker/movidesk-response";
-import { formatMovideskFilter } from "./movidesk-odata";
+import { formatMovideskQueryFilter } from "./movidesk-odata";
 import { authorizeOAuthPrincipal, canonicalResource, json, OAUTH_SCOPE } from "../oauth/_lib";
 import { bearerAuthenticateChallenge } from "../../worker/oauth-auth-challenge";
 
@@ -118,7 +118,7 @@ export async function fetchMovidesk(resource: string, request: Request, token: s
   const filters = filterFields
     .map((field) => {
       const value = incoming.searchParams.get(field);
-      return value?.trim() ? formatMovideskFilter(resource, field, value) : "";
+      return value?.trim() ? formatMovideskQueryFilter(resource, field, value) : "";
     })
     .filter(Boolean);
   const rawFilter = incoming.searchParams.get("filter")?.trim() ?? "";

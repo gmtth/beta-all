@@ -1722,3 +1722,7 @@ Squash #244 912b8f2caeb2bfe58346d49e8f080719f0f12b04 e #245 49f5a709a606a1b952fe
 Produção permanece v171, audiência public, projeto appgprj_6a7e4b46e0488191bf0e58066ab738d6. Sincronização local de 133 arquivos e zero remoções preparou apenas o lock MCP. Workflow de publicação interrompido antes de commit/push Sites e deploy enquanto CI final aguarda. Nenhum chamado alterado, Homologação intacta.
 
 **Próximo passo:** confirmar CI 823 do SHA 49f5a709a606a1b952fee9d6eb99edfd06ca6a4b e, se aprovada e ainda atual, executar o fluxo autorizado de publicação MCP Produção com verificação de versão e smokes. Se falhar ou continuar sem iniciar, investigar a fila e preservar v171.
+
+### PR #248 — frequência de análises (2026-12-31)
+
+Head 74f32c3a24a40b7f87c71553cfc7ec11cc8da120 revisado. Duas PRs prontas (#247 e #248), #133 draft. CI 53025079065 passou. Merge d5946b741856dada15ad9fb20a0d8b74dae59a85 com árvore 4e126543c7c41a91b4b267b9c2d3d7bb1870a674 igual à simulação. Alterações exclusivas de AGENTS e dossier MCP. Runtime inalterado, sem novo deploy; health autenticado confirmou produção v171 healthy. #247 e HML intactas.

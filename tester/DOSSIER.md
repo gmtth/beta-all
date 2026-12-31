@@ -32,6 +32,12 @@ A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk
 
 O novo teste `movidesk-person-email-query.test.ts` cobre a expressão da coleção de e-mails, escape de apóstrofos e preservação do filtro de atividade. O teste anterior do formatador genérico também passou. Foram executados localmente os dois arquivos com `tsx --test` (3 casos), `npm run typecheck` e `npm run check:mcp-contracts` (37 ferramentas com transportes equivalentes). A consulta real após publicação permanece pendente.
 
+### 2026-12-31 — Criação e edição de pessoas
+
+Foram adicionados quatro casos sintéticos para criação, edição parcial, mudança concorrente, campos ausentes, resultado incerto e métodos HTTP. Os testes de catálogo, contrato no transporte MCP e autorização foram ajustados para incluir a nova ferramenta, mantendo as verificações anteriores. O typecheck e o inventário de 38 ferramentas passaram. A validação dos resultados MCP e os testes específicos passaram em 43/43. Nenhuma pessoa real foi alterada.
+
+A rodada completa de testes TypeScript do MCP terminou com 592 aprovados, um ignorado e nenhuma falha, em execução local com dados sintéticos.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

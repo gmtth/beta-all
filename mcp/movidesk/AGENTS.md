@@ -181,6 +181,13 @@ A referência é a especificação MCP `2026-07-28`. Por pedido explícito do us
 
 ## Contratos das ferramentas
 
+### Frequência das consultas ao Movidesk
+
+- O controle interno de 10 requisições por 60 segundos da sessão de análise é exclusivo de `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue`, por serem consultas de análise maiores. Preserve esse comportamento e seu cache por sessão.
+- Nas demais ferramentas e caminhos de consulta, não introduza limites próprios de requisições por minuto, filas, esperas artificiais ou instruções ao cliente para espaçar chamadas. Limites de paginação, tamanho, autorização e tempo máximo de resposta têm finalidades distintas e continuam válidos.
+- Nos testes automatizados e roteiros de teste, não acrescente limites artificiais de frequência ou intervalos fixos entre consultas. Teste o controle das três ferramentas com relógio e espera simulados. Respostas reais de limitação da API, como HTTP 429, devem continuar sendo informadas com os dados disponíveis, sem contornar a restrição da origem.
+
+
 - Na edição de chamados, `justification` aceita texto válido ou `null` explícito para remover a justificativa quando o status permitir. Omissão preserva o valor; ao mudar o status, envie o par. Respeite a obrigatoriedade informada pelo catálogo e deixe o Movidesk validar quando ela não for informada.
 
 - Ferramentas existentes mantêm seus contratos aditivos. As consultas do Movidesk continuam sem mutação. A edição de campos usa `movidesk_update_ticket` e a inclusão de vínculos usa `movidesk_update_ticket_relation`, com aprovação nativa gerenciada pelo cliente MCP. Exclusão de vínculos, criação de chamados e edição de ações ficam fora dessas ferramentas. A ingestão Supabase permanece separada por escopo, limitada ao ID pedido, idempotente e auditada. Não remover ou renomear campos públicos sem decisão explícita.

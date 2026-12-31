@@ -3273,8 +3273,7 @@ O [plano de padronização](../../docs/plans/iris-mcp-contract-standardization.m
 
 O usuário pediu regras explícitas no AGENTS do MCP antes de alterações nas ferramentas. A revisão do relatório fornecido, dos contratos e registros em worker/mcp-tools.ts, knowledge-tools.ts, work-process-tools.ts, feedback-tools.ts e health-tools.ts, do transporte em worker/mcp.ts e do histórico deste dossier fundamentou a seção [Padrão obrigatório para criar e revisar ferramentas](./AGENTS.md#padrão-obrigatório-para-criar-e-revisar-ferramentas). Ela reúne critérios de necessidade, semântica, orientação ao modelo, schemas, autorização, efeitos, erros, paginação e testes no transporte. Os contratos existentes continuam preservados.
 
-Esta entrega é normativa e documental. Não altera ferramentas, testes, publicação ou dados. A conformidade de cada ferramenta existente com todos os critérios ainda precisa ser avaliada no plano de padronização. A evidência do relatório de cliente e a inspeção do catálogo local permanecem distintas, conforme o registro anterior.>>>>>>> origin/main
-
+Esta entrega é normativa e documental. Não altera ferramentas, testes, publicação ou dados. A conformidade de cada ferramenta existente com todos os critérios ainda precisa ser avaliada no plano de padronização. A evidência do relatório de cliente e a inspeção do catálogo local permanecem distintas, conforme o registro anterior.
 ### 2026-12-24 — Reconciliação da PR #189 com a main
 
 A branch da PR #189, originalmente no SHA `23c72c0e40efcca65862dc38b164284eddbfefdf`, foi comparada e reconciliada com a main `0d363182898ef31ec706cfc20d49f9ae8cf86e19`; a base comum era `76a559dc5e9ed3307e926fd0eee270dfb3da94ad`. O único conflito foi no fim deste dossier. Foram preservados os registros de catálogos, diagnósticos, paginação, preparação de edição e projeção da v32 da PR #189, junto com o plano e a auditoria documental que chegaram pela main. O registro da auditoria de 31 ferramentas fica identificado como snapshot da base examinada, separado das 35 ferramentas vistas no catálogo da HML v27-v32 da PR #189.
@@ -3847,3 +3846,9 @@ A mensagem anterior abrangia zero ou mais de um resultado. O diagnóstico foi se
 Uma consulta somente leitura na Íris PRD pelo parâmetro email retornou HTTP 400 do Movidesk, trace 1650ab3c-1872-4f5e-822d-fc0e665c0f6c. A busca anterior com filtro Emails/any havia retornado zero registros para o endereço informado. A causa desse resultado vazio permanece inconclusiva.
 
 A busca simples agora converte email para Emails/any, conforme a [documentação de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api). A consulta mantém os outros filtros e não expande endereços adicionais automaticamente. Para receber a lista de e-mails, solicite expand=emails. A mudança foi testada localmente com respostas sintéticas e requer publicação para novo aceite funcional.
+
+### 2026-12-31 — Decisão sobre frequência das consultas
+
+O usuário definiu que o controle interno de frequência fica restrito a `movidesk_get_ticket_timeline`, `movidesk_summarize_ticket` e `movidesk_classify_ticket_issue`, por serem análises maiores. A sessão existente usa padrão de 10 requisições por 60 segundos e cache local. O histórico aponta sua introdução no commit 15238110, anterior à padronização recente.
+
+O AGENTS agora orienta a não adicionar limites próprios de frequência, filas ou esperas artificiais às demais consultas, inclusive em testes e roteiros. Testes do controle existente podem usar relógio simulado, como em `tester/tests/mcp/movidesk-analysis.test.ts`. Limites e respostas impostos pelo Movidesk continuam sendo tratados conforme retornados. Não houve alteração do runtime, de testes existentes ou de ambientes nesta rodada.

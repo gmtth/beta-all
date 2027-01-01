@@ -36,6 +36,12 @@ O novo teste `movidesk-person-email-query.test.ts` cobre a expressão da coleç�
 
 O novo teste isolado worker-retention-priority.test.mjs cobre limites de gravação, limpeza, expiração e limites de tarefas por conta e globais. Os três casos passaram localmente. A configuração gerada no build contém o cron de cinco minutos; a ativação no Sites ainda depende de verificação após publicação. O teste existente tool-security-schemes.test.ts usa a interface anterior do adaptador e permanece intacto até autorização para sua adaptação.
 
+### 2026-12-31 — Criação e edição de pessoas
+
+Foram adicionados quatro casos sintéticos para criação, edição parcial, mudança concorrente, campos ausentes, resultado incerto e métodos HTTP. Os testes de catálogo, contrato no transporte MCP e autorização foram ajustados para incluir a nova ferramenta, mantendo as verificações anteriores. O typecheck e o inventário de 38 ferramentas passaram. A validação dos resultados MCP e os testes específicos passaram em 43/43. Nenhuma pessoa real foi alterada.
+
+A rodada completa de testes TypeScript do MCP terminou com 592 aprovados, um ignorado e nenhuma falha, em execução local com dados sintéticos.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

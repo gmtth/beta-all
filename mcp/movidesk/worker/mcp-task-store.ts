@@ -1,6 +1,8 @@
 import { ensureMcpRuntimeSchema } from "./mcp-runtime-events";
 
 const MAX_ACTIVE_TASKS_PER_USER = 3;
+const MAX_RETAINED_TASKS_PER_USER = 10;
+const MAX_RETAINED_TASKS_GLOBAL = 40;
 
 export async function cleanupExpiredMcpTasks(db: D1Database, now = Date.now()): Promise<void> {
   await ensureMcpRuntimeSchema(db);
@@ -10,8 +12,10 @@ export async function cleanupExpiredMcpTasks(db: D1Database, now = Date.now()): 
 export async function insertMcpTaskIfBelowLimit(db: D1Database, task: {
   id: string; userId: string; resource: string; now: number; expiresAt: number; leaseUntil: number; requestJson: string;
 }): Promise<boolean> {
-  const result = await db.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, request_json) SELECT ?, ?, ?, 'working', ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM mcp_tasks WHERE user_id = ? AND resource = ? AND status = 'working' AND expires_at > ?) < ?")
-    .bind(task.id, task.userId, task.resource, task.now, task.now, task.expiresAt, task.leaseUntil, task.requestJson, task.userId, task.resource, task.now, MAX_ACTIVE_TASKS_PER_USER).run();
+  // One SQL statement makes admission atomic across Worker isolates. Completed
+  // results count until expiry as well as working tasks.
+  const result = await db.prepare("INSERT INTO mcp_tasks (task_id, user_id, resource, status, created_at, updated_at, expires_at, lease_until, request_json) SELECT ?, ?, ?, 'working', ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM mcp_tasks WHERE user_id = ? AND status = 'working' AND expires_at > ?) < ? AND (SELECT COUNT(*) FROM mcp_tasks WHERE user_id = ? AND expires_at > ?) < ? AND (SELECT COUNT(*) FROM mcp_tasks WHERE expires_at > ?) < ?")
+    .bind(task.id, task.userId, task.resource, task.now, task.now, task.expiresAt, task.leaseUntil, task.requestJson, task.userId, task.now, MAX_ACTIVE_TASKS_PER_USER, task.userId, task.now, MAX_RETAINED_TASKS_PER_USER, task.now, MAX_RETAINED_TASKS_GLOBAL).run();
   return ((result.meta as { changes?: number } | undefined)?.changes ?? 0) === 1;
 }
 

@@ -32,6 +32,10 @@ A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk
 
 O novo teste `movidesk-person-email-query.test.ts` cobre a expressão da coleção de e-mails, escape de apóstrofos e preservação do filtro de atividade. O teste anterior do formatador genérico também passou. Foram executados localmente os dois arquivos com `tsx --test` (3 casos), `npm run typecheck` e `npm run check:mcp-contracts` (37 ferramentas com transportes equivalentes). A consulta real após publicação permanece pendente.
 
+### 2026-12-31 — limites de retenção e diagnóstico
+
+O novo teste isolado worker-retention-priority.test.mjs cobre limites de gravação, limpeza, expiração e limites de tarefas por conta e globais. Os três casos passaram localmente. A configuração gerada no build contém o cron de cinco minutos; a ativação no Sites ainda depende de verificação após publicação. O teste existente tool-security-schemes.test.ts usa a interface anterior do adaptador e permanece intacto até autorização para sua adaptação.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

@@ -1738,3 +1738,12 @@ Fonte Sites 4f9309af05e8b9099d70dffa6242a3d8a4a65071, versão 172, deployment ap
 Head 38f0c1f64a5f61893aae48d466563bd8954598a1 revisado. A descrição de email anterior foi preservada para manter o contrato publicado. A consulta passa a usar Emails/any com escape de apóstrofos. CI 832 (53025899483) passou. Uma PR pronta, #133 draft excluída. Merge 3b15c48485151cadabc4df5cfa89c5db7ec93f22, árvore 4b10070249f08568429fb51e320fa8349a49b182 igual à simulação. CI integrada 834 (53026311574) passou.
 
 Fonte Sites d306ebb66f9bf7de7378deca84ccd2c25c6b719e, versão 173, deployment appgdep_6b36af1fae14819189f0d44c3507169a succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada, IRIS_SITES_VERSION=173, revisão 32. Seis smokes OAuth passaram e tools/list respondeu 200. Sem consulta pessoal ou escrita; aceite funcional de busca real segue pendente. HML intacta.
+
+
+### PR #249 — criação e edição de pessoas, Produção v174 (2026-12-31)
+
+Head e50400e4465e429bed24ea800fc44454272bd9ac revisado contra 998282250bfd449c7b5d7cd825bcba68b04650f8. Tester confirmou 48/48 testes direcionados, typecheck e inventário de 38 ferramentas. CI 836 (53049793043) passou 9/9. As adaptações dos testes existentes incluem somente a nova ferramenta, sob autorização explícita do usuário. A escrita exige leitura e escrita Movidesk; edição verifica estado anterior e releitura, e listas de e-mails e equipes enviadas substituem as existentes. Resultados incertos não são repetidos automaticamente.
+
+Squash 90511a6ab5e72f52b5eea1bad2cf136d2cde8616 confirmado em main, árvore 991fec87bce77b6d690a61943d141d7dc7205ac8 igual à simulação. CI integrada 837 (53058841620) passou após repetição do job de banco. A primeira tentativa falhou em quatro asserções de contexto de feedback na virada do mês UTC, quando os dados sintéticos de minutos anteriores pertenciam ao mês anterior. Nenhum teste foi alterado para a repetição.
+
+Fonte Sites f8ea9be7daf627baed89bbba94ad127b91272097, versão 174, deployment appgdep_6b36ee8d1e2c8191b3bc8c16d72dd5e4 succeeded em https://beta-mcp.thngrns.chatgpt.site. Audiência public preservada, IRIS_SITES_VERSION=174 e revisão 33. Seis smokes OAuth passaram e health autenticado confirmou healthy v174. Build e pacote oficiais concluídos. Sem escrita ou consulta de pessoas reais; aceite funcional autorizado permanece pendente. Homologação intacta.

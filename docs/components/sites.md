@@ -1,5 +1,7 @@
 # Sites e publicação do runtime
 
+O [plano de promoção segura do painel Supabase](../plans/supabase-promotion-safe-20270102.md) descreve as verificações e a configuração separada de HML e PRD.
+
 O runtime canônico está em `mcp/movidesk/`, com projetos Sites separados para Produção e Homologação. Os endpoints MCP usam a origem atual `https://beta-mcp.thngrns.chatgpt.site/mcp/` e `https://beta-mcp-homolog.thngrns.chatgpt.site/mcp/`.
 
 A [arquitetura OAuth da Íris](../architecture/iris-mcp-oauth.md) define a propriedade das rotas públicas, os bloqueios de publicação e os critérios de aceite.

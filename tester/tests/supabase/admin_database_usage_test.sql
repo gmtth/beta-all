@@ -1,0 +1,14 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SELECT extensions.plan(9);
+SELECT extensions.has_function('beta', 'get_admin_database_usage_v1', ARRAY[]::text[], 'usage RPC exists');
+SELECT extensions.ok(pg_catalog.has_function_privilege('service_role', 'beta.get_admin_database_usage_v1()', 'EXECUTE'), 'service role can measure');
+SELECT extensions.ok(NOT pg_catalog.has_function_privilege('anon', 'beta.get_admin_database_usage_v1()', 'EXECUTE'), 'anonymous cannot measure');
+SELECT extensions.ok(NOT pg_catalog.has_function_privilege('authenticated', 'beta.get_admin_database_usage_v1()', 'EXECUTE'), 'authenticated cannot measure');
+SELECT extensions.ok((SELECT prosecdef AND proconfig @> ARRAY['search_path=pg_catalog'] FROM pg_catalog.pg_proc WHERE oid = 'beta.get_admin_database_usage_v1()'::regprocedure), 'fixed search path');
+SELECT extensions.ok((beta.get_admin_database_usage_v1()->>'database_bytes')::bigint > 0, 'database has measured bytes');
+SELECT extensions.ok((SELECT (v->>'database_bytes')::bigint = (v->>'shared_knowledge_bytes')::bigint + (v->>'work_process_bytes')::bigint + (v->>'other_bytes')::bigint FROM (SELECT beta.get_admin_database_usage_v1() v) s), 'physical groups reconcile with database');
+SELECT extensions.ok((SELECT v->>'quota_bytes' IS NULL AND v->>'movidesk_bytes' IS NULL AND v->>'clickup_bytes' IS NULL FROM (SELECT beta.get_admin_database_usage_v1() v) s), 'unknown quota and shared source sizes stay unknown');
+SELECT extensions.ok((beta.get_admin_database_usage_v1()->>'measured_at')::timestamptz IS NOT NULL, 'measurement has timestamp');
+SELECT * FROM extensions.finish();
+ROLLBACK;

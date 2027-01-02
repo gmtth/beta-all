@@ -3947,3 +3947,9 @@ A consulta ao GitHub confirmou os merges abaixo. Os registros de validação de 
 | [#269](https://github.com/gmtth/beta-all/pull/269) | `08d1da08` | [53314946285](https://github.com/gmtth/beta-all/actions/runs/53314946285) |
 
 As CI pós-merge foram verificadas separadamente. A #269 exige cliente explícito na criação de chamado. O teste HML documentado não estabelece uma causa única para a rejeição HTTP 400 anterior. Não houve novo teste de escrita em dados reais nesta auditoria.
+
+### 2027-01-02 — Uso de armazenamento no painel Supabase
+
+O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.
+
+A RPC proposta permanece sem aplicação remota. Sem ela, a interface informa indisponibilidade. A validação local passou em typecheck, build e testes TypeScript e Playwright com API simulada. A revisão independente não encontrou bloqueios de código. Falta validar a RPC em banco efêmero e o fluxo autenticado real em HML após integração coordenada. Nenhum ambiente foi publicado nesta etapa. Ver [proposta](../../docs/plans/admin-database-usage.md).

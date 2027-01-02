@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, MAX_ACCESS_TOKEN_LIFETIME_MS, MIN_ACCESS_TOKEN_LIFETIME_MS } from "./oauth/token-lifetime";
 import LoadingSpinner from "./loading-spinner";
 import DatabaseBrowser, { type DatabaseBrowserRefreshControl } from "./database-browser";
+import DatabaseUsagePanel from "./database-usage-panel";
 import FeedbackAdminPanel, { type FeedbackRefreshControl } from "./feedback-admin-panel";
 import WorkProcessAdminPanel, { type WorkProcessRefreshControl } from "./work-process-admin-panel";
 import WorkerRuntimeLogPanel from "./worker-runtime-log-panel";
@@ -124,6 +125,7 @@ type SectionRequestKey = AdminSectionKey | "tokenLifetime";
 const sectionTitles: Record<AdminSectionKey, string> = { team: "Acesso ao MCP", supabase: "Supabase", telemetry: "Uso e erros", feedback: "Feedback e autodiagnóstico", workProcesses: "Processos de trabalho", workerLogs: "Logs do Worker" };
 
 export default function UserAdminPanel() {
+  const [databaseUsageRefresh, setDatabaseUsageRefresh] = useState(0);
   const [email, setEmail] = useState("");
   const [users, setUsers] = useState<User[]>([]);
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -490,7 +492,7 @@ export default function UserAdminPanel() {
       </div> : <div id="telemetry-section-content" hidden />}
     </section>
     <section className={`admin-section admin-section-collapsible${openSections.supabase ? " is-open" : ""}`} aria-labelledby="connection-title">
-      <div className="section-title"><div><span className="panel-heading">CONEXÃO E CONHECIMENTO</span><h2 id="connection-title">Supabase</h2></div><div className="admin-section-actions">{openSections.supabase ? <button className="refresh-button" type="button" onClick={() => { void loadOverview(); databaseRefreshControl?.refresh(); }} disabled={loadingSections.supabase || Boolean(databaseRefreshControl?.loading)}>{(loadingSections.supabase || databaseRefreshControl?.loading) && <LoadingSpinner label="Atualizando painel e catálogo" compact />}{loadingSections.supabase || databaseRefreshControl?.loading ? "Atualizando…" : "Atualizar painel"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.supabase} aria-controls="supabase-section-content" aria-label={`${openSections.supabase ? "Recolher" : "Expandir"} ${sectionTitles.supabase}`} onClick={() => toggleSection("supabase")}><span aria-hidden="true">{openSections.supabase ? "−" : "+"}</span></button></div></div>
+      <div className="section-title"><div><span className="panel-heading">CONEXÃO E CONHECIMENTO</span><h2 id="connection-title">Supabase</h2></div><div className="admin-section-actions">{openSections.supabase ? <button className="refresh-button" type="button" onClick={() => { void loadOverview(); databaseRefreshControl?.refresh(); setDatabaseUsageRefresh((value) => value + 1); }} disabled={loadingSections.supabase || Boolean(databaseRefreshControl?.loading)}>{(loadingSections.supabase || databaseRefreshControl?.loading) && <LoadingSpinner label="Atualizando painel e catálogo" compact />}{loadingSections.supabase || databaseRefreshControl?.loading ? "Atualizando…" : "Atualizar painel"}</button> : null}<button className="admin-section-toggle" type="button" aria-expanded={openSections.supabase} aria-controls="supabase-section-content" aria-label={`${openSections.supabase ? "Recolher" : "Expandir"} ${sectionTitles.supabase}`} onClick={() => toggleSection("supabase")}><span aria-hidden="true">{openSections.supabase ? "−" : "+"}</span></button></div></div>
       {openSections.supabase ? <div id="supabase-section-content" className="admin-section-body" aria-busy={loadingSections.supabase}>
       {sectionErrors.supabase && !overview ? <p className="quiet-message" role="alert">{sectionErrors.supabase} <button type="button" onClick={() => void loadOverview()}>Tentar novamente</button></p> : !overview && loadingSections.supabase ? <p className="quiet-message loading-message"><LoadingSpinner label="Consultando conexão e indicadores" />Consultando Supabase…</p> : overview ? <><div className="connection-card">
         <span className={`connection-indicator ${overview?.connection.status === "online" ? "is-online" : "is-offline"}`} />
@@ -509,6 +511,7 @@ export default function UserAdminPanel() {
         </div>
       </> : <p className={overview?.knowledge.status === "unavailable" ? "quiet-message" : "quiet-message loading-message"}>{overview?.knowledge.status === "unavailable" ? "Os indicadores ainda não estão disponíveis. Consulte o diagnóstico acima para identificar o próximo passo." : <><LoadingSpinner label="Carregando indicadores do conhecimento" />Carregando indicadores do conhecimento…</>}</p>}
       </> : null}
+      <DatabaseUsagePanel refreshKey={databaseUsageRefresh} />
       <section id="database" className="database-admin-section" aria-labelledby="database-title">
         <div className="database-admin-heading"><span className="panel-heading">CATÁLOGO E PRÉVIAS</span><h3 id="database-title">Banco de dados</h3></div>
         <div id="database-section-content"><DatabaseBrowser onRefreshControlChange={handleDatabaseRefreshControlChange} /></div>

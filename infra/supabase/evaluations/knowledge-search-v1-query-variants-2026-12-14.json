@@ -1,0 +1,35 @@
+{
+  "evaluation_id": "knowledge-search-v1-query-variants-2026-12-14",
+  "source": "knowledge-search-v1-2026-10-24.json",
+  "review": "Analyst approved the realism of these four formulations on 2026-12-14; target protocols are inherited from the linked base question.",
+  "cases": [
+    {
+      "id": "1a",
+      "base_case_id": 1,
+      "query": "O sistema mostra a máquina como offline, mas isso não confirma que ela esteja parada. Que informações ajudam a diferenciar falha de comunicação de máquina parada?",
+      "expected_protocols": ["20260803000000007", "20260806000000070"],
+      "negative_control": false
+    },
+    {
+      "id": "1b",
+      "base_case_id": 1,
+      "query": "O status no painel aparece offline; como saber se é divergência de monitoramento ou se o equipamento realmente parou?",
+      "expected_protocols": ["20260803000000007", "20260806000000070"],
+      "negative_control": false
+    },
+    {
+      "id": "7a",
+      "base_case_id": 7,
+      "query": "Uma máquina constou offline e depois voltou a operar. O histórico indica a causa da queda ou só registra a retomada?",
+      "expected_protocols": ["20261001000000013"],
+      "negative_control": false
+    },
+    {
+      "id": "7b",
+      "base_case_id": 7,
+      "query": "O equipamento recuperou conexão sozinho? O chamado confirma por que perdeu a comunicação?",
+      "expected_protocols": ["20261001000000013"],
+      "negative_control": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT extensions.plan(12);
+SELECT extensions.plan(13);
 SELECT extensions.has_function('beta', 'get_admin_database_usage_v2', ARRAY[]::text[], 'v2 exists');
 SELECT extensions.ok(has_function_privilege('service_role','beta.get_admin_database_usage_v2()','EXECUTE'), 'service role permitted');
 SELECT extensions.ok(NOT has_function_privilege('anon','beta.get_admin_database_usage_v2()','EXECUTE'), 'anon denied');

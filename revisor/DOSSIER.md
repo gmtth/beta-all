@@ -1,5 +1,8 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Second Brain — revisão do diagnóstico lexical, 2027-01-02
+
+A revisão independente aprovou a leitura limitada e a allowlist após incluir limites de chunks e tratamento de corpo bloqueado. A causa upstream permanece desconhecida. A integração e eventual publicação HML dependem do Revisor oficial após CI. Ver [evidências](../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
 ## Second Brain — revisão técnica independente, 2027-01-02
 
 A revisão técnica independente desta rodada verificou o avaliador offline e a restrição de rede do teste sintético. O teste injeta autorizações MCP e papéis no handler administrativo. A integração funcional depende do job de banco descartável e a aprovação final da PR permanece com o Revisor integrador. Não houve merge ou publicação nesta rodada. As limitações estão na [matriz do MVP](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
@@ -1823,3 +1826,8 @@ isolado e contas consentidas. Sem merge ou publicação.
 ## Checkpoint de integração #274 — 02/01/2027
 
 #274 integrada em d10483b9 após CI 53325121364 9/9 e revisão independente. Renomes SQL R100 alinham somente os dois arquivos já aplicados ao ledger autorizado. A quota foi configurada apenas em HML e observada na interface master. A #275 está sendo reconciliada. A falha intermitente de knowledge_search e os gates de identidade/painel não master seguem pendentes. Não houve publicação PRD.
+
+
+## Investigação da busca HML — 02/01/2027
+
+O trace 604054e0 apresentou 500; logs da RPC no mesmo intervalo registraram 57014 por statement timeout e sucesso posterior. Não há ID compartilhado para correlação inequívoca. A #276 preserva SQLSTATE permitido e evita expor corpo do provedor. Não é correção de performance. PRD bloqueada até a resolução material e aceite independente.

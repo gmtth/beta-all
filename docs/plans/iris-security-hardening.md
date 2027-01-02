@@ -95,3 +95,8 @@ A fila #267/#272/#268/#271/#270 foi integrada com CI pós-merge verde. HML v46 f
 ## Pendências de promoção — 02/01/2027
 
 O painel master HML confirmou quota estimada depois da configuração somente HML. A busca filtrada de conhecimento apresentou 500 transitório, trace 604054e0-47dd-4975-8cc1-299c816140d2, seguido de um sucesso. Não atribuir causa definitiva sem correlação. Continuam pendentes a prova da fronteira confiável de identidade e a sessão não master autorizada em HML. A produção permanece bloqueada até confirmação dos gates materiais pelo coordenador.
+
+
+## Gate de busca HML
+
+O registro PostgreSQL 57014 com statement timeout é temporalmente compatível com o HTTP 500 da busca HML. O papel authenticator declara limite de 8 s. A #276 adiciona diagnóstico limitado; não altera a consulta nem comprova resolução. Promoção PRD permanece bloqueada até validação suficiente da busca e dos gates de identidade e painel não master.

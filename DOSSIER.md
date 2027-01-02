@@ -1,5 +1,8 @@
 # Dossier de Íris — índice executivo e histórico transversal
 
+## Second Brain — diagnóstico lexical, 2027-01-02
+
+A investigação correlacionou falhas HML ao D1, sem determinar a causa upstream. A entrega acrescenta diagnóstico SQLSTATE limitado e um roteiro de QA somente leitura. O aceite com duas contas e a causa dos HTTP 500 seguem pendentes. Ver [evidências e limites](docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
 ## Second Brain — validação cruzada de escopo, 2027-01-02
 
 A entrega em preparação corrige a adjudicação offline de fontes específicas sem cliente identificado e acrescenta um circuito sintético entre sessões MCP e revisão administrativa. O aceite conversacional com duas contas legítimas continua pendente. A [matriz do MVP](docs/plans/iris-second-brain-mvp-status-2027-01-02.md) reúne limites e próximos responsáveis. A integração e a publicação permanecem com o Revisor.

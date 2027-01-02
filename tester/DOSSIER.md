@@ -4,6 +4,9 @@
 
 O novo teste [SQL sintético](tests/supabase/second_brain_lexical_v1.test.sql) mede recuperação na RPC com fonte isolada e verifica limites, classificação e negativos. A execução é restrita ao banco descartável da CI. O [protocolo](../infra/supabase/evaluations/second-brain-lexical-v1.md) separa ranking e comportamento conversacional.
 
+## Second Brain — regressão de diagnóstico, 2027-01-02
+
+Testes novos cobrem SQLSTATE permitido e desconhecido, corpo inválido ou grande, fluxo travado, vazio repetido, cancelamento e propagação ao erro MCP sem mensagens do provedor. Os testes focados passaram localmente e a CI da PR deve validar o conjunto. O circuito de leitura HML e os limites de aceite humano estão no [roteiro](../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
 ## Second Brain — identidades sintéticas, 2027-01-02
 
 O novo teste `second-brain-multi-identity.integration.test.ts` exercita sessões MCP separadas, proposta pendente, recusa de escrita sem escopo, revisão 401/403 sem acesso ao store, aprovação por suporte/master, rejeição e exceção por cliente exato. A rede é restrita ao PostgREST de loopback da CI. O teste carregou localmente e rejeitou URL não local com o gate ativo. Sem Supabase descartável local, a execução funcional depende da CI. Identidades e autorizações são injetadas e não comprovam OAuth real ou conversa no ChatGPT. A regressão do avaliador offline cobre fonte específica sem cliente e fonte geral válida.
@@ -156,3 +159,8 @@ Revisões independentes da fila #267/#272/#268/#271/#270 e CIs pós-merge aprova
 ## Complemento HML v46 — 02/01/2027
 
 O cliente independente confirmou leituras do chamado autorizado, paginação e diagnósticos negativos, além de fontes e processos paginados. O painel master exibiu a quota estimada após configuração HML. A busca filtrada apresentou 500 e passou no único reteste. A intermitência impede aceite de estabilidade até investigação. A matriz registra o limite da correlação dos logs e separa testes locais de validação real.
+
+
+## Diagnóstico de busca — 02/01/2027
+
+A correlação temporal registrou 57014 por statement timeout no PostgreSQL durante o 500 HML. Não há ID compartilhado entre MCP e edge. Os sete testes sintéticos focados da #276 verificam allowlist e limites de leitura do erro. Não comprovam estabilidade da consulta real nem corrigem seu custo.

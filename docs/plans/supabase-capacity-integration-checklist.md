@@ -41,3 +41,8 @@ A v1 usa tamanhos de relações sem consultar linhas de negócio. A v2 consulta 
 Na main `1e8ef1bd`, #267, #272, #268 e #271 já estavam integradas. O Revisor coordena a instalação autorizada das duas funções e o aceite HML real. A promoção PRD é condicional à verificação exaustiva e à liberação registrada no [plano](supabase-promotion-safe-20270102.md). A [evidência PostgreSQL isolado](supabase-usage-postgres-evidence-20270102.md) registra EXPLAIN, ACL e rollback.
 
 CI da #268 aprovada. [CI da #271](https://github.com/gmtth/beta-all/actions/runs/53316329285) aprovada 9/9 no head indicado. A primeira execução da #271 falhou apenas pela contagem do plano pgTAP, corrigida no head. Nenhuma migration aplicada remotamente nesta revisão. Merge, publicação e aceite real permanecem na fila do Revisor.
+
+
+## Integração concluída até #270 — 02/01/2027
+
+#268 1f28c380 e #271 1e8ef1bd passaram nas CIs pós-merge 53321116958 e 53322848126. A alteração dos dois asserts do navegador teve autorização específica às 13h00 e preservou os cenários de quota ausente e atribuição indisponível. Os dois SQLs read-only foram aplicados uma única vez, com ledger 20270102161718 e 20270102161736 e ACL restrita a service_role. Os nomes foram reconciliados sem alterar SQL. HML v46 exibiu o painel master e cobertura parcial; falta sessão não master legítima. Não publicar PRD sem os gates materiais.

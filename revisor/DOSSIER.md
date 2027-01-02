@@ -1798,3 +1798,16 @@ remoção de asserções, e que o novo teste cobre status ausente, desconhecido,
 falha, erro e captura incompleta, além de vazio bem-sucedido em positivos e
 negativos. A reexecução isolada confirmou os caminhos. A aprovação operacional
 permanece condicionada à CI e ao SHA final reconciliado.
+## Revisão #270 — reconciliação pós #267, 2027-01-02
+
+A revisão documental independente conferiu a preservação do histórico v43,
+a distinção entre evidência sintética e aceite humano e a referência à main
+pós #267. O relatório explicita a ausência de snapshot imutável e causa
+confirmada do HTTP 500. Parecer favorável ao escopo documental, condicionado
+à CI do head final. O aceite multi-conta permanece pendente de circuito
+isolado e contas consentidas. Sem merge ou publicação.
+
+
+## Integração serial — 02/01/2027
+
+#267 49285e80, #272 0e830ed4, #268 1f28c380, #271 1e8ef1bd e #270 27332668 foram integradas com CI pós-merge verde. A #274 consolida evidências, renomeia apenas os arquivos das duas migrations já aplicadas e preserva os registros concorrentes. #133/#253 intocadas. A publicação v46 é exclusivamente HML. A promoção condicional para PRD exige confirmação independente dos gates materiais, incluindo identidade e painel não master; não basta CI verde.

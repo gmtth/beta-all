@@ -3948,6 +3948,14 @@ A consulta ao GitHub confirmou os merges abaixo. Os registros de validação de 
 
 As CI pós-merge foram verificadas separadamente. A #269 exige cliente explícito na criação de chamado. O teste HML documentado não estabelece uma causa única para a rejeição HTTP 400 anterior. Não houve novo teste de escrita em dados reais nesta auditoria.
 
+
+## Second Brain — investigação HML pós-#267, 2027-01-02
+
+O health profundo da HML v44 passou, mas a consulta lexical 1 retornou
+HTTP 500 com `service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+Os logs disponíveis não correlacionaram o trace. O adaptador agrupa 5xx e
+descarta o corpo, impedindo identificar a causa. Nenhuma escrita foi realizada.
+Ver [evidência](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).
 ### 2027-01-02 — Uso de armazenamento no painel Supabase
 
 O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.
@@ -3957,3 +3965,10 @@ A RPC proposta permanece sem aplicação remota. Sem ela, a interface informa in
 ### Complemento de capacidade Supabase — 2027-01-02
 
 A proposta complementar apresenta amostras limitadas de texto lógico de Movidesk e ClickUp, separadas do uso físico de Processos. A quota estimada depende de configuração confirmada no servidor para organização com projeto único. A RPC v2 depende da v1 e não foi instalada no banco compartilhado. O aceite autenticado em HML permanece pendente. Ver docs/plans/supabase-capacity-followup-implementation.md.
+
+
+## Aceite funcional HML v45–v46 — 02/01/2027
+
+No v45, o Divinho confirmou diagnóstico distinto de anexo ausente e ticket ausente, bloqueio de equipes para cliente e superior inexistente, sem alteração dos 31 campos comparados. Traces de anexo 297c6159-cbdd-406d-8d16-5fde4a6525d3 e ticket b0abc199-1902-44e3-9e22-b534bd439c4c. A matriz [por ferramenta](../../docs/plans/iris-tool-coverage-2027-01-02.md) distingue validação real, simulação e lacunas. O teste controlado anterior utilizou apenas o cadastro próprio e o chamado 7886, com confirmação nativa. Não repetir criação.
+
+No v46, health básico b00617f5-4e90-4bf2-9072-ca67a1e415e7 e profundo aae386b9-bb3c-499b-8c3e-05a919c609ce passaram. A validação independente completa pelo cliente permanece separada dos testes sintéticos.

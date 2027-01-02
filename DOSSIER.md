@@ -220,3 +220,19 @@ explícito por caso e rejeitar capturas incompletas. A CI anterior do head
 162761efaebd869b71c33db5f69eb212457ba4b9 passou 9/9 no run 53316339197.
 A correção exige nova CI e revisão. O [status por passo](docs/plans/iris-second-brain-mvp-status-2027-01-02.md)
 preserva a pendência de aceite humano isolado. Sem merge ou publicação nesta etapa.
+
+## Second Brain — reconciliação da #270, 2027-01-02
+
+A #267 foi integrada em `49285e8030e7cbf1e356e13fd453a07330a0c69f`,
+com CI pós-merge [53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+9/9. A #270 registra a investigação HML v44 e o caminho de aceite isolado.
+O HTTP 500 permanece sem causa upstream confirmada. A CI sintética não
+comprova aceite em duas contas reais. Ver [status por passo](docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+Sem alteração de ranking, escrita em base compartilhada ou publicação.
+
+
+## Integração coordenada — 02/01/2027
+
+A fila serial integrou #267 (49285e80), #272 (0e830ed4), #268 (1f28c380), #271 (1e8ef1bd) e #270 (27332668). As CIs pós-merge 53319298836, 53319979058, 53321116958, 53322848126 e 53323579674 passaram. #133 e #253 permanecem fora do escopo. A #274 consolida registros e alinha nomes das duas migrations já aplicadas aos identificadores do ledger.
+
+HML v46 foi publicada a partir do artefato Site 00fdcf308245060afe97970d443f3145a3669b55, deployment appgdep_6b3924542c44819187d3c591b75ff167. Health autenticado básico e profundo passaram, incluindo oito RPCs no profundo. O painel master exibiu agregados e cobertura parcial. A fronteira de identidade da plataforma e a sessão não master ainda exigem prova própria. Consulte a [matriz](docs/plans/iris-tool-coverage-2027-01-02.md) e o [plano](docs/plans/iris-security-hardening.md). PRD não foi publicada nesta rodada.

@@ -234,3 +234,8 @@ A consulta somente leitura ao histórico de versões do Sites recuperou os regis
 | v41 | `6c989db6fda12413119ff201ea2afa35a582a40e` | `appgdep_6b38e07a33188191a4ed4a89598ca243` |
 | v42 | `bfeff5056da86a7a297c423033f2f36c94e43b98` | `appgdep_6b3906eefa548191a5eedd5488eaa535` |
 | v43 | `b6497280658f244e5a3e8b841c2f0208df67fe95` | `appgdep_6b390d369bb88191a03124bac1770a92` |
+
+
+## HML v46 — 02/01/2027
+
+Deployment appgdep_6b3924542c44819187d3c591b75ff167, fonte Site 00fdcf308245060afe97970d443f3145a3669b55. O painel autenticado master exibiu agregados e amostras com cobertura parcial. A rota administrativa sem sessão retornou 401 e a página redirecionou 307. O login OAuth legítimo e health MCP foram observados. A garantia de remoção de cabeçalhos de identidade fornecidos pelo visitante e o painel não master autenticado ainda não foram comprovados. Não há aceite integral de segurança. PRD não publicada nesta rodada.

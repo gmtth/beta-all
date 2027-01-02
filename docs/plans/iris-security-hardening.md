@@ -31,3 +31,15 @@ A v38 do Site Íris HML foi salva da fonte Sites `041d5ca21396f53df974783b55fc4c
 O teste autenticado independente relatou v37. A configuração HML na revisão 21 continha `IRIS_SITES_VERSION=37`; o health deriva o marcador dessa variável. Os traces `5b078079-27c5-4919-ba25-7f346ad70470` e `96cb33ea-3180-4082-a9d5-43074afd3b42` não apareceram entre os 100 eventos solicitados ao log Sites em 180 minutos. Isso não invalida a evidência da conexão autenticada.
 
 Corrigida somente a variável HML para `38` e republicada a mesma versão salva. Deployment `appgdep_6b38c22dacd08191b6779bbbe62644ef` concluído com revisão de ambiente 22. O aceite do marcador no cliente autenticado permanece pendente de nova leitura. OAuth legítimo já foi observado pelo revisor independente. Nenhuma mudança de código ou de testes foi necessária. Produção, #133 e #253 permanecem fora do escopo.
+
+## Checkpoint de identidade e validação isolada — 2027-01-02
+
+A PR #256 foi integrada em `04320f59bcbe781d394b3c5f726d569a4fb70cee`. A [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53280651327) passou nos nove jobs, inclusive migrações/pgTAP e integração de processos em Supabase descartável, navegador administrativo, OAuth e CLI. Não houve publicação em Produção.
+
+O revisor independente confirmou pelo conector HML os traces `18d3a9c3-ca7d-49c8-b339-7a76157acfcc` e `affdf45a-66b4-400a-a71f-1efc87535a3c`: basic/deep healthy, homologation, v38, cinco escopos e oito RPCs no deep. Feedback de escrita não foi testado. Esse resultado sucede a pendência do registro da #256.
+
+No navegador, o login normal do Site HML abriu o painel administrativo autenticado. GET anônimo e GET com cabeçalhos de identidade sintéticos para /admin/users retornaram 307 para login. São observações desses caminhos, sem prova universal de remoção de cabeçalhos ou de acesso a todos os caminhos da plataforma. A documentação da plataforma descreve a identidade encaminhada, mas não foi encontrada garantia explícita abrangente de sobrescrita dos cabeçalhos. A fronteira permanece parcialmente comprovada. Não houve alteração no painel.
+
+A suíte focal local passou 251 casos de OAuth, autorização/revogação, CSRF, escritas e processos. A execução adicional de conhecimento e fronteira de escrita passou 41 casos, com sobreposição. Os testes usam mocks ou SQLite em memória. A CI validou RLS e privilégios no banco descartável. O service_role ignora RLS, portanto a autorização no servidor continua necessária. Não foi executado teste mutável em Supabase real ou Movidesk.
+
+As sete ferramentas de escrita são movidesk_create_ticket, movidesk_update_ticket, movidesk_update_ticket_relation, movidesk_manage_person, knowledge_import_movidesk_ticket, work_process_submit_proposal e record_feedback. Os contratos diferem quanto à confirmação nativa e revisão humana. Os testes não comprovam uma escrita real nem uma confirmação em todos os clientes. Ainda falta evidência controlada da garantia de borda e do acesso autenticado com papel não master no painel HML, sem usar identidades reais de terceiros. Não houve alteração de código nem de testes existentes nesta rodada.

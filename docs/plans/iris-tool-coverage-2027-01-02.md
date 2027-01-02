@@ -79,3 +79,8 @@ O anexo ausente retornou 404 da ferramenta, trace 88d342d9-874f-4c75-9011-bc7a8c
 ## Complemento HML v47
 
 Health basic e deep autenticados passaram em v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. Deep verificou oito RPCs. A busca filtrada falhou uma vez sem diagnóstico capturado e passou no único reteste. O ramo SQLSTATE ainda não foi observado em falha real v47. A matriz de 32 leituras anterior não foi repetida integralmente nesta versão. Nenhuma escrita real.
+
+
+## Complemento de escrita HML v47
+
+A criação única do chamado 7887 retornou `verified` com ID. O vínculo 7886 → 7887 foi confirmado por leituras de ambos os lados. Ambos ficaram Aguardando/Teste. O vínculo foi autorizado a permanecer. O download positivo aguarda anexo de teste autorizado no 7887. O 7869 retornou 404 e não foi alterado. Não repetir criação.

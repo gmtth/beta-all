@@ -41,3 +41,8 @@ Na janela 16:32:15–16:32:30Z, o log PostgreSQL de search_knowledge_v2 registro
 ## Publicação HML v47
 
 A #276 integrou em `d160602c`, com CI 53328070618 9/9. A fonte Site `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e` foi publicada em HML no deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`. Basic e deep autenticados confirmaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. Uma busca filtrada falhou sem diagnóstico capturado e o único reteste passou. Não comprova estabilidade nem captura SQLSTATE real. O custo da consulta e o aceite de identidade e painel não master continuam pendentes. Nenhuma publicação PRD.
+
+
+## Cancelamento observado em v47
+
+O cliente independente capturou HTTP 500 com `upstreamSqlState=57014` no trace `2da6424a-ae0e-4336-8562-e67ec595a806`. A consulta filtrada levou cerca de 10,8 s. SQLSTATE 57014 identifica cancelamento, sem distinguir sozinho timeout de cancelamento explícito. Os logs anteriores mostraram statement timeout em janela temporal próxima. O plano e o custo precisam de investigação representativa antes de qualquer mudança SQL. A #276 não resolve desempenho. Sem DDL ou publicação PRD.

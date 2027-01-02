@@ -84,3 +84,8 @@ Health basic e deep autenticados passaram em v47, traces `73320dcd-6c42-4b8f-a1f
 ## Complemento de escrita HML v47
 
 A criação única do chamado 7887 retornou `verified` com ID. O vínculo 7886 → 7887 foi confirmado por leituras de ambos os lados. Ambos ficaram Aguardando/Teste. O vínculo foi autorizado a permanecer. O download positivo aguarda anexo de teste autorizado no 7887. O 7869 retornou 404 e não foi alterado. Não repetir criação.
+
+
+## Download positivo HML v47
+
+O cliente independente listou um anexo do 7886 e leu um JPEG de 5.797.092 bytes, efetivamente renderizado. O retorno indicou conteúdo não confiável. O 7887 não tinha anexos. Os casos negativos de anexo inexistente e chamado inexistente também passaram. Nenhum conteúdo, hash ou dado pessoal foi registrado.

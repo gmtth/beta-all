@@ -1851,3 +1851,8 @@ A #277 integrou em `c9bea951` com CI 53329344089 9/9. A validação independente
 ## Aceite independente de vínculo HML v47
 
 O cliente confirmou criação única do 7887 e vínculo bilateral com o 7886, ambos Aguardando/Teste. A autorização permite manter o vínculo. Download positivo permanece pendente de arquivo de teste no 7887. Não houve escrita no 7869. A falha 57014 continua bloqueando PRD.
+
+
+## Aceite de anexo HML v47
+
+O cliente confirmou listagem e renderização real de um JPEG de 5.797.092 bytes no 7886. O 7887 não apresentou anexos. A validação positiva não resolve o bloqueio de busca `57014`. Nenhum dado do arquivo foi registrado.

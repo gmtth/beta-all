@@ -3897,3 +3897,9 @@ O HTTP 400 original continua sem diagnóstico de campo comprovado. O contrato ag
 O trace `96b625bd-f521-4143-99e5-19c738d31939` foi localizado no D1 de HML como `movidesk_manage_person`, erro HTTP 400, duração de 4,05 s. Os eventos não guardam o corpo do provedor e os logs do Worker consultados não contêm esse trace. A causa do 400 permanece desconhecida.
 
 A ferramenta agora distingue corpo vazio, não JSON, JSON sem campo reconhecido, corpo excessivo, timeout e erro de leitura. Quando há campo mencionado, retorna somente o rótulo fixo. O código sanitizado também fica no evento operacional associado ao trace. Não são gravados corpos, credenciais ou valores de campos. A leitura é limitada a 4 KiB e dois segundos, sem novo POST. A validação de criação real permanece pendente de aprovação nativa em HML.
+
+### 2027-01-02 — Homologação v40, PR #260
+
+A [PR #260](https://github.com/gmtth/beta-all/pull/260) foi integrada em `4286d1336a8cb7fdaa808da0a74ca7c7a447fbbb`, com [CI aprovada](https://github.com/gmtth/beta-all/actions/runs/53287547988). A fonte Sites `8eba0dcb93907e8896a03e250fff333ba45a1370` foi publicada em HML no deployment `appgdep_6b38d8bfbcc881918db03c7707648c58`, `succeeded`, revisão de ambiente 24. O smoke público de descoberta OAuth passou. Produção não foi alterada.
+
+A instrumentação distingue o formato da rejeição sem guardar o corpo. Ainda falta nova evidência autorizada de HML para identificar a causa do 400 original. Nenhuma criação real foi feita nesta rodada.

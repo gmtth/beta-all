@@ -23,3 +23,11 @@ Cada fase deve registrar SHA, PR, evidência, limitações e pendências no doss
 ## Fontes
 
 [AGENTS raiz](../../AGENTS.md), [dossier raiz](../../DOSSIER.md), [MCP](../../mcp/movidesk/DOSSIER.md), [Supabase](../../infra/supabase/DOSSIER.md), [Tester](../../tester/DOSSIER.md) e [arquitetura compartilhada](../architecture/arquitetura-base-compartilhada-iris.md).
+
+## Verificação do marcador HML — 2027-01-02
+
+A v38 do Site Íris HML foi salva da fonte Sites `041d5ca21396f53df974783b55fc4cca08e9c000`, sincronizada da main `75a313310cff470da256847d400db6c2a0e099f7`. O deployment inicial `appgdep_6b38bfffdeac819191d5a64fd75e897c` concluiu com a revisão de ambiente 21. O código de health, identidade MCP e catálogo corresponde aos blobs da main, com a substituição esperada de origem no helper CSRF.
+
+O teste autenticado independente relatou v37. A configuração HML na revisão 21 continha `IRIS_SITES_VERSION=37`; o health deriva o marcador dessa variável. Os traces `5b078079-27c5-4919-ba25-7f346ad70470` e `96cb33ea-3180-4082-a9d5-43074afd3b42` não apareceram entre os 100 eventos solicitados ao log Sites em 180 minutos. Isso não invalida a evidência da conexão autenticada.
+
+Corrigida somente a variável HML para `38` e republicada a mesma versão salva. Deployment `appgdep_6b38c22dacd08191b6779bbbe62644ef` concluído com revisão de ambiente 22. O aceite do marcador no cliente autenticado permanece pendente de nova leitura. OAuth legítimo já foi observado pelo revisor independente. Nenhuma mudança de código ou de testes foi necessária. Produção, #133 e #253 permanecem fora do escopo.

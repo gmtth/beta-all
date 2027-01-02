@@ -168,3 +168,8 @@ O cliente independente confirmou leituras do chamado autorizado, paginação e d
 ## Diagnóstico de busca — 02/01/2027
 
 A correlação temporal registrou 57014 por statement timeout no PostgreSQL durante o 500 HML. Não há ID compartilhado entre MCP e edge. Os sete testes sintéticos focados da #276 verificam allowlist e limites de leitura do erro. Não comprovam estabilidade da consulta real nem corrigem seu custo.
+
+
+## HML v47 — verificação autenticada
+
+Basic e deep autenticados observaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. Deep verificou três RPCs de conhecimento e cinco de processos. Uma consulta filtrada falhou sem diagnóstico capturado e o único reteste retornou dois resultados. Não prova estabilidade nem o ramo SQLSTATE. Testes sintéticos da #276 cobrem a allowlist. PRD não foi testada.

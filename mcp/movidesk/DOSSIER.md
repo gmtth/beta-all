@@ -3990,3 +3990,8 @@ O trace 604054e0-47dd-4975-8cc1-299c816140d2 indicou service_error na busca filt
 ## Correlação SQL de busca — 02/01/2027
 
 Logs sanitizados da janela da falha HML registraram 57014 com statement timeout na RPC search_knowledge_v2. A associação ao trace 604054e0 é temporal, sem ID compartilhado. A #276 expõe apenas SQLSTATE permitido em falhas 5xx; não resolve o timeout. O reteste isolado passou, sem demonstrar estabilidade.
+
+
+## HML v47 — instrumentação de busca
+
+A #276 foi integrada em `d160602c` e publicada somente em HML. O health autenticado confirmou v47, basic `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e deep `180ad549-1a18-4542-8954-21d487a16edb`. A consulta filtrada problemática falhou uma vez sem diagnóstico capturado nesta rodada e passou em um único reteste. A instrumentação SQLSTATE não foi comprovada em uma falha real v47. A causa do custo e a estabilidade continuam abertas. Não houve escrita real ou publicação PRD.

@@ -25,3 +25,8 @@ Antes de qualquer alteração autorizada, registrar presença e valores não sec
 ## Evidências a vincular
 
 O [aceite HML](supabase-hml-acceptance-20270102.md) identifica a sessão master e as limitações por deployment. O [CI integrado da #274](https://github.com/gmtth/beta-all/actions/runs/53325665414) passou 9/9. Os testes de painel e autorização em fixtures ficam no CI do SHA candidato. HML não comprova a identidade ou o papel efetivo em PRD.
+
+
+## Atualização HML v47
+
+A fonte Site a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e foi publicada no deployment appgdep_6b392d6bf4b08191a2191cd6bf532974, configuração 33. Basic e deep autenticados confirmaram v47, traces 73320dcd-6c42-4b8f-a1fb-b15e008a39fb e 180ad549-1a18-4542-8954-21d487a16edb. Uma busca filtrada falhou sem diagnóstico capturado e passou no único reteste. O custo da consulta e os gates de identidade e painel não master ainda exigem comprovação. PRD permanece em v175 sem publicação nesta rodada.

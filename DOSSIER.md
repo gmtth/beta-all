@@ -254,3 +254,8 @@ HML v46 foi publicada a partir do artefato Site 00fdcf308245060afe97970d443f3145
 ## Checkpoint após #274 — 02/01/2027
 
 #274 integrada em d10483b9. A quota foi configurada apenas na HML v46, revisão 32, deployment appgdep_6b3926bf0cd4819180daca0518191576. O painel master mostrou saldo estimado após atualização. A busca de conhecimento apresentou um HTTP 500 intermitente em HML e passou no reteste único. A causa permanece em investigação e a promoção PRD está bloqueada. A #275 segue em reconciliação com a main; não há autorização para novas migrations ou testes de escrita em dados compartilhados.
+
+
+## HML v47 — diagnóstico de busca
+
+A #276 integrou em `d160602c` com CI pós-merge 53328070618 verde, 9/9. O Site HML publicou a fonte `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e`, deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`, configuração 33. O health autenticado observou v47 em basic `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e deep `180ad549-1a18-4542-8954-21d487a16edb`, com oito RPCs online. A primeira chamada ainda observou v46 durante propagação. A busca problemática teve uma falha sem diagnóstico capturado e um reteste bem-sucedido. Isso não comprova estabilidade nem o ramo SQLSTATE. PRD não foi publicada. Identidade da plataforma e painel não master ainda requerem comprovação independente.

@@ -248,3 +248,8 @@ Deployment appgdep_6b3924542c44819187d3c591b75ff167, fonte Site 00fdcf308245060a
 ## Quota configurada somente em HML — 02/01/2027
 
 No Site HML v46, o deployment appgdep_6b3926bf0cd4819180daca0518191576 aplicou a revisão de configuração 32. A API Supabase confirmou plano Free e único projeto Beta na organização. A quota configurada foi 500000000 bytes. O painel master atualizado exibiu 117,34 MiB ocupados e saldo estimado de 359,5 MiB. Trata-se de estimativa instantânea da quota, sem medir disco ou faturamento. O [limite Free](https://supabase.com/docs/guides/platform/database-size) e a [cobrança](https://supabase.com/docs/guides/platform/billing-on-supabase) devem ser reconfirmados se o plano ou a organização mudar. Nenhuma configuração PRD foi alterada.
+
+
+## HML v47 — diagnóstico de busca
+
+O Site HML publicou `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e` no deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`, configuração 33. O marcador HML é 47. Basic e deep autenticados retornaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. A primeira leitura profunda ainda retornou v46 durante propagação. Quota HML preservada. Não houve publicação PRD.

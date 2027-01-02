@@ -273,3 +273,8 @@ O cliente independente observou HTTP 500 em `knowledge_search` com `upstreamSqlS
 ## Aceite de anexo HML v47
 
 O cliente independente confirmou download JPEG no chamado autorizado 7886, com 5.797.092 bytes e renderização visual. A listagem indicou um anexo completo. O 7887 não contém anexos. Não foram registrados conteúdo, hash ou dados pessoais. A falha SQLSTATE 57014 permanece bloqueando a promoção PRD.
+
+
+## Decisão pendente — otimização lexical #280
+
+A [#280](https://github.com/gmtth/beta-all/pull/280) integrou como proposta em `2405d83767875e2b8808a6a715e7934519b191a9`. CI pré e pós-merge 9/9, runs 53332826303 e 53334254230. O SQL está fora de migrations e não foi aplicado. O benchmark isolado melhorou a consulta alvo, mas não prova resolução do 57014 em HML e apresentou regressão de protocolo exato em memória baixa. Aplicação à base compartilhada exige autorização específica. PRD permanece bloqueada.

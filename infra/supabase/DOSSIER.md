@@ -381,3 +381,8 @@ Mapeamento dos nomes anteriores para o ledger: 20270102144741 -> 20270102161718 
 ## Cancelamento observado em HML v47
 
 O trace MCP `2da6424a-ae0e-4336-8562-e67ec595a806` retornou SQLSTATE `57014` na busca filtrada. A janela anterior continha statement timeout no PostgreSQL. Não há prova de causa específica do custo nem ID compartilhado para vincular o evento anterior ao MCP. As duas funções de medição já autorizadas mantêm corpos idênticos ao Git e ACL exclusiva de `service_role`. Nenhuma DDL adicional foi aplicada.
+
+
+## Proposta #280 — sem aplicação
+
+O candidato e rollback em `infra/supabase/proposals/` foram integrados em `2405d837` como proposta. A leitura autorizada de metadados confirmou corpo atual idêntico à migration em CRLF, SECURITY DEFINER, search_path pg_catalog e EXECUTE somente para postgres/service_role. O hash bruto muda com finais de linha. Antes de eventual aplicação autorizada, capturar definição e ACL efetivas, conferir equivalência e preparar restauração. O candidato materializa títulos e pode aumentar memória e I/O. Nenhuma DDL adicional foi executada.

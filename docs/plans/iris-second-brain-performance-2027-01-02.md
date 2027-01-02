@@ -33,3 +33,8 @@ A e B permanecem parciais no cliente. A leitura de processo sobre falha de calib
 C e D têm evidência automatizada de revisão e escopo na #275 e corpus lexical sintético na #273. A falha HML e a ausência de snapshot real imutável impedem atribuir ganho de ranking. As fontes copiadas de ClickUp, documentos e processos estavam vazias na última listagem HML, enquanto a busca de processos aprovados é uma operação distinta. Não inferir ausência nas fontes originais.
 
 E e F exigem aceite humano autorizado. Matheus e um segundo analista consentido devem usar suas próprias contas em ambiente descartável isolado, com revisor autorizado. Em conversas separadas, observar pergunta por lacuna, reformulação, abstenção, proposta pendente, aprovação ou recusa, recuperação por B em chat novo e exceção apenas para cliente exato. Registrar versões, papéis e resultados minimizados. Não criar propostas de teste na base compartilhada. Se não houver ambiente isolado e cliente compatível, manter o gate aberto. Testes sintéticos e leituras assistidas não equivalem a duas contas reais.
+
+
+## Checkpoint de integração
+
+A #280 integrou em `2405d83767875e2b8808a6a715e7934519b191a9`, com CI 53332826303 e 53334254230 verdes. O candidato permanece apenas em `proposals/`. A função compartilhada foi comparada por metadados e corresponde ao corpo da migration em CRLF, com ACL restrita a postgres e service_role. Nenhuma DDL foi aplicada. Para prosseguir, solicitar autorização específica da substituição na base compartilhada, capturar definição e ACL para rollback e validar a consulta HML após aplicação. A melhora sintética não comprova resolução do 57014. A promoção PRD continua condicionada aos gates de identidade, painel não master e estabilidade.

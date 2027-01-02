@@ -4015,3 +4015,8 @@ Com autorização específica, o cliente criou uma única vez o chamado de teste
 ## Anexo HML v47 — aceite positivo
 
 No chamado autorizado 7886, a listagem retornou um anexo e a leitura retornou `image/jpeg`, 5.797.092 bytes e `contentUntrusted=true`. O cliente renderizou a imagem. O 7887 não apresentou anexos. A leitura negativa anterior também foi validada. Nenhum conteúdo ou hash foi registrado.
+
+
+## Proposta lexical #280
+
+A proposta SQL foi integrada em `2405d837` sem aplicação. O benchmark isolado verificou paridade nos casos cobertos e melhora da consulta alvo. O 57014 real permanece sem resolução comprovada. A aplicação compartilhada e o reteste HML exigem autorização específica.

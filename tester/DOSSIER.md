@@ -1,5 +1,10 @@
 # Dossier do Tester — Íris
 
+## Second Brain — identidades sintéticas, 2027-01-02
+
+O novo teste `second-brain-multi-identity.integration.test.ts` exercita sessões MCP separadas, proposta pendente, recusa de escrita sem escopo, revisão 401/403 sem acesso ao store, aprovação por suporte/master, rejeição e exceção por cliente exato. A rede é restrita ao PostgREST de loopback da CI. O teste carregou localmente e rejeitou URL não local com o gate ativo. Sem Supabase descartável local, a execução funcional depende da CI. Identidades e autorizações são injetadas e não comprovam OAuth real ou conversa no ChatGPT. A regressão do avaliador offline cobre fonte específica sem cliente e fonte geral válida.
+
+
 ### Regressões de pessoa e criação de chamado — 2027-01-02
 
 Novos testes sintéticos cobrem formatos do ID retornado, divergências de vínculos sem valores sensíveis, leitura mínima na edição, bloqueio de criação/promoção de agentes, preservação do cliente e classificação limitada de erros de criação de chamado. A [matriz HML](../docs/plans/iris-person-ticket-hml-validation.md) registra condições de teste e rollback. A aceitação real do provedor continua dependente de confirmação nativa.

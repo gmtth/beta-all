@@ -1,5 +1,10 @@
 # Dossiê do projeto MCP Movidesk
 
+## Second Brain — verificação de busca HML, 2027-01-02
+
+Leituras em HML v45 reproduziram dois HTTP 500 nas perguntas da baseline, traces `71390c50-7438-4b38-baed-71a1f468c996` e `f6fb614e-7d4b-44a3-b44b-952817306301`. O controle curto retornou cinco resultados. O adaptador mapeia falha upstream sem expor o corpo e os logs disponíveis não trouxeram correlação suficiente para distinguir SQL, timeout ou transporte. Sem snapshot imutável, não se conclui regressão de ranking. Nenhuma escrita ou mudança de contrato MCP foi feita. O teste integrado novo utiliza autorização sintética e banco descartável.
+
+
 ### Diagnóstico de pessoa e chamado HML — 2027-01-02
 
 Após a #265, uma criação autorizada de cliente retornou accepted_pending sem ID; a consulta exata posterior confirmou um cadastro. Não há corpo sanitizado da resposta original para determinar o formato recebido. O parser agora aceita IDs escalares, texto numérico/UUID e objeto com ID, com releitura e sem repetição. Diferenças de campos na releitura são informadas sem valores.

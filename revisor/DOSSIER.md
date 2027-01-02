@@ -1,5 +1,10 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Second Brain — revisão técnica independente, 2027-01-02
+
+A revisão técnica independente desta rodada verificou o avaliador offline e a restrição de rede do teste sintético. O teste injeta autorizações MCP e papéis no handler administrativo. A integração funcional depende do job de banco descartável e a aprovação final da PR permanece com o Revisor integrador. Não houve merge ou publicação nesta rodada. As limitações estão na [matriz do MVP](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+
 ## Revisão da PR #240 — 2026-12-30
 
 Revisei a [PR #240](https://github.com/gmtth/beta-all/pull/240), head `b5ad4d257b67a7291d06d22612271154c34a1709`, contra `main` `8aaca95e31fd459c0d0c457af55c279b6271b47f`. O diff efetivo e a árvore de integração alteram somente quatro documentos. A regra raiz exige plano e aprovação explícita antes de editar AGENTS; o MCP reforça a autorização para alterar testes existentes. Os dossiers registram a decisão e a reconciliação com a #239. A mudança preserva os contratos de escrita e vínculo introduzidos pela [#239](https://github.com/gmtth/beta-all/pull/239), integrada em `34a13af5952d20d50a4214fdc506eba1e0592802`. Não identifiquei perda funcional ou contradição bloqueadora no escopo documental revisado.

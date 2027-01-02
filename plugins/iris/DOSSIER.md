@@ -1,4 +1,9 @@
 Warning: truncated output (original token count: 12758)
+
+## Second Brain — limites conversacionais, 2027-01-02
+
+A revisão das instruções existentes confirmou regras para esclarecimento de lacuna material, proposta pendente e uso de fontes autorizadas. A alteração desta rodada está no avaliador offline e nos testes de integração. A semântica da conversa com contas reais permanece pendente de aceite no cliente. Validação estrutural não a comprova.
+
 Total output lines: 237
 
 # Dossier do plugin Íris

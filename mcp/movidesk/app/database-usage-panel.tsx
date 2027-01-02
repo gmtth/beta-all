@@ -48,16 +48,21 @@ export default function DatabaseUsagePanel({ refreshKey }: { refreshKey: number 
         <span>{status === "missing" ? "A função de medição ainda não está instalada." : "Confira a conexão e tente novamente."}</span>
         <button className="refresh-button" type="button" onClick={() => setRetry((value) => value + 1)}>Tentar novamente</button>
       </div> : <>
-        <div className="database-usage-total"><div><span>Ocupado no banco</span><strong>{formatDatabaseBytes(data.databaseBytes)}</strong></div><div><span>Espaço livre</span><strong>Indisponível</strong></div></div>
+        <div className="database-usage-total"><div><span>Ocupado no banco</span><strong>{formatDatabaseBytes(data.databaseBytes)}</strong></div><div><span>Saldo estimado da quota do banco</span><strong>{formatDatabaseBytes(data.quota?.estimatedRemainingBytes ?? null)}</strong></div></div>
+        {data.quota && <p className="database-usage-note">Quota da organização com projeto único configurada em {formatDatabaseBytes(data.quota.bytes)}. Saldo estimado pelo tamanho atual do banco, sem representar espaço livre do disco ou saldo de faturamento. Confirmada em {new Date(data.quota.confirmedAt).toLocaleDateString("pt-BR")}.</p>}
         {canChart && <div className="database-usage-bar" role="img" aria-label="Distribuição do tamanho físico do banco">
           {segments.map((segment) => <span key={segment.color} className={`usage-${segment.color}`} style={{ width: `${100 * (segment.bytes ?? 0) / data.databaseBytes}%` }} />)}
         </div>}
         <dl className="database-usage-list">
           {segments.map((segment) => <div key={segment.color}><dt><i className={`usage-${segment.color}`} aria-hidden="true" />{segment.label}</dt><dd>{formatDatabaseBytes(segment.bytes)}</dd></div>)}
-          <div><dt>Movidesk</dt><dd>Não atribuível fisicamente</dd></div>
-          <div><dt>ClickUp</dt><dd>Não atribuível fisicamente</dd></div>
+          {(["movidesk", "clickup"] as const).map((source) => {
+            const sample = data.sourceSamples?.[source];
+            return <div key={source}><dt>{source === "movidesk" ? "Movidesk" : "ClickUp"}</dt>
+              <dd>{sample ? <>{formatDatabaseBytes(sample.textBytesSampled)} de texto lógico
+                <small className="database-usage-note">{sample.recordsSampled.toLocaleString("pt-BR")} registros · {sample.chunksSampled.toLocaleString("pt-BR")} trechos · {sample.complete ? "cobertura completa" : "amostra parcial"}</small></> : "Origem indisponível"}</dd></div>;
+          })}
         </dl>
-        <p className="database-usage-note">Movidesk e ClickUp compartilham tabelas. Seus tamanhos físicos individuais não podem ser separados por esta medição. O total inclui índices e TOAST. A quota do plano e os objetos do serviço Storage não são medidos aqui.</p>
+        <p className="database-usage-note">Movidesk e ClickUp compartilham tabelas. O texto lógico dos trechos é medido em UTF-8, sem índices e estruturas. Amostras parciais não são extrapoladas nem somadas ao total físico. O total inclui índices e TOAST. Espaço livre do disco e objetos Storage não são medidos aqui. A medição pode ser reutilizada por até 60 segundos.</p>
         <p className="database-usage-note">Medido em <time dateTime={data.measuredAt}>{new Date(data.measuredAt).toLocaleString("pt-BR")}</time>.</p>
       </>}
   </section>;

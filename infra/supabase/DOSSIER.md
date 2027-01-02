@@ -1,5 +1,9 @@
 # Dossier do Supabase da Íris
 
+## Second Brain — protocolo sintético 2027-01-02
+
+O [protocolo lexical](evaluations/second-brain-lexical-v1.md) descreve o corpus sintético v1 e o aceite multi-conta. A HML apresentou falhas 500 intermitentes sem causa upstream confirmada. Não houve mudança de ranking ou escrita na base compartilhada.
+
 Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico

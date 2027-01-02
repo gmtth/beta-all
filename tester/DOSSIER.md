@@ -1,5 +1,9 @@
 # Dossier do Tester — Íris
 
+## Second Brain — fixture lexical v1 2027-01-02
+
+O novo teste [SQL sintético](tests/supabase/second_brain_lexical_v1.test.sql) mede recuperação na RPC com fonte isolada e verifica limites, classificação e negativos. A execução é restrita ao banco descartável da CI. O [protocolo](../infra/supabase/evaluations/second-brain-lexical-v1.md) separa ranking e comportamento conversacional.
+
 ### Regressões de pessoa e criação de chamado — 2027-01-02
 
 Novos testes sintéticos cobrem formatos do ID retornado, divergências de vínculos sem valores sensíveis, leitura mínima na edição, bloqueio de criação/promoção de agentes, preservação do cliente e classificação limitada de erros de criação de chamado. A [matriz HML](../docs/plans/iris-person-ticket-hml-validation.md) registra condições de teste e rollback. A aceitação real do provedor continua dependente de confirmação nativa.

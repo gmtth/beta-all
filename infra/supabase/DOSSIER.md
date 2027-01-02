@@ -330,6 +330,10 @@ A migration `20270102144741_admin_database_usage.sql` define uma RPC de leitura 
 
 A migration e o rollback foram preparados localmente e não aplicados ao Supabase compartilhado. O teste pgTAP precisa ser executado em banco efêmero pela CI. A aplicação remota exige autorização específica e coordenação com o Revisor. Ver [proposta](../../docs/plans/admin-database-usage.md).
 
+## Complemento de capacidade — 2027-01-02
+
+A migration 20270102150822_admin_database_source_samples.sql propõe a RPC v2 de leitura com amostras limitadas de texto por origem. Depende da v1, preserva ACL restrita a service_role e possui rollback próprio. Nenhuma migration foi aplicada remotamente nesta etapa. Ver docs/plans/supabase-capacity-followup-implementation.md.
+
 ## Second Brain — checkpoint 2027-01-02
 
 A avaliação offline reconciliada preserva os manifestos e o protocolo da [#133](https://github.com/gmtth/beta-all/pull/133) e o relato parcial da [#253](https://github.com/gmtth/beta-all/pull/253). O HTTP 500 da pergunta 1 e o snapshot desconhecido impedem métricas globais ou comparação controlada. O comparador novo exige captura completa e escopo/snapshot equivalentes. A avaliação de fontes usa marcações humanas minimizadas e não comprova comportamento no cliente. Ver [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).

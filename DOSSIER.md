@@ -86,7 +86,7 @@ Fontes consultadas em 2026-12-30 — [publicação no Sites](https://help.openai
 
 ## Próximos passos
 
-- **Alta — painel Supabase** #267/#272 já constavam na main `0e830ed4`. Aguardar liberação do coordenador para integrar #268 e retargetar #271 após squash, conferir CI e revisão no SHA final. Somente o Revisor poderá aplicar as duas migrations autorizadas na sequência registrada. Configurar quota apenas em HML após confirmação e validar o painel em sessão master real. Ver [checklist](docs/plans/supabase-capacity-integration-checklist.md) e [evidência PostgreSQL](docs/plans/supabase-usage-postgres-evidence-20270102.md).
+- **Alta — painel Supabase** #268 e #271 integradas até `1e8ef1bd`. Somente o Revisor poderá aplicar as duas migrations autorizadas na sequência registrada. Configurar quota em HML após confirmação e validar o painel em sessão master real. A promoção PRD depende da verificação exaustiva da versão integrada e liberação pelo Revisor. Ver [checklist](docs/plans/supabase-capacity-integration-checklist.md) e [evidência PostgreSQL](docs/plans/supabase-usage-postgres-evidence-20270102.md).
 
 
 | Item transversal | Estado e dependência | Fonte de acompanhamento |

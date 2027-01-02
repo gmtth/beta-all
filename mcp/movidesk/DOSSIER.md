@@ -3953,3 +3953,7 @@ As CI pós-merge foram verificadas separadamente. A #269 exige cliente explícit
 O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.
 
 A RPC proposta permanece sem aplicação remota. Sem ela, a interface informa indisponibilidade. A validação local passou em typecheck, build e testes TypeScript e Playwright com API simulada. A revisão independente não encontrou bloqueios de código. Falta validar a RPC em banco efêmero e o fluxo autenticado real em HML após integração coordenada. Nenhum ambiente foi publicado nesta etapa. Ver [proposta](../../docs/plans/admin-database-usage.md).
+
+### Complemento de capacidade Supabase — 2027-01-02
+
+A proposta complementar apresenta amostras limitadas de texto lógico de Movidesk e ClickUp, separadas do uso físico de Processos. A quota estimada depende de configuração confirmada no servidor para organização com projeto único. A RPC v2 depende da v1 e não foi instalada no banco compartilhado. O aceite autenticado em HML permanece pendente. Ver docs/plans/supabase-capacity-followup-implementation.md.

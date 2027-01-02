@@ -38,6 +38,6 @@ A v1 usa tamanhos de relações sem consultar linhas de negócio. A v2 consulta 
 
 ## Estado observado
 
-Na reconciliação com main `0e830ed4`, #267 e #272 já estavam integradas. #268 e #271 continuam aguardando a sequência do Revisor. A [evidência PostgreSQL isolado](supabase-usage-postgres-evidence-20270102.md) registra EXPLAIN, ACL e rollback. Conferir a fila novamente antes de integrar.
+Na main `1e8ef1bd`, #267, #272, #268 e #271 já estavam integradas. O Revisor coordena a instalação autorizada das duas funções e o aceite HML real. A promoção PRD é condicional à verificação exaustiva e à liberação registrada no [plano](supabase-promotion-safe-20270102.md). A [evidência PostgreSQL isolado](supabase-usage-postgres-evidence-20270102.md) registra EXPLAIN, ACL e rollback.
 
 CI da #268 aprovada. [CI da #271](https://github.com/gmtth/beta-all/actions/runs/53316329285) aprovada 9/9 no head indicado. A primeira execução da #271 falhou apenas pela contagem do plano pgTAP, corrigida no head. Nenhuma migration aplicada remotamente nesta revisão. Merge, publicação e aceite real permanecem na fila do Revisor.

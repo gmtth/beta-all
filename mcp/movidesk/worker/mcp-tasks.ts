@@ -107,7 +107,7 @@ export async function handleTaskRequest(options: {
     const requestJson = JSON.stringify(body);
     if (new TextEncoder().encode(requestJson).byteLength > 100_000) return errorResponse(rpc.id, -32602, "A solicitação excede o limite de tamanho para execução como task.");
     const inserted = await insertMcpTaskIfBelowLimit(db, { id, userId, resource, now, expiresAt: now + TTL_MS, leaseUntil: now + LEASE_MS, requestJson });
-    if (!inserted) return errorResponse(rpc.id, -32000, "Limite de tasks simultâneas atingido; aguarde uma terminar.");
+    if (!inserted) return errorResponse(rpc.id, -32000, "Limite de tasks ativas ou retidas atingido; aguarde a conclusão ou expiração antes de tentar novamente.");
     startTaskExecution({ db, context, taskId: id, userId, resource, baseRequest: request, requestJson, leaseUntil: now + LEASE_MS, execute: options.execute });
     return response(rpc.id, { resultType: "task", taskId: id, status: "working", statusMessage: "Consultando recorrências de chamados.", createdAt: new Date(now).toISOString(), lastUpdatedAt: new Date(now).toISOString(), ttlMs: TTL_MS, pollIntervalMs: POLL_MS });
   }

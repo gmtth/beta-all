@@ -3153,7 +3153,19 @@ O adaptador original usa credenciais de serviço e permanece experimental. A dec
 
 O OAuth atual emite tokens opacos, armazena hashes no D1 e valida renovação e revogação por registros no banco. A sessão Cencihub precisaria sobreviver à renovação sem persistir o bearer no D1. Avaliar vínculo com identidade, expiração, revogação, tamanho dos tokens e suporte efetivo de ChatGPT Web e Codex.
 
+### 2026-12-31 — prioridades de infraestrutura e validação
+
+A consulta somente leitura pelo e-mail completo fornecido pelo usuário retornou um cadastro na Íris PRD, sem erro e sem truncamento. O endereço consultado e os dados pessoais não são reproduzidos aqui. Isso valida a busca positiva no ambiente acessado; o SHA implantado não foi verificado pela chamada.
+
+Para #149 e #150, a implementação local limita gravações de falhas por classe e categoria, limita tarefas por conta e globalmente e acrescenta limpeza agendada. Os testes novos usam D1 isolado. O build gera o cron de cinco minutos, mas a ativação efetiva do agendamento no Sites precisa ser confirmada após publicação autorizada. Não houve publicação nesta etapa.
+
+Para #151, a substituição do acesso a estruturas internas do SDK está em avaliação local. O teste existente de esquemas de segurança ainda usa a assinatura antiga e precisa de autorização específica para adaptação, preservando suas verificações. A aceitação interativa da confirmação nativa depende do cliente real e deve ser distinguida dos testes locais.
+
 ## Próximos passos
+
+- Confirmar o agendamento de limpeza no Sites após publicação autorizada e verificar os limites de #149/#150 no ambiente implantado.
+- Concluir #151 após autorização para adaptar o teste existente de esquemas de segurança, executar a suíte e revisar o contrato do catálogo.
+
 
 - Prototipar e revisar o fluxo de login individual e a sessão criptografada em homologação, sem credenciais em argumentos MCP ou logs.
 - Validar renovação, desconexão, expiração e isolamento entre analistas nos clientes reais.

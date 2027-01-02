@@ -32,11 +32,21 @@ A CI da #242 detectou um teste novo integrado à main pela #243 em `mcp/movidesk
 
 O novo teste `movidesk-person-email-query.test.ts` cobre a expressão da coleção de e-mails, escape de apóstrofos e preservação do filtro de atividade. O teste anterior do formatador genérico também passou. Foram executados localmente os dois arquivos com `tsx --test` (3 casos), `npm run typecheck` e `npm run check:mcp-contracts` (37 ferramentas com transportes equivalentes). A consulta real após publicação permanece pendente.
 
+### 2026-12-31 — limites de retenção e diagnóstico
+
+O novo teste isolado worker-retention-priority.test.mjs cobre limites de gravação, limpeza, expiração e limites de tarefas por conta e globais. Os três casos passaram localmente. A configuração gerada no build contém o cron de cinco minutos; a ativação no Sites ainda depende de verificação após publicação. O teste existente tool-security-schemes.test.ts usa a interface anterior do adaptador e permanece intacto até autorização para sua adaptação.
+
 ### 2026-12-31 — Criação e edição de pessoas
 
 Foram adicionados quatro casos sintéticos para criação, edição parcial, mudança concorrente, campos ausentes, resultado incerto e métodos HTTP. Os testes de catálogo, contrato no transporte MCP e autorização foram ajustados para incluir a nova ferramenta, mantendo as verificações anteriores. O typecheck e o inventário de 38 ferramentas passaram. A validação dos resultados MCP e os testes específicos passaram em 43/43. Nenhuma pessoa real foi alterada.
 
 A rodada completa de testes TypeScript do MCP terminou com 592 aprovados, um ignorado e nenhuma falha, em execução local com dados sintéticos.
+
+### 2027-01-02 — reconciliação da CI da PR #250
+
+A CI anterior falhou na redação legal e na resolução dos módulos do teste novo de retenção, que dependia do diretório de execução. A redação foi alinhada ao comportamento de poda e retenção. O teste novo passou a resolver a raiz pelo próprio arquivo, fixa o relógio durante a verificação de limite por minuto e cobre também a retenção dos 100 eventos mais recentes. As asserções de testes já presentes na `main` foram preservadas.
+
+A avaliação estática independente apontou o risco de virada de minuto e a ausência de cobertura do limite de quantidade. Após os ajustes, a execução local de `node --test ../../tester/tests/mcp/*.test.mjs` em `mcp/movidesk` passou em 36/36 e `npm run typecheck` passou. A ativação do agendamento no Sites continua sem comprovação nesta validação. A CI do novo SHA deve confirmar os resultados.
 
 ## Próximos passos
 

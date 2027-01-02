@@ -1,5 +1,7 @@
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_EVENTS = 100;
+const WRITE_WINDOW_MS = 60_000;
+const MAX_WRITES_PER_ROUTE_WINDOW = 5;
 
 export type WorkerRouteClass = "mcp" | "oauth" | "admin_api" | "api" | "image" | "page" | "other";
 export type WorkerErrorCategory = "http_4xx" | "http_5xx" | "worker_exception";
@@ -85,6 +87,7 @@ async function ensureWorkerRuntimeSchema(database: D1Database) {
       await database.batch([
         database.prepare("CREATE TABLE IF NOT EXISTS worker_runtime_events (id INTEGER PRIMARY KEY AUTOINCREMENT, occurred_at INTEGER NOT NULL, route_class TEXT NOT NULL CHECK (route_class IN ('mcp','oauth','admin_api','api','image','page','other')), method TEXT NOT NULL CHECK (method IN ('GET','POST','PUT','PATCH','DELETE','OPTIONS','OTHER')), status INTEGER NOT NULL CHECK (status BETWEEN 400 AND 599), duration_ms INTEGER NOT NULL CHECK (duration_ms BETWEEN 0 AND 600000), category TEXT NOT NULL CHECK (category IN ('http_4xx','http_5xx','worker_exception')), route_path TEXT NOT NULL DEFAULT '/', exception_name TEXT, exception_frames TEXT)"),
         database.prepare("CREATE INDEX IF NOT EXISTS worker_runtime_events_occurred_at_idx ON worker_runtime_events(occurred_at DESC)"),
+        database.prepare("CREATE TABLE IF NOT EXISTS worker_runtime_rate_windows (bucket TEXT PRIMARY KEY NOT NULL, window_start INTEGER NOT NULL, writes INTEGER NOT NULL)"),
       ]);
       const columns = await database.prepare("PRAGMA table_info(worker_runtime_events)").all<{ name: string }>();
       const existing = new Set((columns.results ?? []).map((column) => column.name));
@@ -101,6 +104,33 @@ async function ensureWorkerRuntimeSchema(database: D1Database) {
     })().catch((error) => { schemaPromise = undefined; throw error; });
   }
   await schemaPromise;
+}
+
+/** Production entry point: bound writes using only low-cardinality, server-derived buckets. */
+export async function recordRateLimitedWorkerRuntimeEvent(database: D1Database, event: WorkerRuntimeEvent): Promise<void> {
+  try {
+    await ensureWorkerRuntimeSchema(database);
+    const now = Date.now();
+    const windowStart = Math.floor(now / WRITE_WINDOW_MS) * WRITE_WINDOW_MS;
+    const route = ["mcp", "oauth", "admin_api", "api", "image", "page", "other"].includes(event.routeClass) ? event.routeClass : "other";
+    const category = event.category === "worker_exception" ? "exception" : event.status >= 500 ? "5xx" : "4xx";
+    const bucket = `${route}:${category}`;
+    const admitted = await database.prepare("INSERT INTO worker_runtime_rate_windows (bucket, window_start, writes) VALUES (?, ?, 1) ON CONFLICT(bucket) DO UPDATE SET window_start = excluded.window_start, writes = CASE WHEN worker_runtime_rate_windows.window_start < excluded.window_start THEN 1 ELSE worker_runtime_rate_windows.writes + 1 END WHERE worker_runtime_rate_windows.window_start < excluded.window_start OR (worker_runtime_rate_windows.window_start = excluded.window_start AND worker_runtime_rate_windows.writes < ?)")
+      .bind(bucket, windowStart, MAX_WRITES_PER_ROUTE_WINDOW).run();
+    if ((admitted.meta as { changes?: number } | undefined)?.changes === 1) await recordWorkerRuntimeEvent(database, event);
+  } catch {
+    // Diagnostics must never change the response on a D1 failure.
+  }
+}
+
+/** Invoked by the scheduled handler even when no requests arrive. */
+export async function pruneWorkerRuntimeEvents(database: D1Database, now = Date.now()): Promise<void> {
+  await ensureWorkerRuntimeSchema(database);
+  await database.batch([
+    database.prepare("DELETE FROM worker_runtime_events WHERE occurred_at < ?").bind(now - RETENTION_MS),
+    database.prepare("DELETE FROM worker_runtime_events WHERE id NOT IN (SELECT id FROM worker_runtime_events ORDER BY occurred_at DESC, id DESC LIMIT ?)").bind(MAX_EVENTS),
+    database.prepare("DELETE FROM worker_runtime_rate_windows WHERE window_start < ?").bind(now - 2 * WRITE_WINDOW_MS),
+  ]);
 }
 
 export async function recordWorkerRuntimeEvent(database: D1Database, event: WorkerRuntimeEvent): Promise<void> {

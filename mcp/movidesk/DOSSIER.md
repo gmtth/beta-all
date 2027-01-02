@@ -3995,3 +3995,8 @@ Logs sanitizados da janela da falha HML registraram 57014 com statement timeout 
 ## HML v47 — instrumentação de busca
 
 A #276 foi integrada em `d160602c` e publicada somente em HML. O health autenticado confirmou v47, basic `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e deep `180ad549-1a18-4542-8954-21d487a16edb`. A consulta filtrada problemática falhou uma vez sem diagnóstico capturado nesta rodada e passou em um único reteste. A instrumentação SQLSTATE não foi comprovada em uma falha real v47. A causa do custo e a estabilidade continuam abertas. Não houve escrita real ou publicação PRD.
+
+
+## Evidência independente v47 — 02/01/2027
+
+A busca filtrada `relatório integração`, fonte 1 e limite 2 retornou HTTP 500, `UPSTREAM_UNAVAILABLE`, `upstreamSqlState=57014`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`. A resposta indicou ausência de efeitos e possibilidade de retentativa. O diagnóstico confirma cancelamento de consulta, sem estabelecer sua causa específica. A #276 tornou o código observável e não mudou o plano SQL. O chamado 7869 não foi localizado por ID, protocolo ou histórico em HML. Nenhuma escrita ou nova tentativa foi realizada.

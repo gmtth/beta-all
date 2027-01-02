@@ -259,3 +259,8 @@ HML v46 foi publicada a partir do artefato Site 00fdcf308245060afe97970d443f3145
 ## HML v47 — diagnóstico de busca
 
 A #276 integrou em `d160602c` com CI pós-merge 53328070618 verde, 9/9. O Site HML publicou a fonte `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e`, deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`, configuração 33. O health autenticado observou v47 em basic `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e deep `180ad549-1a18-4542-8954-21d487a16edb`, com oito RPCs online. A primeira chamada ainda observou v46 durante propagação. A busca problemática teve uma falha sem diagnóstico capturado e um reteste bem-sucedido. Isso não comprova estabilidade nem o ramo SQLSTATE. PRD não foi publicada. Identidade da plataforma e painel não master ainda requerem comprovação independente.
+
+
+## Checkpoint HML v47 — falha confirmada
+
+O cliente independente observou HTTP 500 em `knowledge_search` com `upstreamSqlState=57014`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`, em cerca de 10,8 s. O código confirma cancelamento de consulta, sem identificar isoladamente a causa do custo. A #276 preserva o diagnóstico, mas não corrige desempenho. A investigação de plano segue com o responsável Supabase. Nenhuma nova migration está autorizada. O chamado 7869 retornou 404 nas leituras autorizadas e não foi alterado. PRD permanece bloqueada.

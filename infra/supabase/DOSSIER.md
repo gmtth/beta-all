@@ -372,3 +372,8 @@ Nenhuma fixture foi inserida na base compartilhada. Ver
 As duas migrations read-only autorizadas foram aplicadas uma vez no projeto Beta compartilhado. O serviço atribuiu 20270102161718 a admin_database_usage e 20270102161736 a admin_database_source_samples. Os arquivos e rollbacks foram renomeados para corresponder ao ledger, sem mudança de conteúdo. Ambas as funções são STABLE SECURITY DEFINER com search_path pg_catalog. service_role tem EXECUTE; PUBLIC, anon e authenticated não têm. Não reaplicar nem executar rollback automaticamente. Não houve alteração de tabelas ou dados. O painel master HML v46 exibiu agregados e cobertura de amostras; quota não confirmada permanece indisponível.
 
 Mapeamento dos nomes anteriores para o ledger: 20270102144741 -> 20270102161718 (admin_database_usage) e 20270102150822 -> 20270102161736 (admin_database_source_samples). As versoes anteriores nao constam do ledger remoto. SQL e rollback permaneceram identicos.
+
+
+## Cancelamento observado em HML v47
+
+O trace MCP `2da6424a-ae0e-4336-8562-e67ec595a806` retornou SQLSTATE `57014` na busca filtrada. A janela anterior continha statement timeout no PostgreSQL. Não há prova de causa específica do custo nem ID compartilhado para vincular o evento anterior ao MCP. As duas funções de medição já autorizadas mantêm corpos idênticos ao Git e ACL exclusiva de `service_role`. Nenhuma DDL adicional foi aplicada.

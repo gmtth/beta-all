@@ -1841,3 +1841,8 @@ O trace 604054e0 apresentou 500; logs da RPC no mesmo intervalo registraram 5701
 ## Revisão de publicação HML v47
 
 #276 integrada em `d160602c`, CI pós-merge 53328070618 9/9. Fonte Site `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e`, deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`. Basic e deep autenticados confirmaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. A falha de busca sem diagnóstico capturado e o reteste bem-sucedido não resolvem a intermitência. PRD permanece bloqueada pelos gates materiais.
+
+
+## Bloqueio de promoção após HML v47
+
+A #277 integrou em `c9bea951` com CI 53329344089 9/9. A validação independente capturou `57014` em `knowledge_search`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`. O diagnóstico de cancelamento não identifica a causa do custo. A #276 corrigiu observabilidade, não desempenho. A promoção PRD permanece bloqueada. O chamado 7869 retornou 404 em leitura e não deve ser alterado. Revisar a correção de desempenho e seus riscos antes de integrar.

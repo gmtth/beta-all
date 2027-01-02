@@ -173,3 +173,8 @@ A correlação temporal registrou 57014 por statement timeout no PostgreSQL dura
 ## HML v47 — verificação autenticada
 
 Basic e deep autenticados observaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. Deep verificou três RPCs de conhecimento e cinco de processos. Uma consulta filtrada falhou sem diagnóstico capturado e o único reteste retornou dois resultados. Não prova estabilidade nem o ramo SQLSTATE. Testes sintéticos da #276 cobrem a allowlist. PRD não foi testada.
+
+
+## Evidência independente v47 — cancelamento de consulta
+
+O cliente HML observou `57014` em `knowledge_search`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`. O código demonstra cancelamento da consulta, não a causa do custo. Os logs PostgreSQL anteriores registraram statement timeout na janela, sem ID compartilhado. A estabilidade permanece pendente. Leituras do chamado 7869 retornaram 404 e não houve escrita. Download ou vínculo positivo não foram comprovados.

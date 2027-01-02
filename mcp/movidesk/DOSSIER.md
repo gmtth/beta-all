@@ -1,5 +1,10 @@
 # Dossiê do projeto MCP Movidesk
 
+## Second Brain — SQLSTATE HML, 2027-01-02
+
+O trace `2da6424a-ae0e-4336-8562-e67ec595a806` em HML v47 retornou `57014` e foi correlacionado ao HTTP 500 no D1. O código indica query canceled. A causa exata requer logs correlacionados. Uma leitura anterior retornou dois candidatos em 6,3 s. Nenhuma nova repetição foi feita após a falha informada. [Experimento e limites](../../docs/plans/iris-second-brain-performance-2027-01-02.md).
+
+
 ## Second Brain — diagnóstico de busca, 2027-01-02
 
 Três traces HTTP 500 foram encontrados no D1 HML, com duração aproximada de 10 s. O D1 não contém a causa upstream. O adaptador de busca passa a extrair apenas SQLSTATE allowlisted de corpos 5xx limitados a 2 KiB, 32 chunks e 500 ms, retornado opcionalmente no detalhe estruturado com o trace. O fallback conserva o erro original. Não há mudança de SQL, ranking ou timeout da busca. Ver [QA e traces](../../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).

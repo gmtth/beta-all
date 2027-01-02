@@ -1,5 +1,9 @@
 # Dossier do Revisor Oficial — Beta All
 
+## Second Brain — revisão do experimento, 2027-01-02
+
+A revisão independente rejeitou o UNION global por regressão seletiva e avaliou a proposta de pré-cálculo por registro. A fórmula, os filtros e o contrato foram revisados. O experimento requer CI e decisão específica antes de qualquer aplicação compartilhada. [Evidências](../docs/plans/iris-second-brain-performance-2027-01-02.md).
+
 Preparação documental de promoção em 2027-01-02 no [checklist](../docs/plans/iris-release-readiness-20270102.md). Inventário comparou nomes de variáveis, sem valores de segredos. PRD v175 preservada. A liberação depende dos gates e da autorização condicional.
 
 **Aceite HML.** Ver [registro independente do painel](../docs/plans/supabase-hml-acceptance-20270102.md).

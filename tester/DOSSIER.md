@@ -1,5 +1,10 @@
 # Dossier do Tester — Íris
 
+## Second Brain — benchmark isolado, 2027-01-02
+
+O gerador compara a função atual e a proposta em PostgreSQL descartável, com corpus sintético, paridade ordenada e EXPLAIN ANALYZE interno. O teste ACL restaura a definição e permissões em transação. Os tempos e limitações constam do [relatório](../docs/plans/iris-second-brain-performance-2027-01-02.md). A CI executa o experimento somente no Supabase local descartável.
+
+
 O [checklist de promoção](../docs/plans/iris-release-readiness-20270102.md) distingue fixtures de identidade e aceite nativo. Os testes de autorização não demonstram autenticidade de headers na borda.
 
 **Aceite HML.** O [registro independente](../docs/plans/supabase-hml-acceptance-20270102.md) separa observação master e fixtures.

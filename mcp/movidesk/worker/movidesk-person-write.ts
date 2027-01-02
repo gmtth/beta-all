@@ -1,9 +1,8 @@
-import { readWriteDiagnostic } from "./movidesk-write-diagnostic";
-import { classifyPersonWriteDiagnostic } from "./movidesk-person-write-diagnostic";
+import { readPersonWriteObservation, type PersonBodyState } from "./movidesk-person-write-diagnostic";
 import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
 
 type FetchBinary = typeof import("../app/api/_movidesk").fetchMovideskBinary;
-export type PersonWriteResult = { outcome: "accepted" | "rejected" | "uncertain"; id?: string; status?: number; diagnostic?: WriteDiagnostic };
+export type PersonWriteResult = { outcome: "accepted" | "rejected" | "uncertain"; id?: string; status?: number; diagnostic?: WriteDiagnostic; diagnosticState?: PersonBodyState };
 
 export async function writeMovideskPerson(
   operation: "create" | "update", id: string | undefined, fields: Record<string, unknown>,
@@ -25,9 +24,9 @@ export async function writeMovideskPerson(
       const returnedId = typeof value === "string" || typeof value === "number" ? String(value) : "";
       return { outcome: "accepted", ...(operation === "update" ? { id } : returnedId ? { id: returnedId } : {}) };
     }
-    const diagnostic = response.status >= 400 && response.status < 500 && response.status !== 408
-      ? await readWriteDiagnostic(response, classifyPersonWriteDiagnostic) : undefined;
+    const observation = response.status >= 400 && response.status < 500 && response.status !== 408
+      ? await readPersonWriteObservation(response) : {};
     return { outcome: response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain",
-      status: response.status, ...(diagnostic ? { diagnostic } : {}) };
+      status: response.status, ...observation };
   } catch { return { outcome: "uncertain" }; }
 }

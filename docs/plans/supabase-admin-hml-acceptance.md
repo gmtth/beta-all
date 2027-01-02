@@ -13,7 +13,7 @@ Executar após integração serial, CI verde, publicação HML autorizada e inst
 | Quota confirmada | Confirmar plano e projeto único pelo operador. Configurar somente em HML 500000000 bytes se a unidade decimal for confirmada. Saldo é estimativa instantânea de quota, sem alegar espaço livre do disco. |
 | Quota ausente | Em ambiente isolado, remover configuração e confirmar saldo indisponível. Não alterar configuração HML em uso sem autorização. |
 | Parcial, vazio, erro e cache | Exercitar em ambiente efêmero com fixtures sintéticas e API simulada. Confirmar cobertura parcial, origem vazia, erro e retry, TTL e chamadas concorrentes. Não provocar falha ou popular dados no banco compartilhado. |
-| Privacidade | Inspecionar apenas respostas agregadas e configuração pública. Confirmar ausência de credenciais, textos e identificadores de clientes na saída. A RPC consulta internamente external_id para ordenar e content para calcular octet_length. Não satisfaz uma exigência de zero acesso a essas colunas. |
+| Privacidade | Inspecionar apenas respostas agregadas e configuração pública. Confirmar ausência de credenciais, textos e identificadores de clientes na saída. A leitura interna de external_id para ordenar e content para calcular octet_length foi autorizada pelo coordenador. |
 
 Registrar horário, SHA, versão HML, identidade de papel sem e-mail, status HTTP e evidências sanitizadas. Se não houver sessão de teste autorizada, marcar o caso pendente. Testes simulados e pgTAP isolado não comprovam aceite real.
 

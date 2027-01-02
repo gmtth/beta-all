@@ -84,7 +84,7 @@ Fontes consultadas em 2026-12-30 — [publicação no Sites](https://help.openai
 
 ## Próximos passos
 
-- **Alta — painel Supabase** aguardar #267/#272 e liberação do coordenador. Integrar #268 e retargetar #271 após squash, conferir CI e revisão no SHA final. Somente o Revisor poderá aplicar as duas migrations autorizadas na sequência registrada. Configurar quota apenas em HML após confirmação e validar o painel em sessão master real. Ver [checklist](docs/plans/supabase-capacity-integration-checklist.md).
+- **Alta — painel Supabase** #267/#272 já constavam na main `0e830ed4`. Aguardar liberação do coordenador para integrar #268 e retargetar #271 após squash, conferir CI e revisão no SHA final. Somente o Revisor poderá aplicar as duas migrations autorizadas na sequência registrada. Configurar quota apenas em HML após confirmação e validar o painel em sessão master real. Ver [checklist](docs/plans/supabase-capacity-integration-checklist.md) e [evidência PostgreSQL](docs/plans/supabase-usage-postgres-evidence-20270102.md).
 
 
 | Item transversal | Estado e dependência | Fonte de acompanhamento |
@@ -209,3 +209,12 @@ Na mesma PR #174, foram adicionadas duas tools `knowledge:read` para consulta in
 **Reconciliação de interface em andamento — PR #174:** constatado que a v10 Hml não introduziu a mudança visual (seu diff contra v9 limita-se ao Worker de anexos); a página separada e o atalho de propostas vieram da Onda 1.3 anterior. Removi a duplicação e alinhei a revisão ao Painel de Controle (`/admin/users#work-processes`). Masters mantêm acesso ao painel completo; support recebe somente a fila de propostas na mesma localidade, sem acesso à gestão de contas. A mudança está na PR, com renderização 46/46, typecheck e build aprovados localmente; CI e publicação atualizada em Hml pendentes. Produção não alterada.
 
 **Reconciliação concluída — 2026-12-15:** a interface reconciliada passou todos os checks na PR #174; revisão independente sem achados. Homologação v11 publicada em `https://beta-mcp-homolog.thngrns.chatgpt.site`, deployment `appgdep_6b21a959f1b48191a4f2a2568c458744`, fonte Sites `a1956bcbed977c39e4329b9145fad49aeab5fee6`, audiência pública preservada. No smoke HTTP sem sessão, `/` e `/admin/users` redirecionam para autenticação, `/work-processes` retorna 404 e `/api/admin/work-processes` retorna 401. Isso confirma remoção da rota antiga e bloqueio anônimo; a renderização de sessão support/master foi coberta por CI/testes e revisão, mas não conferida visualmente no browser. Produção não alterada; PR #174 aberta sem merge.
+
+## Second Brain — bloqueador do comparador, 02/01/2027
+
+Na #267, a revisão independente reproduziu status failed com resultados
+vazios aceito como comparável. O contrato foi corrigido para exigir sucesso
+explícito por caso e rejeitar capturas incompletas. A CI anterior do head
+162761efaebd869b71c33db5f69eb212457ba4b9 passou 9/9 no run 53316339197.
+A correção exige nova CI e revisão. O [status por passo](docs/plans/iris-second-brain-mvp-status-2027-01-02.md)
+preserva a pendência de aceite humano isolado. Sem merge ou publicação nesta etapa.

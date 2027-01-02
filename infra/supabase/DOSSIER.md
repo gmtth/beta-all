@@ -1,5 +1,7 @@
 # Dossier do Supabase da Íris
 
+**Painel de uso, 2027-01-02.** A [evidência PostgreSQL isolado](../../docs/plans/supabase-usage-postgres-evidence-20270102.md) registra o plano, ACL e rollback das funções propostas em #268/#271. O ensaio usou somente dados sintéticos. Nenhuma migration foi aplicada remotamente nesta rodada. A instalação autorizada depende da fila do Revisor.
+
 Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
@@ -321,3 +323,15 @@ Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou cons
 As PRs #268 e #271 propõem funções de leitura v1 e v2. A consulta de catálogo somente leitura não encontrou essas funções no projeto compartilhado nesta revisão. O operador autorizou especificamente a instalação futura das duas funções, condicionada à fila e à liberação do Revisor. Nenhum DDL foi executado nesta revisão. Os índices de vínculo e ordenação de registros e trechos foram encontrados válidos no catálogo.
 
 A v2 chama a v1 e limita a amostra por origem. As funções usam search_path pg_catalog, revogam EXECUTE de PUBLIC, anon e authenticated e concedem a service_role. A consulta de pg_default_acl não encontrou entradas globais ou beta para funções. Conferir ACL efetiva após instalação. Validar em banco efêmero e seguir a ordem v1 → v2 na instalação autorizada e v2 → v1 na reversão, após retirar consumidores. Não alterar dados ou tabelas. Ver [checklist](../../docs/plans/supabase-capacity-integration-checklist.md).
+
+## Second Brain — checkpoint 2027-01-02
+
+A avaliação offline reconciliada preserva os manifestos e o protocolo da [#133](https://github.com/gmtth/beta-all/pull/133) e o relato parcial da [#253](https://github.com/gmtth/beta-all/pull/253). O HTTP 500 da pergunta 1 e o snapshot desconhecido impedem métricas globais ou comparação controlada. O comparador novo exige captura completa e escopo/snapshot equivalentes. A avaliação de fontes usa marcações humanas minimizadas e não comprova comportamento no cliente. Ver [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — validação de capturas 2027-01-02
+
+A #267 corrige a comparação de casos failed ou sem status de sucesso.
+Uma busca concluída vazia permanece válida. A falha HTTP 500 observada
+em HML v43 e v44 continua sem causa upstream confirmada. O protocolo não
+altera ranking, schema ou permissões. Ver [contrato de captura](evaluations/capture-protocol.md)
+e [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).

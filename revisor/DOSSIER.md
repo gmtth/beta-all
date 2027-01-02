@@ -1767,3 +1767,34 @@ A rota exige sessão e papel master ativo antes de medir. O painel preserva as s
 O cache tem TTL de 60 s por instância e não deduplica requisições simultâneas no cache frio. Um teste local simulado relatado pelo implementador mostrou 8 chamadas upstream para 8 requisições simultâneas; no cache quente não houve chamada adicional. Considerar deduplicação de Promise se a carga justificar. O pgTAP isolado cobre parcial, vazio, UTF-8, ACL e tamanho; browser usa API simulada. Aceite em cliente autenticado e latência real permanecem pendentes.
 
 Parecer favorável à integração coordenada após #267/#272 e liberação. Conferir main, fila, heads e CI novamente; após squash da #268, retarget/rebase somente dos commits da #271 sobre main e revisar o novo SHA. A fila observada incluía #267, #268, #271 e #272 abertas prontas; conferir a regra de limite de duas antes de qualquer merge. A #269 está fechada e mesclada em `08d1da08`. Confirmar CI pós-merge e então aplicar uma única vez as duas migrations de leitura autorizadas, v1→v2, somente no projeto Beta confirmado. Sem alterações em tabelas ou dados. Reversão exige desabilitar o consumidor e remover v2→v1 pelos rollbacks autorizados após checar dependências. Validar ACLs e painel master real em HML. Nenhum merge, deploy ou DDL remoto executado nesta revisão. PRD runtime preservado. Ver [checklist](../docs/plans/supabase-capacity-integration-checklist.md).
+
+
+## Second Brain — revisão independente em andamento, 2027-01-02
+
+A [#267](https://github.com/gmtth/beta-all/pull/267), head anterior
+`162761efaebd869b71c33db5f69eb212457ba4b9`, continha a main
+`08d1da08883ff5ddf9d41dc16502c086b641e293` e preservou o patch-id
+`5d1043b508c172638ba1552b0e9fee7fdebacb71`. CI 53316339197 passou
+9/9. A revisão reproduziu um bloqueador no comparador anterior, que aceitava
+`status: failed` com `returned: []` e tratava a falha como ausência de
+resultados. A correção em revisão exige sucesso explícito e rejeita
+captura incompleta, preservando busca vazia bem-sucedida. Em execução
+isolada, sucesso vazio foi comparável e falha/incompletude foram rejeitadas.
+O ajuste mínimo das fixtures deve declarar sucesso preservando as asserções
+existentes, conforme autorização atual do usuário. Aguardar evidência do
+Tester e CI do novo head antes do parecer final.
+
+Na [#273](https://github.com/gmtth/beta-all/pull/273), head
+`36bfc9f86b891623468a18c2a2661281ba368a37`, o SQL sintético passou em
+14 arquivos/179 testes. A fixture registrou 5/5 alvos, MRR@5 0,9,
+negativo sem correspondência com 0 candidatos e ambíguo com 4. A primeira
+CI 53316912464 falhou na inicialização do Supabase de outro job por limite
+do registry e bind de porta. O rerun passou 9/9. Esta medição não comprova
+qualidade em dados reais ou abstenção conversacional. Sem merge ou deploy.
+
+Parecer independente do diff atual favorável à correção da #267. A revisão
+conferiu que as fixtures existentes apenas recebem `status: success`, sem
+remoção de asserções, e que o novo teste cobre status ausente, desconhecido,
+falha, erro e captura incompleta, além de vazio bem-sucedido em positivos e
+negativos. A reexecução isolada confirmou os caminhos. A aprovação operacional
+permanece condicionada à CI e ao SHA final reconciliado.

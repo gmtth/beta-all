@@ -22,7 +22,7 @@ Revisão da combinação #268 e #271 em 2027-01-02. Base observada `08d1da08`. A
 
 ### Limite de privacidade verificado
 
-A v1 usa tamanhos de relações sem consultar linhas de negócio. A v2 consulta internamente `external_id` para ordenar e `content` como argumento de `octet_length`. Sua saída contém somente contagens, bytes, indicadores e códigos fixos de origem. Não retorna valores de clientes. A exigência literal de zero acesso a essas colunas não é satisfeita pela v2. Confirmar com o coordenador antes da instalação se a leitura interna limitada é aceitável. Se zero acesso for obrigatório, manter somente a v1 e adiar a atribuição lógica até existir uma fonte agregada autorizada.
+A v1 usa tamanhos de relações sem consultar linhas de negócio. A v2 consulta internamente `external_id` para ordenar e `content` como argumento de `octet_length`. Sua saída contém somente contagens, bytes, indicadores e códigos fixos de origem. O coordenador confirmou que essa leitura interna limitada está no escopo autorizado. Não retornar valores de clientes. A autorização de instalação continua condicionada à fila do Revisor.
 
 - O catálogo remoto somente leitura confirmou índices válidos em source_record(source_system_id, external_id) e record_chunk(source_record_id, ordinal). A consulta usa LIMIT 51 e até 101 trechos por registro para detectar truncamento, retornando até 50 registros e 100 trechos por registro por origem. As chaves ordenadas permitem buscas indexadas. O plano efetivo depende do otimizador. Validar EXPLAIN ANALYZE em banco efêmero representativo antes da liberação e observar latência no cliente autorizado.
 - Bytes UTF-8 de content são texto lógico. A amostra ordenada não é aleatória e não permite estimar o total com confiança. Quando completa, cobre os trechos armazenados da origem, inclusive registros excluídos logicamente. Não somar aos bytes físicos. Processos usam relações dedicadas.
@@ -37,5 +37,7 @@ A v1 usa tamanhos de relações sem consultar linhas de negócio. A v2 consulta 
 - No cliente real autenticado em HML, verificar expansão Supabase, atualização, medição e horário, cobertura parcial e vazia, erros, responsividade e acesso master. Confirmar ausência de credenciais no navegador. Registrar evidência real separadamente dos testes simulados. Nenhum teste de escrita em dados compartilhados.
 
 ## Estado observado
+
+Na reconciliação com main `0e830ed4`, #267 e #272 já estavam integradas. #268 e #271 continuam aguardando a sequência do Revisor. A [evidência PostgreSQL isolado](supabase-usage-postgres-evidence-20270102.md) registra EXPLAIN, ACL e rollback. Conferir a fila novamente antes de integrar.
 
 CI da #268 aprovada. [CI da #271](https://github.com/gmtth/beta-all/actions/runs/53316329285) aprovada 9/9 no head indicado. A primeira execução da #271 falhou apenas pela contagem do plano pgTAP, corrigida no head. Nenhuma migration aplicada remotamente nesta revisão. Merge, publicação e aceite real permanecem na fila do Revisor.

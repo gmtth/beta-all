@@ -42,6 +42,12 @@ Foram adicionados quatro casos sintéticos para criação, edição parcial, mud
 
 A rodada completa de testes TypeScript do MCP terminou com 592 aprovados, um ignorado e nenhuma falha, em execução local com dados sintéticos.
 
+### 2027-01-02 — reconciliação da CI da PR #250
+
+A CI anterior falhou na redação legal e na resolução dos módulos do teste novo de retenção, que dependia do diretório de execução. A redação foi alinhada ao comportamento de poda e retenção. O teste novo passou a resolver a raiz pelo próprio arquivo, fixa o relógio durante a verificação de limite por minuto e cobre também a retenção dos 100 eventos mais recentes. As asserções de testes já presentes na `main` foram preservadas.
+
+A avaliação estática independente apontou o risco de virada de minuto e a ausência de cobertura do limite de quantidade. Após os ajustes, a execução local de `node --test ../../tester/tests/mcp/*.test.mjs` em `mcp/movidesk` passou em 36/36 e `npm run typecheck` passou. A ativação do agendamento no Sites continua sem comprovação nesta validação. A CI do novo SHA deve confirmar os resultados.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

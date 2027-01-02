@@ -4,6 +4,25 @@ import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
 type FetchBinary = typeof import("../app/api/_movidesk").fetchMovideskBinary;
 export type PersonWriteResult = { outcome: "accepted" | "rejected" | "uncertain"; id?: string; status?: number; diagnostic?: WriteDiagnostic; diagnosticState?: PersonBodyState };
 
+// The API documents the created ID as the response body. Providers can return
+// a JSON scalar, a plain-text ID, or an object containing the ID.
+function createdPersonId(bytes: Uint8Array | null): string | undefined {
+  if (!bytes || bytes.byteLength > 4096) return undefined;
+  const raw = new TextDecoder().decode(bytes).trim();
+  const valid = (value: unknown): string | undefined => {
+    const id = typeof value === "string" ? value : typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? String(value) : "";
+    return /^[a-zA-Z0-9_-]{1,64}$/.test(id) ? id : undefined;
+  };
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (value && typeof value === "object" && !Array.isArray(value)) return valid((value as Record<string, unknown>).id);
+    return valid(value);
+  } catch {
+    // Only unambiguous numeric or UUID-shaped plain text is accepted.
+    return /^(?:[1-9]\d{0,63}|[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9-]{0,40})$/.test(raw) ? valid(raw) : undefined;
+  }
+}
+
 export async function writeMovideskPerson(
   operation: "create" | "update", id: string | undefined, fields: Record<string, unknown>,
   token: string | undefined, fetchBinary: FetchBinary,
@@ -19,9 +38,7 @@ export async function writeMovideskPerson(
       headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(fields),
     }, 128 * 1024);
     if (response.ok) {
-      let value: unknown;
-      try { value = bytes ? JSON.parse(new TextDecoder().decode(bytes)) : null; } catch { value = null; }
-      const returnedId = typeof value === "string" || typeof value === "number" ? String(value) : "";
+      const returnedId = createdPersonId(bytes);
       return { outcome: "accepted", ...(operation === "update" ? { id } : returnedId ? { id: returnedId } : {}) };
     }
     const observation = response.status >= 400 && response.status < 500 && response.status !== 408

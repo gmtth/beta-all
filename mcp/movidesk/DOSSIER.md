@@ -1,5 +1,13 @@
 # Dossiê do projeto MCP Movidesk
 
+### Vínculo organizacional com acesso global explícito — 2027-01-02
+
+O schema de criação de pessoa exigia pelo menos um serviço mesmo quando o vínculo precisava conceder acesso a todos e o catálogo não oferecia serviços ativos. A API documenta `allowAllServices=true` como acesso global. O contrato agora aceita essa opção explicitamente com `services=[]`, sem propagação de acordos ou organizações. O acesso global permanece uma concessão de permissão e deve ser destacado na confirmação. O caminho restrito continua exigindo serviços explícitos.
+
+A reprodução anterior falhou na validação do cliente por `minItems`, sem chamada ao provedor. Os testes sintéticos verificam schema, envio único e releitura simulada. A aceitação real pelo tenant continua pendente de confirmação nativa em Homologação. Referência [API de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api). Nenhuma pessoa real foi alterada nesta implementação.
+
+
+
 ### Plano de segurança — checkpoint de identidade e CSRF, 2027-01-02
 
 O [plano em fases](../../docs/plans/iris-security-hardening.md) foi registrado na PR #251, baseline `d498a9eaa28a35db1340fb95f5bac8e709a0b2e9`. A leitura de `app/chatgpt-auth.ts` confirma uso dos cabeçalhos encaminhados pelo Sites. A documentação pública consultada descreve o encaminhamento, mas não comprovou remoção de cabeçalhos externos ou impossibilidade de acesso direto ao Worker. As sondagens anônimas e com identidade sintética em HML retornaram HTTP 530. A fronteira permanece não verificada, sem alteração da autenticação.

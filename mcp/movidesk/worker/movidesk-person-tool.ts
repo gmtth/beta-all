@@ -11,17 +11,28 @@ const text = z.string().trim().min(1).max(128);
 const personId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 // Organization links are accepted only on creation. Service access and propagation
 // must be explicitly bounded; provider defaults otherwise grant broader access.
-const relationship = z.object({
+const service = z.object({
+  id: z.number().int().positive().max(9999999999).describe("ID do serviço existente e autorizado."),
+  copyToChildren: z.literal(false).describe("Não copia o serviço aos descendentes."),
+}).strict();
+const relationshipBase = {
   id: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/).describe("ID da organização existente e autorizada."),
   forceChildrenToHaveSomeAgreement: z.literal(false).describe("Não propaga acordos aos descendentes."),
-  allowAllServices: z.literal(false).describe("Exige a lista explícita de serviços autorizados."),
   includeInParents: z.literal(false).describe("Não inclui o vínculo nas organizações superiores."),
   loadChildOrganizations: z.literal(false).describe("Não carrega organizações descendentes."),
-  services: z.array(z.object({
-    id: z.number().int().positive().max(9999999999).describe("ID do serviço existente e autorizado."),
-    copyToChildren: z.literal(false).describe("Não copia o serviço aos descendentes."),
-  }).strict()).min(1).max(100).describe("Lista explícita de serviços autorizados para esta organização."),
-}).strict().refine(value => new Set(value.services.map(service => service.id)).size === value.services.length);
+};
+const relationship = z.discriminatedUnion("allowAllServices", [
+  z.object({
+    ...relationshipBase,
+    allowAllServices: z.literal(false).describe("Acesso limitado aos serviços informados."),
+    services: z.array(service).min(1).max(100).describe("Serviços explicitamente autorizados."),
+  }).strict(),
+  z.object({
+    ...relationshipBase,
+    allowAllServices: z.literal(true).describe("Concede acesso a todos os serviços da organização. Exige autorização explícita."),
+    services: z.array(service).length(0).describe("Lista vazia quando o acesso a todos os serviços foi autorizado."),
+  }).strict(),
+]).refine(value => new Set(value.services.map(item => item.id)).size === value.services.length);
 const fields = z.object({
   businessName: text.optional().describe("Nome da pessoa ou departamento, ou nome fantasia da empresa."),
   corporateName: text.optional().describe("Razão social da empresa."),
@@ -41,7 +52,7 @@ const fields = z.object({
   teams: z.array(text).optional().describe("Lista final completa de equipes. Substitui a lista existente quando enviada."),
   relationships: z.array(relationship).min(1).max(50)
     .refine(values => new Set(values.map(value => value.id)).size === values.length)
-    .optional().describe("Somente na criação. Informe IDs existentes e serviços explicitamente autorizados. Sem acesso global ou propagação automática."),
+    .optional().describe("Somente na criação. Informe IDs existentes e serviços explicitamente autorizados. Para acesso global autorizado, informe allowAllServices=true e services=[] e destaque o acesso global na confirmação. A propagação permanece desativada."),
 }).strict();
 const input = {
   operation: z.enum(["create", "update"]).describe("Criar uma pessoa ou editar um cadastro existente."),
@@ -68,7 +79,7 @@ function matches(actual: unknown, expected: unknown): boolean {
 export function registerPersonTool(server: McpServer, client: Client, options: { token: string; authorize: () => Promise<void> }) {
   server.registerTool("movidesk_manage_person", {
     title: "Criar ou editar pessoa",
-    description: "Cria uma pessoa ou edita campos de um cadastro existente no Movidesk. Antes de chamar, apresente a operação, o cadastro e todos os valores propostos; em edições, consulte a pessoa e mostre valores atuais e novos. E-mails e equipes enviados substituem suas listas completas. Alterar perfil de acesso, atividade ou vínculos afeta permissões. Na criação com relationships, apresente na confirmação os IDs das organizações, serviços e limites de propagação. Não invente vínculos nem serviços. A aprovação é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Em resultado incerto, confira o cadastro antes de repetir.",
+    description: "Cria uma pessoa ou edita campos de um cadastro existente no Movidesk. Antes de chamar, apresente a operação, o cadastro e todos os valores propostos; em edições, consulte a pessoa e mostre valores atuais e novos. E-mails e equipes enviados substituem suas listas completas. Alterar perfil de acesso, atividade ou vínculos afeta permissões. Na criação com relationships, apresente na confirmação os IDs das organizações, serviços, allowAllServices e limites de propagação. Acesso global exige autorização explícita do usuário. Não invente vínculos nem serviços. A aprovação é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Em resultado incerto, confira o cadastro antes de repetir.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

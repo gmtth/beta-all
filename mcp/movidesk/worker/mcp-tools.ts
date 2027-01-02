@@ -19,7 +19,7 @@ import { MAX_METRIC_SKIP, metricPageSize, mergeTicketMetricPages, ticketMetricRe
 const movideskBooleanInput = z.boolean();
 
 export interface MovideskReader {
-  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean, expandCustomFields?: boolean): Promise<unknown>;
+  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast?: boolean, expandCustomFields?: boolean, expandIdentity?: boolean): Promise<unknown>;
   getAttachment(id: string, accessToken: string, signal?: AbortSignal): Promise<{ bytes: Uint8Array; mimeType: string }>;
   searchTickets(params: Record<string, string | number | boolean | undefined>, accessToken: string, signal?: AbortSignal): Promise<unknown>;
   searchMetricTickets?(params: Record<string, string | number | boolean | undefined>, accessToken: string): Promise<MetricSourceRead>;

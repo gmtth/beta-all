@@ -117,6 +117,14 @@ o teste falhou com ausência da exceção esperada. Após a correção, os três
 arquivos focados passaram com 8 testes via `node --test`. A execução usa
 capturas sintéticas locais e não acessa serviços externos.
 
+## Second Brain — verificação pós-#267, 2027-01-02
+
+O Tester executou 10/10 testes offline e 36 testes MCP/painel locais.
+A integração PostgREST foi pulada localmente sem Supabase efêmero.
+O [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+passou 9/9, incluindo integração isolada. O aceite humano permanece pendente.
+Ver [status](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
 ### Autorização específica de regressão do painel — 2027-01-02
 
 Matheus autorizou adaptar exclusivamente os dois asserts de rótulos do Playwright de uso do banco na #271, de espaço livre/atribuição física para saldo estimado/amostra. Os cenários existentes de gráfico, atualização e responsividade permanecem. Foram acrescentados cenários desktop e móvel para quota e atribuição física indisponíveis, sem gráfico ou amostras inventadas. A execução no SHA final e o aceite autenticado em HML devem ser registrados após integração.

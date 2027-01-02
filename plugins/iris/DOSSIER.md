@@ -650,3 +650,12 @@ A frase sobre esclarecer ambiguidades agora instrui a Íris a enviar a proposta 
 
 A branch foi sincronizada com a `main` até `a933656ab7b7da23b80a2f5dcc573d7f105277df`, incluindo a remediação e preservando as mudanças recentes sem conflito. A PR está aberta para revisão oficial, sem merge. A PR #89 ainda renomeia o pacote para `plugins/iris/`; reconciliar e preservar a skill nova nesse caminho antes de integrar qualquer uma das PRs. O plugin ainda não foi sincronizado ao marketplace nem avaliado conversacionalmente no cliente.
 ````
+
+## Second Brain — validação estrutural pós-#267, 2027-01-02
+
+Passaram 79 testes Python e os validadores de 22 skills e 39 cenários de
+roteamento. A identidade foi verificada estruturalmente, com 10 cenários
+comportamentais não avaliados. A skill de processos preserva a distinção
+entre proposta pendente e orientação aprovada. O aceite conversacional entre
+contas legítimas continua pendente de circuito isolado.
+Ver [status](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).

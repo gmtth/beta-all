@@ -217,3 +217,12 @@ explícito por caso e rejeitar capturas incompletas. A CI anterior do head
 162761efaebd869b71c33db5f69eb212457ba4b9 passou 9/9 no run 53316339197.
 A correção exige nova CI e revisão. O [status por passo](docs/plans/iris-second-brain-mvp-status-2027-01-02.md)
 preserva a pendência de aceite humano isolado. Sem merge ou publicação nesta etapa.
+
+## Second Brain — reconciliação da #270, 2027-01-02
+
+A #267 foi integrada em `49285e8030e7cbf1e356e13fd453a07330a0c69f`,
+com CI pós-merge [53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+9/9. A #270 registra a investigação HML v44 e o caminho de aceite isolado.
+O HTTP 500 permanece sem causa upstream confirmada. A CI sintética não
+comprova aceite em duas contas reais. Ver [status por passo](docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+Sem alteração de ranking, escrita em base compartilhada ou publicação.

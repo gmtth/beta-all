@@ -186,6 +186,7 @@ jobs:
           export SUPABASE_URL="https://beta-test.supabase.co"
           cd mcp/movidesk
           node ../../node_modules/tsx/dist/cli.mjs --test ../../tester/tests/mcp/work-process-integration.test.ts
+          node ../../node_modules/tsx/dist/cli.mjs --test ../../tester/tests/mcp/second-brain-multi-identity.integration.test.ts
 
   admin-browser:
     name: Work-process admin browser regression tests

@@ -1,6 +1,15 @@
 # Dossier do Supabase da Íris
 
-**Painel HML, 2027-01-02.** Plano Free e projeto único confirmados pelo conector. Quota operacional de 500000000 bytes configurada somente em HML, revisão 32. O aceite master relatado pelo Divinho e os limites de medição estão no [registro HML](../../docs/plans/supabase-hml-acceptance-20270102.md). Sem novo DDL ou alteração de dados nesta rodada.
+**Aceite HML.** Ver [observação independente](../../docs/plans/supabase-hml-acceptance-20270102.md) para quota, amostras e limites.
+
+## Second Brain — protocolo sintético 2027-01-02
+
+O [protocolo lexical](evaluations/second-brain-lexical-v1.md) descreve o corpus sintético v1 e o aceite multi-conta. A HML apresentou falhas 500 intermitentes sem causa upstream confirmada. Não houve mudança de ranking ou escrita na base compartilhada.
+
+## Second Brain — escopo de evidência, 2027-01-02
+
+O avaliador offline agora exige cliente esperado para fontes explicitamente específicas. O teste negativo reproduziu aceitação indevida antes da correção. A regressão e os testes de evidência existentes passaram. Não há migration, alteração de grants ou alteração na base compartilhada. A integração sintética usa o PostgREST descartável da CI. Os HTTP 500 de busca em HML continuam sem causa SQL confirmada, conforme a [matriz](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
 
 **Painel de uso, 2027-01-02.** A [evidência PostgreSQL isolado](../../docs/plans/supabase-usage-postgres-evidence-20270102.md) registra o plano, ACL e rollback das funções propostas em #268/#271. O ensaio usou somente dados sintéticos. Nenhuma migration foi aplicada remotamente nesta rodada. A instalação autorizada depende da fila do Revisor.
 

@@ -1,6 +1,6 @@
 # Aceite real do painel Supabase em HML — 2027-01-02
 
-O Divinho registrou validação independente em sessão master autenticada na nuvem às 13h38, horário de São Paulo. O Revisor informou republicação HML v46, deployment `appgdep_6b39282a7f048191a61f7ce9cb612ed5`, revisão de ambiente 32. O Sites manteve o número da versão na republicação. A versão e o deployment devem ser conferidos antes de uma nova promoção.
+O Divinho registrou validação independente em sessão master autenticada na nuvem às 13h38, horário de São Paulo. O Revisor informou republicação HML v46, deployment `appgdep_6b3926bf0cd4819180daca0518191576`, revisão de ambiente 32. O Sites manteve o número da versão na republicação. A versão e o deployment devem ser conferidos antes de uma nova promoção.
 
 ## Resultado observado
 
@@ -8,7 +8,7 @@ O Divinho registrou validação independente em sessão master autenticada na nu
 - Medição às 13:38:06. Movidesk apresentou 50 registros, 311 trechos e 202,12 KiB de texto lógico, com amostra parcial. ClickUp apresentou zero registros e trechos, com cobertura completa. Processos de trabalho apresentaram 720 KiB físicos.
 - A interface identificou a estimativa e informou que ela não representa espaço livre do disco ou saldo de faturamento. A amostra lógica não foi extrapolada.
 - O ensaio anterior em sessão master confirmou loading e atualização do timestamp. Sem sessão, a API HML retornou 401. A verificação 403 de não master está coberta por fixture local, sem nova evidência de sessão nativa não master nesta rodada.
-- Após a republicação informada às 13h39, o Revisor confirmou HTTP 200 em início, docs e descoberta OAuth, e 401 na API administrativa sem sessão. O novo reteste master pós-deployment foi solicitado ao Divinho e permanece pendente neste registro.
+- Após a configuração e republicação, o Divinho confirmou o painel master às 13h38:06. O Revisor verificou também HTTP 200 em início, docs e descoberta OAuth, e 401 na API administrativa sem sessão. O aceite nativo não master permanece pendente.
 
 ## Configuração e limites
 

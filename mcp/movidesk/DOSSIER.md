@@ -1,5 +1,13 @@
 # Dossiê do projeto MCP Movidesk
 
+## Second Brain — diagnóstico de busca, 2027-01-02
+
+Três traces HTTP 500 foram encontrados no D1 HML, com duração aproximada de 10 s. O D1 não contém a causa upstream. O adaptador de busca passa a extrair apenas SQLSTATE allowlisted de corpos 5xx limitados a 2 KiB, 32 chunks e 500 ms, retornado opcionalmente no detalhe estruturado com o trace. O fallback conserva o erro original. Não há mudança de SQL, ranking ou timeout da busca. Ver [QA e traces](../../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+## Second Brain — verificação de busca HML, 2027-01-02
+
+Leituras em HML v45 reproduziram dois HTTP 500 nas perguntas da baseline, traces `71390c50-7438-4b38-baed-71a1f468c996` e `f6fb614e-7d4b-44a3-b44b-952817306301`. O controle curto retornou cinco resultados. O adaptador mapeia falha upstream sem expor o corpo e os logs disponíveis não trouxeram correlação suficiente para distinguir SQL, timeout ou transporte. Sem snapshot imutável, não se conclui regressão de ranking. Nenhuma escrita ou mudança de contrato MCP foi feita. O teste integrado novo utiliza autorização sintética e banco descartável.
+
+
 ### Diagnóstico de pessoa e chamado HML — 2027-01-02
 
 Após a #265, uma criação autorizada de cliente retornou accepted_pending sem ID; a consulta exata posterior confirmou um cadastro. Não há corpo sanitizado da resposta original para determinar o formato recebido. O parser agora aceita IDs escalares, texto numérico/UUID e objeto com ID, com releitura e sem repetição. Diferenças de campos na releitura são informadas sem valores.
@@ -3972,3 +3980,13 @@ A proposta complementar apresenta amostras limitadas de texto lógico de Movides
 No v45, o Divinho confirmou diagnóstico distinto de anexo ausente e ticket ausente, bloqueio de equipes para cliente e superior inexistente, sem alteração dos 31 campos comparados. Traces de anexo 297c6159-cbdd-406d-8d16-5fde4a6525d3 e ticket b0abc199-1902-44e3-9e22-b534bd439c4c. A matriz [por ferramenta](../../docs/plans/iris-tool-coverage-2027-01-02.md) distingue validação real, simulação e lacunas. O teste controlado anterior utilizou apenas o cadastro próprio e o chamado 7886, com confirmação nativa. Não repetir criação.
 
 No v46, health básico b00617f5-4e90-4bf2-9072-ca67a1e415e7 e profundo aae386b9-bb3c-499b-8c3e-05a919c609ce passaram. A validação independente completa pelo cliente permanece separada dos testes sintéticos.
+
+
+## Busca HML v46 e limite de observabilidade
+
+O trace 604054e0-47dd-4975-8cc1-299c816140d2 indicou service_error na busca filtrada. Um reteste passou. Os logs do Supabase registraram um 500 na RPC search_knowledge_v2 às 16:32:16Z e um 200 às 16:33:19Z, sem identificador compartilhado com o trace MCP. O log do Worker registra erros HTTP e não identifica cada erro estruturado de ferramenta. A causa da intermitência ainda não foi comprovada.
+
+
+## Correlação SQL de busca — 02/01/2027
+
+Logs sanitizados da janela da falha HML registraram 57014 com statement timeout na RPC search_knowledge_v2. A associação ao trace 604054e0 é temporal, sem ID compartilhado. A #276 expõe apenas SQLSTATE permitido em falhas 5xx; não resolve o timeout. O reteste isolado passou, sem demonstrar estabilidade.

@@ -1,8 +1,22 @@
 # Dossier do Tester — Íris
 
-**Painel Supabase, 2027-01-02.** O [aceite HML](../docs/plans/supabase-hml-acceptance-20270102.md) registra a observação independente do Divinho em sessão master. Playwright local 5/5 com API simulada em desktop e móvel, incluindo quota ausente e erro com retry. O teste não substitui sessão nativa não master.
+**Aceite HML.** O [registro independente](../docs/plans/supabase-hml-acceptance-20270102.md) separa observação master e fixtures.
 
-**PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite master HML posterior consta no registro acima. O reteste após republicação e a sessão nativa não master seguem pendentes.
+## Second Brain — fixture lexical v1 2027-01-02
+
+O novo teste [SQL sintético](tests/supabase/second_brain_lexical_v1.test.sql) mede recuperação na RPC com fonte isolada e verifica limites, classificação e negativos. A execução é restrita ao banco descartável da CI. O [protocolo](../infra/supabase/evaluations/second-brain-lexical-v1.md) separa ranking e comportamento conversacional.
+
+## Second Brain — regressão de diagnóstico, 2027-01-02
+
+Testes novos cobrem SQLSTATE permitido e desconhecido, corpo inválido ou grande, fluxo travado, vazio repetido, cancelamento e propagação ao erro MCP sem mensagens do provedor. Os testes focados passaram localmente e a CI da PR deve validar o conjunto. O circuito de leitura HML e os limites de aceite humano estão no [roteiro](../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+## Second Brain — identidades sintéticas, 2027-01-02
+
+O novo teste `second-brain-multi-identity.integration.test.ts` exercita sessões MCP separadas, proposta pendente, recusa de escrita sem escopo, revisão 401/403 sem acesso ao store, aprovação por suporte/master, rejeição e exceção por cliente exato. A rede é restrita ao PostgREST de loopback da CI. O teste carregou localmente e rejeitou URL não local com o gate ativo. Sem Supabase descartável local, a execução funcional depende da CI. Identidades e autorizações são injetadas e não comprovam OAuth real ou conversa no ChatGPT. A regressão do avaliador offline cobre fonte específica sem cliente e fonte geral válida.
+
+A CI [53323289128](https://github.com/gmtth/beta-all/actions/runs/53323289128) passou 9/9 no SHA `ecb407f4952be9ceeb929577f1de610d64ea010b`. O log do job de integração mostra a execução e aprovação dos dois testes MCP/PostgREST, incluindo o novo circuito. A execução local anterior sem gate foi um skip.
+
+
+**PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite autenticado HML permanece pendente.
 
 O [plano de aceite HML do painel Supabase](../docs/plans/supabase-admin-hml-acceptance.md) separa validação autenticada de testes simulados. A leitura interna de external_id para ordenação e content para octet_length foi confirmada pelo coordenador. A RPC não retorna seus valores. Após integração, registrar versão, SHA, papel e respostas agregadas sanitizadas. Nenhum aceite real foi executado nesta etapa.
 
@@ -142,3 +156,13 @@ Matheus autorizou adaptar exclusivamente os dois asserts de rótulos do Playwrig
 ## Aceite da fila integrada — 02/01/2027
 
 Revisões independentes da fila #267/#272/#268/#271/#270 e CIs pós-merge aprovadas estão registradas no [dossier raiz](../DOSSIER.md). Em ambiente isolado, 99 testes de protocolo e 26 testes de navegador passaram. A autorização específica de #271 alterou apenas dois asserts existentes e acrescentou cobertura de quota ausente e atribuição indisponível em desktop/mobile. A matriz [por ferramenta](../docs/plans/iris-tool-coverage-2027-01-02.md) separa wire, HML e testes reais. Sessão não master e comprovação da fronteira confiável de identidade permanecem pendentes; não houve ataque ou escrita em PRD.
+
+
+## Complemento HML v46 — 02/01/2027
+
+O cliente independente confirmou leituras do chamado autorizado, paginação e diagnósticos negativos, além de fontes e processos paginados. O painel master exibiu a quota estimada após configuração HML. A busca filtrada apresentou 500 e passou no único reteste. A intermitência impede aceite de estabilidade até investigação. A matriz registra o limite da correlação dos logs e separa testes locais de validação real.
+
+
+## Diagnóstico de busca — 02/01/2027
+
+A correlação temporal registrou 57014 por statement timeout no PostgreSQL durante o 500 HML. Não há ID compartilhado entre MCP e edge. Os sete testes sintéticos focados da #276 verificam allowlist e limites de leitura do erro. Não comprovam estabilidade da consulta real nem corrigem seu custo.

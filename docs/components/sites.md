@@ -241,3 +241,8 @@ A consulta somente leitura ao histórico de versões do Sites recuperou os regis
 ## HML v46 — 02/01/2027
 
 Deployment appgdep_6b3924542c44819187d3c591b75ff167, fonte Site 00fdcf308245060afe97970d443f3145a3669b55. O painel autenticado master exibiu agregados e amostras com cobertura parcial. A rota administrativa sem sessão retornou 401 e a página redirecionou 307. O login OAuth legítimo e health MCP foram observados. A garantia de remoção de cabeçalhos de identidade fornecidos pelo visitante e o painel não master autenticado ainda não foram comprovados. Não há aceite integral de segurança. PRD não publicada nesta rodada.
+
+
+## Quota configurada somente em HML — 02/01/2027
+
+No Site HML v46, o deployment appgdep_6b3926bf0cd4819180daca0518191576 aplicou a revisão de configuração 32. A API Supabase confirmou plano Free e único projeto Beta na organização. A quota configurada foi 500000000 bytes. O painel master atualizado exibiu 117,34 MiB ocupados e saldo estimado de 359,5 MiB. Trata-se de estimativa instantânea da quota, sem medir disco ou faturamento. O [limite Free](https://supabase.com/docs/guides/platform/database-size) e a [cobrança](https://supabase.com/docs/guides/platform/billing-on-supabase) devem ser reconfirmados se o plano ou a organização mudar. Nenhuma configuração PRD foi alterada.

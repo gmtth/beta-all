@@ -49,6 +49,7 @@ const knowledgeReadToolFailure = (error: unknown, replacePrefix = false) => {
     ...knowledgeError(code, replacePrefix ? message.replace("A base de conhecimento", "A busca na base de conhecimento") : message, "knowledge_store", {
     diagnostic: invalid ? "invalid_backend_response" : backend instanceof KnowledgeBackendError ? backend.diagnostic : backend instanceof KnowledgeImportError ? backend.diagnostic : "knowledge_store_unavailable",
     ...(invalid ? { reason: error.reason } : {}),
+    ...(backend instanceof KnowledgeBackendError && backend.sqlState ? { upstreamSqlState: backend.sqlState } : {}),
     }),
     retryable,
   };

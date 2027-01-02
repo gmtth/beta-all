@@ -56,6 +56,10 @@ Na base `04320f59`, a execução local com mocks e SQLite em memória aprovou 25
 
 Testes sintéticos novos cobrem envio único e releitura de vínculo explícito, bloqueio de propagação ou acesso global, duplicidades e edição de vínculos, e diagnóstico sanitizado de rejeição sem retentativa. A validação não envia dados ao Movidesk. O motivo específico do HTTP 400 original permanece sem comprovação.
 
+### 2027-01-02 — Observabilidade da criação de pessoa
+
+Novos testes sintéticos cobrem corpo vazio, HTML, JSON sem diagnóstico, limite de tamanho, falha de leitura e formatos de erro com campos. Validam rótulos fixos, ausência de dados sensíveis e envio único. O formato real da resposta HTTP 400 original continua desconhecido.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

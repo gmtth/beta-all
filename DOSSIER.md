@@ -1,5 +1,7 @@
 # Dossier de Íris — índice executivo e histórico transversal
 
+**Painel Supabase HML, 2027-01-02.** O Divinho observou o saldo estimado e as métricas em sessão master às 13h38. O [registro de aceite](docs/plans/supabase-hml-acceptance-20270102.md) separa essa evidência do reteste pós-republicação e dos testes simulados. #274 integrada em `d10483b9`, CI pós-merge 9/9. PRD permanece bloqueada pelos gates restantes.
+
 O [plano de promoção segura](docs/plans/supabase-promotion-safe-20270102.md) reúne as evidências do painel Supabase e os controles para HML e PRD. A publicação PRD depende de verificação exaustiva da versão integrada e liberação pelo Revisor.
 
 Atualizado em 2026-12-16. A nomenclatura de marca em registros e resumos foi normalizada por solicitação do usuário; fatos, datas e hashes seguem como registros históricos, não como confirmação do estado remoto atual. As versões anteriores dos textos são recuperáveis pelo histórico Git. Este dossier é a fonte de contexto compartilhado entre componentes: resume o objetivo do produto, decisões transversais, marcos de integração e pendências que atravessam mais de uma área. Estado técnico detalhado e histórico operacional pertencem aos dossiers canônicos listados abaixo.

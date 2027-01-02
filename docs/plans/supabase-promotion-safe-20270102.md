@@ -6,7 +6,7 @@ Na #271, o saldo é a quota configurada menos o tamanho atual do banco, limitado
 
 Os testes de handler verificam 401 sem sessão e 403 sem papel master antes da medição. A ACL SQL nega execução a anon e authenticated. O [ensaio PostgreSQL](supabase-usage-postgres-evidence-20270102.md) registra EXPLAIN, acesso negado, dados sintéticos e rollback. Os testes de quota cobrem referência divergente, data futura, valor inválido e saldo limitado a zero.
 
-O Playwright direcionado da #271 passou 5/5 em 390 e 1200 px com API simulada. Inclui quota ausente, amostras parciais e vazias, métricas desconhecidas, gráfico, atualização, retry e overflow. Os dois asserts adaptados foram autorizados por Matheus às 13h00. O Tester repetiu a execução e o revisor independente verificou o diff. O aceite autenticado HML continua pendente.
+O Playwright direcionado da #271 passou 5/5 em 390 e 1200 px com API simulada. Inclui quota ausente, amostras parciais e vazias, métricas desconhecidas, gráfico, atualização, retry e overflow. Os dois asserts adaptados foram autorizados por Matheus às 13h00. O Tester repetiu a execução e o revisor independente verificou o diff. O [registro HML](supabase-hml-acceptance-20270102.md) contém a observação master independente e o estado do reteste pós-deployment.
 
 ## Ordem de promoção
 

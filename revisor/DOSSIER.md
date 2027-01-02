@@ -1,5 +1,7 @@
 # Dossier do Revisor Oficial — Beta All
 
+**Painel Supabase, 2027-01-02.** #274 integrada em `d10483b9`, [CI pós-merge 9/9](https://github.com/gmtth/beta-all/actions/runs/53325665414). O Revisor informou republicação HML v46 com revisão de ambiente 32 e smoke HTTP. O Divinho registrou aceite master às 13h38. Ver [evidência e limites](../docs/plans/supabase-hml-acceptance-20270102.md). Reteste master pós-deployment e gates restantes devem ser confirmados antes de PRD.
+
 ## Revisão da PR #240 — 2026-12-30
 
 Revisei a [PR #240](https://github.com/gmtth/beta-all/pull/240), head `b5ad4d257b67a7291d06d22612271154c34a1709`, contra `main` `8aaca95e31fd459c0d0c457af55c279b6271b47f`. O diff efetivo e a árvore de integração alteram somente quatro documentos. A regra raiz exige plano e aprovação explícita antes de editar AGENTS; o MCP reforça a autorização para alterar testes existentes. Os dossiers registram a decisão e a reconciliação com a #239. A mudança preserva os contratos de escrita e vínculo introduzidos pela [#239](https://github.com/gmtth/beta-all/pull/239), integrada em `34a13af5952d20d50a4214fdc506eba1e0592802`. Não identifiquei perda funcional ou contradição bloqueadora no escopo documental revisado.

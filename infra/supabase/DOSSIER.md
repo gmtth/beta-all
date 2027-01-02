@@ -1,5 +1,7 @@
 # Dossier do Supabase da Íris
 
+**Painel HML, 2027-01-02.** Plano Free e projeto único confirmados pelo conector. Quota operacional de 500000000 bytes configurada somente em HML, revisão 32. O aceite master relatado pelo Divinho e os limites de medição estão no [registro HML](../../docs/plans/supabase-hml-acceptance-20270102.md). Sem novo DDL ou alteração de dados nesta rodada.
+
 **Painel de uso, 2027-01-02.** A [evidência PostgreSQL isolado](../../docs/plans/supabase-usage-postgres-evidence-20270102.md) registra o plano, ACL e rollback das funções propostas em #268/#271. O ensaio usou somente dados sintéticos. Nenhuma migration foi aplicada remotamente nesta rodada. A instalação autorizada depende da fila do Revisor.
 
 Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.

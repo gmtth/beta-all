@@ -1,5 +1,7 @@
 # Sites e publicação do runtime
 
+O [aceite HML do painel Supabase](../plans/supabase-hml-acceptance-20270102.md) registra revisão de configuração, deployment e verificações reais. A promoção PRD permanece sujeita aos gates do Revisor.
+
 O [plano de promoção segura do painel Supabase](../plans/supabase-promotion-safe-20270102.md) descreve as verificações e a configuração separada de HML e PRD.
 
 O runtime canônico está em `mcp/movidesk/`, com projetos Sites separados para Produção e Homologação. Os endpoints MCP usam a origem atual `https://beta-mcp.thngrns.chatgpt.site/mcp/` e `https://beta-mcp-homolog.thngrns.chatgpt.site/mcp/`.

@@ -1,6 +1,8 @@
 # Dossier do Tester — Íris
 
-**PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite autenticado HML permanece pendente.
+**Painel Supabase, 2027-01-02.** O [aceite HML](../docs/plans/supabase-hml-acceptance-20270102.md) registra a observação independente do Divinho em sessão master. Playwright local 5/5 com API simulada em desktop e móvel, incluindo quota ausente e erro com retry. O teste não substitui sessão nativa não master.
+
+**PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite master HML posterior consta no registro acima. O reteste após republicação e a sessão nativa não master seguem pendentes.
 
 O [plano de aceite HML do painel Supabase](../docs/plans/supabase-admin-hml-acceptance.md) separa validação autenticada de testes simulados. A leitura interna de external_id para ordenação e content para octet_length foi confirmada pelo coordenador. A RPC não retorna seus valores. Após integração, registrar versão, SHA, papel e respostas agregadas sanitizadas. Nenhum aceite real foi executado nesta etapa.
 

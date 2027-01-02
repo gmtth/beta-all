@@ -3891,3 +3891,9 @@ O contrato de criação passa a aceitar vínculos explícitos de organizações 
 A [PR #258](https://github.com/gmtth/beta-all/pull/258) foi integrada em `3b2b04bcadf6b27bf5d9fbb85a2de388aa24b3f8`. A [CI da PR](https://github.com/gmtth/beta-all/actions/runs/53284901373) e a [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53285216612) passaram. A versão Sites 39 de Homologação foi publicada com fonte `b9d1d29e0dc3bc65ceed59c28585c311542635d0`, deployment `appgdep_6b38d2e9db3c8191a17d2526f602c3d0` em `succeeded`, revisão de ambiente 23. O smoke público de descoberta OAuth e redirecionamento passou. Produção não foi publicada.
 
 O HTTP 400 original continua sem diagnóstico de campo comprovado. O contrato agora permite vínculos explícitos na criação e apresenta somente rótulos sanitizados de erro. A criação real autenticada em HML e a eventual exigência de vínculo pela parametrização ainda dependem de validação autorizada com IDs existentes. Nenhuma pessoa real foi criada nesta rodada.
+
+### 2027-01-02 — Diagnóstico da rejeição de criação de pessoa
+
+O trace `96b625bd-f521-4143-99e5-19c738d31939` foi localizado no D1 de HML como `movidesk_manage_person`, erro HTTP 400, duração de 4,05 s. Os eventos não guardam o corpo do provedor e os logs do Worker consultados não contêm esse trace. A causa do 400 permanece desconhecida.
+
+A ferramenta agora distingue corpo vazio, não JSON, JSON sem campo reconhecido, corpo excessivo, timeout e erro de leitura. Quando há campo mencionado, retorna somente o rótulo fixo. O código sanitizado também fica no evento operacional associado ao trace. Não são gravados corpos, credenciais ou valores de campos. A leitura é limitada a 4 KiB e dois segundos, sem novo POST. A validação de criação real permanece pendente de aprovação nativa em HML.

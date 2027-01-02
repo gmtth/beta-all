@@ -1,5 +1,11 @@
 # Dossier do Tester — Íris
 
+### Vínculo global explícito de pessoa — 2027-01-02
+
+O teste sintético `movidesk-person-global-services.test.ts` cobre o schema e o POST com acesso global explícito e lista vazia, proíbe propagação e mantém a validação de serviços no modo restrito. Os testes existentes de vínculos permanecem intactos. A execução local dos testes focados aprovou 8 casos; a aceitação pelo provedor depende de reteste autorizado em Homologação.
+
+
+
 ## Resumo e escopo
 
 O Tester organiza a fonte única dos testes em `tester/tests/`, mantém evidências de execução e trabalha com o Revisor. As regras normativas estão no [AGENTS do Tester](AGENTS.md) e no [AGENTS raiz](../AGENTS.md).

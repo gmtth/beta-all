@@ -215,3 +215,20 @@ CI de main e CodeQL passaram. OAuth e Protected Resource retornaram HTTP 200. to
 ### 2026-12-24 — Produção v144, PR #200
 
 A PR #200 foi integrada em `76a21e9e9e0024735495a99def9e48ab76d689db`. O Site de Produção recebeu a v144, fonte Sites `b4948f844cf177d3d2a8fb6e93e29c864ef3a00c`, deployment `appgdep_6b2d5122943c8191a91b7e22914f3535` concluído. URL e audiência pública preservadas. Build oficial e smoke público de descoberta OAuth passaram. Reconexão interativa no cliente não verificada. A versão anterior v143 permanece como referência de retorno.
+
+### 2027-01-02 — Estado observado dos Sites
+
+A consulta aos metadados de Sites confirmou Homologação v44, fonte `90653aeb22182acf36126f34bb8b8524cf291d9e`, deployment `appgdep_6b3914c8cfc0819197783f161dbc5b72` em `succeeded`. A versão publicada não comprova as PRs abertas #268 e #271. A validação funcional autenticada dessas mudanças aguarda integração e publicação autorizadas.
+
+Produção informa v175, fonte `20a9b17bbdba5dd62f1bcdfedfedf6e142c701bd`, deployment `appgdep_6b38b917967c819192017d150a4f5586` em `succeeded`. O histórico de publicação e os limites do smoke estão no [ledger do Revisor](../../revisor/DOSSIER.md). Esta consulta foi somente leitura, sem publicação em qualquer ambiente.
+
+### 2027-01-02 — Reconciliação de metadados históricos de HML
+
+A consulta somente leitura ao histórico de versões do Sites recuperou os registros abaixo, cujos identificadores não constavam nos dossiers consultados. Os deployments individuais constam em `succeeded`. Os metadados comprovam a existência das versões e fontes. Não comprovam aceite funcional nem permitem atribuir cada versão a uma PR sem evidência adicional.
+
+| Versão HML | Fonte Sites | Deployment |
+|---|---|---|
+| v38 | `041d5ca21396f53df974783b55fc4cca08e9c000` | `appgdep_6b38c22dacd08191b6779bbbe62644ef` |
+| v41 | `6c989db6fda12413119ff201ea2afa35a582a40e` | `appgdep_6b38e07a33188191a4ed4a89598ca243` |
+| v42 | `bfeff5056da86a7a297c423033f2f36c94e43b98` | `appgdep_6b3906eefa548191a5eedd5488eaa535` |
+| v43 | `b6497280658f244e5a3e8b841c2f0208df67fe95` | `appgdep_6b390d369bb88191a03124bac1770a92` |

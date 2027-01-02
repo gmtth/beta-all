@@ -31,6 +31,9 @@ A Íris apoia quatro analistas no diagnóstico de problemas de máquinas, erros 
 Use este dossier para estado e decisões que afetam mais de um componente. Quando um tópico tiver uma fonte especializada, esta página mantém somente o resumo necessário para entender dependências e aponta para o registro completo.
 ## Estado compartilhado
 
+**Painel Supabase — integração pendente, 2027-01-02.** As PRs [#268](https://github.com/gmtth/beta-all/pull/268) e [#271](https://github.com/gmtth/beta-all/pull/271) estão empilhadas. A CI de ambas passou 9/9, incluindo banco efêmero. Matheus autorizou as duas funções de leitura às 12h24, com ACL restrita e instalação somente pelo Revisor após a fila e a CI integrada. Nenhuma migration foi aplicada nesta rodada. O aceite autenticado e a configuração HML da quota continuam pendentes. O [checklist](docs/plans/supabase-capacity-integration-checklist.md) contém sequência, rollback e limites.
+
+
 Referência atualizada em 2026-12-16. PR #174 integrada em `main`; PR #176 e Produção v136 registradas pelo Revisor. Na PR #177, as sete migrations foram aplicadas e registradas no Supabase Beta de Produção, com ledger 30/30. O código da PR foi publicado em Homologação v15; merge e publicação em Produção não ocorreram. O conector HML respondeu a consultas sintéticas, com divergências em algumas listagens ainda em investigação. UAT Codex Windows/ChatGPT Web pendente. Detalhes no [plano](docs/plans/iris-mcp-restoration-plan.md), [MCP](mcp/movidesk/DOSSIER.md) e [Supabase](infra/supabase/DOSSIER.md).
 
 **Registro histórico — tentativa OAuth da PR #110 (2026-12-13):** numa configuração customizada do ChatGPT para Homologação, o consentimento concluiu com `POST /oauth/authorize` HTTP 302; em seguida, o ChatGPT informou que não conseguiu confirmar a conexão. Nos logs observados não apareceu `POST /oauth/token` nem chamada a `/mcp/`. A hipótese de bloqueio na borda privada durante a troca de token não foi comprovada. Esse registro descreve o deployment v4 da época e não substitui o estado atual; não houve mudança de audiência, permissão, dados Supabase ou Produção. Detalhes e limites estão no [dossier MCP](mcp/movidesk/DOSSIER.md#registro-histórico-tentativa-oauth-pr-110).
@@ -80,6 +83,9 @@ Fontes consultadas em 2026-12-30 — [publicação no Sites](https://help.openai
 - **Remoção do diretório histórico (2026-10-22):** `legacy/` saiu da árvore ativa por solicitação do usuário. Os 959 arquivos removidos permanecem recuperáveis na história Git anterior à remoção; inventários e manifests de importação continuam registrando a proveniência.
 
 ## Próximos passos
+
+- **Alta — painel Supabase** aguardar #267/#272 e liberação do coordenador. Integrar #268 e retargetar #271 após squash, conferir CI e revisão no SHA final. Somente o Revisor poderá aplicar as duas migrations autorizadas na sequência registrada. Configurar quota apenas em HML após confirmação e validar o painel em sessão master real. Ver [checklist](docs/plans/supabase-capacity-integration-checklist.md).
+
 
 | Item transversal | Estado e dependência | Fonte de acompanhamento |
 |---|---|---|

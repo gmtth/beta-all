@@ -3923,3 +3923,27 @@ A ferramenta agora distingue corpo vazio, não JSON, JSON sem campo reconhecido,
 A [PR #260](https://github.com/gmtth/beta-all/pull/260) foi integrada em `4286d1336a8cb7fdaa808da0a74ca7c7a447fbbb`, com [CI aprovada](https://github.com/gmtth/beta-all/actions/runs/53287547988). A fonte Sites `8eba0dcb93907e8896a03e250fff333ba45a1370` foi publicada em HML no deployment `appgdep_6b38d8bfbcc881918db03c7707648c58`, `succeeded`, revisão de ambiente 24. O smoke público de descoberta OAuth passou. Produção não foi alterada.
 
 A instrumentação distingue o formato da rejeição sem guardar o corpo. Ainda falta nova evidência autorizada de HML para identificar a causa do 400 original. Nenhuma criação real foi feita nesta rodada.
+
+### 2027-01-02 — Revisão de capacidade e estado HML
+
+A PR #268 propõe uso físico e a #271 acrescenta amostras lógicas e quota configurável. Estão abertas e ainda não fazem parte do runtime publicado. A consulta final chama somente a v2, que depende da v1. O gate de sessão master ocorre antes da consulta. A quota depende de confirmação operacional de organização com projeto único e não mede disco livre. Ver [checklist de integração](../../docs/plans/supabase-capacity-integration-checklist.md).
+
+O Site HML informa v44, fonte `90653aeb22182acf36126f34bb8b8524cf291d9e`, deployment `appgdep_6b3914c8cfc0819197783f161dbc5b72` succeeded. Essa publicação não comprova o painel das PRs abertas. O estado de Produção deve ser conferido no ledger do Revisor. Nenhum deploy ou escrita remota ocorreu nesta revisão.
+
+Após a integração coordenada e instalação autorizada das duas funções, validar o painel com sessão master real em HML, erros e acesso negado. Registrar evidência do cliente separadamente da CI simulada.
+
+### Reconciliação histórica de PRs — 2027-01-02
+
+A consulta ao GitHub confirmou os merges abaixo. Os registros de validação de pessoa e chamado permanecem nos [planos de HML](../../docs/plans/iris-person-ticket-hml-validation.md) e [segurança](../../docs/plans/iris-security-hardening.md). As versões Sites estão no [histórico operacional](../../docs/components/sites.md). O estado de um deploy não comprova aceite de todas as ferramentas.
+
+| PR | Merge | CI da PR |
+|---|---|---|
+| [#261](https://github.com/gmtth/beta-all/pull/261) | `bcf93b44` | [53288080574](https://github.com/gmtth/beta-all/actions/runs/53288080574) |
+| [#262](https://github.com/gmtth/beta-all/pull/262) | `50a8f5f8` | [53290763149](https://github.com/gmtth/beta-all/actions/runs/53290763149) |
+| [#263](https://github.com/gmtth/beta-all/pull/263) | `c18cb2cd` | [53291623420](https://github.com/gmtth/beta-all/actions/runs/53291623420) |
+| [#264](https://github.com/gmtth/beta-all/pull/264) | `ce3a9ce3` | [53297005107](https://github.com/gmtth/beta-all/actions/runs/53297005107) |
+| [#265](https://github.com/gmtth/beta-all/pull/265) | `86ffd030` | [53308590418](https://github.com/gmtth/beta-all/actions/runs/53308590418) |
+| [#266](https://github.com/gmtth/beta-all/pull/266) | `c8b38f06` | [53311628869](https://github.com/gmtth/beta-all/actions/runs/53311628869) |
+| [#269](https://github.com/gmtth/beta-all/pull/269) | `08d1da08` | [53314946285](https://github.com/gmtth/beta-all/actions/runs/53314946285) |
+
+As CI pós-merge foram verificadas separadamente. A #269 exige cliente explícito na criação de chamado. O teste HML documentado não estabelece uma causa única para a rejeição HTTP 400 anterior. Não houve novo teste de escrita em dados reais nesta auditoria.

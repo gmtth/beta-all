@@ -3931,3 +3931,8 @@ HTTP 500 com `service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
 Os logs disponíveis não correlacionaram o trace. O adaptador agrupa 5xx e
 descarta o corpo, impedindo identificar a causa. Nenhuma escrita foi realizada.
 Ver [evidência](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).
+### 2027-01-02 — Uso de armazenamento no painel Supabase
+
+O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.
+
+A RPC proposta permanece sem aplicação remota. Sem ela, a interface informa indisponibilidade. A validação local passou em typecheck, build e testes TypeScript e Playwright com API simulada. A revisão independente não encontrou bloqueios de código. Falta validar a RPC em banco efêmero e o fluxo autenticado real em HML após integração coordenada. Nenhum ambiente foi publicado nesta etapa. Ver [proposta](../../docs/plans/admin-database-usage.md).

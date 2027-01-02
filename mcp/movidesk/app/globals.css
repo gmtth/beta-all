@@ -158,6 +158,25 @@ body { margin: 0; min-height: 100vh; overflow-x: hidden; background: radial-grad
 .diagnostic-attention { color: #d2b0e9; }
 @media (max-width: 600px) { .diagnostic-row { flex-direction: column; gap: 6px; }.diagnostic-row strong { max-width: 100%; text-align: left; } }
 
+.database-usage { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.database-usage-heading h3 { margin: 5px 0 14px; font-size: 18px; font-weight: 500; }
+.database-usage-total { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.database-usage-total > div { padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; }
+.database-usage-total span, .database-usage-total strong { display: block; }
+.database-usage-total span, .database-usage-note { color: var(--muted); font-size: 12px; }
+.database-usage-total strong { margin-top: 5px; font-size: 19px; font-weight: 600; }
+.database-usage-bar { display: flex; height: 9px; overflow: hidden; margin: 16px 0; border-radius: 99px; background: var(--panel); }
+.usage-knowledge { background: #a565d2; }
+.usage-processes { background: #6b92ce; }
+.usage-other { background: #626270; }
+.database-usage-list { display: grid; gap: 0; margin: 12px 0; }
+.database-usage-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.database-usage-list dt { display: flex; align-items: center; gap: 8px; }
+.database-usage-list i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+.database-usage-list dd { margin: 0; color: var(--muted); text-align: right; }
+.database-usage-note { margin: 7px 0; line-height: 1.5; }
+@media (max-width: 600px) { .database-usage-total { grid-template-columns: 1fr; } }
+
 /* MCP usage telemetry (stored in the Sites D1 database) */
 .telemetry-grid { grid-template-columns: minmax(0, 1fr); }
 .telemetry-error-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }

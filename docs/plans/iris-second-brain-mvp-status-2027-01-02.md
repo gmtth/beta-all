@@ -98,7 +98,7 @@ O avaliador exige correspondência explícita do cliente em fontes sujeitas a es
 
 ## Fechamento técnico após #267
 
-Base `0e830ed46b36fa9bab3e37dee2f9efd1bff8af88`, com #267 integrada em
+Base `1f28c380017ef9787ea415de1a3e9492f6fa542f`, com #267 integrada em
 `49285e8030e7cbf1e356e13fd453a07330a0c69f`. A
 [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53319298836)
 passou 9/9. A #270 acrescenta evidência de HML e procedimento de aceite.

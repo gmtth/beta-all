@@ -5,7 +5,7 @@
 Esta rodada complementa o registro histórico abaixo. A [#267](https://github.com/gmtth/beta-all/pull/267)
 foi integrada em `49285e8030e7cbf1e356e13fd453a07330a0c69f`, com
 [CI pós-merge 53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
-9/9. A base examinada é `0e830ed46b36fa9bab3e37dee2f9efd1bff8af88`.
+9/9. A base examinada é `1f28c380017ef9787ea415de1a3e9492f6fa542f`.
 O [status por passo](iris-second-brain-mvp-status-2027-01-02.md) é o
 registro canônico. A #270 preserva a rodada HML v43 como histórico.
 

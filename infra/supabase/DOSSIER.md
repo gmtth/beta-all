@@ -316,6 +316,12 @@ A execução individual usou SQL transacional com limites locais de 3 s para loc
 
 Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou consultas de processo e proposta inexistentes, registro inexistente, listagens e busca sintética. Não foram executadas escritas de negócio no smoke. A limitação da RPC de importação para revisões sem timestamp de origem permanece relevante para chamadas futuras. O plano registra as diferenças observadas no conector e a UAT pendente.
 
+## 2027-01-02 — Medição administrativa proposta
+
+A migration `20270102144741_admin_database_usage.sql` define uma RPC de leitura de catálogos e tamanhos físicos, com lista fixa de relações e execução restrita a service_role. A diferença é apresentada como outros e overhead. A tabela compartilhada de conhecimento impede atribuição física confiável por fonte. Quota de plano e object storage não são inferidos.
+
+A migration e o rollback foram preparados localmente e não aplicados ao Supabase compartilhado. O teste pgTAP precisa ser executado em banco efêmero pela CI. A aplicação remota exige autorização específica e coordenação com o Revisor. Ver [proposta](../../docs/plans/admin-database-usage.md).
+
 ## Second Brain — checkpoint 2027-01-02
 
 A avaliação offline reconciliada preserva os manifestos e o protocolo da [#133](https://github.com/gmtth/beta-all/pull/133) e o relato parcial da [#253](https://github.com/gmtth/beta-all/pull/253). O HTTP 500 da pergunta 1 e o snapshot desconhecido impedem métricas globais ou comparação controlada. O comparador novo exige captura completa e escopo/snapshot equivalentes. A avaliação de fontes usa marcações humanas minimizadas e não comprova comportamento no cliente. Ver [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).

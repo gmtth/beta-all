@@ -1,3 +1,5 @@
+import type { KnowledgeSearchSqlState } from "./knowledge-search-sqlstate";
+
 export type InvalidKnowledgeResponseReason =
   | "invalid_json"
   | "unexpected_shape"
@@ -17,7 +19,7 @@ export type KnowledgeBackendDiagnostic = "configuration_missing" | "invalid_cred
 
 /** Sanitized upstream failure; never stores a provider body or credential. */
 export class KnowledgeBackendError extends Error {
-  constructor(readonly diagnostic: KnowledgeBackendDiagnostic, readonly status?: number, readonly retryAfterSeconds: number | null = null) {
+  constructor(readonly diagnostic: KnowledgeBackendDiagnostic, readonly status?: number, readonly retryAfterSeconds: number | null = null, readonly sqlState: KnowledgeSearchSqlState | null = null) {
     super("Knowledge backend request failed.");
     this.name = "KnowledgeBackendError";
   }

@@ -1,5 +1,10 @@
 # Dossiê do projeto MCP Movidesk
 
+## Second Brain — diagnóstico de busca, 2027-01-02
+
+Três traces HTTP 500 foram encontrados no D1 HML, com duração aproximada de 10 s. O D1 não contém a causa upstream. O adaptador de busca passa a extrair apenas SQLSTATE allowlisted de corpos 5xx limitados a 2 KiB, 32 chunks e 500 ms, retornado opcionalmente no detalhe estruturado com o trace. O fallback conserva o erro original. Não há mudança de SQL, ranking ou timeout da busca. Ver [QA e traces](../../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+
+
 ### Diagnóstico de pessoa e chamado HML — 2027-01-02
 
 Após a #265, uma criação autorizada de cliente retornou accepted_pending sem ID; a consulta exata posterior confirmou um cadastro. Não há corpo sanitizado da resposta original para determinar o formato recebido. O parser agora aceita IDs escalares, texto numérico/UUID e objeto com ID, com releitura e sem repetição. Diferenças de campos na releitura são informadas sem valores.

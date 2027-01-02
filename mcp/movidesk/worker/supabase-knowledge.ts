@@ -1,3 +1,4 @@
+import { readKnowledgeSearchSqlState } from "./knowledge-search-sqlstate";
 import { QUERY_UPSTREAM_TIMEOUT_MS } from "./query-timeout";
 import type { KnowledgeStore, KnowledgeRecordPage, KnowledgeSearchFilters, KnowledgeSearchResult, KnowledgeSourcePage, KnowledgeSourceSummary } from "./knowledge-tools";
 import type { MovideskKnowledgeRecord } from "./knowledge-ingest";
@@ -295,8 +296,10 @@ export class SupabaseKnowledgeStore implements KnowledgeStore {
       throw new KnowledgeBackendError(error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError") ? "timeout" : "network_error");
     }
     if (!response.ok) {
-      await response.body?.cancel();
-      throw knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after"));
+      const failure = knowledgeBackendErrorForStatus(response.status, response.headers.get("retry-after"));
+      const sqlState = response.status >= 500 ? await readKnowledgeSearchSqlState(response) : null;
+      if (response.status < 500) await response.body?.cancel();
+      throw new KnowledgeBackendError(failure.diagnostic, failure.status, failure.retryAfterSeconds, sqlState);
     }
     let payload: unknown;
     try { payload = await response.json(); }

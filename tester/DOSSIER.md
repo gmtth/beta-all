@@ -1,5 +1,10 @@
 # Dossier do Tester — Íris
 
+## Second Brain — regressão de diagnóstico, 2027-01-02
+
+Testes novos cobrem SQLSTATE permitido e desconhecido, corpo inválido ou grande, fluxo travado, vazio repetido, cancelamento e propagação ao erro MCP sem mensagens do provedor. Os testes focados passaram localmente e a CI da PR deve validar o conjunto. O circuito de leitura HML e os limites de aceite humano estão no [roteiro](../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+
+
 **PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite autenticado HML permanece pendente.
 
 O [plano de aceite HML do painel Supabase](../docs/plans/supabase-admin-hml-acceptance.md) separa validação autenticada de testes simulados. A leitura interna de external_id para ordenação e content para octet_length foi confirmada pelo coordenador. A RPC não retorna seus valores. Após integração, registrar versão, SHA, papel e respostas agregadas sanitizadas. Nenhum aceite real foi executado nesta etapa.

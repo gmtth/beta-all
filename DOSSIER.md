@@ -1,5 +1,9 @@
 # Dossier de Íris — índice executivo e histórico transversal
 
+## Second Brain — diagnóstico lexical, 2027-01-02
+
+A investigação correlacionou falhas HML ao D1, sem determinar a causa upstream. A entrega acrescenta diagnóstico SQLSTATE limitado e um roteiro de QA somente leitura. O aceite com duas contas e a causa dos HTTP 500 seguem pendentes. Ver [evidências e limites](docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+
 O [plano de promoção segura](docs/plans/supabase-promotion-safe-20270102.md) reúne as evidências do painel Supabase e os controles para HML e PRD. A publicação PRD depende de verificação exaustiva da versão integrada e liberação pelo Revisor.
 
 Atualizado em 2026-12-16. A nomenclatura de marca em registros e resumos foi normalizada por solicitação do usuário; fatos, datas e hashes seguem como registros históricos, não como confirmação do estado remoto atual. As versões anteriores dos textos são recuperáveis pelo histórico Git. Este dossier é a fonte de contexto compartilhado entre componentes: resume o objetivo do produto, decisões transversais, marcos de integração e pendências que atravessam mais de uma área. Estado técnico detalhado e histórico operacional pertencem aos dossiers canônicos listados abaixo.

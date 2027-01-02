@@ -4,6 +4,8 @@
 
 O novo teste `second-brain-multi-identity.integration.test.ts` exercita sessões MCP separadas, proposta pendente, recusa de escrita sem escopo, revisão 401/403 sem acesso ao store, aprovação por suporte/master, rejeição e exceção por cliente exato. A rede é restrita ao PostgREST de loopback da CI. O teste carregou localmente e rejeitou URL não local com o gate ativo. Sem Supabase descartável local, a execução funcional depende da CI. Identidades e autorizações são injetadas e não comprovam OAuth real ou conversa no ChatGPT. A regressão do avaliador offline cobre fonte específica sem cliente e fonte geral válida.
 
+A CI [53323289128](https://github.com/gmtth/beta-all/actions/runs/53323289128) passou 9/9 no SHA `ecb407f4952be9ceeb929577f1de610d64ea010b`. O log do job de integração mostra a execução e aprovação dos dois testes MCP/PostgREST, incluindo o novo circuito. A execução local anterior sem gate foi um skip.
+
 
 ### Regressões de pessoa e criação de chamado — 2027-01-02
 

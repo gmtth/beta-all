@@ -27,8 +27,8 @@ for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 844 
     const panel = page.getByRole("region", { name: "Uso do PostgreSQL" });
     await expect(panel).toBeVisible();
     await expect(panel.getByText("100 MiB", { exact: true })).toBeVisible();
-    await expect(panel.getByText("Saldo estimado da quota do banco")).toBeVisible();
-    await expect(panel.getByText("amostra parcial", { exact: false })).toBeVisible();
+    await expect(panel.locator(".database-usage-total > div").filter({ hasText: "Saldo estimado da quota do banco" }).getByText("200 MiB", { exact: true })).toBeVisible();
+    await expect(panel.locator("dl > div").filter({ hasText: "Movidesk" }).getByText("amostra parcial", { exact: false })).toBeVisible();
     await expect(panel.getByText(/^0 registros/)).toBeVisible();
     await expect(panel.getByRole("img", { name: "Distribuição do tamanho físico do banco" })).toBeVisible();
     expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);

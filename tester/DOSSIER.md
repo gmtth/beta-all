@@ -1,5 +1,9 @@
 # Dossier do Tester — Íris
 
+## Second Brain — fixture lexical v1 2027-01-02
+
+O novo teste [SQL sintético](tests/supabase/second_brain_lexical_v1.test.sql) mede recuperação na RPC com fonte isolada e verifica limites, classificação e negativos. A execução é restrita ao banco descartável da CI. O [protocolo](../infra/supabase/evaluations/second-brain-lexical-v1.md) separa ranking e comportamento conversacional.
+
 ## Second Brain — identidades sintéticas, 2027-01-02
 
 O novo teste `second-brain-multi-identity.integration.test.ts` exercita sessões MCP separadas, proposta pendente, recusa de escrita sem escopo, revisão 401/403 sem acesso ao store, aprovação por suporte/master, rejeição e exceção por cliente exato. A rede é restrita ao PostgREST de loopback da CI. O teste carregou localmente e rejeitou URL não local com o gate ativo. Sem Supabase descartável local, a execução funcional depende da CI. Identidades e autorizações são injetadas e não comprovam OAuth real ou conversa no ChatGPT. A regressão do avaliador offline cobre fonte específica sem cliente e fonte geral válida.

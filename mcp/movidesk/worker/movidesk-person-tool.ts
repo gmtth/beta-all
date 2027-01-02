@@ -4,10 +4,24 @@ import type { MovideskReader } from "./mcp-tools";
 import { readMovideskCollection } from "./movidesk-response";
 import { OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
+import { writeDiagnosticLabel } from "./movidesk-write-diagnostic";
 import type { PersonWriteResult } from "./movidesk-person-write";
 
 const text = z.string().trim().min(1).max(128);
 const personId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
+// Organization links are accepted only on creation. Service access and propagation
+// must be explicitly bounded; provider defaults otherwise grant broader access.
+const relationship = z.object({
+  id: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/),
+  forceChildrenToHaveSomeAgreement: z.literal(false),
+  allowAllServices: z.literal(false),
+  includeInParents: z.literal(false),
+  loadChildOrganizations: z.literal(false),
+  services: z.array(z.object({
+    id: z.number().int().positive().max(9999999999),
+    copyToChildren: z.literal(false),
+  }).strict()).min(1).max(100),
+}).strict().refine(value => new Set(value.services.map(service => service.id)).size === value.services.length);
 const fields = z.object({
   businessName: text.optional().describe("Nome da pessoa ou departamento, ou nome fantasia da empresa."),
   corporateName: text.optional().describe("Razão social da empresa."),
@@ -25,6 +39,9 @@ const fields = z.object({
   emails: z.array(z.object({ email: z.email().max(200).describe("Endereço de e-mail."), emailType: text.describe("Tipo de e-mail no Movidesk."), isDefault: z.boolean().describe("Se é o e-mail padrão.") }).strict()).optional()
     .describe("Lista final completa de e-mails. Substitui a lista existente quando enviada."),
   teams: z.array(text).optional().describe("Lista final completa de equipes. Substitui a lista existente quando enviada."),
+  relationships: z.array(relationship).min(1).max(50)
+    .refine(values => new Set(values.map(value => value.id)).size === values.length)
+    .optional().describe("Somente na criação. Informe IDs existentes e serviços explicitamente autorizados. Sem acesso global ou propagação automática."),
 }).strict();
 const input = {
   operation: z.enum(["create", "update"]).describe("Criar uma pessoa ou editar um cadastro existente."),
@@ -51,7 +68,7 @@ function matches(actual: unknown, expected: unknown): boolean {
 export function registerPersonTool(server: McpServer, client: Client, options: { token: string; authorize: () => Promise<void> }) {
   server.registerTool("movidesk_manage_person", {
     title: "Criar ou editar pessoa",
-    description: "Cria uma pessoa ou edita campos de um cadastro existente no Movidesk. Antes de chamar, apresente a operação, o cadastro e todos os valores propostos; em edições, consulte a pessoa e mostre valores atuais e novos. E-mails e equipes enviados substituem suas listas completas. Alterar perfil de acesso ou atividade afeta permissões. A aprovação é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Em resultado incerto, confira o cadastro antes de repetir.",
+    description: "Cria uma pessoa ou edita campos de um cadastro existente no Movidesk. Antes de chamar, apresente a operação, o cadastro e todos os valores propostos; em edições, consulte a pessoa e mostre valores atuais e novos. E-mails e equipes enviados substituem suas listas completas. Alterar perfil de acesso, atividade ou vínculos afeta permissões. Na criação com relationships, apresente na confirmação os IDs das organizações, serviços e limites de propagação. Não invente vínculos nem serviços. A aprovação é gerenciada pelo cliente MCP. Exige leitura e escrita Movidesk. Em resultado incerto, confira o cadastro antes de repetir.",
     inputSchema: input, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
@@ -61,8 +78,8 @@ export function registerPersonTool(server: McpServer, client: Client, options: {
       isError: ["blocked", "rejected", "uncertain"].includes(outcome),
       content: [{ type: "text" as const, text: message }], structuredContent: { outcome, personId: id, message },
     });
-    const read = async (key: string) => {
-      const rows = readMovideskCollection(await client.searchPeople({ id: key, expand: "emails,teams", top: 2 }, options.token));
+    const read = async (key: string, includeRelationships = false) => {
+      const rows = readMovideskCollection(await client.searchPeople({ id: key, expand: includeRelationships ? "emails,teams,relationships($expand=services)" : "emails,teams", top: 2 }, options.token));
       const person = rows[0] as Record<string, unknown> | undefined;
       if (rows.length !== 1 || !person || String(person.id) !== key) throw new Error("person");
       return person;
@@ -78,6 +95,7 @@ export function registerPersonTool(server: McpServer, client: Client, options: {
           return result("blocked", "Para criar, informe nome, atividade, tipo e perfil; agentes exigem perfil de acesso e equipe. Não informe ID.");
         }
       } else {
+        if (data.relationships !== undefined) return result("blocked", "Vínculos de organização são aceitos somente na criação. Nada foi enviado.");
         if (!personId.safeParse(id).success) return result("blocked", "Informe o ID da pessoa a editar.");
         const current = await read(id);
         if (Object.keys(data).some(key => !Object.hasOwn(current, key))) {
@@ -93,13 +111,16 @@ export function registerPersonTool(server: McpServer, client: Client, options: {
       await options.authorize();
       started = true;
       const write = await client.writePerson(args.operation, id || undefined, data);
-      if (write.outcome === "rejected") return result("rejected", "O Movidesk recusou a operação (HTTP " + (write.status ?? "indisponível") + ").");
+      if (write.outcome === "rejected") {
+        const area = write.diagnostic ? " (área mencionada pelo provedor: " + writeDiagnosticLabel(write.diagnostic) + ")" : "";
+        return result("rejected", "O Movidesk recusou a operação (HTTP " + (write.status ?? "indisponível") + ")" + area + ". Não houve nova tentativa.");
+      }
       if (write.outcome === "uncertain") return result("uncertain", "Resultado incerto. Confira o cadastro antes de repetir.");
       accepted = true;
       id = write.id ?? id;
       if (id && personId.safeParse(id).success) {
         try {
-          if (matches(await read(id), data)) return result("verified", "Operação aceita e campos confirmados na releitura.");
+          if (matches(await read(id, data.relationships !== undefined), data)) return result("verified", "Operação aceita e campos confirmados na releitura.");
         } catch { /* The API may take time to replicate the person. */ }
       }
       return result("accepted_pending", "O Movidesk aceitou a operação, mas a releitura ainda não confirmou os campos. Confira antes de repetir.");

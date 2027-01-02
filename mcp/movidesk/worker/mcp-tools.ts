@@ -107,7 +107,7 @@ function mcpTicketToolFailure(error: unknown) {
   if (error instanceof McpAuthorizationFailure) throw error;
   const normalized = mcpTicketError(error);
   const originalMessage = error instanceof Error ? error.message : "";
-  const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
+  const diagnostic = error instanceof InvalidMovideskResponseError ? "invalid_upstream_response" : originalMessage === "ticket_not_found" ? "ticket_not_found" : originalMessage === "attachment_not_in_ticket" ? "attachment_not_in_ticket" : /Informe um critério seletivo/i.test(originalMessage) ? "search_criteria_required" : normalized.code;
   const message = originalMessage === "O deslocamento da página de serviços excede 10000." || /Informe exatamente um entre ticket_id e protocol|Informe ticket_id ou keyword|Informe ao menos um critério de escopo|Informe um critério seletivo|filtro combinado excede|cursor é inválido|excedeu o limite de 60 segundos/i.test(originalMessage) ? originalMessage : normalized.message;
   const stage = normalized.details && "stage" in normalized.details ? String(normalized.details.stage) : "";
   const upstream = normalized.details && "upstreamHttpStatus" in normalized.details ? normalized.details.upstreamHttpStatus : null;
@@ -638,7 +638,7 @@ export function registerMovideskTools(server: any, client: MovideskReader, acces
       }
       if (linked) break;
     }
-    if (!linked) return mcpTicketToolFailure(new Error("ticket_not_found"));
+    if (!linked) return mcpTicketToolFailure(Object.assign(new Error("attachment_not_in_ticket"), { code: "NOT_FOUND" }));
 
     try {
       const context = extra && typeof extra === "object" ? extra as { signal?: AbortSignal; mcpReq?: { signal?: AbortSignal } } : {};

@@ -3924,6 +3924,13 @@ A [PR #260](https://github.com/gmtth/beta-all/pull/260) foi integrada em `4286d1
 
 A instrumentação distingue o formato da rejeição sem guardar o corpo. Ainda falta nova evidência autorizada de HML para identificar a causa do 400 original. Nenhuma criação real foi feita nesta rodada.
 
+## Second Brain — investigação HML pós-#267, 2027-01-02
+
+O health profundo da HML v44 passou, mas a consulta lexical 1 retornou
+HTTP 500 com `service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+Os logs disponíveis não correlacionaram o trace. O adaptador agrupa 5xx e
+descarta o corpo, impedindo identificar a causa. Nenhuma escrita foi realizada.
+Ver [evidência](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).
 ### 2027-01-02 — Uso de armazenamento no painel Supabase
 
 O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.

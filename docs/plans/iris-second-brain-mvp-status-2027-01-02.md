@@ -95,3 +95,27 @@ O aceite em duas contas reais segue pendente de circuito isolado autorizado.
 ## Escopo de evidências — revisão adicional
 
 O avaliador exige correspondência explícita do cliente em fontes sujeitas a escopo. Fontes gerais podem ser declaradas como não vinculadas ao cliente na expectativa. Ausência ou divergência impede aceite; a verificação usa marcações sintéticas e não autoriza acesso ao dado real. O teste novo cobre escopo correto, ausente, divergente e fonte geral.
+
+## Fechamento técnico após #267
+
+Base `1f28c380017ef9787ea415de1a3e9492f6fa542f`, com #267 integrada em
+`49285e8030e7cbf1e356e13fd453a07330a0c69f`. A
+[CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+passou 9/9. A #270 acrescenta evidência de HML e procedimento de aceite.
+A #273 segue independente e aguarda reconciliação própria.
+
+| Grupo | Estado desta rodada | Próximo critério |
+|---|---|---|
+| G01–G06 | Contratos e CI isolada verificados. Inventário do cliente parcial. | Confirmar versão e conexão em circuito autorizado. |
+| A01–A11 | Skills, roteamento e testes estruturais aprovados. | A08 requer conversa real com lacuna e ensinamento. |
+| B01–B09 | Contratos MCP e regressões offline aprovados. B06 permanece inconclusivo após novo 500. | Correlacionar trace upstream sanitizado. B07 sem alteração de ranking. |
+| C01–C08 | Handlers e testes de painel na CI. | C03/C05/C07 requerem painel autenticado no circuito isolado. |
+| D01–D11 | SQL e avaliador cobertos em CI; D05/D08 têm amostra parcial sem snapshot imutável. | Repetir com corpus congelado e adjudicação humana antes de comparar ranking. |
+| E01–E11 | E01 matriz e testes sintéticos disponíveis. E02–E10 têm cobertura automatizada parcial. | E02–E09 precisam do circuito e contas legítimas; E10 exige reproduções e E11 depende do aceite completo. |
+| F01–F08 | Histórico preservado. PRD fora do escopo. | F01/F03/F07 exigem cliente autorizado; F05 depende de coordenação de publicação HML; F08 registra cada evidência separadamente. |
+
+O Tester executou 10 testes offline e 36 testes MCP/painel locais, com
+integração PostgREST pulada localmente. O job efêmero da CI cobre essa
+integração com identidades sintéticas. Plugin executou 79 testes e validadores
+de 22 skills e 39 cenários de roteamento. A validação de identidade foi
+estrutural, sem avaliação comportamental real.

@@ -337,3 +337,12 @@ Uma busca concluída vazia permanece válida. A falha HTTP 500 observada
 em HML v43 e v44 continua sem causa upstream confirmada. O protocolo não
 altera ranking, schema ou permissões. Ver [contrato de captura](evaluations/capture-protocol.md)
 e [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — evidência pós-#267, 2027-01-02
+
+A CI [53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+passou no banco efêmero. Na HML v44 o caso lexical 1 voltou a falhar com
+`service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+O snapshot não é imutável e a causa upstream segue sem correlação.
+Nenhuma fixture foi inserida na base compartilhada. Ver
+[investigação e aceite](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).

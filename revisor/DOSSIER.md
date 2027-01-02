@@ -1786,3 +1786,11 @@ remoção de asserções, e que o novo teste cobre status ausente, desconhecido,
 falha, erro e captura incompleta, além de vazio bem-sucedido em positivos e
 negativos. A reexecução isolada confirmou os caminhos. A aprovação operacional
 permanece condicionada à CI e ao SHA final reconciliado.
+## Revisão #270 — reconciliação pós #267, 2027-01-02
+
+A revisão documental independente conferiu a preservação do histórico v43,
+a distinção entre evidência sintética e aceite humano e a referência à main
+pós #267. O relatório explicita a ausência de snapshot imutável e causa
+confirmada do HTTP 500. Parecer favorável ao escopo documental, condicionado
+à CI do head final. O aceite multi-conta permanece pendente de circuito
+isolado e contas consentidas. Sem merge ou publicação.

@@ -52,6 +52,8 @@ jobs:
         working-directory: mcp/movidesk
       - run: npm run validate:semantic-catalog
         working-directory: mcp/movidesk
+      - run: npm run check:mcp-contracts
+        working-directory: mcp/movidesk
       - run: node --test tester/tests/scripts/*.test.mjs
       - run: node --test tester/tests/structure.test.mjs
 

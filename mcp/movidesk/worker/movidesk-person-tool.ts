@@ -12,15 +12,15 @@ const personId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
 // Organization links are accepted only on creation. Service access and propagation
 // must be explicitly bounded; provider defaults otherwise grant broader access.
 const relationship = z.object({
-  id: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/),
-  forceChildrenToHaveSomeAgreement: z.literal(false),
-  allowAllServices: z.literal(false),
-  includeInParents: z.literal(false),
-  loadChildOrganizations: z.literal(false),
+  id: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/).describe("ID da organização existente e autorizada."),
+  forceChildrenToHaveSomeAgreement: z.literal(false).describe("Não propaga acordos aos descendentes."),
+  allowAllServices: z.literal(false).describe("Exige a lista explícita de serviços autorizados."),
+  includeInParents: z.literal(false).describe("Não inclui o vínculo nas organizações superiores."),
+  loadChildOrganizations: z.literal(false).describe("Não carrega organizações descendentes."),
   services: z.array(z.object({
-    id: z.number().int().positive().max(9999999999),
-    copyToChildren: z.literal(false),
-  }).strict()).min(1).max(100),
+    id: z.number().int().positive().max(9999999999).describe("ID do serviço existente e autorizado."),
+    copyToChildren: z.literal(false).describe("Não copia o serviço aos descendentes."),
+  }).strict()).min(1).max(100).describe("Lista explícita de serviços autorizados para esta organização."),
 }).strict().refine(value => new Set(value.services.map(service => service.id)).size === value.services.length);
 const fields = z.object({
   businessName: text.optional().describe("Nome da pessoa ou departamento, ou nome fantasia da empresa."),

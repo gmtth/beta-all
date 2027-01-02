@@ -37,7 +37,7 @@ export function parseMovideskProxyBody(text: string, ok: boolean): unknown {
 
 export function mcpTicketError(error: unknown) {
   const message = error instanceof Error ? error.message : "";
-  const status = error instanceof MovideskProxyError ? (error.diagnostic?.stage === "upstream_http" ? error.diagnostic.upstreamHttpStatus ?? error.status : error.status) : message === "ticket_not_found" ? 404 : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
+  const status = error instanceof MovideskProxyError ? (error.diagnostic?.stage === "upstream_http" ? error.diagnostic.upstreamHttpStatus ?? error.status : error.status) : message === "ticket_not_found" || message === "attachment_not_in_ticket" ? 404 : Number(/HTTP\s+(\d{3})/i.exec(message)?.[1] ?? 0) || null;
   const requestedCode = error && typeof error === "object" && typeof (error as { code?: unknown }).code === "string" ? (error as { code: string }).code : "";
   const retryAfter = error && typeof error === "object" ? (error as { retryAfterSeconds?: unknown }).retryAfterSeconds : null;
   const stage = error instanceof MovideskProxyError ? error.diagnostic?.stage : undefined;
@@ -57,7 +57,8 @@ export function mcpTicketError(error: unknown) {
     : status && status >= 500 ? "UPSTREAM_UNAVAILABLE"
     : "INTERNAL_ERROR";
   const messages: Record<string, string> = {
-    NOT_FOUND: requestedCode === "upstream_catalog_error" || requestedCode === "movidesk_proxy_failure" ? "O recurso solicitado não foi encontrado no Movidesk." : "Ticket não encontrado.",
+    NOT_FOUND: message === "attachment_not_in_ticket" ? "O anexo informado não foi localizado no chamado consultado."
+      : requestedCode === "upstream_catalog_error" || requestedCode === "movidesk_proxy_failure" ? "O recurso solicitado não foi encontrado no Movidesk." : "Ticket não encontrado.",
     RESOURCE_EXHAUSTED: requestedCode === "attachment_too_large" ? "O anexo excede o limite de tamanho permitido para esta ferramenta." : "A resposta excede o limite de tamanho permitido para esta ferramenta.",
     INVALID_ARGUMENT: "A consulta ao ticket contém parâmetros inválidos.",
     UNAUTHENTICATED: "A integração não conseguiu autenticar a consulta ao Movidesk.",
@@ -74,7 +75,7 @@ export function mcpTicketError(error: unknown) {
   return createMcpToolError({
     code,
     message: messages[code],
-    origin: requestedCode === "attachment_too_large" ? "mcp_tool" : error instanceof MovideskProxyError ? error.origin : message === "ticket_not_found" ? "mcp_tool" : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
+    origin: requestedCode === "attachment_too_large" || message === "attachment_not_in_ticket" ? "mcp_tool" : error instanceof MovideskProxyError ? error.origin : message === "ticket_not_found" ? "mcp_tool" : status || error instanceof InvalidMovideskResponseError ? "movidesk_api" : "mcp_tool",
     status: status ?? undefined,
     retryable,
     retryAfterSeconds: typeof retryAfter === "number" && Number.isInteger(retryAfter) && retryAfter >= 0 && retryAfter <= 3600 ? retryAfter : null,

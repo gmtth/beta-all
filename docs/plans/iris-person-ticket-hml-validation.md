@@ -61,3 +61,11 @@ O layout oficial marca clients como obrigatório. O schema passa a exigir uma li
 O reteste autorizado confirmou observações em branco, texto e limpeza para string vazia, com releitura. A linha de base null não foi restaurada como null. Cargo existente e tipo de e-mail existente foram verificados pelo cliente, preservando identidade e perfil. Matheus autorizou prosseguir com a limitação de limpeza registrada. A classificação deve usar somente valor existente e autorizado, sem criar classificação global. Campos de identidade, atividade e vínculos continuam fora de alterações reais sem reversão comprovada.
 
 A referência de cliente e criador foi confirmada também pela busca do chamado com filtro de cliente. A leitura por ID pode omitir esses campos; a expansão é solicitada somente na releitura de criação. A resposta aceita sem ID exige busca antes de qualquer repetição. O novo diagnóstico não registra corpos do provedor.
+
+## Matriz concluída em HML — 2027-01-02
+
+No cadastro próprio de teste, foram verificados por releitura nome, nome corporativo, atividade, tipo de pessoa, login, cargo, superior, classificação autorizada, idioma, fuso, observações e e-mails. O perfil permaneceu Cliente. Perfil de acesso e equipes foram bloqueados para cliente; vínculos são aceitos somente na criação. A classificação usou um valor existente com autorização explícita. A limpeza de alguns valores originalmente nulos não foi comprovada e os resíduos autorizados foram mantidos. Não houve promoção a agente.
+
+O vínculo permaneceu com acesso global explicitamente autorizado na organização de teste. A releitura apresentou diferença em SLA e no sinal de propagação sem PATCH de vínculos nessa rodada. Não há evidência para atribuir a diferença a um campo específico. Não alterar o vínculo para forçar correspondência.
+
+A criação com cliente explícito produziu um único chamado interno, localizado por título e cliente após retorno sem ID. O status e a justificativa foram confirmados por leitura. A nova validação exige cliente explícito e não o infere. O teste de anexo ausente e os testes de equipes e superior são sintéticos. Uma leitura de anexo deve verificar a associação ao próprio chamado antes de baixar qualquer arquivo.

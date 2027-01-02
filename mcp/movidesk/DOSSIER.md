@@ -1,5 +1,17 @@
 # Dossiê do projeto MCP Movidesk
 
+### Diagnóstico de pessoa e chamado HML — 2027-01-02
+
+Após a #265, uma criação autorizada de cliente retornou accepted_pending sem ID; a consulta exata posterior confirmou um cadastro. Não há corpo sanitizado da resposta original para determinar o formato recebido. O parser agora aceita IDs escalares, texto numérico/UUID e objeto com ID, com releitura e sem repetição. Diferenças de campos na releitura são informadas sem valores.
+
+A releitura do vínculo apresentou forceChildrenToHaveSomeAgreement=true e outras flags nulas após envio false. A [API de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api) descreve efeito sobre SLA da hierarquia. O impacto neste cadastro não foi comprovado. Não foi feita alteração corretiva no vínculo.
+
+O update de observações foi bloqueado na pré-consulta. A causa exata permanece desconhecida sem o evento upstream. A leitura agora solicita apenas as coleções necessárias e informa etapa/status sanitizados quando disponíveis. Criação de agentes e promoção para agente são bloqueadas. O teste de chamado interno retornou HTTP 400; a documentação não comprova que o perfil cliente seja a causa. O diagnóstico de erros explícitos de criador, tipo e ação foi ampliado sem expor corpo bruto.
+
+A [matriz de validação](../../docs/plans/iris-person-ticket-hml-validation.md) delimita os testes HML e as condições de restauração. Não houve escrita real nesta implementação.
+
+
+
 ### Vínculo organizacional com acesso global explícito — 2027-01-02
 
 O schema de criação de pessoa exigia pelo menos um serviço mesmo quando o vínculo precisava conceder acesso a todos e o catálogo não oferecia serviços ativos. A API documenta `allowAllServices=true` como acesso global. O contrato agora aceita essa opção explicitamente com `services=[]`, sem propagação de acordos ou organizações. O acesso global permanece uma concessão de permissão e deve ser destacado na confirmação. O caminho restrito continua exigindo serviços explícitos.

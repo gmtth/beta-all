@@ -1,11 +1,14 @@
 // Return only fixed labels derived from a bounded provider error body. Never
 // forward raw messages, which can contain credentials or ticket data.
 export type WriteDiagnostic = "status_justification" | "clients" | "service" | "category_urgency" | "owner"
-  | "person_email" | "person_profile" | "person_relationships" | "person_teams" | "person_name"
+  | "ticket_creator" | "ticket_type" | "ticket_action" | "person_email" | "person_profile" | "person_relationships" | "person_teams" | "person_name"
   | "custom_fields" | "custom_field_rule" | "custom_field_person" | "custom_field_value" | "custom_field_items";
 
 export function writeDiagnosticLabel(diagnostic: WriteDiagnostic): string {
   const labels: Partial<Record<WriteDiagnostic, string>> = {
+    ticket_creator: "criador do chamado",
+    ticket_type: "tipo do chamado",
+    ticket_action: "ação inicial do chamado",
     person_email: "e-mails da pessoa",
     person_profile: "perfil da pessoa",
     person_relationships: "vínculos de organização",

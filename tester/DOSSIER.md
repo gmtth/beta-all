@@ -1,5 +1,11 @@
 # Dossier do Tester — Íris
 
+### Regressões de pessoa e criação de chamado — 2027-01-02
+
+Novos testes sintéticos cobrem formatos do ID retornado, divergências de vínculos sem valores sensíveis, leitura mínima na edição, bloqueio de criação/promoção de agentes, preservação do cliente e classificação limitada de erros de criação de chamado. A [matriz HML](../docs/plans/iris-person-ticket-hml-validation.md) registra condições de teste e rollback. A aceitação real do provedor continua dependente de confirmação nativa.
+
+
+
 ### Vínculo global explícito de pessoa — 2027-01-02
 
 O teste sintético `movidesk-person-global-services.test.ts` cobre o schema e o POST com acesso global explícito e lista vazia, proíbe propagação e mantém a validação de serviços no modo restrito. Os testes existentes de vínculos permanecem intactos. A execução local dos testes focados aprovou 8 casos; a aceitação pelo provedor depende de reteste autorizado em Homologação.

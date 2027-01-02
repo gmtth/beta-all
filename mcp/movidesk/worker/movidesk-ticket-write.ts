@@ -1,6 +1,6 @@
 import type { RelationPatch } from "./movidesk-ticket-relation-tool";
 import type { TicketEditFields } from "./movidesk-ticket-edit-plan";
-import { readWriteDiagnostic, type WriteDiagnostic } from "./movidesk-write-diagnostic";
+import { classifyWriteDiagnostic, readWriteDiagnostic, type WriteDiagnostic } from "./movidesk-write-diagnostic";
 type FetchMovideskBinary = typeof import("../app/api/_movidesk").fetchMovideskBinary;
 
 export async function patchMovideskTicket(
@@ -28,6 +28,28 @@ export async function patchMovideskTicket(
   }
 }
 
+// Only fixed field labels are returned; provider messages may contain private data.
+export function classifyTicketCreateDiagnostic(value: unknown): WriteDiagnostic | undefined {
+  const messages: string[] = [];
+  const visit = (item: unknown, depth: number) => {
+    if (depth > 3) return;
+    if (typeof item === "string") { messages.push(item.slice(0, 512)); return; }
+    if (Array.isArray(item)) { item.slice(0, 8).forEach(part => visit(part, depth + 1)); return; }
+    if (item && typeof item === "object") {
+      const row = item as Record<string, unknown>;
+      for (const key of ["message", "Message", "error", "errors", "detail", "title"]) {
+        if (Object.hasOwn(row, key)) visit(row[key], depth + 1);
+      }
+    }
+  };
+  visit(value, 0);
+  const text = messages.join(" ").toLowerCase();
+  if (/\bcreatedby\b|gerador do ticket|criador do chamado/.test(text)) return "ticket_creator";
+  if (/\bticket\.type\b|tipo do (?:ticket|chamado)/.test(text)) return "ticket_type";
+  if (/\bactions(?:\[|\b)|acao inicial|ação inicial/.test(text)) return "ticket_action";
+  return classifyWriteDiagnostic(value);
+}
+
 export async function createMovideskTicket(
   fields: Parameters<import("./movidesk-ticket-create-tool").CreateClient["createTicket"]>[0],
   token: string | undefined, fetchBinary: FetchMovideskBinary,
@@ -49,7 +71,7 @@ export async function createMovideskTicket(
       return { outcome: "accepted", ...(/^[1-9]\d{0,14}$/.test(id) ? { id } : {}) };
     }
     const diagnostic = response.status >= 400 && response.status < 500 && response.status !== 408
-      ? await readWriteDiagnostic(response) : undefined;
+      ? await readWriteDiagnostic(response, classifyTicketCreateDiagnostic) : undefined;
     if (!diagnostic) await response.body?.cancel().catch(() => undefined);
     return { outcome: response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain",
       status: response.status, ...(diagnostic ? { diagnostic } : {}) };

@@ -1,5 +1,10 @@
 # Dossier do Revisor Oficial — Beta All
 
+Preparação documental de promoção em 2027-01-02 no [checklist](../docs/plans/iris-release-readiness-20270102.md). Inventário comparou nomes de variáveis, sem valores de segredos. PRD v175 preservada. A liberação depende dos gates e da autorização condicional.
+
+**Aceite HML.** Ver [registro independente do painel](../docs/plans/supabase-hml-acceptance-20270102.md).
+
+
 ## Second Brain — revisão do diagnóstico lexical, 2027-01-02
 
 A revisão independente aprovou a leitura limitada e a allowlist após incluir limites de chunks e tratamento de corpo bloqueado. A causa upstream permanece desconhecida. A integração e eventual publicação HML dependem do Revisor oficial após CI. Ver [evidências](../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
@@ -1831,3 +1836,8 @@ isolado e contas consentidas. Sem merge ou publicação.
 ## Investigação da busca HML — 02/01/2027
 
 O trace 604054e0 apresentou 500; logs da RPC no mesmo intervalo registraram 57014 por statement timeout e sucesso posterior. Não há ID compartilhado para correlação inequívoca. A #276 preserva SQLSTATE permitido e evita expor corpo do provedor. Não é correção de performance. PRD bloqueada até a resolução material e aceite independente.
+
+
+## Revisão de publicação HML v47
+
+#276 integrada em `d160602c`, CI pós-merge 53328070618 9/9. Fonte Site `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e`, deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`. Basic e deep autenticados confirmaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. A falha de busca sem diagnóstico capturado e o reteste bem-sucedido não resolvem a intermitência. PRD permanece bloqueada pelos gates materiais.

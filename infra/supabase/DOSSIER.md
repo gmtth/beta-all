@@ -1,5 +1,7 @@
 # Dossier do Supabase da Íris
 
+**Aceite HML.** Ver [observação independente](../../docs/plans/supabase-hml-acceptance-20270102.md) para quota, amostras e limites.
+
 ## Second Brain — protocolo sintético 2027-01-02
 
 O [protocolo lexical](evaluations/second-brain-lexical-v1.md) descreve o corpus sintético v1 e o aceite multi-conta. A HML apresentou falhas 500 intermitentes sem causa upstream confirmada. Não houve mudança de ranking ou escrita na base compartilhada.

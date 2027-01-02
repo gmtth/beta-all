@@ -74,3 +74,8 @@ Fontes e processos foram paginados em duas páginas; processo por ID, busca de p
 As 32 ferramentas de leitura foram invocadas no cliente HML. Em 31 houve resposta normal ou negativo esperado. A busca de conhecimento falhou intermitentemente e passou no reteste único. Isso não equivale a 32 aprovações integrais. Download positivo não foi comprovado por falta de anexo no chamado autorizado.
 
 O anexo ausente retornou 404 da ferramenta, trace 88d342d9-874f-4c75-9011-bc7a8c187375. Similaridade avaliou quatro candidatos sem correspondência. Recorrência avaliou um candidato, sem grupos, com truncamento e próximo offset 1. Backlog atual com top 1 informou continuação; histórico concluído não foi consultado. Busca de conteúdo encontrou descrição inicial. As sete ferramentas de escrita têm cobertura sintética e evidências reais anteriores limitadas ao cadastro e chamado de teste. Importação, propostas e feedback reais permanecem sem teste mutável na base compartilhada.
+
+
+## Complemento HML v47
+
+Health basic e deep autenticados passaram em v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. Deep verificou oito RPCs. A busca filtrada falhou uma vez sem diagnóstico capturado e passou no único reteste. O ramo SQLSTATE ainda não foi observado em falha real v47. A matriz de 32 leituras anterior não foi repetida integralmente nesta versão. Nenhuma escrita real.

@@ -36,3 +36,8 @@ Para investigar a próxima falha, guardar trace, horário, versão observada, st
 ## Correlação adicional do timeout HML
 
 Na janela 16:32:15–16:32:30Z, o log PostgreSQL de search_knowledge_v2 registrou SQLSTATE 57014 com indicação de statement timeout às 16:32:25.389Z. O edge registrou 500 para a RPC às 16:32:16.822Z, com 8530 ms de upstream, e 200 às 16:33:19.782Z. O papel authenticator declara statement_timeout=8s. O trace MCP 604054e0 não é o identificador do edge, portanto a associação é temporal e não inequívoca. O diagnóstico é compatível com timeout no PostgreSQL. A causa do custo da consulta ainda exige análise de plano em ambiente isolado. A #276 melhora a observabilidade, sem corrigir o tempo ou alterar ranking. Não alterar SQL compartilhado sem autorização específica.
+
+
+## Publicação HML v47
+
+A #276 integrou em `d160602c`, com CI 53328070618 9/9. A fonte Site `a99e8f3e7e42f7391d88e003d67e0fe3c125ed1e` foi publicada em HML no deployment `appgdep_6b392d6bf4b08191a2191cd6bf532974`. Basic e deep autenticados confirmaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e008a39fb` e `180ad549-1a18-4542-8954-21d487a16edb`. Uma busca filtrada falhou sem diagnóstico capturado e o único reteste passou. Não comprova estabilidade nem captura SQLSTATE real. O custo da consulta e o aceite de identidade e painel não master continuam pendentes. Nenhuma publicação PRD.

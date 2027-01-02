@@ -1,0 +1,97 @@
+# Second Brain — estado do MVP em 02/01/2027
+
+Base integrada examinada: `c8b38f06b549a974334a966570e41499497bab38`.
+Roteiro e decisões: [roteiro](iris-second-brain-roteiro-executavel.md),
+[planos](iris-second-brain-planos-acao.md), [escopo](iris-second-brain.md).
+A tabela registra o estado da evidência, preservando o histórico do roteiro.
+Nenhum teste com escrita foi executado na base compartilhada.
+
+| Passo | Estado e evidência |
+|---|---|
+| G01 | Histórico de preparação preservado no roteiro. |
+| G02 | Contratos e responsabilidades conferidos no código integrado. |
+| G03 | Registro de execução preservado e complementado neste documento. |
+| G04 | Cenários sintéticos existentes; circuito de cliente real pendente. |
+| G05 | Descoberta no cliente atual ainda não verificada nesta rodada. |
+| G06 | Integração efêmera documentada no CI histórico; repetir no SHA da entrega. |
+| A01 | Contratos de roteamento e skill conferidos na main. |
+| A02 | Cenários estruturais existentes e validadores locais. |
+| A03 | Regra de pergunta por lacuna material presente na skill de processos. |
+| A04 | Limites de busca e continuação preservados. |
+| A05 | Pergunta específica condicionada à relevância na skill. |
+| A06 | Resposta pontual separada de orientação aprovada nas instruções. |
+| A07 | Delta duradouro, classificação e escopo previstos no contrato. |
+| A08 | Comportamento conversacional no cliente ainda pendente. |
+| A09 | Validadores estruturais locais passaram. |
+| A10 | Suíte Python local e validadores executados; identidade comportamental não avaliada. |
+| A11 | Entregas históricas registradas no roteiro. |
+| B01 | Inventário de busca preservado no roteiro. |
+| B02 | Smoke histórico; não repetido nesta execução. |
+| B03 | Testes MCP focados locais passaram com stores simulados. |
+| B04 | Testes adicionais de autoria, chave de repetição e escopo passaram com store simulado. A atomicidade depende de SQL em CI. |
+| B05 | Busca vazia, erro e autorização cobertos pelos testes MCP locais. |
+| B06 | HTTP 500 da pergunta 1 permanece sem causa confirmada. Exige correlação de logs sanitizados e versão. |
+| B07 | Nenhuma mudança de ranking justificada sem diagnóstico controlado. |
+| B08 | Continuação e limite cobertos por testes focados. |
+| B09 | Evidência histórica preservada. |
+| C01 | Painel existente; inventário histórico no roteiro. |
+| C02 | Contrato da fila preservado. |
+| C03 | Revisão e persistência real exigem circuito efêmero autorizado. |
+| C04 | Conflitos e repetição cobertos por SQL existente; CI da entrega pendente. |
+| C05 | Acesso e interface precisam de verificação integrada autenticada. |
+| C06 | Tratamento de conflito preservado no código. |
+| C07 | Validação visual autenticada pendente. |
+| C08 | Evidência de publicação e painel depende do Revisor. |
+| D01 | Modelo e RPCs existentes no inventário do roteiro. |
+| D02 | Sem mudança de schema nesta entrega. |
+| D03 | CI efêmero histórico registrado; nenhum SQL mutável executado localmente. |
+| D04 | Testes SQL existentes cobrem escopo geral, exato e outro cliente; repetir no CI. |
+| D05 | [Rodada parcial](../../infra/supabase/evaluations/knowledge-search-live-2027-01-02.md) tem HTTP 500 e snapshot desconhecido. Sem baseline global comparável. |
+| D06 | Quatro paráfrases históricas preservadas em manifesto separado; novos negativos exigem adjudicação humana. |
+| D07 | Avaliador offline mede recall, MRR, latência e posições em capturas completas. Resposta e abstenção exigem avaliação separada. |
+| D08 | [Protocolo](../../infra/supabase/evaluations/capture-protocol.md) exige investigar cópia, consulta e ranking. A causa do 500 continua desconhecida. |
+| D09 | Comparador bloqueia capturas incompletas ou de escopo/snapshot distintos. Nenhuma alteração lexical no banco sem evidência. |
+| D10 | Migration não indicada pelos dados disponíveis. |
+| D11 | Avaliador, protocolo e limitações reconciliados nesta entrega. |
+| E01 | Matriz histórica preservada. |
+| E02 | Circuito efêmero de CI previsto. Sem banco local isolado disponível nesta execução. |
+| E03 | Pergunta proativa no cliente real pendente. |
+| E04 | Proposta pendente simulada em teste MCP; painel real pendente. |
+| E05 | Aprovação/recusa reais dependem do circuito isolado e de conta autorizada. |
+| E06 | Recuperação entre duas contas reais em chat novo depende de Matheus e outro analista autorizado. |
+| E07 | Revisão e escopo cobertos em testes SQL históricos; aceite integrado pendente. |
+| E08 | Erros e permissões cobertos em testes focados; execução conversacional pendente. |
+| E09 | Avaliador de evidências cruzadas recebe marcações humanas de Processos, Movidesk, ClickUp e documentos oficiais. Aceite no cliente pendente. |
+| E10 | Falha 500 e ausência de versão/snapshot registradas, sem causa presumida. |
+| E11 | Aceite final pendente dos gates de cliente e CI. |
+| F01 | Inventário de versão de cliente e ferramentas precisa de confirmação após entrega. |
+| F02 | Histórico de HML preservado; HML compartilha Supabase de produção. |
+| F03 | Atualização e autorização de contas requerem verificação no cliente. |
+| F04 | PRs históricas permanecem independentes; #133 é draft e #253 permanece aberta. |
+| F05 | Publicação HML desta entrega cabe ao Revisor após coordenação. |
+| F06 | PRD fora da autorização desta entrega. |
+| F07 | Operação no cliente real pendente de verificação autorizada. |
+| F08 | Registrar SHA, CI, publicação HML e aceite separadamente após cada etapa. |
+
+## Limites e próximos passos
+
+A [#133](https://github.com/gmtth/beta-all/pull/133) forneceu protocolo, manifestos e avaliador offline. A [#253](https://github.com/gmtth/beta-all/pull/253) forneceu a rodada parcial. Ambas são preservadas sem alterar seus estados. O comparador exige capturas completas e equivalentes em escopo, modo, limite e snapshot. A avaliação de evidências depende de marcações humanas verificadas.
+
+Executar CI no SHA final, incluindo Supabase efêmero, antes da revisão. Na etapa de cliente, Matheus e outro analista autorizado precisam observar o ciclo de pergunta, proposta pendente, revisão humana e recuperação da versão vigente em chat novo. Só usar dados sintéticos em circuito comprovadamente isolado. Sem acesso a outras contas ou escrita na base compartilhada. Registrar limites quando o cliente não oferecer esse circuito.
+
+Sincronização contínua de fontes e consolidação de padrões permanecem fora do MVP. Busca semântica/híbrida permanece adiada. Não há serviço pago nem mudança de arquitetura nesta entrega.
+
+## Bloqueador de comparação — correção da #267
+
+O Revisor reproduziu uma captura com status failed e resultados vazios que
+era aceita como comparável, reduzindo artificialmente o recall para 87,5%.
+O avaliador e o comparador agora exigem status success por caso e rejeitam
+erros e capturas explicitamente incompletas. Busca concluída sem resultados
+continua válida. A janela top-5 é independente da paginação MCP.
+O head anterior 162761efaebd869b71c33db5f69eb212457ba4b9 passou
+na CI 53316339197 (9/9). A nova revisão exige CI e revisão independente.
+O aceite em duas contas reais segue pendente de circuito isolado autorizado.
+
+## Escopo de evidências — revisão adicional
+
+O avaliador exige correspondência explícita do cliente em fontes sujeitas a escopo. Fontes gerais podem ser declaradas como não vinculadas ao cliente na expectativa. Ausência ou divergência impede aceite; a verificação usa marcações sintéticas e não autoriza acesso ao dado real. O teste novo cobre escopo correto, ausente, divergente e fonte geral.

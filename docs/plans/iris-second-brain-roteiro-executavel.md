@@ -161,3 +161,7 @@ As leituras, a matriz de QA, a investigação lexical e a inspeção do painel p
 ## Fontes
 
 [Planos por componente](iris-second-brain-planos-acao.md) · [cenários de smoke](iris-project-smoke-scenarios-v1.md) · [avaliação de busca](../../infra/supabase/evaluations/knowledge-search-v1.md) · [regras gerais](../../AGENTS.md) · [dossier raiz](../../DOSSIER.md)
+
+## Checkpoint de execução
+
+O [registro versionado de 02/01/2027](iris-second-brain-mvp-status-2027-01-02.md) distingue código, testes isolados, evidência histórica e aceite no cliente por passo. Os estados históricos acima foram preservados.

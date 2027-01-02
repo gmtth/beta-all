@@ -199,9 +199,10 @@ class LocalMovideskClient implements MovideskReader {
     }
     return data;
   }
-  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false, expandCustomFields = false) {
+  getTicket(id: string, accessToken: string, signal?: AbortSignal, includePast = false, expandCustomFields = false, expandIdentity = false) {
+    const expansions = [expandCustomFields ? "customFieldValues($expand=items)" : "", expandIdentity ? "clients,createdBy" : ""].filter(Boolean);
     return this.get("tickets", { id, include_past: includePast || undefined,
-      expand: expandCustomFields ? "customFieldValues($expand=items)" : undefined }, accessToken, signal);
+      expand: expansions.join(",") || undefined }, accessToken, signal);
   }
   async getAttachment(id: string, accessToken: string, signal?: AbortSignal) {
     const token = process.env.MOVIDESK_TOKEN;

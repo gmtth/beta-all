@@ -95,3 +95,21 @@ A suíte TypeScript local concluiu com 622 testes aprovados e um ignorado. A su�
 ### Complemento de capacidade — 2027-01-02
 
 Testes locais de contrato, quota configurada e navegador com dados simulados passaram. O pgTAP de amostras está preparado para a CI em banco efêmero. A validação real autenticada permanece pendente. Ver docs/plans/supabase-capacity-followup-implementation.md.
+
+
+## Second Brain — verificação contratual 2027-01-02
+
+Novos testes sintéticos verificam autoria derivada, escopo de cliente, chave de repetição e rejeição de autoria injetada em propostas. Os testes offline cobrem comparação de capturas e marcação de fontes, conflitos e abstenção. Execução local com `node --test tester/tests/scripts/knowledge-search-evaluation.test.mjs tester/tests/scripts/second-brain-*.test.mjs` e testes MCP focados. A validação entre contas reais continua pendente. Ver [status por passo](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — regressão de status de captura 2027-01-02
+
+O novo teste `second-brain-capture-status.test.mjs` verifica rejeição de
+status ausente, desconhecido ou falho, captura incompleta e erro explícito,
+além de buscas vazias bem-sucedidas positivas e negativas. Na versão anterior,
+o teste falhou com ausência da exceção esperada. Após a correção, os três
+arquivos focados passaram com 8 testes via `node --test`. A execução usa
+capturas sintéticas locais e não acessa serviços externos.
+
+### Autorização específica de regressão do painel — 2027-01-02
+
+Matheus autorizou adaptar exclusivamente os dois asserts de rótulos do Playwright de uso do banco na #271, de espaço livre/atribuição física para saldo estimado/amostra. Os cenários existentes de gráfico, atualização e responsividade permanecem. Foram acrescentados cenários desktop e móvel para quota e atribuição física indisponíveis, sem gráfico ou amostras inventadas. A execução no SHA final e o aceite autenticado em HML devem ser registrados após integração.

@@ -47,3 +47,30 @@ test("explains missing measurement and retries", async ({ page }) => {
   await page.getByRole("region", { name: "Uso do PostgreSQL" }).getByRole("button", { name: "Tentar novamente" }).click();
   await expect(page.getByText("100 MiB", { exact: true })).toBeVisible();
 });
+
+for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 844 }]) {
+  test(`shows unavailable quota and physical attribution at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await mockAdmin(page);
+    await page.route("**/api/admin/database/usage", (route) => route.fulfill({
+      json: {
+        measuredAt: "2027-01-02T12:00:00Z",
+        databaseBytes: 104857600,
+        sharedKnowledgeBytes: null,
+        workProcessBytes: 1048576,
+        otherBytes: null,
+        quota: null,
+        sourceSamples: { movidesk: null, clickup: null },
+      },
+    }));
+    await page.goto("/?panel=usage");
+    await page.getByRole("button", { name: "Expandir Supabase" }).click();
+    const panel = page.getByRole("region", { name: "Uso do PostgreSQL" });
+    await expect(panel.getByText("Saldo estimado da quota do banco").locator("..").getByText("Indisponível")).toBeVisible();
+    await expect(panel.getByText("Conhecimento compartilhado").locator("..").getByText("Indisponível")).toBeVisible();
+    await expect(panel.getByText("Outros dados e estruturas").locator("..").getByText("Indisponível")).toBeVisible();
+    await expect(panel.getByRole("img", { name: "Distribuição do tamanho físico do banco" })).toHaveCount(0);
+    await expect(panel.getByText("Origem indisponível")).toHaveCount(2);
+    expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  });
+}

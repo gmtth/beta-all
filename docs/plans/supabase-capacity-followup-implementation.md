@@ -20,3 +20,7 @@ Sem configuração válida, o saldo fica indisponível. O saldo exibido é uma e
 A migration v2 cria uma função de leitura com EXECUTE restrito a service_role e search_path fixo. Depende da v1. Não modifica tabelas ou dados. Testar em banco efêmero com fixtures, ACLs, cobertura parcial e origem vazia. A rota continua exigindo master. A implantação remota das migrations e a configuração da quota exigem decisão específica. Não aplicar ao banco compartilhado nesta tarefa.
 
 Se houver latência, exposição ou resultados incorretos, reverter a aplicação para v1 e remover somente a função v2 pelo rollback autorizado após verificar dependências. Validar o painel e ACLs. Testes de navegador usam respostas simuladas e não substituem aceite autenticado em homologação.
+
+## Reconciliação da #271
+
+Em 02/01, Matheus autorizou explicitamente a adaptação dos dois asserts de rótulos do Playwright de uso do banco, com cobertura adicional de quota e atribuição indisponíveis em desktop e móvel. A autorização não abrange enfraquecer outros testes. A integração e os resultados finais devem ser registrados após CI e HML.

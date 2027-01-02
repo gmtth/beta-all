@@ -122,6 +122,14 @@ export function registerPersonTool(server: McpServer, client: Client, options: {
       } else {
         if (data.relationships !== undefined) return result("blocked", "Vínculos de organização são aceitos somente na criação. Nada foi enviado.");
         if (!personId.safeParse(id).success) return result("blocked", "Informe o ID da pessoa a editar.");
+        // The provider can reject a teams expansion for customers. Check the
+        // profile without that expansion before requesting agent-only data.
+        if (data.teams !== undefined) {
+          const identity = await read(id, false, []);
+          if (identity.profileType !== 1 && identity.profileType !== 3) {
+            return result("blocked", "Perfil de acesso e equipes só podem ser alterados em agentes existentes. Nada foi enviado.");
+          }
+        }
         const current = await read(id, false, Object.keys(data));
         if (data.profileType !== undefined && current.profileType !== 2) {
           return result("blocked", "O perfil de um cadastro existente não pode ser alterado por esta ferramenta. Nada foi enviado.");
@@ -140,6 +148,14 @@ export function registerPersonTool(server: McpServer, client: Client, options: {
           || ((data.accessProfile !== undefined || data.teams !== undefined || data.profileType !== undefined) && current.profileType !== fresh.profileType)
           || Object.keys(data).some(key => !matches(fresh[key], current[key]))) {
           return result("blocked", "O cadastro mudou durante a preparação. Consulte novamente antes de editar.");
+        }
+      }
+      if (data.bossId !== undefined) {
+        await options.authorize();
+        try { await read(data.bossId, false, []); }
+        catch (error) {
+          if (error instanceof McpAuthorizationFailure) throw error;
+          return result("blocked", "Não foi possível validar o ID do superior informado. Nada foi enviado.");
         }
       }
       await options.authorize();

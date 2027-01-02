@@ -3884,3 +3884,10 @@ Os testes usam dados sintéticos. A API pode demorar a refletir mudanças, porta
 O HTTP 400 de uma criação em HML não trouxe motivo suficiente para identificar o campo responsável. A documentação da API admite vínculos de organização e exige serviços quando o acesso global é falso. A obrigatoriedade de vínculo depende da configuração do Movidesk e não foi comprovada.
 
 O contrato de criação passa a aceitar vínculos explícitos de organizações e serviços existentes, sem acesso global nem propagação a filhos ou pais. A confirmação do cliente deve mostrar IDs e limites. A edição não aceita vínculos. A releitura solicita organizações e serviços quando enviados; ausência de confirmação mantém o resultado pendente. A rejeição pode indicar uma área fixa mencionada pelo provedor, sem expor seu corpo. Não há retentativa automática nem criação real nesta validação. Consulte a [API de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api).
+
+
+### 2027-01-02 — Homologação v39, PR #258
+
+A [PR #258](https://github.com/gmtth/beta-all/pull/258) foi integrada em `3b2b04bcadf6b27bf5d9fbb85a2de388aa24b3f8`. A [CI da PR](https://github.com/gmtth/beta-all/actions/runs/53284901373) e a [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53285216612) passaram. A versão Sites 39 de Homologação foi publicada com fonte `b9d1d29e0dc3bc65ceed59c28585c311542635d0`, deployment `appgdep_6b38d2e9db3c8191a17d2526f602c3d0` em `succeeded`, revisão de ambiente 23. O smoke público de descoberta OAuth e redirecionamento passou. Produção não foi publicada.
+
+O HTTP 400 original continua sem diagnóstico de campo comprovado. O contrato agora permite vínculos explícitos na criação e apresenta somente rótulos sanitizados de erro. A criação real autenticada em HML e a eventual exigência de vínculo pela parametrização ainda dependem de validação autorizada com IDs existentes. Nenhuma pessoa real foi criada nesta rodada.

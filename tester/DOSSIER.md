@@ -70,3 +70,8 @@ Novos testes sintéticos cobrem corpo vazio, HTML, JSON sem diagnóstico, limite
 - [Inventário de testes](INVENTARIO.md)
 - [Plano de centralização](../docs/plans/iris-tester-centralization.md)
 - [Fluxo de qualidade](../.github/workflows/quality.yml)
+
+
+## Verificação de gates administrativos — 2027-01-02
+
+A fixture [admin-security-role-matrix](tests/mcp/admin-security-role-matrix.test.ts) exercita as rotas reais com identidade e armazenamento simulados. Confere leitura permitida a support na fila, bloqueio do navegador de banco para não master, rejeição de origem ausente/externa e envio único ao store simulado. Não autentica um usuário real na plataforma. A suíte TypeScript local passou 605 casos e ignorou um teste dependente de PostgREST local. O [plano de segurança](../docs/plans/iris-security-hardening.md) registra as evidências de HML e os gates ainda pendentes.

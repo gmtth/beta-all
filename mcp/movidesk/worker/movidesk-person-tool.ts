@@ -112,8 +112,10 @@ export function registerPersonTool(server: McpServer, client: Client, options: {
       started = true;
       const write = await client.writePerson(args.operation, id || undefined, data);
       if (write.outcome === "rejected") {
+        const code = write.diagnostic ?? write.diagnosticState;
         const area = write.diagnostic ? " (área mencionada pelo provedor: " + writeDiagnosticLabel(write.diagnostic) + ")" : "";
-        return result("rejected", "O Movidesk recusou a operação (HTTP " + (write.status ?? "indisponível") + ")" + area + ". Não houve nova tentativa.");
+        const observation = code ? " (diagnóstico: " + code + ")" : "";
+        return result("rejected", "O Movidesk recusou a operação (HTTP " + (write.status ?? "indisponível") + ")" + area + observation + ". Não houve nova tentativa.");
       }
       if (write.outcome === "uncertain") return result("uncertain", "Resultado incerto. Confira o cadastro antes de repetir.");
       accepted = true;

@@ -3878,3 +3878,9 @@ O usuário pediu uma ferramenta para criar e editar pessoas. A investigação an
 Foi implementada `movidesk_manage_person`, com operações explícitas de criação e edição, usando POST e PATCH de /persons conforme a [API de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api). Exige `movidesk:read` e `movidesk:write`. A edição envia somente campos informados, confere o cadastro antes de escrever e tenta confirmar o resultado por releitura. As listas de e-mails e equipes substituem a lista existente quando enviadas. O contrato contempla os campos descritos no schema, sem senha, exclusão ou alterações automáticas na identidade OAuth.
 
 Os testes usam dados sintéticos. A API pode demorar a refletir mudanças, portanto uma escrita aceita sem releitura confirmada deve ser conferida antes de repetir. Não houve escrita em pessoas reais nem publicação nesta etapa. Próximo passo é revisão e integração, seguida de aceite funcional autorizado.
+
+### 2027-01-02 — Criação de pessoa e vínculos explícitos
+
+O HTTP 400 de uma criação em HML não trouxe motivo suficiente para identificar o campo responsável. A documentação da API admite vínculos de organização e exige serviços quando o acesso global é falso. A obrigatoriedade de vínculo depende da configuração do Movidesk e não foi comprovada.
+
+O contrato de criação passa a aceitar vínculos explícitos de organizações e serviços existentes, sem acesso global nem propagação a filhos ou pais. A confirmação do cliente deve mostrar IDs e limites. A edição não aceita vínculos. A releitura solicita organizações e serviços quando enviados; ausência de confirmação mantém o resultado pendente. A rejeição pode indicar uma área fixa mencionada pelo provedor, sem expor seu corpo. Não há retentativa automática nem criação real nesta validação. Consulte a [API de Pessoas](https://atendimento.movidesk.com/kb/pt-br/article/189/movidesk-person-api).

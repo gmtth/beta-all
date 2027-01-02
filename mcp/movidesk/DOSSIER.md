@@ -3985,3 +3985,8 @@ No v46, health básico b00617f5-4e90-4bf2-9072-ca67a1e415e7 e profundo aae386b9-
 ## Busca HML v46 e limite de observabilidade
 
 O trace 604054e0-47dd-4975-8cc1-299c816140d2 indicou service_error na busca filtrada. Um reteste passou. Os logs do Supabase registraram um 500 na RPC search_knowledge_v2 às 16:32:16Z e um 200 às 16:33:19Z, sem identificador compartilhado com o trace MCP. O log do Worker registra erros HTTP e não identifica cada erro estruturado de ferramenta. A causa da intermitência ainda não foi comprovada.
+
+
+## Correlação SQL de busca — 02/01/2027
+
+Logs sanitizados da janela da falha HML registraram 57014 com statement timeout na RPC search_knowledge_v2. A associação ao trace 604054e0 é temporal, sem ID compartilhado. A #276 expõe apenas SQLSTATE permitido em falhas 5xx; não resolve o timeout. O reteste isolado passou, sem demonstrar estabilidade.

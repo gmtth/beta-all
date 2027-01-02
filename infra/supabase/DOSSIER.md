@@ -1,5 +1,9 @@
 # Dossier do Supabase da Íris
 
+## Second Brain — protocolo sintético 2027-01-02
+
+O [protocolo lexical](evaluations/second-brain-lexical-v1.md) descreve o corpus sintético v1 e o aceite multi-conta. A HML apresentou falhas 500 intermitentes sem causa upstream confirmada. Não houve mudança de ranking ou escrita na base compartilhada.
+
 ## Second Brain — escopo de evidência, 2027-01-02
 
 O avaliador offline agora exige cliente esperado para fontes explicitamente específicas. O teste negativo reproduziu aceitação indevida antes da correção. A regressão e os testes de evidência existentes passaram. Não há migration, alteração de grants ou alteração na base compartilhada. A integração sintética usa o PostgREST descartável da CI. Os HTTP 500 de busca em HML continuam sem causa SQL confirmada, conforme a [matriz](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).

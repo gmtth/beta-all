@@ -1826,3 +1826,8 @@ isolado e contas consentidas. Sem merge ou publicação.
 ## Checkpoint de integração #274 — 02/01/2027
 
 #274 integrada em d10483b9 após CI 53325121364 9/9 e revisão independente. Renomes SQL R100 alinham somente os dois arquivos já aplicados ao ledger autorizado. A quota foi configurada apenas em HML e observada na interface master. A #275 está sendo reconciliada. A falha intermitente de knowledge_search e os gates de identidade/painel não master seguem pendentes. Não houve publicação PRD.
+
+
+## Investigação da busca HML — 02/01/2027
+
+O trace 604054e0 apresentou 500; logs da RPC no mesmo intervalo registraram 57014 por statement timeout e sucesso posterior. Não há ID compartilhado para correlação inequívoca. A #276 preserva SQLSTATE permitido e evita expor corpo do provedor. Não é correção de performance. PRD bloqueada até a resolução material e aceite independente.

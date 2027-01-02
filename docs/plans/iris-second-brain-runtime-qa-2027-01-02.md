@@ -31,3 +31,8 @@ A listagem agregada mostrou 6159 registros Movidesk e zero nas cópias de ClickU
 O cliente atual permitiu execução de leituras e análise assistida. A resposta espontânea do plugin em outro chat e a recuperação entre contas ainda exigem UAT. Matheus e um analista autorizado devem usar contas próprias em ambiente descartável autorizado, com revisor habilitado, e executar os cenários de lacuna, reformulação, abstenção, proposta pendente e aprovação, cliente exato e recuperação em conversa nova. Não usar a base compartilhada para fixtures.
 
 Para investigar a próxima falha, guardar trace, horário, versão observada, status e SQLSTATE se disponível. O responsável autorizado deve correlacionar com logs PostgREST/SQL sanitizados e build efetivamente atendido. Se não houver código, preservar o diagnóstico genérico. A publicação HML e a validação posterior cabem ao Revisor. PRD permanece fora desta rodada.
+
+
+## Correlação adicional do timeout HML
+
+Na janela 16:32:15–16:32:30Z, o log PostgreSQL de search_knowledge_v2 registrou SQLSTATE 57014 com indicação de statement timeout às 16:32:25.389Z. O edge registrou 500 para a RPC às 16:32:16.822Z, com 8530 ms de upstream, e 200 às 16:33:19.782Z. O papel authenticator declara statement_timeout=8s. O trace MCP 604054e0 não é o identificador do edge, portanto a associação é temporal e não inequívoca. O diagnóstico é compatível com timeout no PostgreSQL. A causa do custo da consulta ainda exige análise de plano em ambiente isolado. A #276 melhora a observabilidade, sem corrigir o tempo ou alterar ranking. Não alterar SQL compartilhado sem autorização específica.

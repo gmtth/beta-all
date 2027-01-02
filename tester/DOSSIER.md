@@ -92,6 +92,11 @@ A fixture [admin-security-role-matrix](tests/mcp/admin-security-role-matrix.test
 
 A suíte TypeScript local concluiu com 622 testes aprovados e um ignorado. A suíte de navegador concluiu com 24 aprovados, incluindo os testes de medição em viewport desktop e móvel. Os testes de navegador usam API simulada. O pgTAP da nova RPC está preparado para banco efêmero na CI. O aceite autenticado real em HML continua pendente e nenhuma publicação foi feita nesta etapa.
 
+### Complemento de capacidade — 2027-01-02
+
+Testes locais de contrato, quota configurada e navegador com dados simulados passaram. O pgTAP de amostras está preparado para a CI em banco efêmero. A validação real autenticada permanece pendente. Ver docs/plans/supabase-capacity-followup-implementation.md.
+
+
 ## Second Brain — verificação contratual 2027-01-02
 
 Novos testes sintéticos verificam autoria derivada, escopo de cliente, chave de repetição e rejeição de autoria injetada em propostas. Os testes offline cobrem comparação de capturas e marcação de fontes, conflitos e abstenção. Execução local com `node --test tester/tests/scripts/knowledge-search-evaluation.test.mjs tester/tests/scripts/second-brain-*.test.mjs` e testes MCP focados. A validação entre contas reais continua pendente. Ver [status por passo](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
@@ -112,3 +117,7 @@ A integração PostgREST foi pulada localmente sem Supabase efêmero.
 O [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53319298836)
 passou 9/9, incluindo integração isolada. O aceite humano permanece pendente.
 Ver [status](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+### Autorização específica de regressão do painel — 2027-01-02
+
+Matheus autorizou adaptar exclusivamente os dois asserts de rótulos do Playwright de uso do banco na #271, de espaço livre/atribuição física para saldo estimado/amostra. Os cenários existentes de gráfico, atualização e responsividade permanecem. Foram acrescentados cenários desktop e móvel para quota e atribuição física indisponíveis, sem gráfico ou amostras inventadas. A execução no SHA final e o aceite autenticado em HML devem ser registrados após integração.

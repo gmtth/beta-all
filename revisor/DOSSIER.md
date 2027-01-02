@@ -1846,3 +1846,8 @@ O trace 604054e0 apresentou 500; logs da RPC no mesmo intervalo registraram 5701
 ## Bloqueio de promoção após HML v47
 
 A #277 integrou em `c9bea951` com CI 53329344089 9/9. A validação independente capturou `57014` em `knowledge_search`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`. O diagnóstico de cancelamento não identifica a causa do custo. A #276 corrigiu observabilidade, não desempenho. A promoção PRD permanece bloqueada. O chamado 7869 retornou 404 em leitura e não deve ser alterado. Revisar a correção de desempenho e seus riscos antes de integrar.
+
+
+## Aceite independente de vínculo HML v47
+
+O cliente confirmou criação única do 7887 e vínculo bilateral com o 7886, ambos Aguardando/Teste. A autorização permite manter o vínculo. Download positivo permanece pendente de arquivo de teste no 7887. Não houve escrita no 7869. A falha 57014 continua bloqueando PRD.

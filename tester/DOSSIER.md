@@ -178,3 +178,8 @@ Basic e deep autenticados observaram v47, traces `73320dcd-6c42-4b8f-a1fb-b15e00
 ## Evidência independente v47 — cancelamento de consulta
 
 O cliente HML observou `57014` em `knowledge_search`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`. O código demonstra cancelamento da consulta, não a causa do custo. Os logs PostgreSQL anteriores registraram statement timeout na janela, sem ID compartilhado. A estabilidade permanece pendente. Leituras do chamado 7869 retornaram 404 e não houve escrita. Download ou vínculo positivo não foram comprovados.
+
+
+## Escritas controladas HML v47
+
+O cliente independente comprovou criação do único chamado 7887 e vínculo 7886 → 7887, com releituras bilaterais e ambos Aguardando/Teste. Não houve repetição. A validação de download positivo aguarda anexo inofensivo autorizado no 7887. O 7869 retornou 404 e ficou intocado.

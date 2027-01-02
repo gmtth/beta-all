@@ -4000,3 +4000,8 @@ A #276 foi integrada em `d160602c` e publicada somente em HML. O health autentic
 ## Evidência independente v47 — 02/01/2027
 
 A busca filtrada `relatório integração`, fonte 1 e limite 2 retornou HTTP 500, `UPSTREAM_UNAVAILABLE`, `upstreamSqlState=57014`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`. A resposta indicou ausência de efeitos e possibilidade de retentativa. O diagnóstico confirma cancelamento de consulta, sem estabelecer sua causa específica. A #276 tornou o código observável e não mudou o plano SQL. O chamado 7869 não foi localizado por ID, protocolo ou histórico em HML. Nenhuma escrita ou nova tentativa foi realizada.
+
+
+## Vínculo HML v47 — validação independente
+
+Com autorização específica, o cliente criou uma única vez o chamado de teste 7887. A criação retornou `verified` com ID. A releitura confirmou tipo interno, estado Aguardando/Teste, uma ação e nenhum anexo. A relação 7886 → 7887 retornou `verified` e leituras independentes confirmaram filho e pai. O vínculo pode permanecer. A autorização não cobre outros chamados. O download positivo depende de arquivo de teste autorizado e ainda não foi comprovado.

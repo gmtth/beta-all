@@ -1,3 +1,4 @@
+import { rejectCrossOriginAdminMutation } from "../../../admin-mutation-origin";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { db, ensureSchema, getUserRole, isMaster, json, SUPPORTED_OAUTH_SCOPES } from "../../../oauth/_lib";
 import { MOVIDESK_WRITE_SCOPE } from "../../../oauth/clients";
@@ -24,6 +25,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   const user = await getChatGPTUser(); await ensureSchema();
   if (!user || !isMaster(await getUserRole(user.email))) return json({ error: "forbidden" }, { status: 403 });
   const body = await request.json().catch(() => null) as { email?: string } | null;
@@ -36,6 +39,8 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   const user = await getChatGPTUser(); await ensureSchema();
   if (!user || !isMaster(await getUserRole(user.email))) return json({ error: "forbidden" }, { status: 403 });
   const body = await request.json().catch(() => null) as { email?: string; scope?: string; enabled?: boolean } | null;
@@ -54,6 +59,8 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   const user = await getChatGPTUser(); await ensureSchema();
   if (!user || !isMaster(await getUserRole(user.email))) return json({ error: "forbidden" }, { status: 403 });
   const body = await request.json().catch(() => null) as { email?: string } | null;

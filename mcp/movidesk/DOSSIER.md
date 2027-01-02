@@ -1,5 +1,11 @@
 # Dossiê do projeto MCP Movidesk
 
+### Plano de segurança — checkpoint de identidade e CSRF, 2027-01-02
+
+O [plano em fases](../../docs/plans/iris-security-hardening.md) foi registrado na PR #251, baseline `d498a9eaa28a35db1340fb95f5bac8e709a0b2e9`. A leitura de `app/chatgpt-auth.ts` confirma uso dos cabeçalhos encaminhados pelo Sites. A documentação pública consultada descreve o encaminhamento, mas não comprovou remoção de cabeçalhos externos ou impossibilidade de acesso direto ao Worker. As sondagens anônimas e com identidade sintética em HML retornaram HTTP 530. A fronteira permanece não verificada, sem alteração da autenticação.
+
+A correção proposta nesta fase exige Origin idêntica à origem permitida para mutações administrativas, antes de acessar sessão ou banco. OAuth e login mantêm seus fluxos próprios. Testes sintéticos cobrem origem válida, ausente, externa e desenvolvimento local. Typecheck passou. Falta validar a origem efetiva atrás do Sites e os fluxos autenticados em HML antes de publicação. Nenhum deploy ou teste de segurança em produção foi realizado.
+
 ### Sondagem pública de rotas de configuração — 2026-12-23
 
 Uma sondagem HTTP GET sem credencial, sem corpo e sem leitura de chamados comparou nomes candidatos com uma rota inexistente em https://api.movidesk.com/public/v1/. A resposta de autenticação não comprova contrato nem acesso aos dados.

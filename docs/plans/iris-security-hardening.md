@@ -57,3 +57,12 @@ O trace HML `79782ecd-614a-4b34-97db-3f2654afe435` corresponde a um evento de cr
 Identidade de borda e painel não master seguem parcialmente comprovados. O login master e os caminhos anônimos foram observados anteriormente. A garantia abrangente de sobrescrita dos cabeçalhos da plataforma e uma sessão não master autorizada ainda são necessárias. A CI isolada cobre RLS, que não restringe service_role. A autorização no servidor permanece obrigatória. Não foram feitos testes de segurança em produção, alterações de permissões ou escritas reais no Movidesk.
 
 OAuth moderno e legado, recursos, prompts, subscriptions, elicitation, tasks, conhecimento e processos têm cobertura sintética na suíte; os testes de escrita verificam revalidação, concorrência e resultado incerto. Isso não equivale a aceite de escrita real ou de todas as capacidades em cada cliente. Prosseguir com a validação autorizada de identidade e painel não master e com os gates isolados restantes. Produção e PRs #133/#253 permanecem intocadas.
+
+
+## Publicação HML v41 — 2027-01-02
+
+A [PR #262](https://github.com/gmtth/beta-all/pull/262) foi integrada em `50a8f5f83bb2c43cea6dbebaf527e9791535799e`. CI da PR [53290763149](https://github.com/gmtth/beta-all/actions/runs/53290763149) e da main [53291131292](https://github.com/gmtth/beta-all/actions/runs/53291131292) concluídas com sucesso.
+
+O Site de homologação recebeu v41, fonte Sites `6c989db6fda12413119ff201ea2afa35a582a40e`, deployment `appgdep_6b38e07a33188191a4ed4a89598ca243` concluído, revisão de ambiente 25. A origem e audiência foram preservadas. A descoberta OAuth e de recurso respondeu HTTP 200. O tools/list publicado retornou 39 nomes únicos, incluindo a sonda exclusiva de HML. As descrições de organização e serviço estão presentes no schema publicado. O inventário local usa origem neutra e retorna 38 sem essa sonda.
+
+Falta confirmar o health autenticado v41 no cliente e concluir os gates de identidade/painel com conta não master autorizada. O HTTP 400 de criação de pessoa permanece sem identificação da causa pelo provedor. Não houve nova escrita real. Produção, #133 e #253 permanecem intocadas.

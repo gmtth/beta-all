@@ -4005,3 +4005,8 @@ A busca filtrada `relatório integração`, fonte 1 e limite 2 retornou HTTP 500
 ## Vínculo HML v47 — validação independente
 
 Com autorização específica, o cliente criou uma única vez o chamado de teste 7887. A criação retornou `verified` com ID. A releitura confirmou tipo interno, estado Aguardando/Teste, uma ação e nenhum anexo. A relação 7886 → 7887 retornou `verified` e leituras independentes confirmaram filho e pai. O vínculo pode permanecer. A autorização não cobre outros chamados. O download positivo depende de arquivo de teste autorizado e ainda não foi comprovado.
+
+
+## Anexo HML v47 — aceite positivo
+
+No chamado autorizado 7886, a listagem retornou um anexo e a leitura retornou `image/jpeg`, 5.797.092 bytes e `contentUntrusted=true`. O cliente renderizou a imagem. O 7887 não apresentou anexos. A leitura negativa anterior também foi validada. Nenhum conteúdo ou hash foi registrado.

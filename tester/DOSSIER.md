@@ -183,3 +183,8 @@ O cliente HML observou `57014` em `knowledge_search`, trace `2da6424a-ae0e-4336-
 ## Escritas controladas HML v47
 
 O cliente independente comprovou criação do único chamado 7887 e vínculo 7886 → 7887, com releituras bilaterais e ambos Aguardando/Teste. Não houve repetição. A validação de download positivo aguarda anexo inofensivo autorizado no 7887. O 7869 retornou 404 e ficou intocado.
+
+
+## Download HML v47
+
+O cliente independente renderizou o JPEG de 5.797.092 bytes listado no 7886. O 7887 retornou lista vazia. O teste positivo complementa o negativo de anexo inexistente. Não se registra conteúdo, hash ou dados pessoais.

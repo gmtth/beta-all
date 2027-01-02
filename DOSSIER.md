@@ -264,3 +264,8 @@ A #276 integrou em `d160602c` com CI pós-merge 53328070618 verde, 9/9. O Site H
 ## Checkpoint HML v47 — falha confirmada
 
 O cliente independente observou HTTP 500 em `knowledge_search` com `upstreamSqlState=57014`, trace `2da6424a-ae0e-4336-8562-e67ec595a806`, em cerca de 10,8 s. O código confirma cancelamento de consulta, sem identificar isoladamente a causa do custo. A #276 preserva o diagnóstico, mas não corrige desempenho. A investigação de plano segue com o responsável Supabase. Nenhuma nova migration está autorizada. O chamado 7869 retornou 404 nas leituras autorizadas e não foi alterado. PRD permanece bloqueada.
+
+
+## Aceite de anexo HML v47
+
+O cliente independente confirmou download JPEG no chamado autorizado 7886, com 5.797.092 bytes e renderização visual. A listagem indicou um anexo completo. O 7887 não contém anexos. Não foram registrados conteúdo, hash ou dados pessoais. A falha SQLSTATE 57014 permanece bloqueando a promoção PRD.

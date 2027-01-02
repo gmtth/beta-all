@@ -1,5 +1,12 @@
 # Dossier do Tester — Íris
 
+## Second Brain — identidades sintéticas, 2027-01-02
+
+O novo teste `second-brain-multi-identity.integration.test.ts` exercita sessões MCP separadas, proposta pendente, recusa de escrita sem escopo, revisão 401/403 sem acesso ao store, aprovação por suporte/master, rejeição e exceção por cliente exato. A rede é restrita ao PostgREST de loopback da CI. O teste carregou localmente e rejeitou URL não local com o gate ativo. Sem Supabase descartável local, a execução funcional depende da CI. Identidades e autorizações são injetadas e não comprovam OAuth real ou conversa no ChatGPT. A regressão do avaliador offline cobre fonte específica sem cliente e fonte geral válida.
+
+A CI [53323289128](https://github.com/gmtth/beta-all/actions/runs/53323289128) passou 9/9 no SHA `ecb407f4952be9ceeb929577f1de610d64ea010b`. O log do job de integração mostra a execução e aprovação dos dois testes MCP/PostgREST, incluindo o novo circuito. A execução local anterior sem gate foi um skip.
+
+
 **PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite autenticado HML permanece pendente.
 
 O [plano de aceite HML do painel Supabase](../docs/plans/supabase-admin-hml-acceptance.md) separa validação autenticada de testes simulados. A leitura interna de external_id para ordenação e content para octet_length foi confirmada pelo coordenador. A RPC não retorna seus valores. Após integração, registrar versão, SHA, papel e respostas agregadas sanitizadas. Nenhum aceite real foi executado nesta etapa.
@@ -140,3 +147,8 @@ Matheus autorizou adaptar exclusivamente os dois asserts de rótulos do Playwrig
 ## Aceite da fila integrada — 02/01/2027
 
 Revisões independentes da fila #267/#272/#268/#271/#270 e CIs pós-merge aprovadas estão registradas no [dossier raiz](../DOSSIER.md). Em ambiente isolado, 99 testes de protocolo e 26 testes de navegador passaram. A autorização específica de #271 alterou apenas dois asserts existentes e acrescentou cobertura de quota ausente e atribuição indisponível em desktop/mobile. A matriz [por ferramenta](../docs/plans/iris-tool-coverage-2027-01-02.md) separa wire, HML e testes reais. Sessão não master e comprovação da fronteira confiável de identidade permanecem pendentes; não houve ataque ou escrita em PRD.
+
+
+## Complemento HML v46 — 02/01/2027
+
+O cliente independente confirmou leituras do chamado autorizado, paginação e diagnósticos negativos, além de fontes e processos paginados. O painel master exibiu a quota estimada após configuração HML. A busca filtrada apresentou 500 e passou no único reteste. A intermitência impede aceite de estabilidade até investigação. A matriz registra o limite da correlação dos logs e separa testes locais de validação real.

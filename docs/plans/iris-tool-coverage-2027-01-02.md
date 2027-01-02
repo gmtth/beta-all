@@ -59,3 +59,18 @@ Inventário do checkout abc81ed2 contém 38 ferramentas comuns. O catálogo cone
 A matriz distingue observação real, schema e simulação. O cliente HML v45 confirmou paginação de status, fontes e processos, métricas com ambas as fontes concluídas sem requisições, timeline do único chamado autorizado, anexos vazios, campos customizados sem valores, resumo/classificação e busca de conteúdo. Similaridade retornou zero entre quatro candidatos; recorrência examinou um candidato e informou truncamento e próximo skip. O v46 autenticado confirmou basic/deep healthy, oito RPCs no profundo e cinco scopes. A escrita v44 e v45 foi validada somente no cadastro e chamado próprios, com confirmação e releitura. Não houve nova criação no v46.
 
 A suíte sintética de protocolo passou 99/99 e a de navegador 26/26. Os testes isolados não provam escritas reais nas bases compartilhadas. O aceite funcional integral do catálogo no cliente final ainda depende dos resultados independentes da versão integrada.
+
+
+## Complemento independente HML v46
+
+O cliente confirmou get_ticket, busca, timeline 1/1, anexos vazios, campos sem valores, resumo e classificação do chamado autorizado 7886. Categorias, urgências e status retornaram páginas; metadados e serviços confirmaram serviço inativo. Busca de pessoa encontrou o cadastro próprio, sem equipes; ativos associados não foram informados. A lista aberta com filtro exato encontrou o chamado. Backlog e métricas com fontes concluídas fizeram zero requisições externas.
+
+A busca de conhecimento filtrada falhou uma vez com UPSTREAM_UNAVAILABLE, service_error, trace 604054e0-47dd-4975-8cc1-299c816140d2, e o reteste único retornou dois registros em cerca de 8,1 s. Health profundo saudável não comprova essa operação. No intervalo, edge_logs registrou HTTP 500 em search_knowledge_v2 às 16:32:16Z com 8530 ms de upstream e 200 às 16:33:19Z com 5891 ms. Não há ID compartilhado que prove correspondência inequívoca. A causa interna permanece em investigação. Não extrapolar o reteste para aceite de estabilidade.
+
+Fontes e processos foram paginados em duas páginas; processo por ID, busca de processo, propostas e proposta individual responderam. Similaridade, recorrência, conteúdo e anexos têm evidências de leitura descritas no histórico. Escritas reais só no cadastro e chamado de teste já autorizados. As demais escritas e capacidades avançadas exigem os testes isolados descritos acima.
+
+### Cobertura independente v46
+
+As 32 ferramentas de leitura foram invocadas no cliente HML. Em 31 houve resposta normal ou negativo esperado. A busca de conhecimento falhou intermitentemente e passou no reteste único. Isso não equivale a 32 aprovações integrais. Download positivo não foi comprovado por falta de anexo no chamado autorizado.
+
+O anexo ausente retornou 404 da ferramenta, trace 88d342d9-874f-4c75-9011-bc7a8c187375. Similaridade avaliou quatro candidatos sem correspondência. Recorrência avaliou um candidato, sem grupos, com truncamento e próximo offset 1. Backlog atual com top 1 informou continuação; histórico concluído não foi consultado. Busca de conteúdo encontrou descrição inicial. As sete ferramentas de escrita têm cobertura sintética e evidências reais anteriores limitadas ao cadastro e chamado de teste. Importação, propostas e feedback reais permanecem sem teste mutável na base compartilhada.

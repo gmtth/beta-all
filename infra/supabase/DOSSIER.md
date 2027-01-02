@@ -1,5 +1,10 @@
 # Dossier do Supabase da Íris
 
+## Second Brain — escopo de evidência, 2027-01-02
+
+O avaliador offline agora exige cliente esperado para fontes explicitamente específicas. O teste negativo reproduziu aceitação indevida antes da correção. A regressão e os testes de evidência existentes passaram. Não há migration, alteração de grants ou alteração na base compartilhada. A integração sintética usa o PostgREST descartável da CI. Os HTTP 500 de busca em HML continuam sem causa SQL confirmada, conforme a [matriz](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+
 **Painel de uso, 2027-01-02.** A [evidência PostgreSQL isolado](../../docs/plans/supabase-usage-postgres-evidence-20270102.md) registra o plano, ACL e rollback das funções propostas em #268/#271. O ensaio usou somente dados sintéticos. Nenhuma migration foi aplicada remotamente nesta rodada. A instalação autorizada depende da fila do Revisor.
 
 Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.

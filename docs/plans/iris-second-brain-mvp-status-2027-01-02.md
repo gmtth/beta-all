@@ -1,5 +1,27 @@
 # Second Brain — estado do MVP em 02/01/2027
 
+## Rodada de identidades e evidências — 02/01/2027
+
+A CI [53323289128](https://github.com/gmtth/beta-all/actions/runs/53323289128) passou 9/9 no SHA `ecb407f4952be9ceeb929577f1de610d64ea010b`. O log confirma execução do novo circuito MCP/PostgREST. A rodada documental subsequente exige nova CI. O resultado é sintético e não encerra o aceite humano.
+
+Base de trabalho inicial `1f28c380`; reconciliar com a main e confirmar CI no head da PR. O circuito novo é sintético e não substitui aceite em cliente real. Nenhum teste escreve na base compartilhada.
+
+| Passos | Evidência e pendência | Responsável |
+|---|---|---|
+| A08 | Instruções estruturais revisadas. Pergunta proativa, reformulação e distinção entre hipótese e ensino duradouro ainda exigem observação no cliente. | Plugin e analistas |
+| B04 | Novo circuito MCP → PostgREST local cobre autoria, pendência, aprovação e recusa; aprovado na CI 53323289128. Repetição e revisão-base têm cobertura SQL existente. | Tester e MCP |
+| B06–B07 | Dois HTTP 500 reproduzidos em HML v45, controle curto retornou resultados. Traces no dossier MCP. Logs disponíveis sem causa conclusiva e sem snapshot imutável. Não alterar ranking sem diagnóstico. | MCP e Supabase |
+| C03–C04 | Handler real com identidade injetada e banco descartável verifica decisões e nega acesso sem papel. CI pendente. UI autenticada e concorrência visual continuam separadas. | Tester e MCP |
+| C05–C08 | Acesso negado e permitido coberto no handler sintético; testes de painel existentes continuam necessários. Teclado, telas menores e painel autenticado no Sites precisam de aceite próprio. C06 mantém tratamento de conflito existente. | Tester e Sites |
+| D04 | Busca geral, cliente exato e outro cliente aprovados no novo circuito na CI 53323289128. | Supabase e Tester |
+| D05–D08 | Baseline sem snapshot imutável; HTTP 500 impede comparação completa. Avaliador offline corrigido para rejeitar evidência específica sem cliente esperado. Regressões locais passaram. Ranking e conversa são medidas separadas. | Supabase e analistas |
+| D09–D11 | Nenhuma alteração de ranking ou migration sustentada por evidência. Manter protocolo e revisão humana antes de qualquer correção lexical. | Supabase e Revisor |
+| E | Circuito sintético cobre proposta e revisão com papéis injetados e recuperação em nova sessão. Cruzamento e abstenção conversacionais continuam pendentes de UAT. | Tester e analistas |
+| F | CI do head, revisão independente, versão distribuída e aceite no cliente são gates separados. Nenhum deploy ou merge nesta rodada. | Revisor e Matheus |
+
+Para o aceite humano, Matheus e um segundo analista autorizado devem decidir qual ambiente descartável e acesso legítimo usar. Cada um entra com sua própria conta, A propõe uma regra sintética, um revisor autorizado aprova e B abre conversa nova para confirmar regra geral e exceção apenas do cliente exato. Verificar ausência antes da aprovação e após recusa, além de fontes indisponíveis e esclarecimento. Não escrever na base compartilhada. Sem ambiente isolado autorizado, manter o gate aberto. Não é necessário contratar infraestrutura para executar os testes locais da CI.
+
+
 Base integrada examinada: `c8b38f06b549a974334a966570e41499497bab38`.
 Roteiro e decisões: [roteiro](iris-second-brain-roteiro-executavel.md),
 [planos](iris-second-brain-planos-acao.md), [escopo](iris-second-brain.md).

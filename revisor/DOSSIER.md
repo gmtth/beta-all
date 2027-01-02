@@ -1860,3 +1860,8 @@ O cliente confirmou criação única do 7887 e vínculo bilateral com o 7886, am
 ## Aceite de anexo HML v47
 
 O cliente confirmou listagem e renderização real de um JPEG de 5.797.092 bytes no 7886. O 7887 não apresentou anexos. A validação positiva não resolve o bloqueio de busca `57014`. Nenhum dado do arquivo foi registrado.
+
+
+## Revisão da proposta #280
+
+#280 integrada em `2405d837` após revisão independente e CI 9/9, antes 53332826303 e depois 53334254230. A proposta não altera runtime ou migrations. A função compartilhada foi conferida somente por metadados, com ACL restrita. O benchmark não comprova resolução do 57014 em HML. A aplicação compartilhada e a promoção PRD permanecem bloqueadas.

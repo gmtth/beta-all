@@ -193,3 +193,8 @@ O cliente independente comprovou criação do único chamado 7887 e vínculo 788
 ## Download HML v47
 
 O cliente independente renderizou o JPEG de 5.797.092 bytes listado no 7886. O 7887 retornou lista vazia. O teste positivo complementa o negativo de anexo inexistente. Não se registra conteúdo, hash ou dados pessoais.
+
+
+## Benchmark integrado #280
+
+A CI 53332826303 e a pós-merge 53334254230 passaram 9/9. O corpus sintético cobriu 26 cenários de paridade ordenada em 64 MB e 64 kB. A consulta alvo melhorou, mas protocolo exato regrediu com memória baixa e consultas comuns de 20 termos excederam 5 s. Não houve aplicação SQL compartilhada ou comprovação de desempenho HML.

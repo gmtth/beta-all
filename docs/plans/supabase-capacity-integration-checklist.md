@@ -46,3 +46,8 @@ CI da #268 aprovada. [CI da #271](https://github.com/gmtth/beta-all/actions/runs
 ## Integração concluída até #270 — 02/01/2027
 
 #268 1f28c380 e #271 1e8ef1bd passaram nas CIs pós-merge 53321116958 e 53322848126. A alteração dos dois asserts do navegador teve autorização específica às 13h00 e preservou os cenários de quota ausente e atribuição indisponível. Os dois SQLs read-only foram aplicados uma única vez, com ledger 20270102161718 e 20270102161736 e ACL restrita a service_role. Os nomes foram reconciliados sem alterar SQL. HML v46 exibiu o painel master e cobertura parcial; falta sessão não master legítima. Não publicar PRD sem os gates materiais.
+
+
+## Quota HML confirmada na interface — 02/01/2027
+
+A revisão 32 da configuração do Site HML aplicou somente a quota de 500000000 bytes, vinculada ao projeto Beta. Após atualização do painel master, o saldo estimado foi 359,5 MiB para 117,34 MiB ocupados. O resultado não mede espaço livre de disco ou faturamento. O deployment appgdep_6b3926bf0cd4819180daca0518191576 manteve a fonte v46. Nenhuma variável de PRD foi alterada.

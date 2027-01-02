@@ -3,6 +3,10 @@
 ## Second Brain — diagnóstico lexical, 2027-01-02
 
 A investigação correlacionou falhas HML ao D1, sem determinar a causa upstream. A entrega acrescenta diagnóstico SQLSTATE limitado e um roteiro de QA somente leitura. O aceite com duas contas e a causa dos HTTP 500 seguem pendentes. Ver [evidências e limites](docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+## Second Brain — validação cruzada de escopo, 2027-01-02
+
+A entrega em preparação corrige a adjudicação offline de fontes específicas sem cliente identificado e acrescenta um circuito sintético entre sessões MCP e revisão administrativa. O aceite conversacional com duas contas legítimas continua pendente. A [matriz do MVP](docs/plans/iris-second-brain-mvp-status-2027-01-02.md) reúne limites e próximos responsáveis. A integração e a publicação permanecem com o Revisor.
+
 
 O [plano de promoção segura](docs/plans/supabase-promotion-safe-20270102.md) reúne as evidências do painel Supabase e os controles para HML e PRD. A publicação PRD depende de verificação exaustiva da versão integrada e liberação pelo Revisor.
 
@@ -240,3 +244,8 @@ Sem alteração de ranking, escrita em base compartilhada ou publicação.
 A fila serial integrou #267 (49285e80), #272 (0e830ed4), #268 (1f28c380), #271 (1e8ef1bd) e #270 (27332668). As CIs pós-merge 53319298836, 53319979058, 53321116958, 53322848126 e 53323579674 passaram. #133 e #253 permanecem fora do escopo. A #274 consolida registros e alinha nomes das duas migrations já aplicadas aos identificadores do ledger.
 
 HML v46 foi publicada a partir do artefato Site 00fdcf308245060afe97970d443f3145a3669b55, deployment appgdep_6b3924542c44819187d3c591b75ff167. Health autenticado básico e profundo passaram, incluindo oito RPCs no profundo. O painel master exibiu agregados e cobertura parcial. A fronteira de identidade da plataforma e a sessão não master ainda exigem prova própria. Consulte a [matriz](docs/plans/iris-tool-coverage-2027-01-02.md) e o [plano](docs/plans/iris-security-hardening.md). PRD não foi publicada nesta rodada.
+
+
+## Checkpoint após #274 — 02/01/2027
+
+#274 integrada em d10483b9. A quota foi configurada apenas na HML v46, revisão 32, deployment appgdep_6b3926bf0cd4819180daca0518191576. O painel master mostrou saldo estimado após atualização. A busca de conhecimento apresentou um HTTP 500 intermitente em HML e passou no reteste único. A causa permanece em investigação e a promoção PRD está bloqueada. A #275 segue em reconciliação com a main; não há autorização para novas migrations ou testes de escrita em dados compartilhados.

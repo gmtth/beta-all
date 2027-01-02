@@ -3,6 +3,11 @@
 ## Second Brain — revisão do diagnóstico lexical, 2027-01-02
 
 A revisão independente aprovou a leitura limitada e a allowlist após incluir limites de chunks e tratamento de corpo bloqueado. A causa upstream permanece desconhecida. A integração e eventual publicação HML dependem do Revisor oficial após CI. Ver [evidências](../docs/plans/iris-second-brain-runtime-qa-2027-01-02.md).
+## Second Brain — revisão técnica independente, 2027-01-02
+
+A revisão técnica independente desta rodada verificou o avaliador offline e a restrição de rede do teste sintético. O teste injeta autorizações MCP e papéis no handler administrativo. A integração funcional depende do job de banco descartável e a aprovação final da PR permanece com o Revisor integrador. Não houve merge ou publicação nesta rodada. As limitações estão na [matriz do MVP](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+O subagente de revisão independente examinou a árvore reconciliada com `1e8ef1bd` e não encontrou bloqueadores estáticos. A CI [53323289128](https://github.com/gmtth/beta-all/actions/runs/53323289128) passou 9/9 no SHA `ecb407f4952be9ceeb929577f1de610d64ea010b`, incluindo execução do novo teste no banco descartável. A integração pelo Revisor oficial ainda depende de conferir o head final.
 
 
 ## Revisão da PR #240 — 2026-12-30
@@ -1816,3 +1821,8 @@ isolado e contas consentidas. Sem merge ou publicação.
 ## Integração serial — 02/01/2027
 
 #267 49285e80, #272 0e830ed4, #268 1f28c380, #271 1e8ef1bd e #270 27332668 foram integradas com CI pós-merge verde. A #274 consolida evidências, renomeia apenas os arquivos das duas migrations já aplicadas e preserva os registros concorrentes. #133/#253 intocadas. A publicação v46 é exclusivamente HML. A promoção condicional para PRD exige confirmação independente dos gates materiais, incluindo identidade e painel não master; não basta CI verde.
+
+
+## Checkpoint de integração #274 — 02/01/2027
+
+#274 integrada em d10483b9 após CI 53325121364 9/9 e revisão independente. Renomes SQL R100 alinham somente os dois arquivos já aplicados ao ledger autorizado. A quota foi configurada apenas em HML e observada na interface master. A #275 está sendo reconciliada. A falha intermitente de knowledge_search e os gates de identidade/painel não master seguem pendentes. Não houve publicação PRD.

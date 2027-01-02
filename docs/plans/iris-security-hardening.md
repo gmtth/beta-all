@@ -90,3 +90,8 @@ O health autenticado HML v43 retornou healthy e checks_passed, trace 88cb170f-08
 ## Checkpoint v46 — 02/01/2027
 
 A fila #267/#272/#268/#271/#270 foi integrada com CI pós-merge verde. HML v46 foi publicada e health básico/profundo autenticado passou. O painel master autenticado exibiu os agregados; sem sessão, API 401 e página 307. Fixtures verificam os papéis e CSRF. Falta comprovar a fronteira de identidade da plataforma e uma sessão não master legítima para o aceite do painel/CSRF autenticado. Não executar testes de ataque em PRD nem presumir garantia de cabeçalhos. A matriz [prática](iris-tool-coverage-2027-01-02.md) mantém as lacunas explícitas.
+
+
+## Pendências de promoção — 02/01/2027
+
+O painel master HML confirmou quota estimada depois da configuração somente HML. A busca filtrada de conhecimento apresentou 500 transitório, trace 604054e0-47dd-4975-8cc1-299c816140d2, seguido de um sucesso. Não atribuir causa definitiva sem correlação. Continuam pendentes a prova da fronteira confiável de identidade e a sessão não master autorizada em HML. A produção permanece bloqueada até confirmação dos gates materiais pelo coordenador.

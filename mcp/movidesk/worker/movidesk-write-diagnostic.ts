@@ -1,10 +1,16 @@
 // Return only fixed labels derived from a bounded provider error body. Never
 // forward raw messages, which can contain credentials or ticket data.
 export type WriteDiagnostic = "status_justification" | "clients" | "service" | "category_urgency" | "owner"
+  | "person_email" | "person_profile" | "person_relationships" | "person_teams" | "person_name"
   | "custom_fields" | "custom_field_rule" | "custom_field_person" | "custom_field_value" | "custom_field_items";
 
 export function writeDiagnosticLabel(diagnostic: WriteDiagnostic): string {
   const labels: Partial<Record<WriteDiagnostic, string>> = {
+    person_email: "e-mails da pessoa",
+    person_profile: "perfil da pessoa",
+    person_relationships: "vínculos de organização",
+    person_teams: "equipes da pessoa",
+    person_name: "nome da pessoa",
     custom_fields: "campos personalizados",
     custom_field_rule: "regra de exibição dos campos personalizados",
     custom_field_person: "pessoa vinculada ao campo personalizado",
@@ -44,7 +50,10 @@ export function classifyWriteDiagnostic(value: unknown): WriteDiagnostic | undef
   return undefined;
 }
 
-export async function readWriteDiagnostic(response: Response): Promise<WriteDiagnostic | undefined> {
+export async function readWriteDiagnostic(
+  response: Response,
+  classify: (value: unknown) => WriteDiagnostic | undefined = classifyWriteDiagnostic,
+): Promise<WriteDiagnostic | undefined> {
   const reader = response.body?.getReader();
   if (!reader) return undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -65,8 +74,8 @@ export async function readWriteDiagnostic(response: Response): Promise<WriteDiag
     let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
     const body = new TextDecoder().decode(bytes);
-    try { return classifyWriteDiagnostic(JSON.parse(body)); }
-    catch { return classifyWriteDiagnostic(body); }
+    try { return classify(JSON.parse(body)); }
+    catch { return classify(body); }
   };
   try { return await Promise.race([read(), timeout]); }
   catch { return undefined; }

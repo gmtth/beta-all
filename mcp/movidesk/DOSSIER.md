@@ -3923,3 +3923,9 @@ A ferramenta agora distingue corpo vazio, não JSON, JSON sem campo reconhecido,
 A [PR #260](https://github.com/gmtth/beta-all/pull/260) foi integrada em `4286d1336a8cb7fdaa808da0a74ca7c7a447fbbb`, com [CI aprovada](https://github.com/gmtth/beta-all/actions/runs/53287547988). A fonte Sites `8eba0dcb93907e8896a03e250fff333ba45a1370` foi publicada em HML no deployment `appgdep_6b38d8bfbcc881918db03c7707648c58`, `succeeded`, revisão de ambiente 24. O smoke público de descoberta OAuth passou. Produção não foi alterada.
 
 A instrumentação distingue o formato da rejeição sem guardar o corpo. Ainda falta nova evidência autorizada de HML para identificar a causa do 400 original. Nenhuma criação real foi feita nesta rodada.
+
+### 2027-01-02 — Uso de armazenamento no painel Supabase
+
+O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.
+
+A RPC proposta permanece sem aplicação remota. Sem ela, a interface informa indisponibilidade. A validação local passou em typecheck, build e testes TypeScript e Playwright com API simulada. A revisão independente não encontrou bloqueios de código. Falta validar a RPC em banco efêmero e o fluxo autenticado real em HML após integração coordenada. Nenhum ambiente foi publicado nesta etapa. Ver [proposta](../../docs/plans/admin-database-usage.md).

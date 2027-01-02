@@ -321,3 +321,7 @@ Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou cons
 A migration `20270102144741_admin_database_usage.sql` define uma RPC de leitura de catálogos e tamanhos físicos, com lista fixa de relações e execução restrita a service_role. A diferença é apresentada como outros e overhead. A tabela compartilhada de conhecimento impede atribuição física confiável por fonte. Quota de plano e object storage não são inferidos.
 
 A migration e o rollback foram preparados localmente e não aplicados ao Supabase compartilhado. O teste pgTAP precisa ser executado em banco efêmero pela CI. A aplicação remota exige autorização específica e coordenação com o Revisor. Ver [proposta](../../docs/plans/admin-database-usage.md).
+
+## Complemento de capacidade — 2027-01-02
+
+A migration 20270102150822_admin_database_source_samples.sql propõe a RPC v2 de leitura com amostras limitadas de texto por origem. Depende da v1, preserva ACL restrita a service_role e possui rollback próprio. Nenhuma migration foi aplicada remotamente nesta etapa. Ver docs/plans/supabase-capacity-followup-implementation.md.

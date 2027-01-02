@@ -91,3 +91,7 @@ A fixture [admin-security-role-matrix](tests/mcp/admin-security-role-matrix.test
 ### 2027-01-02 — Painel de armazenamento Supabase
 
 A suíte TypeScript local concluiu com 622 testes aprovados e um ignorado. A suíte de navegador concluiu com 24 aprovados, incluindo os testes de medição em viewport desktop e móvel. Os testes de navegador usam API simulada. O pgTAP da nova RPC está preparado para banco efêmero na CI. O aceite autenticado real em HML continua pendente e nenhuma publicação foi feita nesta etapa.
+
+### Complemento de capacidade — 2027-01-02
+
+Testes locais de contrato, quota configurada e navegador com dados simulados passaram. O pgTAP de amostras está preparado para a CI em banco efêmero. A validação real autenticada permanece pendente. Ver docs/plans/supabase-capacity-followup-implementation.md.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const usage = { measuredAt: "2027-01-02T12:00:00Z", databaseBytes: 104857600, sharedKnowledgeBytes: 73400320, workProcessBytes: 1048576, otherBytes: 30408704 };
+const usage = { sourceSamples: { movidesk: { recordsSampled: 50, chunksSampled: 100, textBytesSampled: 2048, complete: false }, clickup: { recordsSampled: 0, chunksSampled: 0, textBytesSampled: 0, complete: true } }, quota: { bytes: 300 * 1024 * 1024, confirmedAt: "2027-01-01T00:00:00Z", estimatedRemainingBytes: 200 * 1024 * 1024 }, measuredAt: "2027-01-02T12:00:00Z", databaseBytes: 104857600, sharedKnowledgeBytes: 73400320, workProcessBytes: 1048576, otherBytes: 30408704 };
 
 async function mockAdmin(page: Page, fail = false) {
   let requests = 0;
@@ -27,8 +27,9 @@ for (const viewport of [{ width: 1200, height: 900 }, { width: 390, height: 844 
     const panel = page.getByRole("region", { name: "Uso do PostgreSQL" });
     await expect(panel).toBeVisible();
     await expect(panel.getByText("100 MiB", { exact: true })).toBeVisible();
-    await expect(panel.getByText("Espaço livre")).toBeVisible();
-    await expect(panel.getByText("Não atribuível fisicamente")).toHaveCount(2);
+    await expect(panel.getByText("Saldo estimado da quota do banco")).toBeVisible();
+    await expect(panel.getByText("amostra parcial", { exact: false })).toBeVisible();
+    await expect(panel.getByText(/^0 registros/)).toBeVisible();
     await expect(panel.getByRole("img", { name: "Distribuição do tamanho físico do banco" })).toBeVisible();
     expect(await panel.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
     await page.getByRole("button", { name: "Atualizar painel" }).click();

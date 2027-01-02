@@ -52,6 +52,10 @@ A avaliação estática independente apontou o risco de virada de minuto e a aus
 
 Na base `04320f59`, a execução local com mocks e SQLite em memória aprovou 251 testes focados de OAuth, revogação, CSRF, escritas e processos. Conhecimento e fronteira de escrita passaram em execução adicional de 41 casos, com sobreposição. A [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53280651327) aprovou os nove jobs, incluindo pgTAP e integração em Supabase descartável. O login normal abriu o painel HML; requisições anônimas e com cabeçalhos sintéticos para a página administrativa receberam redirecionamento para login. Não houve escrita externa. A garantia abrangente da borda e o papel não master em sessão HML seguem sem comprovação. Detalhes no [plano de segurança](../docs/plans/iris-security-hardening.md).
 
+### 2027-01-02 — Vínculos na criação de pessoa
+
+Testes sintéticos novos cobrem envio único e releitura de vínculo explícito, bloqueio de propagação ou acesso global, duplicidades e edição de vínculos, e diagnóstico sanitizado de rejeição sem retentativa. A validação não envia dados ao Movidesk. O motivo específico do HTTP 400 original permanece sem comprovação.
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

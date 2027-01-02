@@ -1,4 +1,5 @@
 import { readWriteDiagnostic } from "./movidesk-write-diagnostic";
+import { classifyPersonWriteDiagnostic } from "./movidesk-person-write-diagnostic";
 import type { WriteDiagnostic } from "./movidesk-write-diagnostic";
 
 type FetchBinary = typeof import("../app/api/_movidesk").fetchMovideskBinary;
@@ -25,7 +26,7 @@ export async function writeMovideskPerson(
       return { outcome: "accepted", ...(operation === "update" ? { id } : returnedId ? { id: returnedId } : {}) };
     }
     const diagnostic = response.status >= 400 && response.status < 500 && response.status !== 408
-      ? await readWriteDiagnostic(response) : undefined;
+      ? await readWriteDiagnostic(response, classifyPersonWriteDiagnostic) : undefined;
     return { outcome: response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain",
       status: response.status, ...(diagnostic ? { diagnostic } : {}) };
   } catch { return { outcome: "uncertain" }; }

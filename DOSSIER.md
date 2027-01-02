@@ -5,6 +5,8 @@
 A entrega em preparação corrige a adjudicação offline de fontes específicas sem cliente identificado e acrescenta um circuito sintético entre sessões MCP e revisão administrativa. O aceite conversacional com duas contas legítimas continua pendente. A [matriz do MVP](docs/plans/iris-second-brain-mvp-status-2027-01-02.md) reúne limites e próximos responsáveis. A integração e a publicação permanecem com o Revisor.
 
 
+O [plano de promoção segura](docs/plans/supabase-promotion-safe-20270102.md) reúne as evidências do painel Supabase e os controles para HML e PRD. A publicação PRD depende de verificação exaustiva da versão integrada e liberação pelo Revisor.
+
 Atualizado em 2026-12-16. A nomenclatura de marca em registros e resumos foi normalizada por solicitação do usuário; fatos, datas e hashes seguem como registros históricos, não como confirmação do estado remoto atual. As versões anteriores dos textos são recuperáveis pelo histórico Git. Este dossier é a fonte de contexto compartilhado entre componentes: resume o objetivo do produto, decisões transversais, marcos de integração e pendências que atravessam mais de uma área. Estado técnico detalhado e histórico operacional pertencem aos dossiers canônicos listados abaixo.
 
 **Autodiagnóstico por confiabilidade (2026-12-15):** fases 1–3 estão implementadas localmente e a fase 5 parcialmente implementada; a Íris inclui o índice em respostas de tarefa, usa lacunas materiais para perguntas proativas e pode registrar autodiagnóstico seletivo. Eventos podem trazer chave canônica opcional; grupos novos aguardam revisão master, e uma chave aprovada pode classificar ocorrências futuras sem confirmar causa ou conhecimento. O painel recebeu drilldown paginado de termos/eventos, score original não calibrado só em grupos de IA pendentes e ações master para mesclar grupos com destino confirmado e separar eventos. Baixa confiabilidade não é frustração. As seis migrations pendentes foram aplicadas ao Supabase de Produção; `migration list` confirmou 23/23 versões alinhadas e consultas de catálogo confirmaram assinaturas/ACLs das RPCs verificadas, as colunas `cluster_key` e `feedback_review_audit.details`, constraints/índice esperados e RLS ativo nas três tabelas verificadas. PgTAP e validações no cliente seguem para a rodada conjunta. As migrations não alteraram a flag da captura; o valor atual no Site não foi revalidado nesta operação. Detalhes em [`docs/architecture/feedback-and-self-diagnosis.md`](docs/architecture/feedback-and-self-diagnosis.md).
@@ -35,6 +37,9 @@ A Íris apoia quatro analistas no diagnóstico de problemas de máquinas, erros 
 
 Use este dossier para estado e decisões que afetam mais de um componente. Quando um tópico tiver uma fonte especializada, esta página mantém somente o resumo necessário para entender dependências e aponta para o registro completo.
 ## Estado compartilhado
+
+**Painel Supabase — integração pendente, 2027-01-02.** As PRs [#268](https://github.com/gmtth/beta-all/pull/268) e [#271](https://github.com/gmtth/beta-all/pull/271) estão empilhadas. A CI de ambas passou 9/9, incluindo banco efêmero. Matheus autorizou as duas funções de leitura às 12h24, com ACL restrita e instalação somente pelo Revisor após a fila e a CI integrada. Nenhuma migration foi aplicada nesta rodada. O aceite autenticado e a configuração HML da quota continuam pendentes. O [checklist](docs/plans/supabase-capacity-integration-checklist.md) contém sequência, rollback e limites.
+
 
 Referência atualizada em 2026-12-16. PR #174 integrada em `main`; PR #176 e Produção v136 registradas pelo Revisor. Na PR #177, as sete migrations foram aplicadas e registradas no Supabase Beta de Produção, com ledger 30/30. O código da PR foi publicado em Homologação v15; merge e publicação em Produção não ocorreram. O conector HML respondeu a consultas sintéticas, com divergências em algumas listagens ainda em investigação. UAT Codex Windows/ChatGPT Web pendente. Detalhes no [plano](docs/plans/iris-mcp-restoration-plan.md), [MCP](mcp/movidesk/DOSSIER.md) e [Supabase](infra/supabase/DOSSIER.md).
 
@@ -85,6 +90,9 @@ Fontes consultadas em 2026-12-30 — [publicação no Sites](https://help.openai
 - **Remoção do diretório histórico (2026-10-22):** `legacy/` saiu da árvore ativa por solicitação do usuário. Os 959 arquivos removidos permanecem recuperáveis na história Git anterior à remoção; inventários e manifests de importação continuam registrando a proveniência.
 
 ## Próximos passos
+
+- **Alta — painel Supabase** #268 e #271 integradas até `1e8ef1bd`. Somente o Revisor poderá aplicar as duas migrations autorizadas na sequência registrada. Configurar quota em HML após confirmação e validar o painel em sessão master real. A promoção PRD depende da verificação exaustiva da versão integrada e liberação pelo Revisor. Ver [checklist](docs/plans/supabase-capacity-integration-checklist.md) e [evidência PostgreSQL](docs/plans/supabase-usage-postgres-evidence-20270102.md).
+
 
 | Item transversal | Estado e dependência | Fonte de acompanhamento |
 |---|---|---|
@@ -226,3 +234,15 @@ com CI pós-merge [53319298836](https://github.com/gmtth/beta-all/actions/runs/5
 O HTTP 500 permanece sem causa upstream confirmada. A CI sintética não
 comprova aceite em duas contas reais. Ver [status por passo](docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
 Sem alteração de ranking, escrita em base compartilhada ou publicação.
+
+
+## Integração coordenada — 02/01/2027
+
+A fila serial integrou #267 (49285e80), #272 (0e830ed4), #268 (1f28c380), #271 (1e8ef1bd) e #270 (27332668). As CIs pós-merge 53319298836, 53319979058, 53321116958, 53322848126 e 53323579674 passaram. #133 e #253 permanecem fora do escopo. A #274 consolida registros e alinha nomes das duas migrations já aplicadas aos identificadores do ledger.
+
+HML v46 foi publicada a partir do artefato Site 00fdcf308245060afe97970d443f3145a3669b55, deployment appgdep_6b3924542c44819187d3c591b75ff167. Health autenticado básico e profundo passaram, incluindo oito RPCs no profundo. O painel master exibiu agregados e cobertura parcial. A fronteira de identidade da plataforma e a sessão não master ainda exigem prova própria. Consulte a [matriz](docs/plans/iris-tool-coverage-2027-01-02.md) e o [plano](docs/plans/iris-security-hardening.md). PRD não foi publicada nesta rodada.
+
+
+## Checkpoint após #274 — 02/01/2027
+
+#274 integrada em d10483b9. A quota foi configurada apenas na HML v46, revisão 32, deployment appgdep_6b3926bf0cd4819180daca0518191576. O painel master mostrou saldo estimado após atualização. A busca de conhecimento apresentou um HTTP 500 intermitente em HML e passou no reteste único. A causa permanece em investigação e a promoção PRD está bloqueada. A #275 segue em reconciliação com a main; não há autorização para novas migrations ou testes de escrita em dados compartilhados.

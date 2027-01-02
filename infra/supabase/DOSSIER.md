@@ -4,6 +4,13 @@
 
 O [protocolo lexical](evaluations/second-brain-lexical-v1.md) descreve o corpus sintético v1 e o aceite multi-conta. A HML apresentou falhas 500 intermitentes sem causa upstream confirmada. Não houve mudança de ranking ou escrita na base compartilhada.
 
+## Second Brain — escopo de evidência, 2027-01-02
+
+O avaliador offline agora exige cliente esperado para fontes explicitamente específicas. O teste negativo reproduziu aceitação indevida antes da correção. A regressão e os testes de evidência existentes passaram. Não há migration, alteração de grants ou alteração na base compartilhada. A integração sintética usa o PostgREST descartável da CI. Os HTTP 500 de busca em HML continuam sem causa SQL confirmada, conforme a [matriz](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+
+**Painel de uso, 2027-01-02.** A [evidência PostgreSQL isolado](../../docs/plans/supabase-usage-postgres-evidence-20270102.md) registra o plano, ACL e rollback das funções propostas em #268/#271. O ensaio usou somente dados sintéticos. Nenhuma migration foi aplicada remotamente nesta rodada. A instalação autorizada depende da fila do Revisor.
+
 Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
@@ -319,3 +326,47 @@ A migration `20261214160000_separate_feedback_cluster_event.sql` cria a RPC mast
 A execução individual usou SQL transacional com limites locais de 3 s para lock e 60 s para duração. O catálogo confirmou assinaturas, `SECURITY DEFINER`, `search_path=pg_catalog`, grants a `service_role` e ausência de EXECUTE para `anon` e `authenticated`. Os dois índices novos estavam válidos. A última migration adicionou `outcome` e preservou auditoria existente. O registro de cada versão foi autorizado expressamente e feito depois da verificação. A listagem final do CLI confirmou 30/30 alinhadas.
 
 Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou consultas de processo e proposta inexistentes, registro inexistente, listagens e busca sintética. Não foram executadas escritas de negócio no smoke. A limitação da RPC de importação para revisões sem timestamp de origem permanece relevante para chamadas futuras. O plano registra as diferenças observadas no conector e a UAT pendente.
+
+## 2027-01-02 — Revisão das funções de capacidade
+
+As PRs #268 e #271 propõem funções de leitura v1 e v2. A consulta de catálogo somente leitura não encontrou essas funções no projeto compartilhado nesta revisão. O operador autorizou especificamente a instalação futura das duas funções, condicionada à fila e à liberação do Revisor. Nenhum DDL foi executado nesta revisão. Os índices de vínculo e ordenação de registros e trechos foram encontrados válidos no catálogo.
+
+A v2 chama a v1 e limita a amostra por origem. As funções usam search_path pg_catalog, revogam EXECUTE de PUBLIC, anon e authenticated e concedem a service_role. A consulta de pg_default_acl não encontrou entradas globais ou beta para funções. Conferir ACL efetiva após instalação. Validar em banco efêmero e seguir a ordem v1 → v2 na instalação autorizada e v2 → v1 na reversão, após retirar consumidores. Não alterar dados ou tabelas. Ver [checklist](../../docs/plans/supabase-capacity-integration-checklist.md).
+
+## 2027-01-02 — Medição administrativa proposta
+
+A migration `20270102161718_admin_database_usage.sql` define uma RPC de leitura de catálogos e tamanhos físicos, com lista fixa de relações e execução restrita a service_role. A diferença é apresentada como outros e overhead. A tabela compartilhada de conhecimento impede atribuição física confiável por fonte. Quota de plano e object storage não são inferidos.
+
+A migration e o rollback foram preparados localmente e não aplicados ao Supabase compartilhado. O teste pgTAP precisa ser executado em banco efêmero pela CI. A aplicação remota exige autorização específica e coordenação com o Revisor. Ver [proposta](../../docs/plans/admin-database-usage.md).
+
+## Complemento de capacidade — 2027-01-02
+
+A migration 20270102161736_admin_database_source_samples.sql propõe a RPC v2 de leitura com amostras limitadas de texto por origem. Depende da v1, preserva ACL restrita a service_role e possui rollback próprio. Nenhuma migration foi aplicada remotamente nesta etapa. Ver docs/plans/supabase-capacity-followup-implementation.md.
+
+## Second Brain — checkpoint 2027-01-02
+
+A avaliação offline reconciliada preserva os manifestos e o protocolo da [#133](https://github.com/gmtth/beta-all/pull/133) e o relato parcial da [#253](https://github.com/gmtth/beta-all/pull/253). O HTTP 500 da pergunta 1 e o snapshot desconhecido impedem métricas globais ou comparação controlada. O comparador novo exige captura completa e escopo/snapshot equivalentes. A avaliação de fontes usa marcações humanas minimizadas e não comprova comportamento no cliente. Ver [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — validação de capturas 2027-01-02
+
+A #267 corrige a comparação de casos failed ou sem status de sucesso.
+Uma busca concluída vazia permanece válida. A falha HTTP 500 observada
+em HML v43 e v44 continua sem causa upstream confirmada. O protocolo não
+altera ranking, schema ou permissões. Ver [contrato de captura](evaluations/capture-protocol.md)
+e [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — evidência pós-#267, 2027-01-02
+
+A CI [53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+passou no banco efêmero. Na HML v44 o caso lexical 1 voltou a falhar com
+`service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+O snapshot não é imutável e a causa upstream segue sem correlação.
+Nenhuma fixture foi inserida na base compartilhada. Ver
+[investigação e aceite](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).
+
+
+## Ledger e ACL verificados — 02/01/2027
+
+As duas migrations read-only autorizadas foram aplicadas uma vez no projeto Beta compartilhado. O serviço atribuiu 20270102161718 a admin_database_usage e 20270102161736 a admin_database_source_samples. Os arquivos e rollbacks foram renomeados para corresponder ao ledger, sem mudança de conteúdo. Ambas as funções são STABLE SECURITY DEFINER com search_path pg_catalog. service_role tem EXECUTE; PUBLIC, anon e authenticated não têm. Não reaplicar nem executar rollback automaticamente. Não houve alteração de tabelas ou dados. O painel master HML v46 exibiu agregados e cobertura de amostras; quota não confirmada permanece indisponível.
+
+Mapeamento dos nomes anteriores para o ledger: 20270102144741 -> 20270102161718 (admin_database_usage) e 20270102150822 -> 20270102161736 (admin_database_source_samples). As versoes anteriores nao constam do ledger remoto. SQL e rollback permaneceram identicos.

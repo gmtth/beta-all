@@ -1,5 +1,10 @@
 # Dossiê do projeto MCP Movidesk
 
+## Second Brain — verificação de busca HML, 2027-01-02
+
+Leituras em HML v45 reproduziram dois HTTP 500 nas perguntas da baseline, traces `71390c50-7438-4b38-baed-71a1f468c996` e `f6fb614e-7d4b-44a3-b44b-952817306301`. O controle curto retornou cinco resultados. O adaptador mapeia falha upstream sem expor o corpo e os logs disponíveis não trouxeram correlação suficiente para distinguir SQL, timeout ou transporte. Sem snapshot imutável, não se conclui regressão de ranking. Nenhuma escrita ou mudança de contrato MCP foi feita. O teste integrado novo utiliza autorização sintética e banco descartável.
+
+
 ### Diagnóstico de pessoa e chamado HML — 2027-01-02
 
 Após a #265, uma criação autorizada de cliente retornou accepted_pending sem ID; a consulta exata posterior confirmou um cadastro. Não há corpo sanitizado da resposta original para determinar o formato recebido. O parser agora aceita IDs escalares, texto numérico/UUID e objeto com ID, com releitura e sem repetição. Diferenças de campos na releitura são informadas sem valores.
@@ -3923,3 +3928,57 @@ A ferramenta agora distingue corpo vazio, não JSON, JSON sem campo reconhecido,
 A [PR #260](https://github.com/gmtth/beta-all/pull/260) foi integrada em `4286d1336a8cb7fdaa808da0a74ca7c7a447fbbb`, com [CI aprovada](https://github.com/gmtth/beta-all/actions/runs/53287547988). A fonte Sites `8eba0dcb93907e8896a03e250fff333ba45a1370` foi publicada em HML no deployment `appgdep_6b38d8bfbcc881918db03c7707648c58`, `succeeded`, revisão de ambiente 24. O smoke público de descoberta OAuth passou. Produção não foi alterada.
 
 A instrumentação distingue o formato da rejeição sem guardar o corpo. Ainda falta nova evidência autorizada de HML para identificar a causa do 400 original. Nenhuma criação real foi feita nesta rodada.
+
+### 2027-01-02 — Revisão de capacidade e estado HML
+
+A PR #268 propõe uso físico e a #271 acrescenta amostras lógicas e quota configurável. Estão abertas e ainda não fazem parte do runtime publicado. A consulta final chama somente a v2, que depende da v1. O gate de sessão master ocorre antes da consulta. A quota depende de confirmação operacional de organização com projeto único e não mede disco livre. Ver [checklist de integração](../../docs/plans/supabase-capacity-integration-checklist.md).
+
+O Site HML informa v44, fonte `90653aeb22182acf36126f34bb8b8524cf291d9e`, deployment `appgdep_6b3914c8cfc0819197783f161dbc5b72` succeeded. Essa publicação não comprova o painel das PRs abertas. O estado de Produção deve ser conferido no ledger do Revisor. Nenhum deploy ou escrita remota ocorreu nesta revisão.
+
+Após a integração coordenada e instalação autorizada das duas funções, validar o painel com sessão master real em HML, erros e acesso negado. Registrar evidência do cliente separadamente da CI simulada.
+
+### Reconciliação histórica de PRs — 2027-01-02
+
+A consulta ao GitHub confirmou os merges abaixo. Os registros de validação de pessoa e chamado permanecem nos [planos de HML](../../docs/plans/iris-person-ticket-hml-validation.md) e [segurança](../../docs/plans/iris-security-hardening.md). As versões Sites estão no [histórico operacional](../../docs/components/sites.md). O estado de um deploy não comprova aceite de todas as ferramentas.
+
+| PR | Merge | CI da PR |
+|---|---|---|
+| [#261](https://github.com/gmtth/beta-all/pull/261) | `bcf93b44` | [53288080574](https://github.com/gmtth/beta-all/actions/runs/53288080574) |
+| [#262](https://github.com/gmtth/beta-all/pull/262) | `50a8f5f8` | [53290763149](https://github.com/gmtth/beta-all/actions/runs/53290763149) |
+| [#263](https://github.com/gmtth/beta-all/pull/263) | `c18cb2cd` | [53291623420](https://github.com/gmtth/beta-all/actions/runs/53291623420) |
+| [#264](https://github.com/gmtth/beta-all/pull/264) | `ce3a9ce3` | [53297005107](https://github.com/gmtth/beta-all/actions/runs/53297005107) |
+| [#265](https://github.com/gmtth/beta-all/pull/265) | `86ffd030` | [53308590418](https://github.com/gmtth/beta-all/actions/runs/53308590418) |
+| [#266](https://github.com/gmtth/beta-all/pull/266) | `c8b38f06` | [53311628869](https://github.com/gmtth/beta-all/actions/runs/53311628869) |
+| [#269](https://github.com/gmtth/beta-all/pull/269) | `08d1da08` | [53314946285](https://github.com/gmtth/beta-all/actions/runs/53314946285) |
+
+As CI pós-merge foram verificadas separadamente. A #269 exige cliente explícito na criação de chamado. O teste HML documentado não estabelece uma causa única para a rejeição HTTP 400 anterior. Não houve novo teste de escrita em dados reais nesta auditoria.
+
+
+## Second Brain — investigação HML pós-#267, 2027-01-02
+
+O health profundo da HML v44 passou, mas a consulta lexical 1 retornou
+HTTP 500 com `service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+Os logs disponíveis não correlacionaram o trace. O adaptador agrupa 5xx e
+descarta o corpo, impedindo identificar a causa. Nenhuma escrita foi realizada.
+Ver [evidência](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).
+### 2027-01-02 — Uso de armazenamento no painel Supabase
+
+O painel existente passa a exibir a medição física do banco e dos grupos de relações dedicadas, com indicação explícita de quota e atribuição por fonte indisponíveis. A rota administrativa exige master e usa somente a credencial de servidor. A atualização do painel Supabase também atualiza a medição.
+
+A RPC proposta permanece sem aplicação remota. Sem ela, a interface informa indisponibilidade. A validação local passou em typecheck, build e testes TypeScript e Playwright com API simulada. A revisão independente não encontrou bloqueios de código. Falta validar a RPC em banco efêmero e o fluxo autenticado real em HML após integração coordenada. Nenhum ambiente foi publicado nesta etapa. Ver [proposta](../../docs/plans/admin-database-usage.md).
+
+### Complemento de capacidade Supabase — 2027-01-02
+
+A proposta complementar apresenta amostras limitadas de texto lógico de Movidesk e ClickUp, separadas do uso físico de Processos. A quota estimada depende de configuração confirmada no servidor para organização com projeto único. A RPC v2 depende da v1 e não foi instalada no banco compartilhado. O aceite autenticado em HML permanece pendente. Ver docs/plans/supabase-capacity-followup-implementation.md.
+
+
+## Aceite funcional HML v45–v46 — 02/01/2027
+
+No v45, o Divinho confirmou diagnóstico distinto de anexo ausente e ticket ausente, bloqueio de equipes para cliente e superior inexistente, sem alteração dos 31 campos comparados. Traces de anexo 297c6159-cbdd-406d-8d16-5fde4a6525d3 e ticket b0abc199-1902-44e3-9e22-b534bd439c4c. A matriz [por ferramenta](../../docs/plans/iris-tool-coverage-2027-01-02.md) distingue validação real, simulação e lacunas. O teste controlado anterior utilizou apenas o cadastro próprio e o chamado 7886, com confirmação nativa. Não repetir criação.
+
+No v46, health básico b00617f5-4e90-4bf2-9072-ca67a1e415e7 e profundo aae386b9-bb3c-499b-8c3e-05a919c609ce passaram. A validação independente completa pelo cliente permanece separada dos testes sintéticos.
+
+
+## Busca HML v46 e limite de observabilidade
+
+O trace 604054e0-47dd-4975-8cc1-299c816140d2 indicou service_error na busca filtrada. Um reteste passou. Os logs do Supabase registraram um 500 na RPC search_knowledge_v2 às 16:32:16Z e um 200 às 16:33:19Z, sem identificador compartilhado com o trace MCP. O log do Worker registra erros HTTP e não identifica cada erro estruturado de ferramenta. A causa da intermitência ainda não foi comprovada.

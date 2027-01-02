@@ -87,7 +87,7 @@ test("all registered tools return synthetic results matching the published MCP s
   registerHealthTools(server as never, { resource: "https://iris.example/mcp/", authorize: authorized });
   const cases: Record<string, Record<string, unknown>> = {
     movidesk_manage_person: { operation: "create", fields: { businessName: "Pessoa sintética", isActive: true, personType: 1, profileType: 2 } },
-    movidesk_create_ticket: { subject: "Sintético", description: "Descrição", type: 1 },
+    movidesk_create_ticket: { subject: "Sintético", description: "Descrição", type: 1, clients: [{ id: "person-1" }] },
     movidesk_update_ticket: { ticket_id: ticketId, changes: { subject: "Depois" } },
     movidesk_get_ticket: { ticket_id: ticketId }, movidesk_get_ticket_timeline: { ticket_id: ticketId },
     movidesk_list_ticket_attachments: { ticket_id: ticketId }, movidesk_get_attachment: { ticket_id: ticketId, attachment_id: hash },

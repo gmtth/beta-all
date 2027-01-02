@@ -1,3 +1,4 @@
+import { rejectCrossOriginAdminMutation } from "../../../admin-mutation-origin";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { ensureSchema, getUserRole, isMaster, json } from "../../../oauth/_lib";
 import { FeedbackStoreError, SupabaseFeedbackStore } from "../../../../worker/supabase-feedback";
@@ -83,6 +84,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   const auth = await requireMaster();
   if ("response" in auth) return auth.response;
   const rawBody = await request.text().catch(() => "");

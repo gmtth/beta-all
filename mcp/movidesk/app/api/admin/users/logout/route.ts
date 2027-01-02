@@ -1,8 +1,11 @@
+import { rejectCrossOriginAdminMutation } from "../../../../admin-mutation-origin";
 import { getChatGPTUser } from "../../../../chatgpt-auth";
 import { db, ensureSchema, getUserRole, isMaster, json } from "../../../../oauth/_lib";
 import { revokeUserTokens, type TokenGrantDatabase } from "../../../../oauth/token-grants";
 
 export async function POST(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   const user = await getChatGPTUser();
   await ensureSchema();
   if (!user) return json({ error: "unauthorized" }, { status: 401 });

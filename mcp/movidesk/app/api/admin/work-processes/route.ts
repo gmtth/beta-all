@@ -1,3 +1,4 @@
+import { rejectCrossOriginAdminMutation } from "../../../admin-mutation-origin";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { ensureSchema, getUserRole, isMaster } from "../../../oauth/_lib";
 import { SupabaseWorkProcessStore } from "../../../../worker/supabase-work-processes";
@@ -18,5 +19,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   return reviewWorkProcessProposal(request, dependencies);
 }

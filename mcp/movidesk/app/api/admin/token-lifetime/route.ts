@@ -1,3 +1,4 @@
+import { rejectCrossOriginAdminMutation } from "../../../admin-mutation-origin";
 import { getChatGPTUser } from "../../../chatgpt-auth";
 import { db, ensureSchema, getUserRole, isMaster, json } from "../../../oauth/_lib";
 import { DEFAULT_ACCESS_TOKEN_LIFETIME_MS, getAccessTokenLifetimeMs, isAccessTokenLifetimeMs, setAccessTokenLifetimeMs } from "../../../oauth/token-lifetime";
@@ -22,6 +23,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const originRejection = rejectCrossOriginAdminMutation(request);
+  if (originRejection) return originRejection;
   const authorization = await authorizedMaster();
   if (authorization.status !== 200) return json({ error: authorization.status === 401 ? "unauthorized" : "forbidden" }, { status: authorization.status });
   const body = await request.json().catch(() => null) as { accessTokenLifetimeMs?: unknown } | null;

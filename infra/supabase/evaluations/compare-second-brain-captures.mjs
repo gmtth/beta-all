@@ -1,4 +1,4 @@
-import { evaluateCapture } from './evaluate-knowledge-search.mjs';
+import { evaluateCapture, isCompleteSearchCase } from './evaluate-knowledge-search.mjs';
 
 // Comparisons require complete, controlled captures. A failed query is never
 // interpreted as an empty search result.
@@ -15,7 +15,7 @@ export function compareCaptures(before, after) {
         reasons.push(label + ': unconfirmed ' + key);
       }
     }
-    if (!Array.isArray(capture.cases) || capture.cases.some(item => !item || item.error || item.status === 'error')) {
+    if (!Array.isArray(capture.cases) || capture.cases.some(item => !isCompleteSearchCase(item))) {
       reasons.push(label + ': failed or missing cases');
     }
   }

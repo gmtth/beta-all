@@ -10,7 +10,7 @@ function fixture() {
     runtime_version: 'fixture-v1', database_snapshot: 'isolated-fixture-1',
     access_scope: 'synthetic-analyst-a', mode: 'lexical', limit: 5,
     cases: manifest.cases.map(c => ({
-      id: c.id, latency_ms: 100,
+      id: c.id, status: 'success', latency_ms: 100,
       returned: c.expected_protocols.map(protocol => ({ protocol, adjudication: 'direct' })),
     })),
   };

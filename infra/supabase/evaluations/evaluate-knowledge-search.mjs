@@ -14,6 +14,16 @@ function requireValue(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+// Capture status describes completion of the requested result window, not
+// whether the upstream search has more pages.
+export function isCompleteSearchCase(item) {
+  return Boolean(item && typeof item === 'object' && item.status === 'success'
+    && (item.error === undefined || item.error === null)
+    && (item.complete === undefined || item.complete === true)
+    && (item.incomplete === undefined || item.incomplete === false)
+    && Array.isArray(item.returned));
+}
+
 export function evaluateCapture(capture) {
   requireValue(capture && typeof capture === 'object', 'capture must be an object');
   for (const key of ['evaluation_id', 'captured_at', 'runtime_version', 'mode', 'database_snapshot']) {
@@ -40,6 +50,7 @@ export function evaluateCapture(capture) {
   let totalCount = 0;
 
   const perCase = capture.cases.map((item) => {
+    requireValue(isCompleteSearchCase(item), 'case requires a successful, complete capture');
     requireValue((typeof item.id === 'string' || Number.isInteger(item.id)) && benchmarkCases.has(String(item.id)),
       `unknown case id ${item.id}`);
     const caseId = String(item.id);

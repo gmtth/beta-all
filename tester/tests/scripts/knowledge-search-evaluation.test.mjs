@@ -32,7 +32,7 @@ function captureFixture() {
             ...expected.map((protocol) => ({ protocol, adjudication: 'direct' })),
             ...(id === 1 ? [{ protocol: 'maybe-1', adjudication: 'unreviewed' }] : []),
           ];
-      return { id, returned, latency_ms: id * 100 };
+      return { id, status: 'success', returned, latency_ms: id * 100 };
     }),
   };
 }
@@ -95,6 +95,7 @@ test('evaluates approved query variants separately from the original 11-question
         : ['20261001000000013']);
       return {
         id,
+        status: 'success',
         returned: returnedById[id].map((protocol) => ({
           protocol,
           adjudication: expected.has(protocol) ? 'direct' : 'unreviewed',

@@ -51,3 +51,13 @@ O comparador `compare-second-brain-captures.mjs` exige o mesmo manifesto, modo, 
 O módulo `evaluate-diagnostic-evidence.mjs` avalia marcações feitas por um analista sobre evidências citadas, disponibilidade, escopo, conflitos, esclarecimento e abstenção. As marcações são entradas de avaliação humana, não decisões de autorização nem prova automática da correção da resposta. Fontes não consultadas não devem ser marcadas como citadas. Guarde apenas referências autorizadas e minimizadas. A avaliação de respostas reais permanece separada dos testes sintéticos.
 
 A rodada parcial documentada em [02/01](knowledge-search-live-2027-01-02.md) não fornece captura completa nem snapshot confirmado. Não pode ser usada como comparação controlada.
+
+### Contrato de conclusão por caso
+
+Cada caso da captura deve declarar `status: "success"` somente após obter
+a janela solicitada de resultados. `returned: []` é válido quando a busca
+concluiu sem candidatos. Status ausente, desconhecido ou de falha, erro
+presente e `complete: false` impedem avaliação e comparação. Se informado,
+`complete` descreve a captura da janela solicitada. O `complete` da página
+MCP indica paginação da fonte e não deve ser copiado diretamente. Uma busca
+com mais páginas pode ter uma janela top-5 completa.

@@ -80,3 +80,14 @@ A [#133](https://github.com/gmtth/beta-all/pull/133) forneceu protocolo, manifes
 Executar CI no SHA final, incluindo Supabase efêmero, antes da revisão. Na etapa de cliente, Matheus e outro analista autorizado precisam observar o ciclo de pergunta, proposta pendente, revisão humana e recuperação da versão vigente em chat novo. Só usar dados sintéticos em circuito comprovadamente isolado. Sem acesso a outras contas ou escrita na base compartilhada. Registrar limites quando o cliente não oferecer esse circuito.
 
 Sincronização contínua de fontes e consolidação de padrões permanecem fora do MVP. Busca semântica/híbrida permanece adiada. Não há serviço pago nem mudança de arquitetura nesta entrega.
+
+## Bloqueador de comparação — correção da #267
+
+O Revisor reproduziu uma captura com status failed e resultados vazios que
+era aceita como comparável, reduzindo artificialmente o recall para 87,5%.
+O avaliador e o comparador agora exigem status success por caso e rejeitam
+erros e capturas explicitamente incompletas. Busca concluída sem resultados
+continua válida. A janela top-5 é independente da paginação MCP.
+O head anterior 162761efaebd869b71c33db5f69eb212457ba4b9 passou
+na CI 53316339197 (9/9). A nova revisão exige CI e revisão independente.
+O aceite em duas contas reais segue pendente de circuito isolado autorizado.

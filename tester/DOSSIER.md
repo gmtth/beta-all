@@ -48,6 +48,10 @@ A CI anterior falhou na redação legal e na resolução dos módulos do teste n
 
 A avaliação estática independente apontou o risco de virada de minuto e a ausência de cobertura do limite de quantidade. Após os ajustes, a execução local de `node --test ../../tester/tests/mcp/*.test.mjs` em `mcp/movidesk` passou em 36/36 e `npm run typecheck` passou. A ativação do agendamento no Sites continua sem comprovação nesta validação. A CI do novo SHA deve confirmar os resultados.
 
+### 2027-01-02 — checkpoint de segurança
+
+Na base `04320f59`, a execução local com mocks e SQLite em memória aprovou 251 testes focados de OAuth, revogação, CSRF, escritas e processos. Conhecimento e fronteira de escrita passaram em execução adicional de 41 casos, com sobreposição. A [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53280651327) aprovou os nove jobs, incluindo pgTAP e integração em Supabase descartável. O login normal abriu o painel HML; requisições anônimas e com cabeçalhos sintéticos para a página administrativa receberam redirecionamento para login. Não houve escrita externa. A garantia abrangente da borda e o papel não master em sessão HML seguem sem comprovação. Detalhes no [plano de segurança](../docs/plans/iris-security-hardening.md).
+
 ## Próximos passos
 
 - Antes da integração, confirmar que os checks e o parecer do Revisor correspondem ao SHA atual da PR #242. A CI 813 foi aprovada no SHA registrado acima.

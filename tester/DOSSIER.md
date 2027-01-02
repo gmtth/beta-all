@@ -91,3 +91,16 @@ A fixture [admin-security-role-matrix](tests/mcp/admin-security-role-matrix.test
 ### 2027-01-02 — Painel de armazenamento Supabase
 
 A suíte TypeScript local concluiu com 622 testes aprovados e um ignorado. A suíte de navegador concluiu com 24 aprovados, incluindo os testes de medição em viewport desktop e móvel. Os testes de navegador usam API simulada. O pgTAP da nova RPC está preparado para banco efêmero na CI. O aceite autenticado real em HML continua pendente e nenhuma publicação foi feita nesta etapa.
+
+## Second Brain — verificação contratual 2027-01-02
+
+Novos testes sintéticos verificam autoria derivada, escopo de cliente, chave de repetição e rejeição de autoria injetada em propostas. Os testes offline cobrem comparação de capturas e marcação de fontes, conflitos e abstenção. Execução local com `node --test tester/tests/scripts/knowledge-search-evaluation.test.mjs tester/tests/scripts/second-brain-*.test.mjs` e testes MCP focados. A validação entre contas reais continua pendente. Ver [status por passo](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — regressão de status de captura 2027-01-02
+
+O novo teste `second-brain-capture-status.test.mjs` verifica rejeição de
+status ausente, desconhecido ou falho, captura incompleta e erro explícito,
+além de buscas vazias bem-sucedidas positivas e negativas. Na versão anterior,
+o teste falhou com ausência da exceção esperada. Após a correção, os três
+arquivos focados passaram com 8 testes via `node --test`. A execução usa
+capturas sintéticas locais e não acessa serviços externos.

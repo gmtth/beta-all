@@ -5,6 +5,7 @@ import { readMovideskCollection, readMovideskTicket } from "./movidesk-response"
 import { OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE } from "../app/oauth/clients";
 import { McpAuthorizationFailure } from "./oauth-auth-challenge";
 import { writeDiagnosticLabel, type WriteDiagnostic } from "./movidesk-write-diagnostic";
+import type { TicketBodyState } from "./movidesk-ticket-create-diagnostic";
 import { sameTicketField, ticketEditFields, ticketEditSnapshot } from "./movidesk-ticket-edit-plan";
 
 const input = {
@@ -23,7 +24,7 @@ const output = {
 };
 type CreateInput = z.infer<z.ZodObject<typeof input>>;
 type CreatePayload = Omit<CreateInput, "description"> & { createdBy: { id: string }; actions: Array<{ type: 1 | 2; description: string }> };
-export type CreateWriteResult = { outcome: "accepted" | "rejected" | "uncertain"; id?: string; status?: number; diagnostic?: WriteDiagnostic };
+export type CreateWriteResult = { outcome: "accepted" | "rejected" | "uncertain"; id?: string; status?: number; diagnostic?: WriteDiagnostic; diagnosticState?: TicketBodyState };
 export type CreateClient = Pick<MovideskReader, "getTicket" | "searchPeople"> & { createTicket(payload: CreatePayload): Promise<CreateWriteResult> };
 
 // The Movidesk API interprets action descriptions as HTML on write.
@@ -44,8 +45,8 @@ export function createTicketPayload(args: CreateInput, creatorId: string): Creat
 export function registerTicketCreateTool(server: McpServer, client: CreateClient, options: { token: string; authorize: () => Promise<string> }) {
   server.registerTool("movidesk_create_ticket", {
     title: "Criar chamado",
-    description: "Cria um chamado novo no Movidesk, com descrição inicial. Antes de chamar, apresente ao usuário todos os dados, incluindo a visibilidade. O criador é identificado pelo e-mail autenticado. Tags inexistentes podem ser criadas no cadastro do Movidesk. A aprovação é gerenciada pelo cliente MCP. Consulte os cadastros necessários antes de propor valores. Exige leitura e escrita Movidesk. Não cria ações avulsas nem edita chamados existentes. Se o resultado for incerto, procure o chamado antes de qualquer nova tentativa.",
-    inputSchema: input, outputSchema: output,
+    description: "Cria um chamado novo no Movidesk, com descrição inicial. Informe explicitamente a lista de clientes autorizados. Antes de chamar, apresente ao usuário todos os dados, incluindo clientes e visibilidade. O criador é identificado pelo e-mail autenticado. Tags inexistentes podem ser criadas no cadastro do Movidesk. A aprovação é gerenciada pelo cliente MCP. Consulte os cadastros necessários antes de propor valores. Exige leitura e escrita Movidesk. Não cria ações avulsas nem edita chamados existentes. Se o resultado for incerto, procure o chamado antes de qualquer nova tentativa.",
+    inputSchema: { ...input, clients: ticketEditFields.shape.clients.unwrap().describe("Lista obrigatória e explícita de clientes autorizados para o chamado.") }, outputSchema: output,
     ...{ securitySchemes: [{ type: "oauth2" as const, scopes: [OAUTH_SCOPE, MOVIDESK_WRITE_SCOPE] }] },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   }, async args => {
@@ -82,7 +83,7 @@ export function registerTicketCreateTool(server: McpServer, client: CreateClient
       const write = await client.createTicket(payload);
       if (write.outcome === "uncertain") return result("uncertain", "Não foi possível determinar se o chamado foi criado. Procure pelo título antes de tentar novamente. A criação não será repetida automaticamente.");
       if (write.outcome === "rejected") {
-        const status = "HTTP " + (write.status ?? "indisponível") + (write.diagnostic ? " (área mencionada pelo provedor: " + writeDiagnosticLabel(write.diagnostic) + ")" : "");
+        const status = "HTTP " + (write.status ?? "indisponível") + (write.diagnostic ? " (área mencionada pelo provedor: " + writeDiagnosticLabel(write.diagnostic) + ")" : write.diagnosticState ? "; diagnóstico: " + write.diagnosticState : "");
         return result("rejected", "O Movidesk recusou a criação (" + status + "). Não houve nova tentativa.");
       }
       accepted = true;
@@ -90,7 +91,7 @@ export function registerTicketCreateTool(server: McpServer, client: CreateClient
       if (!ticketId) return result("accepted_pending", "O Movidesk aceitou a criação, mas não retornou um ID válido. Procure pelo título antes de repetir.");
       try {
         await options.authorize();
-        const rows = readMovideskCollection(await client.getTicket(ticketId, options.token));
+        const rows = readMovideskCollection(await client.getTicket(ticketId, options.token, undefined, false, false, true));
         if (rows.length === 1) {
           const ticket = readMovideskTicket(rows[0]);
           const observed = ticketEditSnapshot(ticket);

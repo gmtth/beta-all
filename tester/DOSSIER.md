@@ -87,3 +87,24 @@ Novos testes sintéticos cobrem corpo vazio, HTML, JSON sem diagnóstico, limite
 ## Verificação de gates administrativos — 2027-01-02
 
 A fixture [admin-security-role-matrix](tests/mcp/admin-security-role-matrix.test.ts) exercita as rotas reais com identidade e armazenamento simulados. Confere leitura permitida a support na fila, bloqueio do navegador de banco para não master, rejeição de origem ausente/externa e envio único ao store simulado. Não autentica um usuário real na plataforma. A suíte TypeScript local passou 605 casos e ignorou um teste dependente de PostgREST local. O [plano de segurança](../docs/plans/iris-security-hardening.md) registra as evidências de HML e os gates ainda pendentes.
+
+## Second Brain — verificação contratual 2027-01-02
+
+Novos testes sintéticos verificam autoria derivada, escopo de cliente, chave de repetição e rejeição de autoria injetada em propostas. Os testes offline cobrem comparação de capturas e marcação de fontes, conflitos e abstenção. Execução local com `node --test tester/tests/scripts/knowledge-search-evaluation.test.mjs tester/tests/scripts/second-brain-*.test.mjs` e testes MCP focados. A validação entre contas reais continua pendente. Ver [status por passo](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — regressão de status de captura 2027-01-02
+
+O novo teste `second-brain-capture-status.test.mjs` verifica rejeição de
+status ausente, desconhecido ou falho, captura incompleta e erro explícito,
+além de buscas vazias bem-sucedidas positivas e negativas. Na versão anterior,
+o teste falhou com ausência da exceção esperada. Após a correção, os três
+arquivos focados passaram com 8 testes via `node --test`. A execução usa
+capturas sintéticas locais e não acessa serviços externos.
+
+## Second Brain — verificação pós-#267, 2027-01-02
+
+O Tester executou 10/10 testes offline e 36 testes MCP/painel locais.
+A integração PostgREST foi pulada localmente sem Supabase efêmero.
+O [CI pós-merge](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+passou 9/9, incluindo integração isolada. O aceite humano permanece pendente.
+Ver [status](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).

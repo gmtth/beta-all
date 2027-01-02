@@ -3923,3 +3923,11 @@ A ferramenta agora distingue corpo vazio, não JSON, JSON sem campo reconhecido,
 A [PR #260](https://github.com/gmtth/beta-all/pull/260) foi integrada em `4286d1336a8cb7fdaa808da0a74ca7c7a447fbbb`, com [CI aprovada](https://github.com/gmtth/beta-all/actions/runs/53287547988). A fonte Sites `8eba0dcb93907e8896a03e250fff333ba45a1370` foi publicada em HML no deployment `appgdep_6b38d8bfbcc881918db03c7707648c58`, `succeeded`, revisão de ambiente 24. O smoke público de descoberta OAuth passou. Produção não foi alterada.
 
 A instrumentação distingue o formato da rejeição sem guardar o corpo. Ainda falta nova evidência autorizada de HML para identificar a causa do 400 original. Nenhuma criação real foi feita nesta rodada.
+
+## Second Brain — investigação HML pós-#267, 2027-01-02
+
+O health profundo da HML v44 passou, mas a consulta lexical 1 retornou
+HTTP 500 com `service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+Os logs disponíveis não correlacionaram o trace. O adaptador agrupa 5xx e
+descarta o corpo, impedindo identificar a causa. Nenhuma escrita foi realizada.
+Ver [evidência](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).

@@ -1755,3 +1755,42 @@ A [PR #250](https://github.com/gmtth/beta-all/pull/250) recebeu parecer estátic
 O runtime foi sincronizado no Site de Produção `appgprj_6a7e4b46e0488191bf0e58066ab738d6`. O build e o pacote oficiais passaram. A fonte Sites `20a9b17bbdba5dd62f1bcdfedfedf6e142c701bd` gerou a versão 175, deployment `appgdep_6b38b917967c819192017d150a4f5586` em estado `succeeded` em [Produção](https://beta-mcp.thngrns.chatgpt.site). Audiência pública e revisão de ambiente 33 preservadas. Os smokes de descoberta OAuth passaram. MCP `server/discover` e `tools/list` responderam 200 com 38 ferramentas, e `iris_health_check` sem token retornou desafio OAuth. A ativação efetiva do cron e a limpeza agendada sem tráfego permanecem sem comprovação nesta publicação. Nenhuma ferramenta de escrita foi chamada. Homologação intacta.
 
 A [CI pós-merge 841](https://github.com/gmtth/beta-all/actions/runs/53273493188) concluiu com sucesso no SHA integrado após duas falhas de infraestrutura por colisão de portas Docker do Supabase e limite do registro. A última tentativa aprovou o job de integração sem alteração de código.
+
+
+## Second Brain — revisão independente em andamento, 2027-01-02
+
+A [#267](https://github.com/gmtth/beta-all/pull/267), head anterior
+`162761efaebd869b71c33db5f69eb212457ba4b9`, continha a main
+`08d1da08883ff5ddf9d41dc16502c086b641e293` e preservou o patch-id
+`5d1043b508c172638ba1552b0e9fee7fdebacb71`. CI 53316339197 passou
+9/9. A revisão reproduziu um bloqueador no comparador anterior, que aceitava
+`status: failed` com `returned: []` e tratava a falha como ausência de
+resultados. A correção em revisão exige sucesso explícito e rejeita
+captura incompleta, preservando busca vazia bem-sucedida. Em execução
+isolada, sucesso vazio foi comparável e falha/incompletude foram rejeitadas.
+O ajuste mínimo das fixtures deve declarar sucesso preservando as asserções
+existentes, conforme autorização atual do usuário. Aguardar evidência do
+Tester e CI do novo head antes do parecer final.
+
+Na [#273](https://github.com/gmtth/beta-all/pull/273), head
+`36bfc9f86b891623468a18c2a2661281ba368a37`, o SQL sintético passou em
+14 arquivos/179 testes. A fixture registrou 5/5 alvos, MRR@5 0,9,
+negativo sem correspondência com 0 candidatos e ambíguo com 4. A primeira
+CI 53316912464 falhou na inicialização do Supabase de outro job por limite
+do registry e bind de porta. O rerun passou 9/9. Esta medição não comprova
+qualidade em dados reais ou abstenção conversacional. Sem merge ou deploy.
+
+Parecer independente do diff atual favorável à correção da #267. A revisão
+conferiu que as fixtures existentes apenas recebem `status: success`, sem
+remoção de asserções, e que o novo teste cobre status ausente, desconhecido,
+falha, erro e captura incompleta, além de vazio bem-sucedido em positivos e
+negativos. A reexecução isolada confirmou os caminhos. A aprovação operacional
+permanece condicionada à CI e ao SHA final reconciliado.
+## Revisão #270 — reconciliação pós #267, 2027-01-02
+
+A revisão documental independente conferiu a preservação do histórico v43,
+a distinção entre evidência sintética e aceite humano e a referência à main
+pós #267. O relatório explicita a ausência de snapshot imutável e causa
+confirmada do HTTP 500. Parecer favorável ao escopo documental, condicionado
+à CI do head final. O aceite multi-conta permanece pendente de circuito
+isolado e contas consentidas. Sem merge ou publicação.

@@ -1,12 +1,76 @@
 # Second Brain — evidência complementar de aceite e busca lexical
 
+## Reconciliação após a #267
+
+Esta rodada complementa o registro histórico abaixo. A [#267](https://github.com/gmtth/beta-all/pull/267)
+foi integrada em `49285e8030e7cbf1e356e13fd453a07330a0c69f`, com
+[CI pós-merge 53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+9/9. A base examinada é `0e830ed46b36fa9bab3e37dee2f9efd1bff8af88`.
+O [status por passo](iris-second-brain-mvp-status-2027-01-02.md) é o
+registro canônico. A #270 preserva a rodada HML v43 como histórico.
+
+### Investigação e reprodução atual
+
+Na HML v44, a pergunta 1 voltou a retornar HTTP 500, trace
+`c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1` (10,642 s). A pergunta 2
+concluiu com cinco candidatos. O health profundo passou
+(`b83c547e-75a4-4e71-8d7c-f1f061465f14`). Sites listou a fonte
+`90653aeb22182acf36126f34bb8b8524cf291d9e` e deployment
+`appgdep_6b3914c8cfc0819197783f161dbc5b72`. Não há vínculo comprovado
+entre o build atendido por requisição e o SHA do GitHub. Os 32 eventos
+consultados não correlacionaram o trace. O adaptador descarta o corpo de erro
+e agrupa 5xx em `service_error`; o timeout local é 60 s. O tempo observado
+não identifica SQL, timeout upstream ou transporte como causa. Solicitar ao
+responsável pelo serviço status upstream, SQLSTATE quando disponível,
+duração e build correlacionados, sem corpo ou dados pessoais.
+
+A listagem agregada indicou 6.159 registros e 41.737 trechos Movidesk,
+última importação em 28/12/2026 14:00:28.871 UTC. ClickUp, documentos e
+processos estavam vazios nessa cópia. `syncStatus=not_checked` não comprova
+sincronização. Contagem e data não constituem snapshot imutável. Não alterar
+ranking, timeout ou corpus com base nessa rodada.
+
+### Aceite reproduzível e limite humano
+
+A CI executa o job MCP/PostgREST em Supabase efêmero com identidades
+sintéticas A, B e revisor. A suíte usa endpoint loopback e redirecionamento
+restrito a RPCs. Verifica proposta pendente, revisão, recuperação, versões,
+escopo e negações. O painel e OAuth têm testes próprios com identidades
+simuladas. Isso não demonstra duas contas humanas no cliente.
+
+Para repetir, executar os jobs de `quality.yml` de Supabase efêmero,
+MCP/Supabase, painel, plugin e testes Node. Usar
+`node --test tester/tests/scripts/knowledge-search-evaluation.test.mjs tester/tests/scripts/second-brain-*.test.mjs`
+para avaliação offline. A #273 possui fixture SQL sintética separada e
+[CI 53316912464](https://github.com/gmtth/beta-all/actions/runs/53316912464)
+verde após rerun. Sua amostra de cinco alvos obteve 5/5 e MRR@5 0,9; o
+negativo ambíguo retornou candidatos. Isso não mede comportamento conversacional
+nem substitui o corpus real. A #273 permanece independente.
+
+Matheus precisa confirmar uma máquina autorizada com Docker e cliente que
+aceite OAuth local, ou autorizar explicitamente um endpoint TLS temporário
+restrito se o cliente exigir acesso remoto. Usar Supabase local descartável,
+MCP e painel locais apontando apenas para ele, processo fictício e exceções
+Alfa/Beta. Não usar a HML compartilhada para fixtures. Matheus e outro
+analista consentido entram com suas próprias contas em chats separados; um
+revisor autorizado aprova e recusa propostas. Verificar pergunta por lacuna,
+proposta pendente, autoria, aprovação, versão vigente, recuperação por B,
+escopo, conflito e recusa. Registrar SHA, versões, permissões e resultados
+minimizados. Se o cliente não suportar esse circuito, manter E02–E11 pendentes.
+
+O custo incremental local pode ser zero com equipamento e ferramentas já
+disponíveis. A CI usa a cota existente. Túnel, domínio e infraestrutura
+remota podem gerar custo e exigem decisão prévia. Nenhum serviço foi
+provisionado ou contratado.
+
+
 Rodada de 02/01/2027, somente leitura em Íris HML. Não houve publicação,
 alteração de ranking, gravação em dados compartilhados ou acesso ao runtime PRD.
 
 ## Base e limites
 
 - `main` examinada em `c8b38f06b549a974334a966570e41499497bab38`.
-- A [#267](https://github.com/gmtth/beta-all/pull/267) permanece em fila, com
+- Na rodada histórica, a [#267](https://github.com/gmtth/beta-all/pull/267) estava em fila, com
   SHA `f4b1a98b1f2bff5c6d11622dae370367d3a9e673` e
   [CI 53313804583](https://github.com/gmtth/beta-all/actions/runs/53313804583)
   em sucesso nos 9 jobs. O job de integração MCP/Supabase usa banco efêmero
@@ -109,6 +173,6 @@ Procedimento após disponibilização autorizada do circuito isolado
 
 Matheus precisa indicar analistas consentindo com o teste e confirmar a
 disponibilidade de um circuito isolado acessível ao cliente e painel.
-Sem esses pré-requisitos, o aceite real permanece pendente. A #133 está
+Sem esses pré-requisitos, o aceite real permanece pendente. Na rodada histórica, a #133 estava
 aberta, pronta para revisão e não mergeável; a #253 preserva o relato
-parcial anterior. Reconciliar ambas com a #267 antes de decidir integração.
+parcial anterior. A #267 foi integrada; consultar a reconciliação acima antes de decidir integração.

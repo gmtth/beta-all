@@ -315,3 +315,24 @@ A migration `20261214160000_separate_feedback_cluster_event.sql` cria a RPC mast
 A execução individual usou SQL transacional com limites locais de 3 s para lock e 60 s para duração. O catálogo confirmou assinaturas, `SECURITY DEFINER`, `search_path=pg_catalog`, grants a `service_role` e ausência de EXECUTE para `anon` e `authenticated`. Os dois índices novos estavam válidos. A última migration adicionou `outcome` e preservou auditoria existente. O registro de cada versão foi autorizado expressamente e feito depois da verificação. A listagem final do CLI confirmou 30/30 alinhadas.
 
 Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou consultas de processo e proposta inexistentes, registro inexistente, listagens e busca sintética. Não foram executadas escritas de negócio no smoke. A limitação da RPC de importação para revisões sem timestamp de origem permanece relevante para chamadas futuras. O plano registra as diferenças observadas no conector e a UAT pendente.
+
+## Second Brain — checkpoint 2027-01-02
+
+A avaliação offline reconciliada preserva os manifestos e o protocolo da [#133](https://github.com/gmtth/beta-all/pull/133) e o relato parcial da [#253](https://github.com/gmtth/beta-all/pull/253). O HTTP 500 da pergunta 1 e o snapshot desconhecido impedem métricas globais ou comparação controlada. O comparador novo exige captura completa e escopo/snapshot equivalentes. A avaliação de fontes usa marcações humanas minimizadas e não comprova comportamento no cliente. Ver [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — validação de capturas 2027-01-02
+
+A #267 corrige a comparação de casos failed ou sem status de sucesso.
+Uma busca concluída vazia permanece válida. A falha HTTP 500 observada
+em HML v43 e v44 continua sem causa upstream confirmada. O protocolo não
+altera ranking, schema ou permissões. Ver [contrato de captura](evaluations/capture-protocol.md)
+e [status por passo](../../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
+
+## Second Brain — evidência pós-#267, 2027-01-02
+
+A CI [53319298836](https://github.com/gmtth/beta-all/actions/runs/53319298836)
+passou no banco efêmero. Na HML v44 o caso lexical 1 voltou a falhar com
+`service_error`, trace `c46d2fb6-1b13-4bbf-820b-bb3423e5d6b1`.
+O snapshot não é imutável e a causa upstream segue sem correlação.
+Nenhuma fixture foi inserida na base compartilhada. Ver
+[investigação e aceite](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).

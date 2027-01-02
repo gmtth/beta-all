@@ -1,5 +1,9 @@
 # Dossier de Íris — índice executivo e histórico transversal
 
+## Second Brain — desempenho lexical, 2027-01-02
+
+O experimento isolado encontrou redução de custo em buscas sintéticas amplas e no caso associado ao 57014. A proposta SQL permanece sem aplicação e requer decisão específica. O aceite entre duas contas segue aberto. Ver [evidências e limites](docs/plans/iris-second-brain-performance-2027-01-02.md).
+
 O [checklist de promoção](docs/plans/iris-release-readiness-20270102.md) registra diferenças de configuração, gates de identidade e retorno PRD v175. PRD permanece preservada até liberação do Revisor.
 
 **Painel Supabase HML.** O [aceite independente](docs/plans/supabase-hml-acceptance-20270102.md) registra a sessão master e os limites do reteste.

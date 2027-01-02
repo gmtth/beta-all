@@ -1,5 +1,9 @@
 # Dossier do Supabase da Íris
 
+## Second Brain — experimento de desempenho, 2027-01-02
+
+A proposta em `proposals/` pré-calcula título, cobertura e rank por registro elegível. A função e rollback foram testados em PostgreSQL descartável com ACL preservada. O corpus sintético mostrou ganho no alvo e pequena regressão em protocolo sob memória baixa. Nenhuma alteração foi aplicada à base compartilhada. [Plano e riscos](../../docs/plans/iris-second-brain-performance-2027-01-02.md).
+
 **Aceite HML.** Ver [observação independente](../../docs/plans/supabase-hml-acceptance-20270102.md) para quota, amostras e limites.
 
 ## Second Brain — protocolo sintético 2027-01-02

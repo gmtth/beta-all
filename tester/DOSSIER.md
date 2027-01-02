@@ -1,5 +1,19 @@
 # Dossier do Tester — Íris
 
+**PostgreSQL isolado, 2027-01-02.** O ensaio adicional com migrations reais e dados sintéticos verificou ACL, plano interno e rollback. Resultados e limites estão na [evidência](../docs/plans/supabase-usage-postgres-evidence-20270102.md). O aceite autenticado HML permanece pendente.
+
+O [plano de aceite HML do painel Supabase](../docs/plans/supabase-admin-hml-acceptance.md) separa validação autenticada de testes simulados. A leitura interna de external_id para ordenação e content para octet_length foi confirmada pelo coordenador. A RPC não retorna seus valores. Após integração, registrar versão, SHA, papel e respostas agregadas sanitizadas. Nenhum aceite real foi executado nesta etapa.
+
+### Revisão de testes do painel Supabase — 2027-01-02
+
+O [CI da #268](https://github.com/gmtth/beta-all/actions/runs/53314260266) no SHA `c73613b9` e o [CI da #271](https://github.com/gmtth/beta-all/actions/runs/53316329285) no SHA `1c3e346f` passaram 9/9. A #271 depende da #268. Os logs confirmam 182 e 195 verificações pgTAP, respectivamente, em banco efêmero. Na #271, os testes das RPCs v1/v2 passaram com ACL, search_path, tamanho físico, texto UTF-8, amostra parcial e origem vazia. A primeira execução da #271 tinha contagem de plano pgTAP incorreta, corrigida antes do CI aprovado.
+
+As duas execuções de navegador registraram 24 casos aprovados, incluindo o painel em 390 e 1200 px e recuperação de erro. São testes com API simulada. Os testes TypeScript cobrem autorização do handler, erros sanitizados e validação de quota e amostras. Não constituem aceite autenticado no Sites.
+
+Uma sondagem local com fetch simulado confirmou 8 chamadas upstream para 8 requisições concorrentes no cache frio, zero chamadas adicionais no cache quente, expiração em 60 s e falhas não armazenadas. A deduplicação de chamadas simultâneas permanece uma melhoria possível. O teste de sondagem não é uma regressão permanente na suíte.
+
+Após integração serial e CI no novo SHA, verificar a UI autenticada como master em HML, erros e visibilidade para não master. Registrar versão Sites e evidência real quando autorizadas. As migrations no projeto compartilhado e a configuração de quota dependem da sequência do Revisor. Nenhum teste mutável foi executado no banco compartilhado. Ver [checklist de integração](../docs/plans/supabase-capacity-integration-checklist.md).
+
 ### Regressões de pessoa e criação de chamado — 2027-01-02
 
 Novos testes sintéticos cobrem formatos do ID retornado, divergências de vínculos sem valores sensíveis, leitura mínima na edição, bloqueio de criação/promoção de agentes, preservação do cliente e classificação limitada de erros de criação de chamado. A [matriz HML](../docs/plans/iris-person-ticket-hml-validation.md) registra condições de teste e rollback. A aceitação real do provedor continua dependente de confirmação nativa.
@@ -121,3 +135,8 @@ Ver [status](../docs/plans/iris-second-brain-mvp-status-2027-01-02.md).
 ### Autorização específica de regressão do painel — 2027-01-02
 
 Matheus autorizou adaptar exclusivamente os dois asserts de rótulos do Playwright de uso do banco na #271, de espaço livre/atribuição física para saldo estimado/amostra. Os cenários existentes de gráfico, atualização e responsividade permanecem. Foram acrescentados cenários desktop e móvel para quota e atribuição física indisponíveis, sem gráfico ou amostras inventadas. A execução no SHA final e o aceite autenticado em HML devem ser registrados após integração.
+
+
+## Aceite da fila integrada — 02/01/2027
+
+Revisões independentes da fila #267/#272/#268/#271/#270 e CIs pós-merge aprovadas estão registradas no [dossier raiz](../DOSSIER.md). Em ambiente isolado, 99 testes de protocolo e 26 testes de navegador passaram. A autorização específica de #271 alterou apenas dois asserts existentes e acrescentou cobertura de quota ausente e atribuição indisponível em desktop/mobile. A matriz [por ferramenta](../docs/plans/iris-tool-coverage-2027-01-02.md) separa wire, HML e testes reais. Sessão não master e comprovação da fronteira confiável de identidade permanecem pendentes; não houve ataque ou escrita em PRD.

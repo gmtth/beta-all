@@ -1756,6 +1756,18 @@ O runtime foi sincronizado no Site de Produção `appgprj_6a7e4b46e0488191bf0e58
 
 A [CI pós-merge 841](https://github.com/gmtth/beta-all/actions/runs/53273493188) concluiu com sucesso no SHA integrado após duas falhas de infraestrutura por colisão de portas Docker do Supabase e limite do registro. A última tentativa aprovou o job de integração sem alteração de código.
 
+### Parecer independente das PRs #268 e #271 — 2027-01-02
+
+Revisão estática independente da combinação [#268](https://github.com/gmtth/beta-all/pull/268) e [#271](https://github.com/gmtth/beta-all/pull/271) contra main `08d1da08883ff5ddf9d41dc16502c086b641e293`. Heads `c73613b9c61848ff2689313fe05c707edb7f13a0` e `1c3e346f44f7a16168e367550482cda3402a60c1`. A #271 está empilhada na branch da #268. As [CI 879](https://github.com/gmtth/beta-all/actions/runs/53314260266) e [884](https://github.com/gmtth/beta-all/actions/runs/53316329285) constam concluídas com sucesso. A primeira execução da #271 falhou por plano pgTAP de 12 para 13 assertions, corrigido no head revisado.
+
+A v1 mede relações físicas sem ler linhas de negócio. A v2 chama a v1 e adiciona amostras limitadas a 50 registros e 100 trechos por registro por origem. Índices compostos válidos foram confirmados em consulta somente leitura ao catálogo Beta. O plano efetivo depende do otimizador e ainda merece observação de latência no cliente autorizado. ACLs revogam PUBLIC, anon e authenticated e concedem EXECUTE a service_role; search_path fixo e referências qualificadas. Consulta de defaults de funções não retornou entradas globais ou beta no instante da revisão. Confirmar proprietário e ACL efetiva após instalação autorizada.
+
+A rota exige sessão e papel master ativo antes de medir. O painel preserva as seções existentes e distingue amostra lógica, tamanho físico e saldo estimado de quota. A confirmação da quota é operacional, vinculada à referência e organização de projeto único. O código não verifica o plano na API nem expira a confirmação. Confirmar plano Free, quota e unidade no Dashboard antes de configurar exclusivamente HML. Sem configuração válida, saldo indisponível. O saldo não é espaço livre do disco.
+
+O cache tem TTL de 60 s por instância e não deduplica requisições simultâneas no cache frio. Um teste local simulado relatado pelo implementador mostrou 8 chamadas upstream para 8 requisições simultâneas; no cache quente não houve chamada adicional. Considerar deduplicação de Promise se a carga justificar. O pgTAP isolado cobre parcial, vazio, UTF-8, ACL e tamanho; browser usa API simulada. Aceite em cliente autenticado e latência real permanecem pendentes.
+
+Parecer favorável à integração coordenada após #267/#272 e liberação. Conferir main, fila, heads e CI novamente; após squash da #268, retarget/rebase somente dos commits da #271 sobre main e revisar o novo SHA. A fila observada incluía #267, #268, #271 e #272 abertas prontas; conferir a regra de limite de duas antes de qualquer merge. A #269 está fechada e mesclada em `08d1da08`. Confirmar CI pós-merge e então aplicar uma única vez as duas migrations de leitura autorizadas, v1→v2, somente no projeto Beta confirmado. Sem alterações em tabelas ou dados. Reversão exige desabilitar o consumidor e remover v2→v1 pelos rollbacks autorizados após checar dependências. Validar ACLs e painel master real em HML. Nenhum merge, deploy ou DDL remoto executado nesta revisão. PRD runtime preservado. Ver [checklist](../docs/plans/supabase-capacity-integration-checklist.md).
+
 
 ## Second Brain — revisão independente em andamento, 2027-01-02
 
@@ -1794,3 +1806,8 @@ pós #267. O relatório explicita a ausência de snapshot imutável e causa
 confirmada do HTTP 500. Parecer favorável ao escopo documental, condicionado
 à CI do head final. O aceite multi-conta permanece pendente de circuito
 isolado e contas consentidas. Sem merge ou publicação.
+
+
+## Integração serial — 02/01/2027
+
+#267 49285e80, #272 0e830ed4, #268 1f28c380, #271 1e8ef1bd e #270 27332668 foram integradas com CI pós-merge verde. A #274 consolida evidências, renomeia apenas os arquivos das duas migrations já aplicadas e preserva os registros concorrentes. #133/#253 intocadas. A publicação v46 é exclusivamente HML. A promoção condicional para PRD exige confirmação independente dos gates materiais, incluindo identidade e painel não master; não basta CI verde.

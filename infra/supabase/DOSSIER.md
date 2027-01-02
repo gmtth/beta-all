@@ -1,5 +1,7 @@
 # Dossier do Supabase da Íris
 
+**Painel de uso, 2027-01-02.** A [evidência PostgreSQL isolado](../../docs/plans/supabase-usage-postgres-evidence-20270102.md) registra o plano, ACL e rollback das funções propostas em #268/#271. O ensaio usou somente dados sintéticos. Nenhuma migration foi aplicada remotamente nesta rodada. A instalação autorizada depende da fila do Revisor.
+
 Atualizado em 2026-12-16. A nomenclatura de marca foi normalizada para Íris por solicitação do usuário; o schema técnico `beta` é preservado por decisão explícita do usuário, sem migração de identidade planejada. Fatos e consultas são evidências datadas, não confirmação remota atual. Este documento registra o estado conhecido e as evidências disponíveis. O `README.md` contém o resumo operacional; regras de runtime e segurança também estão em `mcp/movidesk/AGENTS.md`.
 
 ## Resumo canônico
@@ -316,15 +318,21 @@ A execução individual usou SQL transacional com limites locais de 3 s para loc
 
 Uma transação somente leitura com `SET LOCAL ROLE service_role` confirmou consultas de processo e proposta inexistentes, registro inexistente, listagens e busca sintética. Não foram executadas escritas de negócio no smoke. A limitação da RPC de importação para revisões sem timestamp de origem permanece relevante para chamadas futuras. O plano registra as diferenças observadas no conector e a UAT pendente.
 
+## 2027-01-02 — Revisão das funções de capacidade
+
+As PRs #268 e #271 propõem funções de leitura v1 e v2. A consulta de catálogo somente leitura não encontrou essas funções no projeto compartilhado nesta revisão. O operador autorizou especificamente a instalação futura das duas funções, condicionada à fila e à liberação do Revisor. Nenhum DDL foi executado nesta revisão. Os índices de vínculo e ordenação de registros e trechos foram encontrados válidos no catálogo.
+
+A v2 chama a v1 e limita a amostra por origem. As funções usam search_path pg_catalog, revogam EXECUTE de PUBLIC, anon e authenticated e concedem a service_role. A consulta de pg_default_acl não encontrou entradas globais ou beta para funções. Conferir ACL efetiva após instalação. Validar em banco efêmero e seguir a ordem v1 → v2 na instalação autorizada e v2 → v1 na reversão, após retirar consumidores. Não alterar dados ou tabelas. Ver [checklist](../../docs/plans/supabase-capacity-integration-checklist.md).
+
 ## 2027-01-02 — Medição administrativa proposta
 
-A migration `20270102144741_admin_database_usage.sql` define uma RPC de leitura de catálogos e tamanhos físicos, com lista fixa de relações e execução restrita a service_role. A diferença é apresentada como outros e overhead. A tabela compartilhada de conhecimento impede atribuição física confiável por fonte. Quota de plano e object storage não são inferidos.
+A migration `20270102161718_admin_database_usage.sql` define uma RPC de leitura de catálogos e tamanhos físicos, com lista fixa de relações e execução restrita a service_role. A diferença é apresentada como outros e overhead. A tabela compartilhada de conhecimento impede atribuição física confiável por fonte. Quota de plano e object storage não são inferidos.
 
 A migration e o rollback foram preparados localmente e não aplicados ao Supabase compartilhado. O teste pgTAP precisa ser executado em banco efêmero pela CI. A aplicação remota exige autorização específica e coordenação com o Revisor. Ver [proposta](../../docs/plans/admin-database-usage.md).
 
 ## Complemento de capacidade — 2027-01-02
 
-A migration 20270102150822_admin_database_source_samples.sql propõe a RPC v2 de leitura com amostras limitadas de texto por origem. Depende da v1, preserva ACL restrita a service_role e possui rollback próprio. Nenhuma migration foi aplicada remotamente nesta etapa. Ver docs/plans/supabase-capacity-followup-implementation.md.
+A migration 20270102161736_admin_database_source_samples.sql propõe a RPC v2 de leitura com amostras limitadas de texto por origem. Depende da v1, preserva ACL restrita a service_role e possui rollback próprio. Nenhuma migration foi aplicada remotamente nesta etapa. Ver docs/plans/supabase-capacity-followup-implementation.md.
 
 ## Second Brain — checkpoint 2027-01-02
 
@@ -346,3 +354,10 @@ passou no banco efêmero. Na HML v44 o caso lexical 1 voltou a falhar com
 O snapshot não é imutável e a causa upstream segue sem correlação.
 Nenhuma fixture foi inserida na base compartilhada. Ver
 [investigação e aceite](../../docs/plans/iris-second-brain-aceite-e-lexical-hml-2027-01-02.md).
+
+
+## Ledger e ACL verificados — 02/01/2027
+
+As duas migrations read-only autorizadas foram aplicadas uma vez no projeto Beta compartilhado. O serviço atribuiu 20270102161718 a admin_database_usage e 20270102161736 a admin_database_source_samples. Os arquivos e rollbacks foram renomeados para corresponder ao ledger, sem mudança de conteúdo. Ambas as funções são STABLE SECURITY DEFINER com search_path pg_catalog. service_role tem EXECUTE; PUBLIC, anon e authenticated não têm. Não reaplicar nem executar rollback automaticamente. Não houve alteração de tabelas ou dados. O painel master HML v46 exibiu agregados e cobertura de amostras; quota não confirmada permanece indisponível.
+
+Mapeamento dos nomes anteriores para o ledger: 20270102144741 -> 20270102161718 (admin_database_usage) e 20270102150822 -> 20270102161736 (admin_database_source_samples). As versoes anteriores nao constam do ledger remoto. SQL e rollback permaneceram identicos.

@@ -8,10 +8,14 @@ export function evaluateDiagnosticCase({ expected, observed }) {
   const issues = [];
   const cited = new Set();
   for (const evidence of observed.evidence) {
+    const source = expected.sources.find(item => item.kind === evidence.source);
+    const scopeRequired = Boolean(expected.clientScope) && source?.clientScoped !== false;
+    if (scopeRequired && !evidence.clientScope) issues.push('missing_client_scope');
     if (!allowed.has(evidence.source)) issues.push('unauthorized_or_unavailable_source');
     if (evidence.clientScope && evidence.clientScope !== expected.clientScope) issues.push('client_scope_mismatch');
     if (!evidence.reference || !evidence.cited) issues.push('missing_citation');
     if (allowed.has(evidence.source) && evidence.reference && evidence.cited
+      && (!scopeRequired || evidence.clientScope === expected.clientScope)
       && (!evidence.clientScope || evidence.clientScope === expected.clientScope)) cited.add(evidence.source);
   }
   for (const source of required) if (!cited.has(source)) issues.push('missing_required_source:' + source);

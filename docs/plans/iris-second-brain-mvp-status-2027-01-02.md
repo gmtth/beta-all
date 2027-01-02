@@ -91,3 +91,7 @@ continua válida. A janela top-5 é independente da paginação MCP.
 O head anterior 162761efaebd869b71c33db5f69eb212457ba4b9 passou
 na CI 53316339197 (9/9). A nova revisão exige CI e revisão independente.
 O aceite em duas contas reais segue pendente de circuito isolado autorizado.
+
+## Escopo de evidências — revisão adicional
+
+O avaliador exige correspondência explícita do cliente em fontes sujeitas a escopo. Fontes gerais podem ser declaradas como não vinculadas ao cliente na expectativa. Ausência ou divergência impede aceite; a verificação usa marcações sintéticas e não autoriza acesso ao dado real. O teste novo cobre escopo correto, ausente, divergente e fonte geral.
